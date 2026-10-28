@@ -36,4 +36,16 @@ public static class PreviewOwner
     /// </summary>
     public static Step After(bool tourOpen, string? previewing, string? wanted) =>
         tourOpen || wanted == previewing ? Step.Stay : wanted is null ? Step.End : Step.Start;
+
+    /// <summary>
+    /// Whether Follow my position stands still (MapView.FollowHeld): while the tour is up (<paramref name="tour"/>, from
+    /// its opening to its closing), and while a What's New line's preview stages a map of its own
+    /// (<paramref name="whatsNewPreview"/>, the line's preview key, null when no line's preview shows;
+    /// <see cref="WhatsNew.StagesMap"/>). Each frames its example itself, and an example's position is nobody's to
+    /// follow (coordinator, 2026-10-28, with following on by default: the grid's preview opened centred on its made-up
+    /// position, not at its own framing). A line that lays only a plate or a cue over the player's own map leaves
+    /// following to the player. The setting itself is never touched; it is the player's again as the preview ends.
+    /// </summary>
+    public static bool HoldsFollow(bool tour, string? whatsNewPreview) =>
+        tour || whatsNewPreview is not null && WhatsNew.StagesMap(whatsNewPreview);
 }

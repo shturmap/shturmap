@@ -289,6 +289,8 @@ public sealed partial class MainWindow
         if (_previewing is null)
             _restoreView = Map.HasView ? Map.View : null;
         _previewing = wanted;
+        // Before the line stages anything: a map it stages keeps its own framing (PreviewOwner.HoldsFollow).
+        HoldFollow();
         ViewModel.PreviewText = AppTexts.PreviewWhatsNew(name: Caps.Of(item.Name), version: section.Label);
         ViewModel.PreviewHint = item.Preview switch
         {

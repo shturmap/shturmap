@@ -1382,6 +1382,7 @@ public sealed partial class MainWindow : Window
         if (_previewing is null)
             _restoreView = Map.HasView ? Map.View : null;
         _previewing = normalizedName;
+        HoldFollow();
         var artwork = await ArtworkFor(definition, map.Name);
         if (_previewing != normalizedName)
             return;
@@ -1421,6 +1422,8 @@ public sealed partial class MainWindow : Window
             return;
         _previewing = null;
         _previewWanted = null;
+        // Following is the player's again before their map comes back (PreviewOwner.HoldsFollow).
+        HoldFollow();
         ViewModel.PreviewText = "";
         // Ended by something other than the pointer (a raid, the desk, the card's ×): a What's New line held lets go.
         LetGoWhatsNew();
@@ -2915,6 +2918,17 @@ public sealed partial class MainWindow : Window
         FollowButton.IsChecked = on;
         Map.SetFollow(on);
     }
+
+    // Following stands still while the tour is up and while a What's New line's preview stages a map of its own: each
+    // frames its example itself (PreviewOwner.HoldsFollow; MapView.FollowHeld). The setting is left alone. Asked anew
+    // wherever either changes: the tour's opening and closing, and every preview's start and end.
+    private bool _tourHoldsFollow;
+
+    private void HoldFollow() => Map.FollowHeld = PreviewOwner.HoldsFollow(_tourHoldsFollow, ShownWhatsNewPreview);
+
+    // The preview key of the What's New line whose preview shows ("grid", "replay", …), null when none does.
+    private string? ShownWhatsNewPreview => _previewing is { } shown && shown.StartsWith(WhatsNewPreviewPrefix, StringComparison.Ordinal)
+        ? WhatsNewItem(shown[WhatsNewPreviewPrefix.Length..])?.Preview : null;
 
     private void OnFollowClick(object sender, RoutedEventArgs e) => SetFollow(FollowButton.IsChecked == true, "button");
 

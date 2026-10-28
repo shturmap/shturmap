@@ -171,7 +171,8 @@ public sealed partial class MainWindow
         // lets go (Rules.WhatsNew.Click; owner, 2026-10-27, D4 B).
         if (_previewing?.StartsWith(WhatsNewPreviewPrefix, StringComparison.Ordinal) == true)
             EndPreview(restore: true);
-        Map.FollowHeld = true;
+        _tourHoldsFollow = true;
+        HoldFollow();
         if (!TourOpen)
         {
             Study.Ui("tour.open", ("how", how), ("chapter", at + 1));
@@ -200,7 +201,8 @@ public sealed partial class MainWindow
         _tourRun++;
         _tourHolesRun++;
         // Follow my position is the player's again before their map comes back, so it comes back as after any preview.
-        Map.FollowHeld = false;
+        _tourHoldsFollow = false;
+        HoldFollow();
         EndTourStage();
         _tourAt = -1;
         _tourHoles = [];
@@ -871,6 +873,7 @@ public sealed partial class MainWindow
         EndWhatsNewPreview();
         _restoreView = _tourRestore;
         _previewing = wanted;
+        HoldFollow();
         ViewModel.PreviewText = AppTexts.PreviewTour(map: Caps.Of(example.MapName));
         ViewModel.PreviewHint = AppTexts.PreviewExample;
         // The label laid out with its words, so the framing knows how far down it reaches (TourHead).

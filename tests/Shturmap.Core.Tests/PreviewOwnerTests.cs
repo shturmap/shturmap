@@ -31,4 +31,35 @@ public class PreviewOwnerTests
     [InlineData(true, false)]
     public void The_pointers_requests_count_only_while_the_tour_is_down(bool tourOpen, bool heeded) =>
         Assert.Equal(heeded, PreviewOwner.Heeds(tourOpen));
+
+    // Follow my position stands still while the tour is up and while a What's New line's preview stages a map of its own
+    // (coordinator, 2026-10-28, with following on by default: the grid's preview opened centred on its made-up position).
+    [Theory]
+    [InlineData(false, null, false)]
+    [InlineData(true, null, true)]
+    [InlineData(true, "clock", true)]
+    // The lines that stage a map, two of them with a made-up position (grid, grid-pointer).
+    [InlineData(false, "grid", true)]
+    [InlineData(false, "grid-pointer", true)]
+    [InlineData(false, "replay", true)]
+    [InlineData(false, "extracts", true)]
+    [InlineData(false, "joined", true)]
+    [InlineData(false, "leaders", true)]
+    // A plate or a cue over the player's own map leaves following to the player.
+    [InlineData(false, "clock", false)]
+    [InlineData(false, "glance", false)]
+    [InlineData(false, "desk", false)]
+    [InlineData(false, "desk-look", false)]
+    [InlineData(false, "prices", false)]
+    [InlineData(false, "notes", false)]
+    public void Following_holds_while_the_tour_or_a_staged_preview_shows(bool tour, string? whatsNewPreview, bool held) =>
+        Assert.Equal(held, PreviewOwner.HoldsFollow(tour, whatsNewPreview));
+
+    // Every line that stages a map holds following, a line added later too; the rest leave it to the player.
+    [Fact]
+    public void Every_line_that_stages_a_map_holds_following_and_no_other()
+    {
+        foreach (var preview in WhatsNew.Previews)
+            Assert.True(PreviewOwner.HoldsFollow(false, preview) == WhatsNew.StagesMap(preview), preview);
+    }
 }

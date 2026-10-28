@@ -18,11 +18,14 @@ chose gets the new default; a stored "off" is the player's own choice and stays.
 new developer flag `--no-follow` keeps the dev view's QA flows that place a position as they were made
 (`tools\qa\extract-roll-call`, `glance`, `grid-pointer`). Help's first paragraph said "The map stays put"; it now
 says "The map follows you; Shift+F turns that on and off, F shows you.", with its German (for the senior translator).
-**Open:** the next release's notes say it. And with following on, What's New's grid preview (0.7.0's line) opens
-centred on its made-up position instead of at its own framing (a dev-view run, 2026-10-28: the walk's start in the
-middle, not left of it): a new scene starts on the player while following (`MapView.SetScene`), and only the tour
-holds following back (`MapView.FollowHeld`); 0.7.1's grid-pointer preview stages a position the same way (not run).
-A bug for those who turned following on until now, every player's with this default; not fixed, the owner's call.
+**Found and fixed** (coordinator, 2026-10-28): with following on, What's New's grid preview (0.7.0's line) opened
+centred on its made-up position instead of at its own framing (a dev-view run: the walk's start in the middle, not
+left of it), since a new scene starts on the player while following (`MapView.SetScene`) and only the tour held
+following back. Now a line whose preview stages a map of its own holds it too, through the tour's own hold
+(`Rules.PreviewOwner.HoldsFollow`, `MapView.FollowHeld`), the setting untouched and the player's again as the preview
+ends; `PreviewOwnerTests`. Seen in a dev-view run with following on: `grid` and `grid-pointer` at their own framing,
+`desk-look`, `replay`, `extracts`, `joined` and `leaders` as before, the toggle amber throughout, and the raid after
+them following as before. **Open:** the next release's notes say it.
 
 ## 2026-10-28: the Release workflow and ModelScope's outage
 

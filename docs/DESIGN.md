@@ -1978,7 +1978,12 @@ and their generator are in `brand/` (see `brand/README.md`); `brand\build.cs` al
     on the `tour:5` line below; `SceneGate.MakeAnew`). Each preview starts from the map put back: pointing from a line
     that staged a map of its own straight to one that shows only a cue or a plate gives the player's map back first, made
     anew at the view it had (`Rules.WhatsNew.StagesMap`; UI QA re-check of the grid's fixes, 2026-10-26, R3: the clock
-    stood over the extract list's Customs, the stash cue and the notes card over Woods, until the pointer left the card). The
+    stood over the extract list's Customs, the stash cue and the notes card over Woods, until the pointer left the card).
+    While a line's preview stages a map of its own, Follow my position stands still, as under the tour: the preview keeps
+    its own framing and never glides to its made-up position (`grid`, `grid-pointer`), and following is the player's
+    again, as they left it, before their map comes back; a plate or a cue over the player's own map leaves it to them
+    (coordinator, 2026-10-28, with following on by default: the grid's preview opened centred on its made-up position,
+    not at its framing; `Rules.PreviewOwner.HoldsFollow`). The
     previews (`replay`, `extracts`, `clock`, `joined`, `leaders`): a made-up raid replayed on Customs, an example extract
     list on Customs, called out as a list just read is (YOUR EXTRACTS THIS RAID with its rows, the view taking the
     extracts in, each flown to its place; without a position, in the data's order), on a PMC raid's map, so without the
@@ -2430,7 +2435,9 @@ and their generator are in `brand/` (see `brand/README.md`); `brand\build.cs` al
   the automatic framing of 2026-10-01 had zoomed the view and the study log showed the player zooming back out within
   seconds, a reason gone since 2026-10-04, when following keeps the player's zoom, `FollowState`), and kept between
   runs (`followPosition` in shturmap.db, written only when the player turns it on or off, so the default reaches every
-  install where they never did; `MapFollow.Default`). It stands still while the tour is up (*The tour*; 2026-10-15).
+  install where they never did; `MapFollow.Default`). It stands still while the tour is up (*The tour*; 2026-10-15)
+  and while a What's New line's preview stages a map of its own (*What's New*; 2026-10-28), the setting untouched
+  (`Rules.PreviewOwner.HoldsFollow`, `MapView.FollowHeld`).
   - **On**, each new position glides into view over 2.4 s, eased in and out, at the current zoom; the
     floor follows the height as always, and the position pings as it arrives. Turning it on glides to the last
     position at once. **Slow, and with room ahead** (owner, 2026-10-04: "that smooth panning should be way slower.

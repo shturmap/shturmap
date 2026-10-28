@@ -296,6 +296,8 @@ public sealed partial class MapView : Grid
     /// movements and highlights the wrong things sometimes"): it frames each chapter's example itself, above its band,
     /// and YOUR SCREENSHOT KEY's example position, set right after the chapter framed it, glided off that framing
     /// over 2.4 s, under a cut-out placed where the position was before the glide. An example is nobody's to follow.
+    /// So a What's New line's preview that stages a map of its own sets it too (2026-10-28: with following on, the grid's
+    /// opened centred on its made-up position, not at its own framing). When it is set: Rules.PreviewOwner.HoldsFollow.
     /// </summary>
     public bool FollowHeld { get; set; }
 
