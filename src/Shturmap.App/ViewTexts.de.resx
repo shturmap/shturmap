@@ -65,8 +65,8 @@
     <comment>en: In a raid, press </comment>
   </data>
   <data name="HelpKeyAfter" xml:space="preserve">
-    <value>: Der Name des Screenshots enthält deine Position. Die Map bleibt, wo sie ist; F zeigt dich, Umschalt+F folgt dir. </value>
-    <comment>en: : the screenshot's name holds your position. The map stays put; F shows you, Shift+F follows you. </comment>
+    <value>: Der Name des Screenshots enthält deine Position. Die Map folgt dir; Umschalt+F schaltet das ein und aus, F zeigt dich. </value>
+    <comment>en: : the screenshot's name holds your position. The map follows you; Shift+F turns that on and off, F shows you. </comment>
   </data>
   <data name="HelpShowMe" xml:space="preserve">
     <value>ZEIGEN</value>

@@ -212,8 +212,9 @@ public partial class App : Application
             GlanceOnStart = cli.Contains("--fake-game") && int.TryParse(Arg(cli, "--glance"), out var glanceReading) ? glanceReading : null,
             // Developer aid: "--tour <n>" opens the tour at its n-th chapter (snapshots of each, tools\fake-raid.ps1 -Tour).
             TourOnStart = int.TryParse(Arg(cli, "--tour"), out var tourChapter) ? tourChapter : null,
-            // Developer aid: Follow my position on from the start (snapshot runs leave it off otherwise).
-            FollowOnStart = cli.Contains("--follow"),
+            // Developer aid: Follow my position on from the start (snapshot runs leave it off otherwise), or with
+            // "--no-follow" off (on is the default; the dev view's QA flows that place a position were made with it off).
+            FollowOnStart = cli.Contains("--follow") ? true : cli.Contains("--no-follow") ? false : null,
             // Developer aid for the website's hero clip: plays a scripted interaction (Demo.cs); fake games only.
             DemoQuest = cli.Contains("--fake-game") ? Arg(cli, "--demo") : null,
         };

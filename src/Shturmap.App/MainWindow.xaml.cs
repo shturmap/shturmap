@@ -2898,18 +2898,20 @@ public sealed partial class MainWindow : Window
 
     // ---- follow my position (owner, 2026-10-03; docs/DESIGN.md "Follow my position") ----
 
-    /// <summary>"--follow" (snapshots, the dev view): Follow my position on from the start of this run.</summary>
-    public bool FollowOnStart { get; set; }
+    /// <summary>"--follow" (snapshots, the dev view): Follow my position on from the start of this run; "--no-follow"
+    /// (the dev view's QA flows that place a position): off. Null: as saved (off in snapshot and demo runs).</summary>
+    public bool? FollowOnStart { get; set; }
 
     private bool _followLoaded;
 
-    // It comes back as the player left it (off at first); snapshot and demo runs leave the saved choice alone.
+    // It comes back as the player left it (on at first, owner, 2026-10-28); snapshot and demo runs leave the saved
+    // choice alone and stay off unless "--follow" says otherwise.
     private void LoadFollowOnce()
     {
         if (_followLoaded)
             return;
         _followLoaded = true;
-        var on = FollowOnStart || !SnapshotMode && !DemoMode && MapFollow.Parse(_session.GetSetting(MapFollow.Setting));
+        var on = FollowOnStart ?? (!SnapshotMode && !DemoMode && MapFollow.Parse(_session.GetSetting(MapFollow.Setting)));
         FollowButton.IsChecked = on;
         Map.SetFollow(on);
     }

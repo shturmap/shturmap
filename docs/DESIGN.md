@@ -1116,7 +1116,10 @@ quoting it anywhere new.
    Follow my position is on** (owner, 2026-10-03: "It should be a toggle in the map view and the camera should
    smooth scroll to the updated player position"). It replaces the rule of 2026-10-01, "a new fix never moves the
    view", made when the study log showed the player zooming back out within seconds of every automatic framing; so
-   following is the player's choice, off by default, and it keeps their zoom (see "Map", "Follow my position").
+   following is the player's choice, and it keeps their zoom (see "Map", "Follow my position"). **On by default**
+   (owner, 2026-10-28: "Also enable the follow position setting of the map per default"): it was off by default
+   because that framing had zoomed the view; since 2026-10-04 following keeps the player's zoom (`FollowState`), so
+   the reason is gone. Turning it off is the player's choice, kept between runs.
    Every new position pings, three bold sand rings leaving the marker over 2.6 s (two still rings with animation
    effects off). Following, the view glides to it. Not following, the map stays where the player put it; out of
    view, a badge at the edge
@@ -2422,8 +2425,12 @@ and their generator are in `brand/` (see `brand/README.md`); `brand\build.cs` al
   scroll to the updated player position"; it replaces 2026-10-01's "a new fix never moves the view", principle 8):
   a toggle at the top of the map controls, the same 36 px square-cornered frame, its own symbol `E759`, the tooltip
   "Follow my position (Shift+F)"; on, its symbol and frame are amber, the app's colour for "on" (2026-10-04: it was
-  the picks' cyan, which then had two meanings; "Design system", one meaning per colour). Off by default, and kept
-  between runs (`followPosition` in shturmap.db). It stands still while the tour is up (*The tour*; 2026-10-15).
+  the picks' cyan, which then had two meanings; "Design system", one meaning per colour). **On by default** (owner,
+  2026-10-28: "Also enable the follow position setting of the map per default"; off by default from 2026-10-03, since
+  the automatic framing of 2026-10-01 had zoomed the view and the study log showed the player zooming back out within
+  seconds, a reason gone since 2026-10-04, when following keeps the player's zoom, `FollowState`), and kept between
+  runs (`followPosition` in shturmap.db, written only when the player turns it on or off, so the default reaches every
+  install where they never did; `MapFollow.Default`). It stands still while the tour is up (*The tour*; 2026-10-15).
   - **On**, each new position glides into view over 2.4 s, eased in and out, at the current zoom; the
     floor follows the height as always, and the position pings as it arrives. Turning it on glides to the last
     position at once. **Slow, and with room ahead** (owner, 2026-10-04: "that smooth panning should be way slower.
@@ -2447,8 +2454,9 @@ and their generator are in `brand/` (see `brand/README.md`); `brand\build.cs` al
     the player. Pointing at a quest or holding a card never moves the view. While the view is away and the position
     is out of it, the edge badge points to it, as without following.
   - A map opened while following (a raid loading) is fitted first, then centred on the player once there is a
-    position. Snapshot and demo runs leave the saved choice alone; `--follow` turns it on from the start (snapshots,
-    the dev view).
+    position. Snapshot and demo runs leave the saved choice alone and keep it off; `--follow` turns it on from the start
+    (snapshots, the dev view), and `--no-follow` keeps it off where the default would turn it on (the dev view's QA
+    flows that place a position, `tools\qa\extract-roll-call`, `glance` and `grid-pointer`, made with it off).
   - The glide draws through the map's own GPU surface and paint, as every other frame; each frame works out its own
     point on the glide as it is drawn. Only while it glides, a frame timer asks for frames at the system timer's pace
     (about 64 a second): the map's 16 ms animation timer and the Rendering event each gave only about 30 a second

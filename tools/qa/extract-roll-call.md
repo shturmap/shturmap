@@ -27,16 +27,16 @@ $qa = Join-Path $env:TEMP 'shturmap-qa\extract-roll-call'
 if (Test-Path $qa) { Remove-Item -Recurse -Force $qa }
 $exe = (Get-ChildItem src\Shturmap.App\bin\Debug -Recurse -Filter Shturmap.exe | Select-Object -First 1).FullName
 $script = (Resolve-Path tools\qa\extract-roll-call.devscript).Path
-$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --verbose --data `"$qa\data`" --dev-script `"$script`""
+$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --no-follow --verbose --data `"$qa\data`" --dev-script `"$script`""
 $app.WaitForExit()
 ```
 
 - The stills go to `%TEMP%\shturmap-qa\extract-roll-call\t0` … `t4`; then `--culture de-DE` and `--window 900x560` for
   the other runs (docs/QA.md, "Replay scripts").
-- `--dev-view`: a fake game of its own; the app exits at the script's `exit`. Follow my position stays off (a new
-  session's setting), so nothing but the roll call moves the view. `--verbose`: the app log has every step, each still's
-  moment, and a `Roll call:` line with each row's hand-off point (the centre of its triangle in the map panel's pixels)
-  and its lift-off.
+- `--dev-view`: a fake game of its own; the app exits at the script's `exit`. `--no-follow`: Follow my position off
+  (on by default since 2026-10-28), so nothing but the roll call moves the view. `--verbose`: the app log has every
+  step, each still's moment, and a `Roll call:` line with each row's hand-off point (the centre of its triangle in the
+  map panel's pixels) and its lift-off.
 - Windows' animation effects on: with them off the band stands still for 5 s with all its rows, the view takes the
   extracts in at once and they are simply lit; nothing here would show. Keep the mouse off Shturmap's window.
 

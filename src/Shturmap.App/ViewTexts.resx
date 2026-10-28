@@ -65,8 +65,8 @@
     <comment>Help, first paragraph: the start of a sentence split for formatting: these words, then the screenshot key in bold ("PrtSc", filled in by the app), then HelpKeyAfter. Together: "In a raid, press PrtSc: the screenshot's name holds your position. …". Keep the space at the end.</comment>
   </data>
   <data name="HelpKeyAfter" xml:space="preserve">
-    <value>: the screenshot's name holds your position. The map stays put; F shows you, Shift+F follows you. </value>
-    <comment>Help, first paragraph: the rest of the sentence after the screenshot key in bold (HelpKeyBefore is its start: "In a raid, press PrtSc"). F and Shift+F are keys. Keep the space at the end: the SHOW ME link (HelpShowMe) follows on the same line.</comment>
+    <value>: the screenshot's name holds your position. The map follows you; Shift+F turns that on and off, F shows you. </value>
+    <comment>Help, first paragraph: the rest of the sentence after the screenshot key in bold (HelpKeyBefore is its start: "In a raid, press PrtSc"). F and Shift+F are keys: F centres the map on the position once, Shift+F turns Follow my position (the map gliding to each new position) on and off, which is on until the player turns it off. Keep the space at the end: the SHOW ME link (HelpShowMe) follows on the same line.</comment>
   </data>
   <data name="HelpShowMe" xml:space="preserve">
     <value>SHOW ME</value>

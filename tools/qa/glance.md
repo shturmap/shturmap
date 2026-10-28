@@ -29,13 +29,15 @@ $qa = Join-Path $env:TEMP 'shturmap-qa\glance'
 if (Test-Path $qa) { Remove-Item -Recurse -Force $qa }
 $exe = (Get-ChildItem src\Shturmap.App\bin\Debug -Recurse -Filter Shturmap.exe | Select-Object -First 1).FullName
 $script = (Resolve-Path tools\qa\glance.devscript).Path
-$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --verbose --data `"$qa\data`" --dev-script `"$script`""
+$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --no-follow --verbose --data `"$qa\data`" --dev-script `"$script`""
 $app.WaitForExit()
 ```
 
 - The stills go to `%TEMP%\shturmap-qa\glance\glance-drawer`, `glance-body`, `glance-gone`, `glance-waits`,
   `glance-after-cue` and `glance-raid-over`; then `--culture de-DE`, `--window 900x560` and `--window 1600x900` for the
   other runs (docs/QA.md, "Replay scripts").
+- `--no-follow`: Follow my position off (on by default since 2026-10-28), so the raid's position doesn't move the
+  view under the plate.
 - `--verbose`: the app log (`$qa\data\logs`) has the lines `Example glance: reading n of 2` and `In-raid glance:
   reading n, a LOOT pane, room 1136x276 DIP: 4 regions at 48 DIP, 0 cut short, 0 in the ALSO line` (the room under the
   head; how many regions stand, at which cell size, how many draw only their grid's top rows, how many gave way to the

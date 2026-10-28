@@ -25,13 +25,15 @@ $qa = Join-Path $env:TEMP 'shturmap-qa\grid-pointer'
 if (Test-Path $qa) { Remove-Item -Recurse -Force $qa }
 $exe = (Get-ChildItem src\Shturmap.App\bin\Debug -Recurse -Filter Shturmap.exe | Select-Object -First 1).FullName
 $script = (Resolve-Path tools\qa\grid-pointer.devscript).Path
-$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --verbose --window 900x560 --data `"$qa\data`" --dev-script `"$script`""
+$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --no-follow --verbose --window 900x560 --data `"$qa\data`" --dev-script `"$script`""
 $app.WaitForExit()
 ```
 
 - The stills go to `%TEMP%\shturmap-qa\grid-pointer\plan-notice`, `plan`, `plan-moved`, `plan-off-grid`, `plan-left`,
   `raid-you`, `raid` and `raid-left`; then `--window 1600x900` and `--culture de-DE` for the other runs (docs/QA.md,
-  "Replay scripts"). `--window` takes pixels: the DIP size times the monitor's scale.
+  "Replay scripts"). `--window` takes pixels: the DIP size times the monitor's scale. `--no-follow`: Follow my position
+  off (on by default since 2026-10-28), so the raid's position doesn't move the view and the pointer's fractions land
+  on the squares named below.
 - `--verbose`: the app log (`$qa\data\logs`) has a line per `pointer` step, "pointer: at 225, 216 DIP on the map; square
   D4-2" (at 900×560), with ", the readout's line not drawn (the pointer on it, or a plate over it)" under the notice, "no
   square under it" off the lettered grid, and "pointer: off the map".

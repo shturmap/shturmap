@@ -6,6 +6,24 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-10-28: Follow my position on by default
+
+**Asked** (owner, 2026-10-28): "Also enable the follow position setting of the map per default". It was off by default
+because the automatic framing of 2026-10-01 zoomed the view and the study log showed the player zooming back out within
+seconds; since 2026-10-04 following keeps the player's zoom (`FollowState`), so that reason is gone. **Found:**
+`followPosition` is written to shturmap.db only when the player turns following on or off (the toggle or Shift+F,
+`MainWindow.SetFollow`), never at a first start or with other settings, so every install where the player never
+chose gets the new default; a stored "off" is the player's own choice and stays. **Built:** `MapFollow.Default` on
+(DESIGN.md principle 8 and "Screen anatomy", *Follow my position*); snapshot and demo runs stay off as before, and a
+new developer flag `--no-follow` keeps the dev view's QA flows that place a position as they were made
+(`tools\qa\extract-roll-call`, `glance`, `grid-pointer`). Help's first paragraph said "The map stays put"; it now
+says "The map follows you; Shift+F turns that on and off, F shows you.", with its German (for the senior translator).
+**Open:** the next release's notes say it. And with following on, What's New's grid preview (0.7.0's line) opens
+centred on its made-up position instead of at its own framing (a dev-view run, 2026-10-28: the walk's start in the
+middle, not left of it): a new scene starts on the player while following (`MapView.SetScene`), and only the tour
+holds following back (`MapView.FollowHeld`); 0.7.1's grid-pointer preview stages a position the same way (not run).
+A bug for those who turned following on until now, every player's with this default; not fixed, the owner's call.
+
 ## 2026-10-28: the Release workflow and ModelScope's outage
 
 **What happened:** on the evening of 28 October ModelScope, the hub PaddleOCR's model comes from, answered GitHub's

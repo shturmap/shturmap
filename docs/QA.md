@@ -207,8 +207,9 @@ ninth under it lit, the strips' letter and number, the readout's pointer line al
 one, under a notice not drawn, and all of it gone as the pointer leaves.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for
-  instance `tour end` (a `--dev-view` session starts as a first start, and the tour opens by itself), `quest start <id
-  or name>`, `pick`, `show` (`show <quest> at row`: its card held at its own row, as a click holds it, so a card from
+  instance `tour end` (a `--dev-view` session starts as a first start: the tour opens by itself, and Follow my position
+  is on, since 2026-10-28, unless the run says `--no-follow`), `quest start <id or name>`, `pick`, `show` (`show
+  <quest> at row`: its card held at its own row, as a click holds it, so a card from
   a row near the window's foot can be pictured), `hover`, `point`, `pointer <fx> <fy> | leave` (the mouse onto the map at
   those fractions of its size, as its own moves are, or off it), `whatsnew [<version>] [<n>]` (an older version's
   card with its version, `whatsnew 0.4.0 3`), `whatsnew [<version>] click <n>` (taps line n, as a click does),
