@@ -28,4 +28,14 @@ public static class StatusBarFit
     /// <param name="room">The bar's width.</param>
     /// <param name="needed">The width of everything in the bar, the words and the whole last fix included.</param>
     public static bool Words(bool shown, double room, double needed) => shown ? needed <= room : needed + Slack <= room;
+
+    /// <summary>
+    /// Whether Halloween's lantern stands in the bar (owner, 2026-10-31; docs/DESIGN.md §4, "Halloween"). It goes before
+    /// anything that says something: only while the bar has room for all it says and the lantern too.
+    /// </summary>
+    /// <param name="shown">Whether the lantern is shown now.</param>
+    /// <param name="room">The bar's width.</param>
+    /// <param name="needed">The width of everything in the bar without the lantern, as for <see cref="Words"/>.</param>
+    /// <param name="lantern">The width the lantern takes, the gap beside it included.</param>
+    public static bool Lantern(bool shown, double room, double needed, double lantern) => Words(shown, room, needed + lantern);
 }

@@ -1597,7 +1597,7 @@
       </Grid>
 
       <!-- The map. -->
-      <Grid Grid.Column="1">
+      <Grid x:Name="MapPanel" Grid.Column="1">
         <controls:MapView x:Name="Map" />
 
         <!-- The stash desk, in the map's place out of a raid (docs/DESIGN.md §4, *The stash desk*; Controls.DeskBoard). The

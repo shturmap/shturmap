@@ -720,6 +720,10 @@
     <value>DESK</value>
     <comment>en: DESK</comment>
   </data>
+  <data name="HalloweenTape" xml:space="preserve">
+    <value>QUARANTÄNE  ✕  КАРАНТИН</value>
+    <comment>en: QUARANTINE  ✕  КАРАНТИН</comment>
+  </data>
   <data name="DeskSwitchPlanTip" xml:space="preserve">
     <value>Die Raid-Planung: deine Maps, Quests und was du mitnimmst</value>
     <comment>en: The raid planner: your maps, quests and what to bring</comment>

@@ -194,6 +194,16 @@ public sealed partial class MapView : Grid
 
     private IReadOnlyList<SKRect> PlatePixels() => _plateOver.Select(Pixels).ToList();
 
+    /// <summary>Where the last frame drew the grid's readout at the map's top left, YOU's line and the pointer's (DIPs in this
+    /// view), null while it drew none: Halloween's web keeps off it (MainWindow.HalloweenDeco).</summary>
+    public Windows.Foundation.Rect? Readout => _readoutShown is { } r
+        ? new Windows.Foundation.Rect(r.Left / PixelScale, r.Top / PixelScale, r.Width / PixelScale, r.Height / PixelScale) : null;
+
+    /// <summary>The readout came, went or changed its size.</summary>
+    public event Action? ReadoutChanged;
+
+    private SKRect? _readoutShown;
+
     private SKRect Pixels(Windows.Foundation.Rect r) =>
         SKRect.Create((float)r.X * PixelScale, (float)r.Y * PixelScale, (float)r.Width * PixelScale, (float)r.Height * PixelScale);
 
@@ -698,6 +708,11 @@ public sealed partial class MapView : Grid
         GlideStep();
         ZoomStep();
         MapRenderer.Render(canvas, _camera, _scene, UiScale);
+        if (_scene.ReadoutShown != _readoutShown)
+        {
+            _readoutShown = _scene.ReadoutShown;
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => ReadoutChanged?.Invoke());
+        }
         // The scale bar keeps its place while the view only moves, and settles in the first frame drawn with the view still
         // (MapRenderer.Scale). The end of a move draws no frame after its last by itself (AnimateView, the roll call's and
         // the tour's; a zoom of the wheel, the keys, the buttons or a double-click; a Follow glide; a drag), so a frame

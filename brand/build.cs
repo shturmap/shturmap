@@ -48,6 +48,9 @@ Output.Ico(Path.Combine(root.FullName, "src", "Shturmap.App", "Assets", "Shturma
 // developer build is never taken for the release (docs/DESIGN.md §8, "Developer aids"). Logo.Dev picks the variant.
 Output.Ico(Path.Combine(root.FullName, "src", "Shturmap.App", "Assets", "Shturmap-dev.ico"),
     [16, 20, 24, 32, 40, 48, 64, 96, 128, 256], n => Logo.DevVariant(n <= 40 ? Logo.Small(n) : icon, Logo.Dev));
+// The release's window icon while Halloween is on (docs/DESIGN.md §4, "Halloween").
+Output.Ico(Path.Combine(root.FullName, "src", "Shturmap.App", "Assets", "Shturmap-halloween.ico"),
+    [16, 20, 24, 32, 40, 48, 64, 96, 128, 256], Logo.Pumpkin);
 Console.WriteLine($"Built the logo set in {brand}");
 
 record Layer(string Fill, SKPath Path);
@@ -104,6 +107,32 @@ static class Logo
                 return d with { Layers = [.. d.Layers, new(Dark.Amber, Geo.Poly(n - b - t, b, n - b, b, n - b, b + t))] };
             }
         }
+    }
+
+    // The Ш-o'-lantern of the status bar (Controls.Lantern; owner, 2026-10-31), on no plate: around 0,0 in the lantern's
+    // units, in a square of 27. Up to 24 px without the ribs, its eyes and Ш larger, so they still read.
+    public static Drawing Pumpkin(int n)
+    {
+        const string Body = "#D9822B", Carved = "#E2CF9C", Stem = "#8A8778", Rib = "#4D0B0C0B";
+        var small = n <= 24;
+        var layers = new List<Layer>
+        {
+            new(Stem, Geo.Rect(-1.3, -12.2, 2.6, 4)),
+            new(Body, Geo.Union([Geo.Oval(-6.8, 0, 6.4, 8.8), Geo.Oval(6.8, 0, 6.4, 8.8), Geo.Oval(0, 0, 7, 9.6)])),
+        };
+        if (!small)
+        {
+            (double, double) At(double x, double t) => (x * (1 + t * (1 - t)), -8.6 + 17.2 * t);
+            var t = Enumerable.Range(0, 9).Select(i => i / 8.0).ToList();
+            layers.Add(new(Rib, Geo.Union([Geo.Stroke(t.Select(v => At(-4, v)), 0.8), Geo.Stroke(t.Select(v => At(4, v)), 0.8)])));
+        }
+        layers.Add(new(Carved, small
+            ? Geo.Union([Geo.Poly(-9.4, -2.8, -5.2, -6.6, -3, -2.2), Geo.Poly(9.4, -2.8, 5.2, -6.6, 3, -2.2)])
+            : Geo.Union([Geo.Poly(-8.2, -3.4, -5.2, -5.6, -3.8, -2.6), Geo.Poly(8.2, -3.4, 5.2, -5.6, 3.8, -2.6)])));
+        layers.Add(new(Carved, small
+            ? Geo.Poly(-8, -0.2, -5, -0.2, -5, 3.6, -1.5, 3.6, -1.5, -0.2, 1.5, -0.2, 1.5, 3.6, 5, 3.6, 5, -0.2, 8, -0.2, 8, 6.8, -8, 6.8)
+            : Geo.Poly(-6, -0.2, -3.8, -0.2, -3.8, 3, -1.1, 3, -1.1, -0.2, 1.1, -0.2, 1.1, 3, 3.8, 3, 3.8, -0.2, 6, -0.2, 6, 5.4, -6, 5.4)));
+        return new(27, 27, layers.Select(l => l with { Path = Geo.Moved(l.Path, 1, 13.5, 14.8) }).ToList());
     }
 
     // 256 units: the plate and its border, quiet crop marks, and the Ш with a chevron cut through the centre stem.
@@ -262,6 +291,13 @@ static class Geo
     {
         using var b = new SKPathBuilder();
         b.AddRect(SKRect.Create((float)x, (float)y, (float)w, (float)h), SKPathDirection.Clockwise);
+        return b.Detach();
+    }
+
+    public static SKPath Oval(double cx, double cy, double rx, double ry)
+    {
+        using var b = new SKPathBuilder();
+        b.AddOval(SKRect.Create((float)(cx - rx), (float)(cy - ry), (float)(2 * rx), (float)(2 * ry)), SKPathDirection.Clockwise);
         return b.Detach();
     }
 

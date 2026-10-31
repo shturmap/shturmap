@@ -41,6 +41,8 @@ public static class Palette
     public const string Sand = "#E9E2C8";
     // The dev build's icon plate; until 2026-10-04 also the one colour of every picked quest.
     public const string Kept = "#3FD2E0";
+    // Halloween's decoration and nothing else (owner, 2026-10-31; docs/DESIGN.md §4, "Halloween").
+    public const string Pumpkin = "#D9822B";
     // The picked quests, one colour each: the first eight of ColorBrewer's "Set3", a table of soft colours made for
     // telling categories apart on maps (owner, 2026-10-04, from a panel of six palettes: "Go for D"). In the order
     // picks take them: the first four are the ones easiest to tell from each other and from the map's own colours;

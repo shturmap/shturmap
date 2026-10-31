@@ -215,6 +215,8 @@ public partial class App : Application
             // Developer aid: Follow my position on from the start (snapshot runs leave it off otherwise), or with
             // "--no-follow" off (on is the default; the dev view's QA flows that place a position were made with it off).
             FollowOnStart = cli.Contains("--follow") ? true : cli.Contains("--no-follow") ? false : null,
+            // Developer aid for a dressed-up snapshot: "--ghost-out" holds Halloween's ghost looked out (MainWindow.HalloweenDeco).
+            GhostOutOnStart = cli.Contains("--ghost-out"),
             // Developer aid: "--halloween" dresses this run up whatever the date (snapshots, the dev view), "--no-halloween"
             // keeps it plain (docs/DESIGN.md, "Halloween").
             HalloweenOnStart = cli.Contains("--halloween") ? true : cli.Contains("--no-halloween") ? false : null,

@@ -15,6 +15,7 @@ in ink with MAP cut out of an amber strip. Everything here is built by `build.cs
 | `logo-dark.png`, `logo-light.png` | The logos at 80 px tall (twice README size), as raster fallbacks |
 | `social-preview.png` | The repository's social preview, 1280×640 (GitHub: Settings → General → Social preview) |
 | `../src/Shturmap.App/Assets/Shturmap.ico` | The app icon: the small drawing fitted to 16, 20, 24, 32 and 40 px, the detailed one at 48 to 256 px |
+| `../src/Shturmap.App/Assets/Shturmap-halloween.ico` | The release's window icon while Halloween is on: the status bar's Ш-o'-lantern, on no plate |
 
 The SVGs are plain filled paths over a viewBox (no masks, text or fonts), so they look the same everywhere.
 
