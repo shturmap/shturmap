@@ -48,13 +48,30 @@ public class HalloweenDecoTests
     [Theory]
     [InlineData(476, 94)] // a tall window: where the panel drew it
     [InlineData(216, 94)] // just enough for the tape's lower side above the floor list
-    [InlineData(136, 54)] // the smallest window with six floors: nearer the corner
+    [InlineData(136, 54)] // a low window with six floors: nearer the corner
     public void The_tape_stands_94_from_the_corner_or_nearer_where_the_map_buttons_come_up(double controlsTop, double inset) =>
-        Assert.Equal(inset, HalloweenDeco.TapeInset(controlsTop));
+        Assert.Equal(inset, HalloweenDeco.TapeInset(controlsTop, width: 1200));
 
     [Fact]
     public void The_tape_goes_where_its_words_would_not_read() =>
-        Assert.Null(HalloweenDeco.TapeInset(100));
+        Assert.Null(HalloweenDeco.TapeInset(100, width: 1200));
+
+    [Theory]
+    [InlineData(500)] // the smallest window, 900×560: Lighthouse has no floor list, and its names lie in the corner
+    [InlineData(639)]
+    public void The_tape_goes_at_the_smallest_window_floor_list_or_none(double width) =>
+        Assert.Null(HalloweenDeco.TapeInset(286, width));
+
+    [Fact]
+    public void The_tape_stays_at_a_larger_window() =>
+        Assert.Equal(94, HalloweenDeco.TapeInset(286, width: 640));
+
+    [Theory]
+    [InlineData(RaidPhase.Menu, true)]
+    [InlineData(RaidPhase.Loading, false)] // the raid's map is up and being read
+    [InlineData(RaidPhase.InRaid, false)]
+    public void The_tape_and_the_graveyard_stand_on_the_map_between_raids_only(RaidPhase phase, bool stand) =>
+        Assert.Equal(stand, HalloweenDeco.StandOnTheMap(phase));
 
     [Theory]
     [InlineData(800, GraveyardFit.Whole)]

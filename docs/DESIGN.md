@@ -1759,11 +1759,18 @@ this decoration alone, the rest in existing tokens.
 - **Quarantine tape.** A strip 28 DIP wide at 45° across the top right corner, its centre 94 DIP from the top and from the
   right edge, in `Pumpkin` with `Ground` hairlines and a soft shadow; its words in `Ground`, semi-condensed semibold 14.5 at
   every text size (`HalloweenTape`, КАРАНТИН in every language). Nearer the corner where the floor list comes up the right
-  edge, and gone where its words would no longer read (Streets' six floors at 900×560).
+  edge, and gone where its words would no longer read. Gone in a panel narrower than 640 DIP, a window under about 1040, the
+  smallest among them (UI QA pass, 2026-10-31: on Lighthouse at 900×560, with no floor list, it cut "Transit to Re…" and
+  "Passage by the…").
 - **Graveyard.** A low silhouette along the foot between the credit and the buttons: mound, crosses, rounded tombstones, a
-  bare tree about 88 DIP tall, a small lit pumpkin, in `Raised` with `LineStrong` on two tombstones. It stands on the grid's
-  strip, not over its letters. With less than 690 DIP of room it steps back to its right part (360 DIP), with less than that
-  it hides.
+  bare tree about 88 DIP tall, a small lit pumpkin, in `Raised` with `LineStrong` on two tombstones, all at 60 % so that a map's
+  names read through it (the same pass: opaque, at 1600×900 in the fit view a tombstone hid the middle of Woods' "RUAF
+  Roadblock", and a cross ran through Interchange's "Transit to Customs"). It stands on the grid's strip, not over its
+  letters. With less than 690 DIP of room it steps back to its right part (360 DIP), with less than that it hides.
+- **Between raids only: the tape and the graveyard** (the same pass; `HalloweenDeco.StandOnTheMap`). In a raid a zoomed or
+  followed map can pass any symbol under them, and its map is what the player reads, so they are gone at once, without motion,
+  from the moment a raid starts loading, when its map is already up and being read, until the raid is over. The web, the
+  spider and the lantern stay.
 - **Peeking ghost.** `Ink` at 93 %, 30 DIP wide, about 480 DIP below the panel's top (higher in a low window, clear of the map's
   foot). It slides out from behind the rail's edge over 0.8 s, stays 2 s and goes back, once every 20 to 40 minutes at random.
 
@@ -1795,8 +1802,11 @@ allocation worth avoiding).
 - **A colony bursts out of the big cue** (`BatColony`; when: `Rules.ColonyRule`). As RAID LOADING or QUEST COMPLETE springs
   open, 22 bats leave the band's middle at both sides, up two times in three and down the third, and scatter off the
   map panel's edges, on any panel and for any seed, all gone within 3 s (out of view after about 2 s: 1.8 s at 1600 × 1000).
-  Half-spans go by depth from 13 to 55 DIP, most of them small, small ones behind big ones, each growing to its size as it
-  comes at you. It draws above the band, across the title and CHECK YOUR KIT: the owner took that for the moment it takes. Never in a
+  Half-spans go by depth from 13 to 55 DIP on a 1200-wide panel, most of them small, small ones behind big ones, each growing
+  to its size as it comes at you. They scale with the panel, up to 1.7 times and never below 1, by the root of its area over
+  the prototype's 1200 × 821 (`BatColony.SizeScale`; UI QA pass, 2026-10-31: at the owner's usual panel of about 2176 × 1352 the
+  largest span was about 5 % of its width against the approved prototype's 9 %, and the bats a third of their share of the
+  area), so a small window's stay as they are and that panel's largest is 8 %. The carriers keep their fixed size. It draws above the band, across the title and CHECK YOUR KIT: the owner took that for the moment it takes. Never in a
   raid: a QUEST COMPLETE that comes while one loads or runs has none, nor does any other cue. It has a canvas of its own
   above the cue, the map panel's size, taking no clicks, there only while the bats fly (`MainWindow.HalloweenBats`), and
   nothing ticks once they have gone. Its frame costs about 1.3 ms at 1600 × 1000 on the CPU (median; 8 ms at most,

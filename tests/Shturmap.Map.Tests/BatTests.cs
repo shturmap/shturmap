@@ -123,15 +123,42 @@ public class BatTests
 
     [Theory]
     [MemberData(nameof(Panels))]
-    public void It_has_22_bats_of_half_a_span_of_13_to_55_small_ones_behind_big_ones(int width, int height)
+    public void It_has_22_bats_of_half_a_span_of_13_to_55_at_the_panels_scale_small_ones_behind_big_ones(int width, int height)
     {
         var colony = new BatColony(BatColony.ApprovedSeed, width, height);
         var all = AllBats(colony);
+        var scale = (float)BatColony.SizeScale(width, height);
         Assert.Equal(22, all.Count);
-        Assert.All(all.Values, b => Assert.InRange(b.Largest, 13, 55.01f));
+        Assert.All(all.Values, b => Assert.InRange(b.Largest, 13 * scale, 55.01f * scale));
         // Bat 0 is drawn first, and so behind: each is no larger than the next.
         var ordered = all.OrderBy(b => b.Key).Select(b => b.Value.Largest).ToList();
         Assert.Equal(ordered.Order(), ordered);
+    }
+
+    [Theory]
+    [InlineData(500, 481, 1)] // the smallest window: as it was
+    [InlineData(1200, 821, 1)] // the prototype's
+    [InlineData(1200, 400, 1)] // never below 1
+    [InlineData(2176, 1352, 1.7)] // the owner's usual window: the most, just
+    [InlineData(1500, 1026.25, 1.25)]
+    [InlineData(3640, 2000, 1.7)]
+    public void The_bats_grow_with_the_panels_area_from_1_up_to_1_7_times(float width, float height, double scale) =>
+        Assert.Equal(scale, BatColony.SizeScale(width, height), 0.001);
+
+    // Each bat is its approved size times the scale, the same bats: the sizes come from the seed alone.
+    [Fact]
+    public void A_large_panel_flies_the_same_bats_larger()
+    {
+        var approved = AllBats(new BatColony(BatColony.ApprovedSeed, 1200, 821));
+        var large = AllBats(new BatColony(BatColony.ApprovedSeed, 2176, 1352));
+        var small = AllBats(new BatColony(BatColony.ApprovedSeed, 500, 481));
+        foreach (var (bat, seen) in approved)
+        {
+            Assert.Equal(seen.Largest * 1.7, large[bat].Largest, 0.05);
+            Assert.Equal(seen.Largest, small[bat].Largest, 0.01);
+        }
+        // The largest span back to about the prototype's share of the panel's width (53 × 2 of 1200 is 9 %).
+        Assert.InRange(large.Values.Max(b => b.Largest) * 2 / 2176, 0.08, 0.09);
     }
 
     [Theory]

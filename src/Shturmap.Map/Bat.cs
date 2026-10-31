@@ -150,7 +150,8 @@ public static class Bat
 
     // The panel's blur, a canvas shadow of max(4, 0.42 × half-span) DIP: twice the sigma Skia takes. A filter per half a
     // DIP of sigma, kept for the app's life: a colony's bats grow as they come at you, and a filter a bat a frame was the
-    // one allocation worth avoiding. At most some 25 of them; they hold no state, so any thread may share them.
+    // one allocation worth avoiding. At most 36 of them, from 4 steps up to the 39 of the largest bat there is (55 DIP on a
+    // panel that makes it 1.7 times that, BatColony.SizeScale); they hold no state, so any thread may share them.
     private static readonly ConcurrentDictionary<int, SKMaskFilter> Glows = new();
 
     private static SKMaskFilter GlowOf(float halfSpan)

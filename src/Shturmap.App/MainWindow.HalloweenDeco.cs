@@ -69,6 +69,7 @@ public sealed partial class MainWindow
             Dress();
         var deco = _mapDeco!;
         deco.Visibility = ViewModel.DeskUp ? Visibility.Collapsed : Visibility.Visible;
+        deco.BetweenRaids(HalloweenDeco.StandOnTheMap(_phase));
         PlaceHalloweenDeco();
 
         var now = DateTime.Now;

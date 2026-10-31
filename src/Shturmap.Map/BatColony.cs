@@ -12,8 +12,9 @@ public readonly record struct BatPose(int Bat, float X, float Y, float HalfSpan,
 /// <summary>
 /// The colony that bursts out of the big cue as it springs open, while the season is on (owner, 2026-10-31: "change the
 /// animation to be one with cool bats flying"; docs/DESIGN.md, "Halloween", *The bats*): 22 bats from the band's middle,
-/// scattering off the panel's edges, all gone within <see cref="Length"/>. Sizes go by depth, half-span 13 to 55 DIP, most of
-/// them small, and the small ones fly behind the big ones. Geometry only: a seed and a panel's size give the same flight
+/// scattering off the panel's edges, all gone within <see cref="Length"/>. Sizes go by depth, half-span 13 to 55 DIP on the
+/// prototype's panel and larger on a larger one (<see cref="SizeScale"/>), most of them small, and the small ones fly behind
+/// the big ones. Geometry only: a seed and a panel's size give the same flight
 /// every time, so it can be tested and drawn headless (<c>shturmap-cli frames --scene colony</c>); the window draws it on a
 /// canvas of its own (MainWindow.HalloweenBats). When it flies is Rules.ColonyRule's.
 /// </summary>
@@ -32,6 +33,18 @@ public sealed class BatColony
     private const float PanelWidth = 1200;
     private const float PanelHeight = 821;
 
+    /// <summary>The most a large panel makes of the bats' sizes.</summary>
+    public const double MostSizeScale = 1.7;
+
+    /// <summary>
+    /// How much larger the bats are on a panel of this size than on the prototype's: with the panel's area, so their share of it
+    /// stays about what the owner approved (UI QA pass of 2026-10-31: at a panel of 2176 × 1352 the largest span was about 5 % of
+    /// the width against the prototype's 9 %, and the bats a third of their share of the area), up to
+    /// <see cref="MostSizeScale"/>; never below 1, so a small window's stay as they are.
+    /// </summary>
+    public static double SizeScale(float width, float height) =>
+        Math.Clamp(Math.Sqrt((double)width * height / ((double)PanelWidth * PanelHeight)), 1, MostSizeScale);
+
     private readonly record struct Flier(float X, float Y, double Angle, double Start, double Duration, double Distance, float Span, double Beats,
         double Wobble, double Phase, double Curl);
 
@@ -45,6 +58,7 @@ public sealed class BatColony
         var random = new Mulberry32((uint)seed);
         var bats = new Flier[Count];
         var scale = Math.Max(width / PanelWidth, height / PanelHeight);
+        var size = SizeScale(width, height);
         for (var i = 0; i < Count; i++)
         {
             var side = i % 2 == 1 ? 1 : -1;
@@ -56,7 +70,7 @@ public sealed class BatColony
             var start = 0.08 + random.Next() * 0.5;
             var duration = 1.5 + (1 - depth) * 0.8;
             var distance = (760 + random.Next() * 420) * scale;
-            var span = (float)(13 + depth * depth * 42);
+            var span = (float)((13 + depth * depth * 42) * size);
             var wobble = 18 + random.Next() * 46;
             var phase = random.Next() * 6;
             var curl = (random.Next() - 0.5) * 0.7;

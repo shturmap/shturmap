@@ -45,6 +45,8 @@
       </Canvas>
     </Canvas>
 
+    <!-- The tape and the graveyard, between raids only (BetweenRaids). -->
+    <Grid x:Name="TapeAndGraves">
     <!-- The tape across the top right corner; its margin is where its centre stands (Place). -->
     <Canvas x:Name="Tape" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,94,94,0">
       <Canvas>
@@ -73,8 +75,9 @@
       </Canvas>
     </Canvas>
 
-    <!-- The graveyard along the foot, 690 wide; the numbers are the window's the panel was drawn on (right end, map's foot). -->
-    <Canvas x:Name="Graves" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="690" Height="110" Margin="0,0,94,0">
+    <!-- The graveyard along the foot, 690 wide; the numbers are the window's the panel was drawn on (right end, map's foot).
+         Translucent, so that a map's names read through it (QA pass of 2026-10-31: opaque, a tombstone hid "RUAF Roadblock"). -->
+    <Canvas x:Name="Graves" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="690" Height="110" Margin="0,0,94,0" Opacity="0.6">
       <Canvas>
         <Canvas.RenderTransform>
           <TranslateTransform X="-800" Y="-751" />
@@ -100,6 +103,7 @@
         </Canvas>
       </Canvas>
     </Canvas>
+    </Grid>
 
     <!-- The ghost, behind the rail's edge until it looks out (Peek). -->
     <Canvas x:Name="Ghost" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">

@@ -91,7 +91,7 @@ public sealed partial class MapDeco : UserControl
         if (placed == _placed)
             return;
         _placed = placed;
-        if (HalloweenDeco.TapeInset(controlsTop) is { } inset)
+        if (HalloweenDeco.TapeInset(controlsTop, ActualWidth) is { } inset)
         {
             Tape.Margin = new Thickness(0, inset, inset, 0);
             Tape.Visibility = Visibility.Visible;
@@ -107,6 +107,10 @@ public sealed partial class MapDeco : UserControl
         GravesLeft.Visibility = fit == GraveyardFit.Whole ? Visibility.Visible : Visibility.Collapsed;
         MoundPart.Visibility = fit == GraveyardFit.Part ? Visibility.Visible : Visibility.Collapsed;
     }
+
+    /// <summary>The tape and the graveyard stand on the map or are gone, at once (Rules.HalloweenDeco.StandOnTheMap).</summary>
+    public void BetweenRaids(bool between) =>
+        TapeAndGraves.Visibility = between ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>
     /// The map draws the grid's readout ("YOU C8-7") at its top left, under this layer, where the player reads it from a

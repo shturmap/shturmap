@@ -30,6 +30,9 @@ public static class HalloweenDeco
     /// <summary>The tape's centre this close to the corner still leaves its words readable (DIP).</summary>
     public const double TapeInsetLeast = 50;
 
+    /// <summary>A panel narrower than this has no tape (DIP): the smallest window's is 500, a window 1040 wide's about 640.</summary>
+    public const double TapeFromWidth = 640;
+
     // How far down the right edge the tape's lower side reaches past twice its inset (half its 28 DIP width at 45°), and
     // what it keeps clear of the map's buttons and floor list.
     private const double TapeReach = 20, TapeGap = 8;
@@ -65,11 +68,21 @@ public static class HalloweenDeco
     /// <param name="height">The map panel's height.</param>
     public static double GhostAt(double height) => Math.Min(GhostAtMost, height - GhostFoot);
 
+    /// <summary>The tape and the graveyard stand between raids only (QA pass of 2026-10-31: in a raid a zoomed or followed map
+    /// passes any symbol under them, and its map is what the player reads). From the moment a raid loads, when the raid's map
+    /// is up and being read, until it is over, they are gone, without motion. The web, the spider and the lantern stay.</summary>
+    public static bool StandOnTheMap(RaidPhase phase) => phase == RaidPhase.Menu;
+
     /// <summary>The tape's centre from the panel's top and right edges, closer to the corner where the map's buttons and
-    /// floor list come up the right edge; null where there isn't room for it to be read.</summary>
+    /// floor list come up the right edge; null where there isn't room for it to be read, and in a panel too narrow for it,
+    /// where the map fills the corner and the tape would lie over its names (QA pass of 2026-10-31: on Lighthouse at
+    /// 900×560, "Transit to Re…" and "Passage by the…").</summary>
     /// <param name="controlsTop">How far below the panel's top the buttons and the floor list begin.</param>
-    public static double? TapeInset(double controlsTop)
+    /// <param name="width">The panel's width.</param>
+    public static double? TapeInset(double controlsTop, double width)
     {
+        if (width < TapeFromWidth)
+            return null;
         var inset = Math.Min(TapeInsetMost, (controlsTop - TapeGap - TapeReach) / 2);
         return inset >= TapeInsetLeast ? inset : null;
     }
