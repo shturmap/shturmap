@@ -173,9 +173,10 @@ switch (command)
 // DATA where the data now gives a row's faction itself or its extracts carry a field they didn't on 2026-10-17). Last,
 // what the general rules for the data's extract defects did as it loaded (Data.TarkovDev.ExtractRepairs), one line each:
 // OUTSIDE (copies outside their map dropped; those kept near the edge), FACTION FROM BASE, EXTRACTS FROM BASE, FACTION
-// BY HAND; "none" where the data needs it no more. And PRESETS: the weapons BRING pictures (a weapon row's first), how
-// many by their default preset (ItemSources.PictureId), with GUN WITHOUT PRESET (a gun pictured by its bare receiver)
-// and PRESET NOT AN ITEM (a preset id the items lack, or not of type "preset").
+// BY HAND, EVENT EXITS (an event's map's only exits, ExitFacts.EventExits); "none" where the data needs it no more. And
+// PRESETS: the weapons BRING pictures (a weapon row's first), how many by their default preset (ItemSources.PictureId),
+// with GUN WITHOUT PRESET (a gun pictured by its bare receiver) and PRESET NOT AN ITEM (a preset id the items lack, or
+// not of type "preset").
 static async Task Bring(string mode)
 {
     var cache = Shturmap.Session.AppPaths.Default.DataCache;
@@ -247,7 +248,7 @@ static async Task Bring(string mode)
              {
                  (ExtractRepairs.Rule.Outside, "OUTSIDE, dropped"), (ExtractRepairs.Rule.OutsideKept, "OUTSIDE, kept"),
                  (ExtractRepairs.Rule.FactionFromBase, "FACTION FROM BASE"), (ExtractRepairs.Rule.ExtractsFromBase, "EXTRACTS FROM BASE"),
-                 (ExtractRepairs.Rule.FactionByHand, "FACTION BY HAND"),
+                 (ExtractRepairs.Rule.FactionByHand, "FACTION BY HAND"), (ExtractRepairs.Rule.EventExitsFromBase, "EVENT EXITS"),
              })
     {
         var done = data.ExtractRepairs.Where(r => r.Rule == rule).ToList();
@@ -581,7 +582,7 @@ static async Task Spawns(string mode)
                 .Select(s => s.Position!.ToWorld()).ToList(),
             [Shturmap.Map.MarkerKind.SniperSpawn] = scav.Where(s => s.Categories?.Contains("bot") == true && s.Categories?.Contains("sniper") == true)
                 .Select(s => s.Position!.ToWorld()).ToList(),
-            [Shturmap.Map.MarkerKind.BossSpawn] = (map.Bosses ?? []).Where(b => b.Mob is not ("pmcUSEC" or "pmcBEAR"))
+            [Shturmap.Map.MarkerKind.BossSpawn] = (map.Bosses ?? []).Where(b => b.Mob is not ("pmcUSEC" or "pmcBEAR") && !GameData.IsInfectedCrowd(b.Mob))
                 .SelectMany(b => b.SpawnLocations ?? []).SelectMany(l => l.Positions ?? []).Select(p => p.ToWorld()).ToList(),
         };
         var markers = Shturmap.Map.MapContentBuilder.SpawnZones(data, map);

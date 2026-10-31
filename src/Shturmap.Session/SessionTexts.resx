@@ -676,6 +676,10 @@
     <value>{key} for the door</value>
     <comment>Raid card, under an extract, in gold: the key that opens the door to it, pictured beside it. {key}: the key's name from the data, 'Factory emergency exit key'.</comment>
   </data>
+  <data name="ExtractMayNeedItem" xml:space="preserve">
+    <value>May need an item</value>
+    <comment>Raid card, under an extract of a Halloween event map, in gold: a web page says it takes an item to open. Unconfirmed and no item named, so it is a maybe.</comment>
+  </data>
   <data name="ExtractNoBackpack" xml:space="preserve">
     <value>No backpack</value>
     <comment>Raid card, under an extract, in gold: leaving there takes taking the backpack off (the way out is too narrow).</comment>

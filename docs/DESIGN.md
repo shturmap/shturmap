@@ -3791,7 +3791,8 @@ spawns below).
   (owner, 2026-10-04, from the review: until then a red diamond with a dark centre, which at its size was mostly collar
   and centre, weaker than a quest's disc, and shared its outline with the violet transit diamond; the octagon is a
   shape nothing else uses, and all red; from then until 2026-10-17 every zone's was solid at full strength). Every mob in the data's bosses list counts except the AI PMCs
-  (`pmcUSEC`, `pmcBEAR`, which come everywhere): bosses, and since the map audit (owner, 2026-10-03) Rogues
+  (`pmcUSEC`, `pmcBEAR`, which come everywhere) and the Halloween event's infected crowd (`GameData.IsInfectedCrowd`,
+  coordinator, 2026-10-31: no boss to a player; Infected Tagilla is one, and is named in Plan's line and the raid card's too): bosses, and since the map audit (owner, 2026-10-03) Rogues
   (Lighthouse, Icebreaker), Raiders (Reserve, The Lab), cultists (Customs, Woods, Shoreline, Night Factory, Ground Zero
   21+), AF and Black Division (Terminal, Shoreline, Icebreaker), by the data's names. Each is labelled in one format
   with Plan's line and the raid card's ("Kaban 75%"): the chance on the map, then "· N% here" when less applies to
@@ -4051,7 +4052,7 @@ spawns below).
     drawn) and frozen as the corner's world (x, z): Customs 11 × 7 squares (A1 to L7), Factory 2 × 2, Ground Zero 4 × 6,
     Icebreaker 2 × 2 (its bounds are Factory's numbers; the ship fits in them), Interchange 11 × 10, Lighthouse 12 × 18,
     Reserve 7 × 6, Shoreline 17 × 12 (the widest, A to S), Streets 7 × 9, Terminal 10 × 11, The Lab 4 × 3, Labyrinth
-    2 × 2, Woods 15 × 15; Night Factory, Ground Zero 21+ and The Lab's dark one share their base's. A map without an
+    2 × 2, Woods 15 × 15; Night Factory, Ground Zero 21+, The Lab's dark one and the infected maps share their base's. A map without an
     entry (one tarkov.dev adds) starts at its bounds and the app log says so once; `shturmap-cli grid` lists every map's
     A1 and flags a new one (docs/UPDATES.md: a new map gets its entry). `SquadGridTests`, `GridOriginsTests`.
   - *The lines*, in the artwork's layer (level 4), drawn before the sheet's container dots, the names, zones, routes and
@@ -4745,11 +4746,22 @@ rule does nothing where the data is right:
   base map's `normalizedName` (`GameData.ExtractsFrom`, `ExtractMapName`): The Lab (Dark)'s elevators, gates and
   conduit carry The Lab's switch lines, badges, lit steps and facts (coordinator, 2026-10-17: the layout is the same
   with the lights off; if the Dark variant's power turns out to differ, a row can be dropped for it).
+- **An event's map is a variant by the app's own word, with only the exits named for it** (owner, 2026-10-31: "Add the
+  infected maps as well"). Infected Factory and Infected Lab are in the data with no extracts, in no `altMaps` and with no
+  entry in maps.json. `EventMaps`, two names and nothing of tarkov.dev's (`infected-factory` → `factory`, `infected-lab` →
+  `the-lab`), adds them to the definitions' `AltKeys` where maps.json lacks them and stands aside once it lists them or
+  gives them an entry: base artwork, grid and floors, one MAP entry and Plan row under the base's name. That they share
+  the layout is **assumed**, from a page's "Halloween-dressed versions of the maps you already know"; nobody here has
+  played them. Borrowing every exit would show exits that may not work, the worst failure a map app can have, so they
+  take only `ExitFacts.EventExits` (audit: EVENT EXITS): Gate 0 and Gate 3, Parking Gate and Sewage Conduit, one page's
+  word as of 2026-10-31, kept with what it rests on beside the rows, for the owner to correct after playing. None of the
+  base's switches or facts come along, as nothing says they hold. That Infected Lab's two take an item is unconfirmed,
+  so the row says "May need an item" and names none.
 - **One side by hand**: Customs' `ex_customs_pmc_rail_milbase` (Railroad to Reserve) is a PMC's, which the data tags
   Scav, so PMCs got no row; the row is in `ExitFacts` (`Faction`).
 
 `shturmap-cli bring` prints what each did (OUTSIDE dropped and kept, FACTION FROM BASE, EXTRACTS FROM BASE, FACTION BY
-HAND), and `ExtractRulesTests` against the cache warns where one had nothing to do (a fix upstream).
+HAND, EVENT EXITS), and `ExtractRulesTests` against the cache warns where one had nothing to do (a fix upstream).
 
 **Green, not red** (owner, 2026-10-17: "Fix"). The verification of 2026-10-17 read the wiki's "Extractions" of all
 six flare exits (escapefromtarkov.fandom.com) and its RSP-30 green's "Usage": each takes a green flare fired upward in

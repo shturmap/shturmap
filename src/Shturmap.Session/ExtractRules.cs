@@ -110,6 +110,8 @@ public static class ExtractRules
                 parts.Add(SessionTexts.ExtractDoorKey(key: data.ItemName(doorKey)));
                 item ??= doorKey;
             }
+            if (facts.MayNeedItem)
+                parts.Add(SessionTexts.ExtractMayNeedItem);
             if (facts.NoBackpack)
                 parts.Add(SessionTexts.ExtractNoBackpack);
             if (facts.SingleUse)

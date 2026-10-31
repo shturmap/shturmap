@@ -109,6 +109,17 @@ public sealed class GameData
     /// <summary>Objectives' kill targets, exit statuses and set kill conditions by objective id, from before translation.</summary>
     public IReadOnlyDictionary<string, ObjectiveFacts> ObjectiveFacts { get; init; } = new Dictionary<string, ObjectiveFacts>();
 
+    /// <summary>The one named boss among the infected: his id doesn't start "boss".</summary>
+    public const string InfectedTagilla = "infectedTagilla";
+
+    /// <summary>
+    /// One of the infected crowd of the Halloween event ("infectedAssault", "infectedPmc", "infectedScreamer"...), which the
+    /// data's bosses list carries by the dozen on the event's maps and at 88 % on Factory: to a player no boss and no squad
+    /// with a place, so, like the AI PMCs, it has no name in a line and no spawn zone on the map (coordinator, 2026-10-31).
+    /// Infected Tagilla is a boss.
+    /// </summary>
+    public static bool IsInfectedCrowd(string mob) => mob.StartsWith("infected", StringComparison.Ordinal) && mob != InfectedTagilla;
+
     /// <summary>Bosses that can spawn on a map, strongest chance first (AI PMC squads are left out).</summary>
     public IReadOnlyList<(string Name, double Chance)> BossesOn(string mapId) =>
         BossMobsOn(mapId).Select(b => (b.Name, b.Chance)).ToList();
@@ -117,7 +128,7 @@ public sealed class GameData
     /// a boss's name in a line of text can then light its spawn zones on the map.</summary>
     public IReadOnlyList<(string Mob, string Name, double Chance)> BossMobsOn(string mapId) =>
         Maps.TryGetValue(mapId, out var map) && map.Bosses is { } bosses
-            ? bosses.Where(b => b.Mob.StartsWith("boss", StringComparison.Ordinal))
+            ? bosses.Where(b => b.Mob.StartsWith("boss", StringComparison.Ordinal) || b.Mob == InfectedTagilla)
                 .GroupBy(b => b.Mob)
                 .Select(g => (Mob: g.Key, Name: Mobs.TryGetValue(g.Key, out var mob) ? mob.Name : g.Key, Chance: g.Max(b => b.SpawnChance)))
                 .OrderByDescending(b => b.Chance)

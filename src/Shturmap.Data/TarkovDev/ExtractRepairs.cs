@@ -20,11 +20,14 @@ namespace Shturmap.Data.TarkovDev;
 /// it stays shared;</item>
 /// <item>a map variant with no extracts takes its base map's (The Lab (Dark) The Lab's), and its switches where it has
 /// none, as its artwork is its base's: the extracts keep their ids, so the hand-kept tables find them under the base
-/// map's name (<see cref="GameData.ExtractsFrom"/>), and their switch chains have their steps on the map.</item>
+/// map's name (<see cref="GameData.ExtractsFrom"/>), and their switch chains have their steps on the map;</item>
+/// <item>an event's map with no extracts takes only the exits named for it (<see cref="ExitFacts.EventExits"/>), without
+/// its base map's switches and facts: the rest may not work there (owner, 2026-10-31).</item>
 /// </list>
 /// A variant's base map is the map whose entry in tarkov.dev's maps.json lists it among its <c>altMaps</c>, that is,
 /// whose artwork tarkov.dev draws it with (<see cref="MapDefinition.AltKeys"/>: Night Factory under Factory, Ground Zero
-/// 21+ under Ground Zero, The Lab (Dark) under The Lab). A map the app draws with another's artwork only because its
+/// 21+ under Ground Zero, The Lab (Dark) under The Lab; the app's own <see cref="EventMaps"/> are added to those lists
+/// where maps.json lacks them). A map the app draws with another's artwork only because its
 /// name starts with that map's (Ground Zero Tutorial, <see cref="GameData.DefinitionFor(string)"/>'s fallback) has no
 /// base here, and borrows nothing (coordinator, 2026-10-17).
 /// </summary>
@@ -46,6 +49,9 @@ public static class ExtractRepairs
 
         /// <summary>Its faction from the hand-kept table (<see cref="ExitFacts"/>).</summary>
         FactionByHand,
+
+        /// <summary>An event's map without extracts took only the exits named for it (<see cref="ExitFacts.EventExits"/>).</summary>
+        EventExitsFromBase,
     }
 
     /// <summary>What a rule did, in English words for the audit (<c>shturmap-cli bring</c>) and the tests.</summary>
@@ -141,6 +147,16 @@ public static class ExtractRepairs
         {
             if (map.Extracts is { Count: > 0 } || BaseOf(map, result, definitions) is not { Extracts: { Count: > 0 } baseExtracts } baseMap)
                 continue;
+            // An event's map: only the exits named for it, and no From, so the base map's rows don't speak for them.
+            var named = ExitFacts.EventExits.Where(r => r.Map == map.NormalizedName).Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+            if (named.Count > 0)
+            {
+                var only = baseExtracts.Where(e => named.Contains(Key(e))).ToList();
+                result[id] = map with { Extracts = only };
+                done.Add(new(Rule.EventExitsFromBase, map.NormalizedName, null,
+                    $"{map.NormalizedName}: no extracts in the data, takes only {string.Join(", ", only.Select(Name).Distinct())} of the {baseExtracts.Count} of {baseMap.NormalizedName}"));
+                continue;
+            }
             var switches = map.Switches is { Count: > 0 } own ? own : baseMap.Switches;
             result[id] = map with { Extracts = baseExtracts, Switches = switches };
             done.Add(new(Rule.ExtractsFromBase, map.NormalizedName, null,

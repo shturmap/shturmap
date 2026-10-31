@@ -122,6 +122,23 @@ public class SpawnZoneTests
     }
 
     [Fact]
+    public void The_infected_crowd_has_no_spawn_zone_and_infected_tagilla_has()
+    {
+        // The Halloween maps list infected by the dozen, and Factory one kind at 88 % under its raw id (coordinator, 2026-10-31).
+        var map = TestMap("factory", bosses:
+        [
+            new("infectedAssault", 1, [new("BotZone", 1, [At(0, 0)])]),
+            new("infectedPmc", 1, [new("BotZone", 1, [At(10, 0)])]),
+            new("infectedScreamer", 0.88, [new("BotZone", 1, [At(20, 0)])]),
+            new("infectedTagilla", 0.75, [new("BotZone", 1, [At(50, 50)])]),
+        ]);
+        var markers = MapContentBuilder.SpawnZones(With(map, new ApiMob("infectedAssault", "Infected"), new ApiMob("infectedTagilla", "Infected Tagilla")), map);
+        var tagilla = Assert.Single(markers);
+        Assert.Equal("Infected Tagilla 75%", tagilla.Label);
+        Assert.Equal(MarkerKind.BossSpawn, tagilla.Kind);
+    }
+
+    [Fact]
     public void Bosses_sharing_a_zone_share_one_marker_and_repeated_entries_count_once()
     {
         var stronghold = new List<ApiPosition> { At(0, 0), At(20, 0) };

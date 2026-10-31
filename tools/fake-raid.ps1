@@ -1,5 +1,5 @@
-# Plays a scripted raid (Streets, or -Map lab/labyrinth/icebreaker) against Shturmap without the game, and saves
-# window/map snapshots mid-raid.
+# Plays a scripted raid (Streets, or -Map lab/labyrinth/icebreaker/infected-factory/infected-lab) against Shturmap
+# without the game, and saves window/map snapshots mid-raid.
 # Usage: .\tools\fake-raid.ps1 -Exe artifacts\Shturmap\Shturmap.exe -Out <folder for PNGs>
 # With -Demo it records the website's hero clip instead: the app plays its scripted interaction (src\Shturmap.App\
 # Demo.cs), this script writes the one screenshot that follows the demo's key press, and tools\record-window records
@@ -67,8 +67,9 @@ param(
   # ffmpeg, if it isn't on PATH (winget install --id Gyan.FFmpeg -e).
   [string] $Ffmpeg,
   # The raid's map, for snapshots (the demo always plays Streets). The Lab, Labyrinth and Icebreaker are drawn as
-  # sheets (no artwork, docs/DESIGN.md §3).
-  [ValidateSet('streets', 'lab', 'labyrinth', 'icebreaker')] [string] $Map = 'streets',
+  # sheets (no artwork, docs/DESIGN.md §3). The infected maps are drawn as their base's; their list screenshot is made up,
+  # no log or picture of them having been seen (docs/DESIGN.md, "Extract requirements").
+  [ValidateSet('streets', 'lab', 'labyrinth', 'icebreaker', 'infected-factory', 'infected-lab')] [string] $Map = 'streets',
   # More arguments for the app, passed on as they are: --show-report, --show-crash, --whats-new, --show-update (developer builds),
   # --switch-language <culture> (tools\layout-check.ps1 uses them), --visible (the window on a monitor, to watch; the
   # demo's too).
@@ -181,6 +182,10 @@ $raidMaps = @{
   lab        = @{ Scene = 'maps/laboratory_preset.bundle'; Location = 'laboratory'; A = "-210.00, 0.50, -340.00_$facing"; B = "-200.00, 0.50, -330.00_$facing" }
   labyrinth  = @{ Scene = 'maps/labyrinth_preset.bundle'; Location = 'Labyrinth'; A = "0.00, 0.00, 10.00_$facing"; B = "0.00, 0.00, 20.00_$facing" }
   icebreaker = @{ Scene = 'maps/icebreaker.bundle'; Location = 'Icebreaker'; A = "5.00, 19.20, -10.00_$facing"; B = "5.00, 19.20, 0.00_$facing" }
+  'infected-factory' = @{ Scene = 'maps/factory_event_preset.bundle'; Location = 'factory_event'; A = "10.00, 1.00, 10.00_$facing"; B = "20.00, 1.00, 20.00_$facing"
+    List = @(@('EXFIL01', 'Gate 0', ''), @('EXFIL02', 'Gate 3', '')) }
+  'infected-lab' = @{ Scene = 'maps/laboratory_event_preset.bundle'; Location = 'laboratory_event'; A = "-210.00, 0.50, -340.00_$facing"; B = "-200.00, 0.50, -330.00_$facing"
+    List = @(@('EXFIL01', 'Parking Gate', '??:??:??'), @('EXFIL02', 'Sewage Conduit', '??:??:??')) }
 }
 $raidMap = $raidMaps[$Map]
 function StartRaid {
@@ -324,6 +329,11 @@ if (-not $HoldLoading) {
     ShotWithList $raidMap.A $streetsList
     Start-Sleep -Milliseconds 1500
     foreach ($at in $streetsWalk) { Shot $at; Start-Sleep -Milliseconds 400 }
+    Shot $raidMap.B
+  }
+  elseif ($raidMap.List -and -not $Scav) {
+    ShotWithList $raidMap.A $raidMap.List
+    Start-Sleep -Seconds 3
     Shot $raidMap.B
   }
   else {
