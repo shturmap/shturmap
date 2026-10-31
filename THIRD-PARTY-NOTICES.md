@@ -52,7 +52,7 @@ nothing; docs/DESIGN.md §2) are PaddlePaddle's PaddleOCR (<https://github.com/P
 in the build's `ocr` folder; where they come from and their SHA-256 are in `licenses\PaddleOCR-NOTICE.txt`. They are
 not in the repository: the build fetches them (`eng\paddle-model.ps1`).
 
-Halloween's eight sounds (`Assets\Sounds\`; docs/DESIGN.md §4, "Halloween") are real recordings, turned down only and never raised. Public domain and CC0 ask for no licence text to carry (CC0 1.0: <https://creativecommons.org/publicdomain/zero/1.0/>); the National Park Service asks for credit where appropriate, which the rows above give.
+Halloween's six sounds (`Assets\Sounds\`; docs/DESIGN.md §4, "Halloween") are real recordings, turned down only and never raised. Public domain and CC0 ask for no licence text to carry (CC0 1.0: <https://creativecommons.org/publicdomain/zero/1.0/>); the National Park Service asks for credit where appropriate, which the rows above give.
 
 The native Skia, HarfBuzz and ANGLE libraries contain further open-source code (FreeType, libjpeg-turbo, libpng,
 libwebp, zlib, expat, ICU and others), listed with their licences in
