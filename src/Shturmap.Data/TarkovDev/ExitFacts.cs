@@ -145,9 +145,13 @@ public static class ExitFacts
     /// Parking Gate or Sewer Conduit with a specific item", the item's name missing from its text. An AccountShark blog post
     /// of 2026-10-30 says the same exits and alone names the items, "Car Keys" and a "Collector Map"; it cites TarkovHead, so
     /// it is no second source, and neither page says where it has this. The Steam patch notes say only "New Halloween in-game
-    /// event". The wiki couldn't be read. So the exits are one page's word, and the item is said as a maybe and not named.
-    /// The base map's switches and facts aren't said either: nothing says they hold here. The owner corrects these rows after
-    /// playing; a player's own extract list still says what is open (<c>ExitList</c>), for what these rows name.
+    /// event". The wiki couldn't be read. Both items are in tarkov.dev's item file, not for the flea, and fit The Lab's pair
+    /// by their words alone: Car keys (6ad5f141e8c146f24d0ea9b6) to "a car left in the parking lot near the TG Labs facility",
+    /// and Collector map (6ad5f06c0d239d9ef60e7670) "out of the maze of tunnels", where Sewage Conduit's internal name ends in
+    /// Collector. No field ties an item to an exit, and nothing says whether each opens its own exit or either opens both. So
+    /// Infected Factory's exits are one page's word, Infected Lab's have those texts beside it, and the item is said as a maybe
+    /// and not named. The base map's switches and facts aren't said either: nothing says they hold here. The owner corrects
+    /// these rows after playing; a player's own extract list still says what is open (<c>ExitList</c>), for what these rows name.
     /// </summary>
     public static IReadOnlyList<Row> EventExits { get; } =
     [

@@ -4751,12 +4751,15 @@ rule does nothing where the data is right:
   entry in maps.json. `EventMaps`, two names and nothing of tarkov.dev's (`infected-factory` → `factory`, `infected-lab` →
   `the-lab`), adds them to the definitions' `AltKeys` where maps.json lacks them and stands aside once it lists them or
   gives them an entry: base artwork, grid and floors, one MAP entry and Plan row under the base's name. That they share
-  the layout is **assumed**, from a page's "Halloween-dressed versions of the maps you already know"; nobody here has
-  played them. Borrowing every exit would show exits that may not work, the worst failure a map app can have, so they
-  take only `ExitFacts.EventExits` (audit: EVENT EXITS): Gate 0 and Gate 3, Parking Gate and Sewage Conduit, one page's
-  word as of 2026-10-31, kept with what it rests on beside the rows, for the owner to correct after playing. None of the
-  base's switches or facts come along, as nothing says they hold. That Infected Lab's two take an item is unconfirmed,
-  so the row says "May need an item" and names none.
+  the layout is **assumed**: nobody here has played them, one page says "Halloween-dressed versions of the maps you
+  already know" and another "reworked". The data leans to the first (2026-10-31: all their spawn and mob points inside the
+  base's bounds, Infected Lab's within 0.1 m of The Lab (Dark)'s, Infected Factory's 87 to 94 % within 1 m of Factory's and
+  none past 16 m), which says where things stand, not where the walls do. Borrowing every exit would show exits that may
+  not work, the worst failure a map app can have, so they take only `ExitFacts.EventExits` (audit: EVENT EXITS): Gate 0 and
+  Gate 3, Parking Gate and Sewage Conduit, one page's word as of 2026-10-31, kept with what it rests on beside the rows,
+  for the owner to correct after playing. None of the base's switches or facts come along, as nothing says they hold.
+  That Infected Lab's two take an item is unconfirmed (the data's Car keys and Collector map fit them by their words, and
+  no field ties them), so the row says "May need an item" and names none.
 - **One side by hand**: Customs' `ex_customs_pmc_rail_milbase` (Railroad to Reserve) is a PMC's, which the data tags
   Scav, so PMCs got no row; the row is in `ExitFacts` (`Faction`).
 

@@ -4,8 +4,10 @@ namespace Shturmap.Core.Maps;
 /// Maps tarkov.dev's data has and its maps.json doesn't draw, drawn here as variants of the map they dress, with its
 /// artwork, grid and floors (owner, 2026-10-31: "Add the infected maps as well"; docs/DESIGN.md, "Extract requirements",
 /// *The data's defects*). Battlestate's two Halloween maps have no artwork of their own and are in no map's
-/// <c>altMaps</c>. A page calls them "Halloween-dressed versions of the maps you already know": that they keep their base
-/// map's layout is assumed, not seen, until they have been played. A mapping of two names, nothing of tarkov.dev's.
+/// <c>altMaps</c>. One page calls them "Halloween-dressed versions of the maps you already know", another "reworked": that
+/// they keep their base map's layout is assumed, not seen, until they have been played. The data leans that way: on
+/// 2026-10-31 all their spawn and mob points lay inside the base's bounds, Infected Lab's within 0.1 m of The Lab (Dark)'s,
+/// Infected Factory's 87 to 94 % within 1 m of Factory's and none past 16 m. A mapping of two names, nothing of tarkov.dev's.
 /// </summary>
 public static class EventMaps
 {
