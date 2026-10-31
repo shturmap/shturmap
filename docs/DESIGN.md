@@ -48,6 +48,8 @@ when they give their position. As of (2) this has to be doable without, if possi
 whatsoever"; from a panel of five, 2026-10-26: E, the squad grid; "Map drawing", *The grid*). Shturmap still sends
 nothing between players (§2, "Never share a position"): the player says the reference, and a teammate finds it on
 their own Shturmap, whose grid is the same on every install.
+And one for the time of year: Halloween, its decoration, its bats and its sounds, which go by themselves after 2 November
+(owner, 2026-10-31; §4, "Halloween").
 
 **Not goals** (declined on purpose; don't add them): hideout tracking, loot or container maps beyond what quests
 need, item scanning by hotkey, ammo charts, squad sharing (Shturmap sending, syncing or showing other players'
@@ -1062,7 +1064,7 @@ quoting it anywhere new.
    outside raids only, and still in the cues' own motion), the QUEST COMPLETE cue (§1's third), the extract list's
    roll call (§1's fourth), the cue of the daily and weekly tasks read (§1's fifth), and the stash desk's three moves
    (owner, 2026-10-19: "it should also be fun to use"; from a panel: A1 · B1 · C1 · D2; "Screen anatomy", *The stash
-   desk*). (Until 2026-10-04 this also said "primary text
+   desk*), and Halloween's bats and its few moves between raids (owner, 2026-10-31; "Halloween"). (Until 2026-10-04 this also said "primary text
    ≥ 14 px, numbers in a monospaced face"; the app never kept to either, and the owner dropped the rule: "the 14px rule
    is not necessary".)
 3. **One window, three states** (owner, 2026-10-19: "one raid planning view and one stash desk view"; from a panel:
@@ -1723,6 +1725,23 @@ and their generator are in `brand/` (see `brand/README.md`); `brand\build.cs` al
 - **Colours.** The design system's tokens ("Design system"). On light backgrounds ink is `LightInk` `#1E1F1B` and amber `LightAmber` `#8C7436`; the icon keeps its
   dark plate on both.
 - The lettering is drawn from scratch as paths, never from font outlines (§3).
+
+### Halloween
+
+Every year from 24 October to 2 November the app dresses up, by the PC's own date, and goes back by itself, with no
+network and no release (`Rules.Halloween`; owner, 2026-10-31: "I want to ship a Halloween update today. I want to have cute
+little deco that is not too annoying but brings Halloween mood. I also want to change the animation to be one with cool
+bats flying. I want the update to be live always around Halloween, so it disables these seasonal changes by itself.";
+from a panel, the same day). `MainWindow.HalloweenNow` is asked at each use, so a window left open overnight changes by
+itself. Snapshot and demo runs stay as the rest of the year, so their pictures don't change with the date, unless
+`--halloween` says otherwise; `--no-halloween` keeps any run plain. Nothing of Battlestate's is used (§3): their own event
+that week, a zombie outbreak under quarantine, gave the tape its idea, no art and no names.
+
+**The decoration.**
+
+**The bats.**
+
+**The sounds.**
 
 ### Screen anatomy
 

@@ -2899,6 +2899,16 @@ public sealed partial class MainWindow : Window
         Map.CenterOnPlayer();
     }
 
+    // ---- Halloween (owner, 2026-10-31; docs/DESIGN.md "Halloween") ----
+
+    /// <summary>"--halloween": dressed up whatever the date; "--no-halloween": plain. Null: by the date.</summary>
+    public bool? HalloweenOnStart { get; set; }
+
+    /// <summary>Whether the app is dressed up now. Asked at each use, so a window left open overnight changes by itself;
+    /// snapshot and demo runs stay as the rest of the year, so their pictures don't change with the date.</summary>
+    public bool HalloweenNow =>
+        HalloweenOnStart ?? (!SnapshotMode && !DemoMode && Rules.Halloween.IsOn(DateOnly.FromDateTime(DateTime.Now)));
+
     // ---- follow my position (owner, 2026-10-03; docs/DESIGN.md "Follow my position") ----
 
     /// <summary>"--follow" (snapshots, the dev view): Follow my position on from the start of this run; "--no-follow"
