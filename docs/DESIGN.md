@@ -1790,8 +1790,8 @@ allocation worth avoiding).
   flight starts and ends where it always did. As the triangle lands and rings out, the bat lets go: over 1.2 s it
   accelerates to the nearer side and upward, 9 beats a second, a quarter smaller at the end, fading only in the last
   fifth. It flies in the map's own layer, so under the cue's band as the triangles do until the band's dark has gone, and
-  under the player's marker. A list after the cue only rings, as ever, with no bats; What's New's preview and the tour stay as
-  they are.
+  under the player's marker. A list after the cue only rings, as ever, with no bats; the tour and What's New's `extracts`
+  preview stay as they are, and What's New's own Halloween line shows them off (*What's New*).
 - **A colony bursts out of the big cue** (`BatColony`; when: `Rules.ColonyRule`). As RAID LOADING or QUEST COMPLETE springs
   open, 22 bats leave the band's middle at both sides, up two times in three and down the third, and scatter off the
   map panel's edges, on any panel and for any seed, all gone within 3 s (out of view after about 2 s: 1.8 s at 1600 × 1000).
@@ -1804,7 +1804,8 @@ allocation worth avoiding).
 
 With Windows' animation effects off nothing flies. A `--snapshot` run has none whatever the date or `--halloween`, unless
 `--bats` asks: so the decoration's pictures stay still. `MainWindow.BatsForced` (`--bats`, or a preview that shows them off) has
-them fly whatever the date and over an example; the colony still keeps out of a raid. The roll call with bats frame by frame:
+them fly whatever the date and over an example; the colony still keeps out of a raid. A preview sets it only around the start
+of its cue and of its roll call, which read it as they start (`WithBats`), so a real cue or a raid finds it as it was. The roll call with bats frame by frame:
 `shturmap-cli frames customs <folder> --scene list-callout --bats`; without the flag its 260 frames were the same to the
 byte as before the bats (2026-10-31). What each moment must show: `tools\qa\halloween-bats.md`.
 
@@ -1819,7 +1820,8 @@ so its one stays its one, and its arrival draws anew, so nothing comes on arriva
 when the logs do (the panel: "Quiet once the game has gone quiet"), after 55 minutes of silence, not the panel's 30: the logs
 Shturmap reads hardly write in a raid, the longest silence measured (39.3 minutes, 2026-10-31) was as long as its raid, and
 the data's longest raid is 50. So a game that crashes in a raid may still get that raid's one sound. **No setting**, the
-owner's choice, and nothing on screen, in What's New, the study log or the reports: the way out is Windows' volume mixer,
+owner's choice, and nothing on screen, in What's New, the release notes (owner, 2026-10-31: "Do not add the spooky sounds to
+the release notes"), the study log or the reports: the way out is Windows' volume mixer,
 where `PlaySound` gives the app a session of its own (`HalloweenSoundPlayer`; checked on pure silence: the process's own, not
 the system sounds'). Only a player's run plays, once the logs are read back: never a snapshot, the demo or a fake game,
 `--halloween` or not, nor the CLI or the tests. `HalloweenSoundsTests` hold each WAV in `Assets\Sounds\` to the promise that
@@ -2053,7 +2055,8 @@ through the same timer and player, at its real volume.
     a stopwatch in a frame for the dailies, a small and a large "A" for the text size, the glance's plate between its
     amber hairlines, the grid's lines with the player's dot; for 0.7.1's, the desk's cells with an earlier look's faint
     beside the newest's full ones, a cell's amber price figure beside a small clock, the grid's lines with a square lit,
-    its ninth more, and the pointer's arrow on it), or, on an older version's line about the tour (`tour`,
+    its ninth more, and the pointer's arrow on it; for 0.7.3's Halloween a bat with an extract's triangle in its claws, and an
+    extract's symbol for the infected maps), or, on an older version's line about the tour (`tour`,
     `tour:5`), the tour's drawn pointer as the tour draws it, white on a dark rim at 1.2 times, in the middle of the
     picture's place (owner, 2026-10-15: until then a tour line had none, the one gap in the column;
     `MainWindow.TourPointerShape`). **Each feature its own picture and preview, never the tour** (owner, 2026-10-27, from
@@ -2076,7 +2079,7 @@ through the same timer and player, at its real volume.
     German; YOUR EXTRACTS THIS RAID keeps clear of the label too, principle 11), and leaving puts the map back as it
     was: a preview that staged a map of its own gives the player's back made anew, at the view it had; one that showed only a
     cue or a plate over it (`stash`, `stash-card`, `stash-given`, `clock`, `notes`, `desk`, `tasks`, `textsize`,
-    `glance`, `desk-look`, `prices`; `grid` and `grid-pointer` stage Customs) leaves the map's scene alone, so
+    `glance`, `desk-look`, `prices`; `grid`, `grid-pointer` and `halloween` stage Customs, `infected` Infected Factory) leaves the map's scene alone, so
     the last position doesn't ping again nor, with Follow my position on, glide (found 2026-10-15, looking into the owner's report
     on the `tour:5` line below; `SceneGate.MakeAnew`). Each preview starts from the map put back: pointing from a line
     that staged a map of its own straight to one that shows only a cue or a plate gives the player's map back first, made
@@ -2133,7 +2136,17 @@ through the same timer and player, at its real volume.
     moving over 3 s from E4's top right into D4's bottom middle, the map's own code lighting the square and its ninth
     under it, raising the strips' letter and number and writing "POINTER D4-2" under YOU's line (`MapView.PreviewPointer`,
     the mouse's own place left alone); the preview's label stands right of the readout where, centred, it would lie over
-    it (`MapRenderer.ReadoutReach`), so at 900×560 YOU and POINTER are drawn as the feature draws them. The desk, the
+    it (`MapRenderer.ReadoutReach`), so at 900×560 YOU and POINTER are drawn as the feature draws them; and for 0.7.3's
+    (2026-10-31; the card keeps quiet about the sounds, "Halloween", *The sounds*) `halloween`, Customs, plain, and an example
+    RAID LOADING with the colony bursting out of it, then after 1.8 s an example list of three and its "??:??:??" one called
+    out, each icon carried to its place by a bat that leaves as it lands, about 7 s in all on the cue's and the roll call's
+    own times, whatever the date (`MainWindow.WithBats`: `BatsForced` stands only around the start of the cue and of the
+    roll call, which read it as they start, so nothing can stay forced on; any end of the preview, a raid loading among
+    them, takes the example's cue and colony down at once, and leaves alone a real one that has come since); with the
+    effects off and for the line held coming back, the list as it ends, nothing flying; the decoration isn't staged, so it
+    shows here only in the season, when it lies over every map; and `infected`, Infected Factory as a PMC raid's map with
+    nothing staged, so what the data, `EventMaps` and `ExitFacts.EventExits` give it: Factory's artwork, Gate 0 and Gate 3
+    (where a later data has no such map, nothing but the label). The desk, the
     glance, the grid and 0.7.1's three move: each plays once in about 4.5 s and holds its end (`Rules.WhatsNew.Moves`, the app's own
     motion, *Motion*: "slow enough to read, never for show"); with Windows' animation effects off, in a snapshot, and for
     the line held coming back, each shows its end at once. Nothing of
@@ -2157,7 +2170,8 @@ through the same timer and player, at its real volume.
     0.4.0's card names the tour in place of "Symbols stand apart", which was the least a player acts on.
     **Only what is new for the player** (owner, 2026-10-19: "Don't add 'new in' entries for stuff that is not really
     relevant to the player, only add really new things, like the desk."): a line names a thing the player can now do
-    or see; a fix or a refinement goes in the release notes alone, which list everything. 0.7.0's card took out "Guns,
+    or see; a fix or a refinement goes in the release notes alone, which list everything but Halloween's sounds ("Halloween", *The
+    sounds*). 0.7.0's card took out "Guns,
     assembled" and "Two on one spot, steady" for the desk.
     **Release names** (owner, 2026-10-09: "I would like to have names major releases. The first one would be
     praetorian"). A release that raises the minor or major number gets a name, the owner's, written after its version

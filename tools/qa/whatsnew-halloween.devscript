@@ -1,0 +1,52 @@
+# QA replay of 0.7.3's What's New lines, moment by moment (2026-10-31; docs/DESIGN.md §4, *What's New*): the Halloween line's
+# colony, its bats, its end, held and let go; the infected maps' line; and a raid loading while the Halloween line's preview
+# shows, which ends it and must leave nothing forced on. A developer build plays it with --dev-view --dev-script, with
+# --no-halloween so that whatever flies comes from the preview; how to run it, and what each still must show:
+# whatsnew-halloween.md beside this file. Times are in seconds.
+
+# A --dev-view session starts on settings of its own, as at a first start: the tour goes first. Customs' artwork read once.
+tour end
+map customs
+wait 3
+whatsnew 0.7.3
+wait 1.5
+
+# RAID LOADING springs open, and the colony bursts out of it.
+whatsnew 0.7.3 1
+wait 0.5
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\colony
+# The list called at 1.8 s, its first icon lifting off 1.6 s after, three more 0.4 s apart: carriers in the air from 3.4 s.
+wait 3
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\bats
+wait 7
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\played
+
+# Held, it comes back at its end; let go, the player's map.
+whatsnew click 1
+whatsnew leave
+wait 1.5
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\held
+whatsnew click 1
+whatsnew leave
+wait 1.5
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\let-go
+
+# Infected Factory.
+whatsnew 0.7.3 2
+wait 2
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\infected
+whatsnew leave
+wait 1.5
+
+# A raid loading while the colony flies: the preview ends, its colony with it, and the real RAID LOADING has none out of season.
+whatsnew 0.7.3 1
+wait 0.6
+load
+wait 0.6
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\raid-mid-preview
+steps
+wait 3
+start
+wait 3
+snapshot %TEMP%\shturmap-qa\whatsnew-halloween\in-raid
+exit

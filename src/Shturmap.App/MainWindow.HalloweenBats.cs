@@ -19,14 +19,31 @@ public sealed partial class MainWindow
 {
     /// <summary>
     /// The bats fly in this run whatever the date, also over an example: "--bats", the one way a "--snapshot" run has them, or a
-    /// preview that shows them off, which sets it while it runs. The roll call's flag and the colony take it as they start;
-    /// the colony still keeps out of a raid (Rules.ColonyRule).
+    /// preview that shows them off, for the moment it starts them (WithBats). The roll call's flag and the colony take it as
+    /// they start; the colony still keeps out of a raid (Rules.ColonyRule).
     /// </summary>
     public bool BatsForced { get; set; }
 
     // Whether the bats are on for a cue: the season, in a run of the player's own, but for the tour's and What's New's examples,
-    // which stay as they are.
+    // which stay as they are, unless a preview asks (WithBats).
     private bool BatsOn(bool example) => BatsForced || (HalloweenNow && !SnapshotMode && !example);
+
+    // What's New's Halloween line starts its cue or its roll call with the bats on, whatever the date. They read the flag only
+    // as they start, so it stands only around that start: a real cue, a raid or any other way the preview ends finds it as it
+    // was, with nothing to clear and nothing that could stay forced on, and a "--bats" run stays one.
+    private void WithBats(Action start)
+    {
+        var was = BatsForced;
+        BatsForced = true;
+        try
+        {
+            start();
+        }
+        finally
+        {
+            BatsForced = was;
+        }
+    }
 
     private BatColony? _colony;
     private SKXamlCanvas? _colonyCanvas;

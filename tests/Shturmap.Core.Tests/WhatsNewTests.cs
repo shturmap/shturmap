@@ -142,6 +142,8 @@ public class WhatsNewTests
     [InlineData("desk-look", true)]
     [InlineData("prices", true)]
     [InlineData("grid-pointer", true)]
+    [InlineData("halloween", true)]
+    [InlineData("infected", true)]
     [InlineData("tour", false)]
     [InlineData("tour:1", false)]
     [InlineData("tour:5", false)]
@@ -162,7 +164,7 @@ public class WhatsNewTests
     // stood over the extract list's Customs): only these stage a map of their own; the others lay a plate or a cue over it.
     [Fact]
     public void Only_the_map_previews_stage_a_map_of_their_own() =>
-        Assert.Equal(["extracts", "grid", "grid-pointer", "joined", "leaders", "replay"], WhatsNew.Previews.Where(WhatsNew.StagesMap).Order(StringComparer.Ordinal));
+        Assert.Equal(["extracts", "grid", "grid-pointer", "halloween", "infected", "joined", "leaders", "replay"], WhatsNew.Previews.Where(WhatsNew.StagesMap).Order(StringComparer.Ordinal));
 
     // The features that move play a short sequence and hold its end (owner, 2026-10-27, D4 B): the desk, the glance and
     // the grid, and 0.7.1's newest look, prices' age and grid under the pointer, in 4 to 6 s; text size and the dailies are
@@ -198,11 +200,29 @@ public class WhatsNewTests
         // 0.7.1's three lines each their own key (the release UI QA pass of 0.7.1, 2026-10-27: they had taken 0.7.0's desk,
         // desk and grid, whose previews show none of the newest look, the prices' age or the grid under the pointer).
         Assert.Equal(["desk-look", "prices", "grid-pointer"], sections.Single(s => s.Label == "0.7.1").Items.Select(i => i.Preview));
+        Assert.Equal(["halloween", "infected"], sections.Single(s => s.Label == "0.7.3").Items.Select(i => i.Preview));
         Assert.All(sections.Where(s => s.Version >= new Version(0, 7, 0)).SelectMany(s => s.Items), item =>
         {
             Assert.True(WhatsNew.Previews.Contains(item.Preview), $"'{item.Preview}' ({item.Name}) isn't a preview of its own");
             Assert.Null(Tour.ChapterOf(item.Preview));
         });
+    }
+
+    // The owner's choices (2026-10-31; docs/DESIGN.md, "Halloween", *The sounds*): What's New stays quiet about Halloween's
+    // sounds, in every language, and so do the release notes ("Do not add the spooky sounds to the release notes").
+    [Fact]
+    public void Whats_new_and_the_release_notes_keep_quiet_about_the_sounds()
+    {
+        string[] words = ["sound", "audio", "volume", "recording", "geräusch", "klang", "lautstärke", "aufnahme"];
+        var docs = Path.Combine(RepositoryRoot(), "docs");
+        foreach (var file in Directory.EnumerateFiles(docs, "whats-new*.md"))
+        {
+            var lines = WhatsNew.Parse(File.ReadAllText(file)).Where(s => s.Version >= new Version(0, 7, 3)).SelectMany(s => s.Items).ToList();
+            Assert.NotEmpty(lines);
+            Assert.All(lines, item => Assert.All(words, word => Assert.DoesNotContain(word, item.Name + " " + item.Text, StringComparison.OrdinalIgnoreCase)));
+        }
+        var notes = File.ReadAllText(Path.Combine(docs, "release-notes", "0.7.3.md"));
+        Assert.All(words, word => Assert.DoesNotContain(word, notes, StringComparison.OrdinalIgnoreCase));
     }
 
     // The note at the card's foot says what its lines do: point to preview, click to hold, wherever a line previews; no note

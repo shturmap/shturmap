@@ -204,7 +204,9 @@ lines, one of each kind, pointed at one after the other: the framings inside the
 window's controls and the PREVIEW label, and each plate or cue over the player's map put back; `grid-pointer`
 (2026-10-26) the mouse over Streets in Plan and in a raid (`pointer <fx> <fy>`, `pointer leave`): the grid's square and
 ninth under it lit, the strips' letter and number, the readout's pointer line alone out of a raid and under YOU's in
-one, under a notice not drawn, and all of it gone as the pointer leaves.
+one, under a notice not drawn, and all of it gone as the pointer leaves; `whatsnew-halloween` (2026-10-31) 0.7.3's two lines
+moment by moment, out of season: the colony, the bats, the end, held and let go, and a raid loading mid-preview leaving nothing
+forced on.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for
   instance `tour end` (a `--dev-view` session starts as a first start: the tour opens by itself, and Follow my position

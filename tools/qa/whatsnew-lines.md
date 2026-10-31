@@ -102,6 +102,11 @@ preview, name and words.
     lighter band; at the map's top left the readout's two lines, YOU D5-8 and under it POINTER D4-2 (DU D5-8, MAUS
     D4-2), whole, at 900×560 too; the preview label right of the readout there (centred where the map is wide), never
     over it. In `line-n-early` the pointer at E4's top right or crossing, the readout's line POINTER E4-9 or on its way.
+  - `halloween` (0.7.3's line 1): Customs under the roll call of an example list, bats over the icons in the air: the line
+    plays on the roll call's own times, about 7 s, so `line-n` is still under way and its moments are in
+    `whatsnew-halloween.md`. Hint AN EXAMPLE, NOT YOUR RAID.
+  - `infected` (0.7.3's line 2): Factory's artwork under PREVIEW · NEW IN 0.7.3 · INFECTED FACTORY AND LAB, with Gate 0
+    and Gate 3 alone among its exits, nothing moving. Hint AN EXAMPLE, NOT YOUR RAID.
   - an older line (`replay`, `extracts`, `stash`, …): its example as before; a `tour:N` line: nothing staged, no label.
   The line tinted as the one pointed at.
 - **line-n-held** (clicked, the pointer off the card): the same as **line-n**, the preview held at its end (not played

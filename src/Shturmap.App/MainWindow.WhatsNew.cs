@@ -135,6 +135,7 @@ public sealed partial class MainWindow
             "desk-look" => FeatureGlyph.DeskLook,
             "prices" => FeatureGlyph.Prices,
             "grid-pointer" => FeatureGlyph.GridPointer,
+            "halloween" => FeatureGlyph.Halloween,
             _ => null,
         };
         if (feature is { } f)
@@ -145,7 +146,7 @@ public sealed partial class MainWindow
         LegendSymbol? symbol = preview switch
         {
             "replay" => LegendSymbol.Replay,
-            "extracts" => LegendSymbol.ExtractListed,
+            "extracts" or "infected" => LegendSymbol.ExtractListed,
             "joined" => LegendSymbol.Joined,
             "leaders" => LegendSymbol.Leader,
             _ => null,
@@ -337,6 +338,14 @@ public sealed partial class MainWindow
                 break;
             case "grid-pointer":
                 await PreviewGridPointerAsync(wanted, data, motion);
+                break;
+            case "halloween":
+                await PreviewHalloweenAsync(wanted, data, motion);
+                break;
+            case "infected":
+                // Infected Factory as a PMC raid's map shows it: nothing staged on it, so what shows is what the data and the
+                // app's own EventMaps and ExitFacts give it, Factory's artwork and the exits reported open.
+                await PreviewSceneAsync(wanted, data, "infected-factory", [], null, null, 0, pmc: true);
                 break;
             case "clock":
                 // Not on the map: the raid card's own clock, with example times, on a plate over the dimmed map.
@@ -585,6 +594,7 @@ public sealed partial class MainWindow
         StopWhatsNewSteps();
         PutGridBack();
         EndWhatsNewPointer();
+        EndHalloweenExample();
         WhatsNewPlate.Visibility = Visibility.Collapsed;
         WhatsNewPlateBox.Child = null;
         WhatsNewPlateBox.Width = PlateWidth;

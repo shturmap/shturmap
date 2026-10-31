@@ -57,7 +57,8 @@ gender.
 | car extract (V-Ex) | V-Ex (der) | The game: Auto … in extract names (maps `Sandbox_VExit`), kostenpflichtiger Fahrservice |
 | what is so of an exit: for the door (a key); no backpack; single use; up to 4 players; may be closed | für die Tür; kein Rucksack; einmalig; bis zu 4 Spieler; kann geschlossen sein | the raid card's lines under an exit („Factory-Notausgangsschlüssel für die Tür“, „20.000 ₽ zahlen · einmalig · bis zu 4 Spieler“). The game: Rucksack (items `5ab8ee7786f7742d8f33f0b9` „VKBO Armeerucksack“) |
 | the armored train; lever; pump; min left, min in (the raid clock's) | Zug (der); Hebel (der); Pumpe (die); Restzeit, min im Raid | „Zug bei 16 min Restzeit · bleibt 7 min“, „ab 15 min im Raid“, „nach dem Hebel 4 min offen“, „~80 s nach der Pumpe“; the clock's MIN ÜBRIG, MIN IM RAID. The game: Gepanzerter Zug (maps `EXFIL_Train`) |
-| map names | as the data: Customs, Woods, … | maps `<id> Name`: English, except „Factory bei Nacht“ |
+| map names | as the data: Customs, Woods, … | maps `<id> Name`: English, except „Factory bei Nacht“, „Infiziertes Factory“ and „Infiziertes Lab“ |
+| bat; a little decoration (What's New's Halloween line) | Fledermaus (die), Fledermäuse; etwas Deko | 2026-10-31, for the senior translator |
 | trader; trader names | Trader (der), Trader; as the data | The game: Händler; traders `<id> Nickname`: Prapor, Therapist …, but Jäger, BTR Fahrer, Radiostation, Überlebender |
 | loyalty level; level; skill | LL (LL2), Loyalty Level; Level; Skill (der), Skills | The game: Ansehensstufe, Level, Fähigkeit (items `Skill`) |
 | hideout; craft, crafting; barter | Hideout (das); Craft (der), craften; Barter (der) | The game: Versteck (`HideoutManagement` „Versteckverwaltung“), Herstellung (items `Crafting`), Tausch (items `5448eb774bdc2d0a728b4567`) |

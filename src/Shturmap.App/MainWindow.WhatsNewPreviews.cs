@@ -8,6 +8,7 @@ using Shturmap.Core;
 using Shturmap.Core.Maps;
 using Shturmap.Core.Operational;
 using Shturmap.Map;
+using Shturmap.Session;
 using SkiaSharp.Views.Windows;
 
 namespace Shturmap.App;
@@ -22,7 +23,8 @@ namespace Shturmap.App;
 // the glance's pages are the made-up ones the developer runs show (Rules.DeskExample, Rules.GlanceExample), their item
 // pictures those the app downloaded. And of 0.7.1's (the release UI QA pass of 0.7.1, 2026-10-27: its lines had taken
 // 0.7.0's desk and grid, which show none of what they name): the newest look in front, the prices' age and the grid under
-// the pointer, each a short sequence too, a drawn pointer (the tour's) where the feature answers the mouse.
+// the pointer, each a short sequence too, a drawn pointer (the tour's) where the feature answers the mouse. And of 0.7.3's:
+// Halloween's bats on Customs, whatever the date.
 public sealed partial class MainWindow
 {
     // The plate's box at its width as written (MainWindow.xaml): the desk's and the glance's previews widen it.
@@ -577,6 +579,74 @@ public sealed partial class MainWindow
         _whatsNewGridShown = false;
         Map.ShowGrid = ViewModel.MapGrid;
         PlaceInsideGrid();
+    }
+
+    // ---- 0.7.3: Halloween ----
+
+    // How long the example RAID LOADING stands, its colony mostly gone (out of view after about 2 s), before the list's call.
+    private const double HalloweenLoadingStands = 1.8;
+
+    // The example list's lit extracts: three and its "??:??:??" one, four rows, so the bats' flights take about 5.5 s.
+    private const int HalloweenListed = 3;
+
+    // The example's cue and colony while they are up: what the preview's end takes down, and nothing that has come since.
+    private Storyboard? _halloweenCue;
+    private BatColony? _halloweenColony;
+
+    // Customs, plain, and an example RAID LOADING with the colony bursting out of it, then the example list called out, each
+    // icon carried to its place by a bat that leaves as it lands: the owner's two moves (docs/DESIGN.md, "Halloween", *The
+    // bats*), whatever the date, as the season is what the line tells of, and it can be read after it. The list is lit only as
+    // it is called: on the scene from the start, its extracts would stand lit under the colony and go out as they fly. With
+    // Windows' animation effects off, in a snapshot and for the line held coming back, the list as it ends, nothing flying.
+    private async Task PreviewHalloweenAsync(string wanted, Shturmap.Data.TarkovDev.GameData data, bool motion)
+    {
+        MapContent? staged = null;
+        await PreviewSceneAsync(wanted, data, "customs", [], (scene, content) =>
+        {
+            staged = content;
+            if (!motion)
+                StageHalloweenList(data, scene, content);
+        }, null, 0, pmc: true);
+        if (_previewing != wanted || !motion || staged is not { } content || Map.Scene is not { } customs || data.MapByNormalizedName("customs") is not { } map)
+            return;
+        WithBats(() => ShowCue(new ViewCue(CueKind.RaidLoading, map.Name), example: true));
+        _halloweenCue = _cueStory;
+        _halloweenColony = _colony;
+        WhatsNewAfter(wanted, HalloweenLoadingStands, () =>
+        {
+            // A real cue that came meanwhile stays: the example gives way to it.
+            if (!ReferenceEquals(_cueStory, _halloweenCue) || !ReferenceEquals(Map.Scene, customs))
+                return;
+            StageHalloweenList(data, customs, content);
+            WithBats(() => RollCallExample(customs, RollOwner.WhatsNew));
+            Map.Redraw();
+        });
+    }
+
+    // The example extract list, shorter (ExampleExits): what the list doesn't name is struck out, as on any list.
+    private static void StageHalloweenList(Shturmap.Data.TarkovDev.GameData data, MapScene scene, MapContent content)
+    {
+        var (listed, unsure, notListed) = ExampleExits(data, content);
+        notListed.UnionWith(listed.Skip(HalloweenListed).Select(e => e.Id));
+        scene.ExitsListed = listed.Take(HalloweenListed).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        scene.ExitsUnsure = unsure.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        scene.ExitsNotListed = notListed;
+    }
+
+    // The preview ends: its RAID LOADING and its colony go at once, or they would fly on over the player's map or the raid that
+    // ended it; a real cue or colony that has come since is left alone. The list's cue goes as every example list's does.
+    private void EndHalloweenExample()
+    {
+        if (_halloweenCue is { } cue && ReferenceEquals(_cueStory, cue))
+        {
+            _cueStory?.Stop();
+            _cueTimer?.Stop();
+            CuePanel.Visibility = Visibility.Collapsed;
+        }
+        _halloweenCue = null;
+        if (_halloweenColony is { } colony && ReferenceEquals(_colony, colony))
+            EndColony();
+        _halloweenColony = null;
     }
 
     // ---- dailies and weeklies ----

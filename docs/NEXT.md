@@ -6,6 +6,51 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-10-31: Halloween
+
+**Asked** (owner, 2026-10-31): "I want to ship a Halloween update today. I want to have cute little deco that is not too
+annoying but brings Halloween mood. I also want to change the animation to be one with cool bats flying." "Add the
+infected maps as well." "Only play the sounds in raid, never outside. Also do not make them too loud, they should be
+spooky but not a jump scare." "Do not include Russian Bells and Wind moan sounds". "Do not add the spooky sounds to the
+release notes". It goes out as 0.7.3 ("push it as a .x release (not a major one)"), keeping the line's name, Kaomoji.
+
+**The owner's picks**, from panels the same day: the bats, both moves; the decoration, lantern, web and spider, tape,
+graveyard and ghost, not the hazard rules; the season, 24 October to 2 November by the PC's own date; What's New quiet about
+the sounds, no line, no hint, no preview in the app; the release notes quiet about them too, no line, no hint, no word of
+recordings or the volume mixer ("Do not add the spooky sounds to the release notes"), so only `THIRD-PARTY-NOTICES.md`, which
+a test holds to each sound's line, and these documents name them; no setting for them, Windows' volume mixer being the way to
+mute them; sounds only in a raid. Far thunder and Old door were ticked but left out, since
+they were marked never-in-a-raid: a one-line change if the owner wants them. The Russian bells (`omsk-bells`) and Wind moan
+(`wind-moan`) were in the first list; the owner took them out after hearing them.
+
+**Built** (DESIGN.md §4, "Halloween"; `Rules.Halloween`, `HalloweenDeco`, `HalloweenSounds`, `ColonyRule`; `Bat`,
+`BatColony`, `Controls.Lantern`, `Controls.MapDeco`; `tools\qa\halloween-bats.md`): every year, going by itself, a
+Ш-o'-lantern in the status bar and as the window's icon; a web and spider, quarantine tape, a graveyard and a peeking ghost
+on the map panel; bats that carry the extracts in the roll call; a colony bursting out of RAID LOADING and QUEST COMPLETE,
+never in a raid. Quiet recordings, public domain or CC0, one at most per raid at a random moment, 20 to 45 minutes apart,
+only in a raid. Infected Factory and Infected Lab (`EventMaps`, `ExitFacts.EventExits`), Battlestate's Halloween maps, on
+Factory's and The Lab's artwork, with their own raid times, one MAP entry under the base's name, and only the exits reported
+open: Gate 0 and Gate 3; Parking Gate and Sewage Conduit, which say "May need an item". 0.7.3's What's New has a line for
+each: `halloween` (a bat's picture; pointing shows Customs, an example RAID LOADING with its colony, then an example list
+carried out by bats, whatever the date; `tools\qa\whatsnew-halloween.md`) and `infected` (an extract's picture; Infected Factory
+as the app draws it, nothing staged). Follow my position has no line (2026-10-28, below): it is a default changed, not a new
+thing to do or see, so 0.7.3's notes say it (the rule of 2026-10-19, DESIGN.md *What's New*).
+
+**Open:**
+- After the owner plays, correct `ExitFacts.EventExits` (the exits, and whether to name Car keys and Collector map), and
+  check the layout assumption and the logged location id. No raid log shows these maps yet: their exits come from web pages
+  and the shared layout is assumed.
+- `Quiet once the game has gone quiet` is 55 minutes: the logs Shturmap reads are nearly silent in a raid (longest gap
+  measured 39.3 minutes, 124 raid stretches), so a crashed raid can still play one sound. `output_*.log` is a real heartbeat
+  (longest gap 79 s), but reading it, even only its growth, needs the owner's decision (DESIGN.md §2).
+- A map with no definition still leaves the previous map in the pane.
+- `--data` doesn't move the download cache: a data check on 2026-10-31 refreshed `regular_*` in the release's cache by
+  accident.
+- `midnight-bell`'s strike rises in about 4 ms after faint wind, so the attack test doesn't catch it; the owner heard it and
+  took it.
+- The volume mixer's on-screen name, and the bats' look on the GPU, are unverified.
+- Three kill objectives listing Infected Lab but not The Lab now count under The Lab's row.
+
 ## 2026-10-28: Follow my position on by default
 
 **Asked** (owner, 2026-10-28): "Also enable the follow position setting of the map per default". It was off by default
@@ -25,7 +70,7 @@ following back. Now a line whose preview stages a map of its own holds it too, t
 (`Rules.PreviewOwner.HoldsFollow`, `MapView.FollowHeld`), the setting untouched and the player's again as the preview
 ends; `PreviewOwnerTests`. Seen in a dev-view run with following on: `grid` and `grid-pointer` at their own framing,
 `desk-look`, `replay`, `extracts`, `joined` and `leaders` as before, the toggle amber throughout, and the raid after
-them following as before. **Open:** the next release's notes say it.
+them following as before. **Open:** the next release's notes say it (0.7.3's do).
 
 ## 2026-10-28: the Release workflow and ModelScope's outage
 

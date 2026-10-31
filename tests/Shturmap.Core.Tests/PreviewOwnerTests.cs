@@ -45,6 +45,8 @@ public class PreviewOwnerTests
     [InlineData(false, "extracts", true)]
     [InlineData(false, "joined", true)]
     [InlineData(false, "leaders", true)]
+    [InlineData(false, "halloween", true)]
+    [InlineData(false, "infected", true)]
     // A plate or a cue over the player's own map leaves following to the player.
     [InlineData(false, "clock", false)]
     [InlineData(false, "glance", false)]

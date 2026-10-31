@@ -29,10 +29,13 @@ public enum FeatureGlyph
 
     /// <summary>The grid under the pointer (0.7.1): a square of the grid lit, its ninth more, the pointer's arrow on it.</summary>
     GridPointer,
+
+    /// <summary>Halloween (0.7.3): a bat carrying an extract's triangle, as the roll call flies it in the season.</summary>
+    Halloween,
 }
 
 /// <summary>
-/// What's New's pictures for 0.7.0's and 0.7.1's features (owner, 2026-10-27, D4 B: "each feature should have a icon and a appropriate
+/// What's New's pictures for features from 0.7.0 on (owner, 2026-10-27, D4 B: "each feature should have a icon and a appropriate
 /// picture or even animation"; docs/DESIGN.md §4, *What's New*): drawn by the app in the design system's colours, at the
 /// card's 56×34 picture place, never a bundled image (§3). And the text size preview's plate: the same lines drawn at each
 /// step's size, side by side, so the window's own text size never changes under the pointer.
@@ -263,6 +266,26 @@ public static partial class MapRenderer
                 canvas.DrawPath(arrow, white);
                 canvas.DrawPath(arrow, rim);
                 canvas.Restore();
+                break;
+            }
+            case FeatureGlyph.Halloween:
+            {
+                // A bat with an extract's triangle in its claws, as the roll call flies it (DrawBatCarrying, DrawExtract), its
+                // wings a little raised: the triangle in the green of the player's extracts, on the ground's dark rim.
+                using var legs = StrokeOf(Ink.WithAlpha(153), 1);
+                canvas.DrawLine(25, 18, 26, 21.5f, legs);
+                canvas.DrawLine(31, 18, 30, 21.5f, legs);
+                using var triangleBuilder = new SKPathBuilder();
+                triangleBuilder.MoveTo(28, 20);
+                triangleBuilder.LineTo(33, 29);
+                triangleBuilder.LineTo(23, 29);
+                triangleBuilder.Close();
+                using var triangle = triangleBuilder.Detach();
+                using var green = FillOf(Green);
+                canvas.DrawPath(triangle, green);
+                using var rim = StrokeOf(Palette.Sk(Palette.Ground), 1.2f);
+                canvas.DrawPath(triangle, rim);
+                Bat.Draw(canvas, new SKPoint(28, 12.5f), 19, 0.3f, 0, 1, 1);
                 break;
             }
         }

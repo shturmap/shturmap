@@ -14,7 +14,9 @@ map), `textsize` (the same lines at NORMAL and LARGEST on a plate), `glance` (th
 made-up loot) or `grid` (Customs with the grid, YOU moving into D5-8), and from 0.7.1 `desk-look` (the made-up desk's
 second screenshot stepping its first back, faint, dated and folded, and the pointer showing a region whole), `prices`
 (the made-up desk with PRICES 3 MIN OLD in its head, then a copy and its notice with the price's age in amber) or
-`grid-pointer` (Customs with the grid, a pointer moving over it, its square and ninth lit, POINTER D4-2 under YOU). A click on a line holds its preview; What's New
+`grid-pointer` (Customs with the grid, a pointer moving over it, its square and ninth lit, POINTER D4-2 under YOU), and
+from 0.7.3 `halloween` (Customs: bats bursting out of an example RAID LOADING, then an example list carried to its places
+by bats, whatever the date) or `infected` (Infected Factory as the data and the app draw it). A click on a line holds its preview; What's New
 opens no tour. A new feature gets a key of its own with its picture and preview (`Rules.WhatsNew.Previews`, the
 app's `MainWindow.WhatsNewPreviews`), never the tour. An older version's line about the tour (`tour`, `tour:5`)
 previews nothing and stays as it was written (until 0.7.0 a click on one opened the tour at that chapter). Only what is new for the player has a
@@ -29,6 +31,11 @@ A translation is `docs/whats-new.<code>.md` beside this file (`whats-new.de.md`)
 that language (docs/DESIGN.md §8, "Texts"): a section per version this file has, from the release the language came
 with on, each with this section's lines in the same order and their previews as they are, the names and words
 translated. A version the translation lacks, or whose lines aren't this section's, shows from this file.
+
+## 0.7.3 · Kaomoji
+
+- halloween · Halloween · Bats carry your extracts, with a little decoration. Goes by itself after 2 November.
+- infected · Infected Factory and Lab · Factory's and The Lab's maps, with the exits reported open. Not yet played with the app.
 
 ## 0.7.2 · Kaomoji
 
