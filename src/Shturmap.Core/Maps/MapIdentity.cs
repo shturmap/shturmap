@@ -24,6 +24,10 @@ public sealed class MapResolver(IEnumerable<MapIdentity> maps)
         ["sandbox_sl"] = "ground-zero-tutorial",
         ["sandbox_start"] = "ground-zero-tutorial",
         ["rezerv_base"] = "reserve",
+        // The Halloween maps (2026-10-31): the data's scene path and location id, as no log has shown them yet; the same
+        // stem under another spelling of the scene ("maps/factory_event.bundle") still names the map.
+        ["factory_event"] = "infected-factory",
+        ["laboratory_event"] = "infected-lab",
     };
 
     private readonly List<MapIdentity> _maps = maps.ToList();

@@ -564,6 +564,18 @@ public class ExtractRulesTests
         // Ground Zero Tutorial is drawn with Ground Zero's artwork by its name only (maps.json lists it under no map's
         // altMaps): it borrows nothing (coordinator, 2026-10-17).
         Assert.DoesNotContain(data.ExtractRepairs, r => r.Map == "ground-zero-tutorial");
+        // The event's maps, while the data has them with no extracts: only the exits named for them, each found on the base
+        // map under its sides, one MAP entry each under the base's name (owner, 2026-10-31).
+        foreach (var rows in ExitFacts.EventExits.GroupBy(r => r.Map))
+        {
+            if (data.MapByNormalizedName(rows.Key) is not { } eventMap || !data.ExtractRepairs.Any(r => r.Rule == ExtractRepairs.Rule.EventExitsFromBase && r.Map == rows.Key))
+                continue;
+            Assert.Equal(rows.Select(r => r.Key).Order(StringComparer.Ordinal), eventMap.Extracts!.Select(e => data.ExtractKeys[e.Id]).Distinct().Order(StringComparer.Ordinal));
+            Assert.Equal(Shturmap.Core.Maps.EventMaps.Bases[rows.Key], data.DefinitionFor(rows.Key)?.Key);
+        }
+        var planned = Planning.Maps(data).Select(m => m.Name).ToList();
+        Assert.Equal(planned.Count, planned.Distinct().Count());
+        Assert.DoesNotContain(planned, n => n.StartsWith("Infected", StringComparison.Ordinal));
         // Where The Lab (Dark) took The Lab's extracts, its elevators say their chains and carry their badges.
         if (data.ExtractsFrom.GetValueOrDefault("the-lab-dark") == "the-lab")
         {

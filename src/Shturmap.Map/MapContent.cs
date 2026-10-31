@@ -403,14 +403,14 @@ public static class MapContentBuilder
         // Per boss or AI squad and zone: the label parts and the zone's points (the payload can list one boss several
         // times). Bosses and the AI squads the bosses list carries (owner, 2026-10-03, from the map audit): Rogues,
         // Raiders, cultists, Black Division and AF are as deadly and have spawn zones and chances in the data. Only the
-        // AI PMCs (pmcUSEC, pmcBEAR) are left out: they come everywhere and are no squad with a place.
+        // AI PMCs (pmcUSEC, pmcBEAR) and the infected crowd are left out: they come everywhere and are no squad with a place.
         var zones = new List<(string Mob, string Zone, List<SpawnPart> Parts, List<WorldPoint> Points)>();
         // A boss's or squad's chance on the map is its likeliest entry's, as Plan says it (GameData.BossMobsOn): The
         // Lab lists Raider groups from 60 % down to 35 %.
         var onMap = (map.Bosses ?? []).GroupBy(b => b.Mob).ToDictionary(g => g.Key, g => Percent(g.Max(b => b.SpawnChance)));
         foreach (var boss in map.Bosses ?? [])
         {
-            if (boss.Mob is "pmcUSEC" or "pmcBEAR")
+            if (boss.Mob is "pmcUSEC" or "pmcBEAR" || GameData.IsInfectedCrowd(boss.Mob))
                 continue;
             var name = data.Mobs.TryGetValue(boss.Mob, out var mob) ? mob.Name : boss.Mob;
             var chance = onMap[boss.Mob];

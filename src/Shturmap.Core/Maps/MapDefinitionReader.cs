@@ -4,7 +4,8 @@ using System.Text.Json.Nodes;
 
 namespace Shturmap.Core.Maps;
 
-/// <summary>Reads tarkov.dev's src/data/maps.json. Only "interactive" entries are kept.</summary>
+/// <summary>Reads tarkov.dev's src/data/maps.json. Only "interactive" entries are kept, and the app's own
+/// <see cref="EventMaps"/> are added to their base's alternate maps.</summary>
 public static class MapDefinitionReader
 {
     public static IReadOnlyList<MapDefinition> Read(string json)
@@ -44,7 +45,7 @@ public static class MapDefinitionReader
                 });
             }
         }
-        return result;
+        return EventMaps.Supplement(result);
     }
 
     private static List<MapLayer> Layers(JsonNode? node)

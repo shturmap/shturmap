@@ -123,6 +123,62 @@ public class ExtractRepairsTests : IDisposable
         Assert.Empty(nothing);
     }
 
+    // ---- an event's map: only the exits named for it (owner, 2026-10-31; ExitFacts.EventExits) ----
+
+    private static string EventId(string map, string key) => ExitFacts.EventExits.Single(r => r.Map == map && r.Key == key).ExtractId;
+
+    private static readonly string Gate0 = EventId("infected-factory", "Gate 0"), Gate3 = EventId("infected-factory", "Gate 3");
+
+    private static readonly Dictionary<string, string> FactoryKeys = new() { [Gate0] = "Gate 0", [Gate3] = "Gate 3", ["med"] = "Gate m", ["night-gate"] = "Gate 0" };
+
+    // Factory lists Gate 3 twice under one id, a Scav's and a PMC's.
+    private static ApiMap Factory() => Map("m-f", "factory", Exit(Gate0, "pmc", 1, name: "Gate 0"), Exit(Gate3, "scav", 2, name: "Gate 3"), Exit(Gate3, "pmc", 3, name: "Gate 3"),
+        Exit("med", "pmc", 4, name: "Med Tent Gate")) with { Switches = [new ApiSwitch("lever", "A Lever", new ApiPosition(5, 0, 5))] };
+
+    private static readonly MapDefinition[] FactoryArt = [Definition("factory", 100, "infected-factory")];
+
+    [Fact]
+    public void An_event_map_without_extracts_takes_only_the_exits_named_for_it_and_none_of_its_bases_switches()
+    {
+        var infected = Map("m-i", "infected-factory");
+        var (maps, done) = ExtractRepairs.Apply(Maps(Factory(), infected), FactoryKeys, FactoryArt);
+        Assert.Equal([(Gate0, "pmc"), (Gate3, "scav"), (Gate3, "pmc")], maps["m-i"].Extracts!.Select(e => (e.Id, e.Faction)));
+        Assert.Null(maps["m-i"].Switches);
+        var took = Assert.Single(done);
+        Assert.Equal((ExtractRepairs.Rule.EventExitsFromBase, "infected-factory", null), (took.Rule, took.Map, took.From));
+        Assert.Equal("infected-factory: no extracts in the data, takes only Gate 0, Gate 3 of the 4 of factory", took.Text);
+    }
+
+    [Fact]
+    public void An_event_map_with_extracts_of_its_own_keeps_them()
+    {
+        var infected = Map("m-i", "infected-factory", Exit("own", "pmc", 1, name: "Own Way Out"));
+        var (maps, done) = ExtractRepairs.Apply(Maps(Factory(), infected), FactoryKeys, FactoryArt);
+        Assert.Equal(["own"], maps["m-i"].Extracts!.Select(e => e.Id));
+        Assert.DoesNotContain(done, d => d.Rule == ExtractRepairs.Rule.EventExitsFromBase);
+    }
+
+    [Fact]
+    public void The_event_rows_are_held_against_the_data_and_an_event_map_leaving_it_is_nothing_to_say()
+    {
+        IReadOnlyList<ExitFacts.Finding> Findings(ApiMap map, ExtractRepairs.Done? repair = null) =>
+            ExitFacts.Drift(Data(map, FactoryKeys, repairs: repair is null ? [] : [repair])).Where(f => f.Text.StartsWith("infected-factory", StringComparison.Ordinal)).ToList();
+        var took = new ExtractRepairs.Done(ExtractRepairs.Rule.EventExitsFromBase, "infected-factory", null, "took");
+        // As taken: nothing to say.
+        var both = Map("m-i", "infected-factory", Exit(Gate0, "pmc", 1), Exit(Gate3, "pmc", 2));
+        Assert.Empty(Findings(both, took));
+        // Gone from the base map, or under another id: its row is stale.
+        Assert.Contains(Findings(Map("m-i", "infected-factory", Exit(Gate3, "pmc", 2)), took),
+            f => f.Stale && f.Text == $"infected-factory Gate 0 ({Gate0}): its base map has no such extract");
+        Assert.Contains(Findings(Map("m-i", "infected-factory", Exit("night-gate", "pmc", 1), Exit(Gate3, "pmc", 2)), took),
+            f => f.Stale && f.Text == $"infected-factory Gate 0: its id is night-gate now, the table has {Gate0}");
+        // The data's own extracts: news, not stale.
+        Assert.Contains(Findings(Map("m-i", "infected-factory", Exit("own", "pmc", 1))),
+            f => !f.Stale && f.Text == "infected-factory: the data now has extracts of its own; the event's rows may go");
+        // The event over and the map gone from the data.
+        Assert.Empty(Findings(Map("m-f", "factory")));
+    }
+
     [Fact]
     public void The_pmcs_rail_to_reserve_is_a_pmcs_by_hand_where_the_data_says_scav()
     {
@@ -258,5 +314,48 @@ public class ExtractRepairsTests : IDisposable
         Assert.Equal("base-21", data.ExtractMapName(data.Maps["m-21"]));
         // The fields the extracts carried with a value ("faction": null isn't one).
         Assert.Equal(["faction", "id", "name", "position", "size"], data.ExtractFields.Order(StringComparer.Ordinal));
+    }
+
+    // tarkov.dev in miniature as of 2026-10-31: an event map in the data, with no extracts, and in maps.json nowhere.
+    private sealed class FakeEventData : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var path = request.RequestUri!.AbsolutePath;
+            var body = path[(path.LastIndexOf('/') + 1)..] switch
+            {
+                "maps.json" => """
+                    [ { "normalizedName": "the-lab", "maps": [ { "key": "the-lab", "projection": "interactive", "transform": [1, 0, 1, 0],
+                        "bounds": [[100, -100], [-100, 100]] } ] } ]
+                    """,
+                "maps" => $$"""
+                    { "translations": [],
+                      "data": { "maps": {
+                        "m-lab": { "id": "m-lab", "name": "The Lab", "normalizedName": "the-lab", "nameId": "laboratory", "raidDuration": 35, "extracts": [
+                          { "id": "{{EventId("infected-lab", "lab_Parking_Gate")}}", "name": "lab_Parking_Gate", "faction": "pmc", "position": { "x": 10, "y": 0, "z": 10 } },
+                          { "id": "vent", "name": "lab_Vent", "faction": "pmc", "position": { "x": 20, "y": 0, "z": 10 } } ] },
+                        "m-event": { "id": "m-event", "name": "Infected Lab", "normalizedName": "infected-lab", "nameId": "laboratory_event", "raidDuration": 30, "extracts": [] } },
+                        "mobs": {} } }
+                    """,
+                "tasks" => """{ "data": { "tasks": {}, "questItems": {} } }""",
+                _ => """{ "data": {} }""",
+            };
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) });
+        }
+    }
+
+    [Fact]
+    public async Task The_loader_draws_an_event_map_as_its_bases_variant_with_only_the_exits_named_for_it()
+    {
+        var data = await new GameDataLoader(new CachedHttp(new HttpClient(new FakeEventData()), _folder)).LoadAsync(GameMode.Pve, "en", TestContext.Current.CancellationToken);
+        Assert.Equal("the-lab", data.DefinitionFor("infected-lab")?.Key);
+        Assert.Equal(new HashSet<string> { "m-lab", "m-event" }, data.MapIdsSharing("the-lab"));
+        var exit = Assert.Single(data.Maps["m-event"].Extracts!);
+        Assert.Equal("lab_Parking_Gate", data.ExtractKeys[exit.Id]);
+        // Its own rows speak for it, not The Lab's.
+        Assert.Equal("infected-lab", data.ExtractMapName(data.Maps["m-event"]));
+        Assert.True(ExitFacts.RowOf(data, exit, data.Maps["m-event"])?.MayNeedItem);
+        Assert.False(ExitFacts.RowOf(data, exit, data.Maps["m-lab"])?.MayNeedItem);
+        Assert.Equal(ExtractRepairs.Rule.EventExitsFromBase, Assert.Single(data.ExtractRepairs).Rule);
     }
 }

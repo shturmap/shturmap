@@ -64,6 +64,10 @@ public static class ExitFacts
         /// <summary>Its faction where the data has it wrong ("pmc"), or null: applied as the data loads
         /// (<see cref="ExtractRepairs"/>).</summary>
         public string? Faction { get; init; }
+
+        /// <summary>Said to take an item to open, by no source that could be confirmed (<see cref="EventExits"/>): the row
+        /// says it as a maybe and names none.</summary>
+        public bool MayNeedItem { get; init; }
     }
 
     // The keys at exit doors (the verification of 2026-10-17: each the lock nearest the exit, 4.6 to 13 m away).
@@ -133,14 +137,39 @@ public static class ExitFacts
     ];
 
     /// <summary>
+    /// The only exits of an event's map (<see cref="Shturmap.Core.Maps.EventMaps"/>), which tarkov.dev's data lists none for
+    /// and which take these of their base map's (<see cref="ExtractRepairs"/>): showing the base's others would show exits
+    /// that may not work there (owner, 2026-10-31: "Add the infected maps as well"; docs/DESIGN.md, "Extract requirements").
+    /// What this rests on, as of 2026-10-31, none of it seen in play. tarkov.dev's data: no extracts at all. TarkovHead's
+    /// Halloween 2026 page: "The only available extracts from Factory are Gate 0 and Gate 3", and from Labs "only ... via
+    /// Parking Gate or Sewer Conduit with a specific item", the item's name missing from its text. An AccountShark blog post
+    /// of 2026-10-30 says the same exits and alone names the items, "Car Keys" and a "Collector Map"; it cites TarkovHead, so
+    /// it is no second source, and neither page says where it has this. The Steam patch notes say only "New Halloween in-game
+    /// event". The wiki couldn't be read. Both items are in tarkov.dev's item file, not for the flea, and fit The Lab's pair
+    /// by their words alone: Car keys (6ad5f141e8c146f24d0ea9b6) to "a car left in the parking lot near the TG Labs facility",
+    /// and Collector map (6ad5f06c0d239d9ef60e7670) "out of the maze of tunnels", where Sewage Conduit's internal name ends in
+    /// Collector. No field ties an item to an exit, and nothing says whether each opens its own exit or either opens both. So
+    /// Infected Factory's exits are one page's word, Infected Lab's have those texts beside it, and the item is said as a maybe
+    /// and not named. The base map's switches and facts aren't said either: nothing says they hold here. The owner corrects
+    /// these rows after playing; a player's own extract list still says what is open (<c>ExitList</c>), for what these rows name.
+    /// </summary>
+    public static IReadOnlyList<Row> EventExits { get; } =
+    [
+        new("infected-factory", "Gate 0", "99c2f21880da0baf75d431a5f45b462fde2f79b1"),
+        new("infected-factory", "Gate 3", "f16ce849a9d153a8813b6bf6a049d530f1cc44c2"),
+        new("infected-lab", "lab_Parking_Gate", "99477cb352520521b92ba91a2c1cfd7fc219ad26") { MayNeedItem = true },
+        new("infected-lab", "lab_Under_Storage_Collector", "70e59e240344a72e8dbb151c370f32851997fd50") { MayNeedItem = true },
+    ];
+
+    /// <summary>
     /// The table's row for an extract: of its map (any map where <paramref name="map"/> is null, as for the items a quest's
     /// exit takes; its base map where it took that map's extracts, <see cref="GameData.ExtractMapName"/>), with its internal
-    /// name, and its id. Null for any other.
+    /// name, and its id. Null for any other. An event's map has its own rows (<see cref="EventExits"/>).
     /// </summary>
     public static Row? RowOf(GameData data, ApiExtract extract, ApiMap? map = null)
     {
         var key = data.ExtractKeys.GetValueOrDefault(extract.Id);
-        return key is null ? null : Table.FirstOrDefault(r => r.Key == key && r.ExtractId == extract.Id && (map is null || r.Map == data.ExtractMapName(map)));
+        return key is null ? null : Table.Concat(EventExits).FirstOrDefault(r => r.Key == key && r.ExtractId == extract.Id && (map is null || r.Map == data.ExtractMapName(map)));
     }
 
     /// <summary>
@@ -194,6 +223,26 @@ public static class ExitFacts
             if (row.Faction is { } faction && !data.ExtractRepairs.Any(r => r.Rule == ExtractRepairs.Rule.FactionByHand && r.ExtractId == row.ExtractId)
                 && (map.Extracts ?? []).Where(e => e.Id == row.ExtractId).All(e => e.Faction == faction))
                 found.Add(new(false, $"{row.Map} {name}: the data now says {faction} by itself; the row's faction may go"));
+        }
+        // An event's map comes and goes with its event: gone from the data it is nothing to say, and with exits of its own
+        // the data has overtaken the rows, which may go.
+        foreach (var rows in EventExits.GroupBy(r => r.Map))
+        {
+            if (data.MapByNormalizedName(rows.Key) is not { } map)
+                continue;
+            if (!data.ExtractRepairs.Any(r => r.Rule == ExtractRepairs.Rule.EventExitsFromBase && r.Map == rows.Key))
+            {
+                found.Add(new(false, $"{rows.Key}: the data now has extracts of its own; the event's rows may go"));
+                continue;
+            }
+            foreach (var row in rows)
+            {
+                var byKey = (map.Extracts ?? []).FirstOrDefault(e => data.ExtractKeys.GetValueOrDefault(e.Id) == row.Key);
+                if (byKey is null)
+                    found.Add(new(true, $"{row.Map} {row.Key} ({row.ExtractId}): its base map has no such extract"));
+                else if (byKey.Id != row.ExtractId)
+                    found.Add(new(true, $"{row.Map} {row.Key}: its id is {byKey.Id} now, the table has {row.ExtractId}"));
+            }
         }
         if (data.ExtractFields.Except(KnownFields).Order(StringComparer.Ordinal).ToList() is { Count: > 0 } fields)
             found.Add(new(false, $"extracts now carry {string.Join(", ", fields)}: compare with the table"));
