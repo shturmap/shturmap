@@ -8,137 +8,289 @@ public class HalloweenSoundsTests
 {
     private static readonly DateTime Noon = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
-    private static readonly HalloweenSound Wind = new("wind.wav", InRaid: true);
-    private static readonly HalloweenSound Moan = new("moan.wav", InRaid: true);
-    private static readonly HalloweenSound Steps = new("steps.wav", InRaid: false);
+    private static readonly HalloweenSound Wind = new("wind.wav");
+    private static readonly HalloweenSound Moan = new("moan.wav");
+    private static readonly HalloweenSound Call = new("call.wav", ShortCall: true);
 
-    // A state whose sound is due now, looked at a moment ago.
-    private static HalloweenSoundState DueAt(DateTime now, bool playedThisRaid = false, string? last = null) =>
-        new(now, now, playedThisRaid, last);
+    private static RaidState Menu => new();
+    private static RaidState Loading => new() { Phase = RaidPhase.Loading };
+    private static RaidState RaidFrom(DateTime started) => new() { Phase = RaidPhase.InRaid, RaidStartedAt = started };
 
-    private static HalloweenSound? Pick(IReadOnlyList<HalloweenSound> sounds, RaidPhase phase, bool playedThisRaid = false, string? last = null) =>
-        HalloweenSounds.Look(DueAt(Noon, playedThisRaid, last), sounds, Noon, phase, new Random(1)).Sound;
+    private static TimeSpan Minutes(double minutes) => TimeSpan.FromMinutes(minutes);
 
-    [Fact]
-    public void With_an_empty_list_nothing_is_ever_due()
+    // Well into a raid that began at noon, a sound owed and the raid's moment passed, looked at a moment ago.
+    private static readonly DateTime Later = Noon + Minutes(15);
+
+    private static HalloweenSoundState Owed(bool playedThisRaid = false, string? last = null) => new(Later, Later, playedThisRaid, last, Noon, Later);
+
+    private static HalloweenSound? Pick(IReadOnlyList<HalloweenSound> sounds, RaidState? raid = null, bool playedThisRaid = false, string? last = null, int seed = 1) =>
+        HalloweenSounds.Look(Owed(playedThisRaid, last), sounds, Later, raid ?? RaidFrom(Noon), Later, new Random(seed)).Sound;
+
+    // A session on made-up times: a look every 30 s through its parts, the logs last written as each part began. What
+    // played: when, in which part, and how far into it.
+    private static List<(DateTime At, int Part, TimeSpan Into)> Play(int seed, params (RaidPhase Phase, double Minutes)[] parts)
     {
-        foreach (var phase in Enum.GetValues<RaidPhase>())
-            Assert.Null(Pick([], phase));
+        var random = new Random(seed);
+        var now = Noon;
+        var state = HalloweenSounds.Start(now, random);
+        var played = new List<(DateTime, int, TimeSpan)>();
+        for (var part = 0; part < parts.Length; part++)
+        {
+            var from = now;
+            var raid = parts[part].Phase switch { RaidPhase.InRaid => RaidFrom(from), RaidPhase.Loading => Loading, _ => Menu };
+            for (; now < from + Minutes(parts[part].Minutes); now += HalloweenSounds.LookEvery)
+            {
+                (state, var sound) = HalloweenSounds.Look(state, [Wind, Moan, Call], now, raid, from, random);
+                if (sound is not null)
+                    played.Add((now, part, now - from));
+            }
+        }
+        return played;
     }
 
-    [Theory]
-    [InlineData(RaidPhase.Menu)]
-    [InlineData(RaidPhase.Loading)]
-    [InlineData(RaidPhase.InRaid)]
-    public void A_sound_that_is_due_plays_in_the_menus_while_a_raid_loads_and_in_a_raid(RaidPhase phase) =>
-        Assert.Equal(Wind, Pick([Wind], phase));
+    private static readonly (RaidPhase, double)[] AnEvening =
+    [
+        (RaidPhase.Menu, 12), (RaidPhase.Loading, 2), (RaidPhase.InRaid, 40), (RaidPhase.Menu, 5), (RaidPhase.Loading, 2), (RaidPhase.InRaid, 35),
+        (RaidPhase.Menu, 3), (RaidPhase.Loading, 2), (RaidPhase.InRaid, 45), (RaidPhase.Menu, 8), (RaidPhase.Loading, 2), (RaidPhase.InRaid, 20),
+    ];
+
+    [Fact]
+    public void With_an_empty_list_nothing_is_ever_due() => Assert.Null(Pick([]));
+
+    [Fact]
+    public void A_sound_that_is_due_plays_in_a_raid() => Assert.Equal(Wind, Pick([Wind]));
+
+    [Fact]
+    public void Never_in_the_menus_and_never_while_a_raid_loads()
+    {
+        Assert.Null(Pick([Wind], Menu));
+        Assert.Null(Pick([Wind], Loading));
+        for (var seed = 0; seed < 200; seed++)
+            Assert.All(Play(seed, AnEvening), p => Assert.Equal(RaidPhase.InRaid, AnEvening[p.Part].Item1));
+    }
 
     [Fact]
     public void Nothing_is_due_before_its_time()
     {
-        var state = DueAt(Noon + TimeSpan.FromSeconds(1));
-        Assert.Null(HalloweenSounds.Look(state with { LookedAt = Noon }, [Wind], Noon, RaidPhase.Menu, new Random(1)).Sound);
+        var state = Owed() with { NextAt = Later + TimeSpan.FromSeconds(1) };
+        Assert.Null(HalloweenSounds.Look(state, [Wind], Later, RaidFrom(Noon), Later, new Random(1)).Sound);
     }
 
     [Fact]
     public void The_first_comes_ten_minutes_after_the_start_at_the_least_at_a_time_that_varies()
     {
         var firsts = Enumerable.Range(0, 2000).Select(i => HalloweenSounds.Start(Noon, new Random(i)).NextAt - Noon).ToList();
-        Assert.All(firsts, f => Assert.InRange(f, TimeSpan.FromMinutes(10), TimeSpan.FromMinutes(45)));
-        Assert.True(firsts.Max() - firsts.Min() > TimeSpan.FromMinutes(30), "the first isn't to be tied to opening the app");
+        Assert.All(firsts, f => Assert.InRange(f, Minutes(10), Minutes(45)));
+        Assert.True(firsts.Max() - firsts.Min() > Minutes(30), "the first isn't to be tied to opening the app");
     }
 
     [Fact]
     public void The_next_comes_a_random_twenty_to_forty_five_minutes_after_the_last()
     {
-        var gaps = Enumerable.Range(0, 2000).Select(i => HalloweenSounds.Look(DueAt(Noon), [Wind], Noon, RaidPhase.Menu, new Random(i)).State.NextAt - Noon).ToList();
-        Assert.All(gaps, g => Assert.InRange(g, TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(45)));
-        Assert.True(gaps.Max() - gaps.Min() > TimeSpan.FromMinutes(20));
+        var gaps = Enumerable.Range(0, 2000).Select(i => HalloweenSounds.Look(Owed(), [Wind], Later, RaidFrom(Noon), Later, new Random(i)).State.NextAt - Later).ToList();
+        Assert.All(gaps, g => Assert.InRange(g, Minutes(20), Minutes(45)));
+        Assert.True(gaps.Max() - gaps.Min() > Minutes(20));
     }
+
+    [Fact]
+    public void Across_a_session_of_raids_never_near_the_start_one_per_raid_and_twenty_minutes_apart()
+    {
+        var all = 0;
+        for (var seed = 0; seed < 300; seed++)
+        {
+            var played = Play(seed, AnEvening);
+            all += played.Count;
+            Assert.All(played, p => Assert.True(p.Into >= Minutes(2), $"{p.Into} into the raid"));
+            Assert.Equal(played.Count, played.Select(p => p.Part).Distinct().Count());
+            foreach (var (first, second) in played.Zip(played.Skip(1)))
+                Assert.True(second.At - first.At >= Minutes(20), $"{second.At - first.At} apart");
+        }
+        Assert.True(all > 300, "the session has to play for this to say anything");
+    }
+
+    [Fact]
+    public void One_owed_since_the_menus_doesnt_come_as_the_raid_starts_but_at_a_random_moment_of_it()
+    {
+        var firsts = new List<TimeSpan>();
+        for (var seed = 0; seed < 500; seed++)
+        {
+            // The menus take long enough for one to fall due whatever was drawn at the start.
+            var played = Play(seed, (RaidPhase.Menu, 50), (RaidPhase.InRaid, 20));
+            firsts.Add(Assert.Single(played).Into);
+        }
+        Assert.All(firsts, f => Assert.InRange(f, Minutes(2), Minutes(12.5)));
+        Assert.True(firsts.Max() - firsts.Min() > Minutes(8), "players would learn a fixed moment");
+    }
+
+    [Fact]
+    public void The_earliest_moment_is_the_later_of_the_raids_and_the_gaps()
+    {
+        // The gap has half an hour to run: past the raid's own moment, it decides.
+        var random = new Random(1);
+        var state = new HalloweenSoundState(Noon + Minutes(30), Noon);
+        for (var now = Noon; now < Noon + Minutes(30); now += HalloweenSounds.LookEvery)
+        {
+            (state, var early) = HalloweenSounds.Look(state, [Wind], now, RaidFrom(Noon), Noon, random);
+            Assert.Null(early);
+        }
+        Assert.Equal(Wind, HalloweenSounds.Look(state, [Wind], Noon + Minutes(30), RaidFrom(Noon), Noon, random).Sound);
+    }
+
+    [Fact]
+    public void A_short_raid_may_simply_get_none_and_the_next_doesnt_pay_for_it_at_its_start()
+    {
+        for (var seed = 0; seed < 200; seed++)
+        {
+            var played = Play(seed, (RaidPhase.Menu, 50), (RaidPhase.InRaid, 1.5), (RaidPhase.Menu, 1), (RaidPhase.Loading, 1), (RaidPhase.InRaid, 20));
+            var one = Assert.Single(played);
+            Assert.Equal(4, one.Part);
+            Assert.True(one.Into >= Minutes(2));
+        }
+    }
+
+    [Fact]
+    public void A_raid_has_one_at_most_and_the_next_waits_for_the_next_raid()
+    {
+        var random = new Random(1);
+        var (state, first) = HalloweenSounds.Look(Owed(), [Wind, Moan], Later, RaidFrom(Noon), Later, random);
+        Assert.NotNull(first);
+        Assert.True(state.PlayedThisRaid);
+
+        // Due again long into the raid: nothing.
+        var again = state.NextAt + Minutes(1);
+        var (waiting, second) = HalloweenSounds.Look(state with { LookedAt = again }, [Wind, Moan], again, RaidFrom(Noon), again, random);
+        Assert.Null(second);
+        Assert.True(waiting.PlayedThisRaid);
+
+        // Not in the menus either; those end the raid, and the next one has its own.
+        (waiting, second) = HalloweenSounds.Look(waiting, [Wind, Moan], again, Menu, again, random);
+        Assert.Null(second);
+        Assert.False(waiting.PlayedThisRaid);
+    }
+
+    // ---- a transit: the same raid (its one stays its one), and nothing comes on arrival ----
+
+    [Fact]
+    public void A_transit_is_the_same_raid_so_its_one_stays_its_one()
+    {
+        var random = new Random(1);
+        var (state, first) = HalloweenSounds.Look(Owed(), [Wind, Moan], Later, RaidFrom(Noon), Later, random);
+        Assert.NotNull(first);
+
+        var there = state.NextAt + Minutes(5);
+        (state, var loading) = HalloweenSounds.Look(state with { LookedAt = there }, [Wind, Moan], there, Loading, there, random);
+        Assert.Null(loading);
+        Assert.True(state.PlayedThisRaid);
+
+        // On the other map, long past its moment and its gap: still nothing.
+        for (var now = there + HalloweenSounds.LookEvery; now < there + Minutes(40); now += HalloweenSounds.LookEvery)
+        {
+            (state, var sound) = HalloweenSounds.Look(state, [Wind, Moan], now, RaidFrom(there), now, random);
+            Assert.Null(sound);
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Nothing_comes_on_a_transits_arrival_though_a_look_may_miss_its_loading(bool lookSawTheLoading)
+    {
+        for (var seed = 0; seed < 300; seed++)
+        {
+            var random = new Random(seed);
+            // No sound yet in this raid, and one owed: its moment passes during the transit.
+            var state = new HalloweenSoundState(Noon, Noon, ArrivalOf: Noon, EarliestHere: Later);
+            var there = Later - HalloweenSounds.LookEvery;
+            if (lookSawTheLoading)
+                (state, _) = HalloweenSounds.Look(state with { LookedAt = there }, [Wind], there, Loading, there, random);
+            var arrived = Later;
+            state = state with { LookedAt = arrived };
+            var heard = new List<TimeSpan>();
+            for (var now = arrived; now < arrived + Minutes(15); now += HalloweenSounds.LookEvery)
+            {
+                (state, var sound) = HalloweenSounds.Look(state, [Wind], now, RaidFrom(arrived), arrived, random);
+                if (sound is not null)
+                    heard.Add(now - arrived);
+            }
+            Assert.InRange(Assert.Single(heard), Minutes(2), Minutes(12.5));
+        }
+    }
+
+    // ---- no sound twice ----
 
     [Fact]
     public void No_sound_comes_twice_in_a_row()
     {
         for (var seed = 0; seed < 200; seed++)
-            Assert.Equal(Moan, HalloweenSounds.Look(DueAt(Noon, last: Wind.File), [Wind, Moan], Noon, RaidPhase.Menu, new Random(seed)).Sound);
+            Assert.Equal(Moan, Pick([Wind, Moan], last: Wind.File, seed: seed));
     }
 
     [Fact]
-    public void A_list_of_one_plays_it_once_a_run()
-    {
-        var random = new Random(1);
-        var (state, first) = HalloweenSounds.Look(DueAt(Noon), [Wind], Noon, RaidPhase.Menu, random);
-        Assert.Equal(Wind, first);
-        Assert.Null(HalloweenSounds.Look(state with { NextAt = Noon, LookedAt = Noon }, [Wind], Noon, RaidPhase.Menu, random).Sound);
-    }
+    public void A_list_of_one_plays_it_once_a_run() => Assert.Null(Pick([Wind], last: Wind.File));
 
     [Fact]
     public void Every_sound_of_the_list_gets_its_turn()
     {
-        var picked = Enumerable.Range(0, 200).Select(seed => HalloweenSounds.Look(DueAt(Noon), [Wind, Moan, Steps], Noon, RaidPhase.Menu, new Random(seed)).Sound).ToHashSet();
+        var picked = Enumerable.Range(0, 200).Select(seed => Pick([Wind, Moan, Call], seed: seed)).ToHashSet();
         Assert.Equal(3, picked.Count);
     }
 
+    // ---- quiet once the game has gone quiet ----
+
     [Fact]
-    public void One_that_sounds_like_the_games_own_events_never_plays_in_a_raid()
+    public void The_logs_silent_for_fifty_five_minutes_nothing_is_due()
     {
-        Assert.Null(Pick([Steps], RaidPhase.InRaid));
+        HalloweenSound? WithLogsWritten(TimeSpan ago) => HalloweenSounds.Look(Owed(), [Wind], Later, RaidFrom(Noon), Later - ago, new Random(1)).Sound;
+        Assert.Equal(Wind, WithLogsWritten(Minutes(54.9)));
+        Assert.Null(WithLogsWritten(Minutes(55)));
+        Assert.Null(WithLogsWritten(Minutes(600)));
+    }
+
+    [Fact]
+    public void With_no_line_since_the_start_the_game_counts_as_quiet() =>
+        Assert.Null(HalloweenSounds.Look(Owed(), [Wind], Later, RaidFrom(Noon), null, new Random(1)).Sound);
+
+    [Fact]
+    public void A_full_raid_on_the_longest_map_isnt_cut_short_though_its_logs_are_silent_throughout()
+    {
+        // The logs hardly write in a raid, and the data's longest raid is 50 minutes: one falling due at its very end still comes.
+        var end = Noon + Minutes(50);
+        var state = new HalloweenSoundState(end, end, ArrivalOf: Noon, EarliestHere: Noon + Minutes(5));
+        Assert.Equal(Wind, HalloweenSounds.Look(state, [Wind], end, RaidFrom(Noon), Noon, new Random(1)).Sound);
+    }
+
+    [Fact]
+    public void A_game_that_crashed_in_a_raid_leaves_the_phase_stuck_and_gets_one_sound_at_most_and_none_past_the_silence()
+    {
         for (var seed = 0; seed < 200; seed++)
-            Assert.Equal(Wind, HalloweenSounds.Look(DueAt(Noon), [Steps, Wind], Noon, RaidPhase.InRaid, new Random(seed)).Sound);
-        // Outside one it plays: while a raid loads no event of the game's is to be taken for it.
-        Assert.Equal(Steps, Pick([Steps], RaidPhase.Menu));
-        Assert.Equal(Steps, Pick([Steps], RaidPhase.Loading));
+        {
+            var random = new Random(seed);
+            var state = new HalloweenSoundState(Noon + Minutes(seed % 90), Noon);
+            var heard = new List<TimeSpan>();
+            for (var now = Noon; now < Noon + Minutes(180); now += HalloweenSounds.LookEvery)
+            {
+                (state, var sound) = HalloweenSounds.Look(state, [Wind, Moan], now, RaidFrom(Noon), Noon, random);
+                if (sound is not null)
+                    heard.Add(now - Noon);
+            }
+            Assert.True(heard.Count <= 1, $"{heard.Count} sounds");
+            Assert.All(heard, h => Assert.True(h < Minutes(55)));
+        }
     }
 
-    [Fact]
-    public void A_raid_has_one_at_most_and_the_next_waits_until_it_ends()
-    {
-        var random = new Random(1);
-        var (state, first) = HalloweenSounds.Look(DueAt(Noon), [Wind, Moan], Noon, RaidPhase.InRaid, random);
-        Assert.NotNull(first);
-        Assert.True(state.PlayedThisRaid);
-
-        // Due again long into the raid: nothing, look after look.
-        var later = state.NextAt + TimeSpan.FromMinutes(1);
-        var (waiting, second) = HalloweenSounds.Look(state with { LookedAt = later }, [Wind, Moan], later, RaidPhase.InRaid, random);
-        Assert.Null(second);
-        Assert.True(waiting.PlayedThisRaid);
-        Assert.Equal(state.NextAt, waiting.NextAt);
-
-        // The raid over, it comes at the next look.
-        var (after, third) = HalloweenSounds.Look(waiting, [Wind, Moan], later, RaidPhase.Menu, random);
-        Assert.NotNull(third);
-        Assert.NotEqual(first, third);
-        Assert.False(after.PlayedThisRaid);
-    }
-
-    [Fact]
-    public void A_transits_loading_is_still_the_same_raid()
-    {
-        var (state, sound) = HalloweenSounds.Look(DueAt(Noon, playedThisRaid: true), [Wind], Noon, RaidPhase.Loading, new Random(1));
-        Assert.Null(sound);
-        Assert.True(state.PlayedThisRaid);
-    }
-
-    [Fact]
-    public void One_played_while_a_raid_loads_isnt_the_raids_one()
-    {
-        var (state, sound) = HalloweenSounds.Look(DueAt(Noon), [Wind], Noon, RaidPhase.Loading, new Random(1));
-        Assert.NotNull(sound);
-        Assert.False(state.PlayedThisRaid);
-    }
+    // ---- the PC slept; which runs play ----
 
     [Fact]
     public void Back_from_sleep_a_new_gap_is_drawn_so_no_sound_is_tied_to_the_wake_up()
     {
-        var woke = Noon + TimeSpan.FromHours(8);
-        var (state, sound) = HalloweenSounds.Look(new HalloweenSoundState(Noon, Noon), [Wind], woke, RaidPhase.Menu, new Random(1));
+        var woke = Later + TimeSpan.FromHours(8);
+        var (state, sound) = HalloweenSounds.Look(Owed(), [Wind], woke, RaidFrom(Noon), woke, new Random(1));
         Assert.Null(sound);
-        Assert.InRange(state.NextAt - woke, TimeSpan.FromMinutes(20), TimeSpan.FromMinutes(45));
+        Assert.InRange(state.NextAt - woke, Minutes(20), Minutes(45));
 
         // A look that comes a little late is no sleep.
-        var late = Noon + TimeSpan.FromSeconds(90);
-        Assert.NotNull(HalloweenSounds.Look(new HalloweenSoundState(Noon, Noon), [Wind], late, RaidPhase.Menu, new Random(1)).Sound);
+        var late = Later + TimeSpan.FromSeconds(90);
+        Assert.NotNull(HalloweenSounds.Look(Owed(), [Wind], late, RaidFrom(Noon), late, new Random(1)).Sound);
     }
 
     [Theory]
@@ -171,13 +323,13 @@ public class HalloweenSoundsTests
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
     }
 
-    // ---- what ships: the promise that nothing jumps (owner, 2026-10-31: "not be jump-scary") ----
+    // ---- what ships: the promise that nothing jumps (owner, 2026-10-31: "spooky but not a jump scare") ----
 
     private static string SoundsFolder => Path.Combine(SafetyTests.RepositoryRoot(), "src", "Shturmap.App", "Assets", "Sounds");
 
     // Every file in Assets\Sounds\ against the promise, whatever folder or extension it came in as. THIRD-PARTY-NOTICES.md
     // must name each file, so that a sound can't ship without its source and licence line (docs/DESIGN.md §3): that line
-    // is what makes it ours to pass on. An empty folder, or none, passes: the list starts empty.
+    // is what makes it ours to pass on. An empty folder, or none, passes.
     [Fact]
     public void Every_shipped_sound_has_its_entry_and_its_notice_and_nothing_in_it_jumps()
     {
@@ -224,7 +376,7 @@ public class HalloweenSoundsTests
     private const int Rate = 44100;
 
     // Rises evenly to the peak with that attack, then fades back to silence over half a second.
-    private static short[] Rising(double attackMs, short peak = 6000)
+    private static short[] Rising(double attackMs, short peak = 5000)
     {
         // An even rise starts (-40 dB, 0.01 of the peak) and reaches -6 dB (0.5012 of it) that far along.
         var rise = (int)(attackMs / (0.5012 - 0.01) * Rate / 1000);
@@ -321,11 +473,11 @@ public class HalloweenSoundsTests
     public void A_file_of_pure_silence_fails() => Fails(Wav(new short[Rate]), "no sound");
 
     [Fact]
-    public void A_peak_of_minus_fourteen_dbfs_passes_and_a_step_above_it_fails()
+    public void A_peak_of_minus_sixteen_dbfs_passes_and_a_step_above_it_fails()
     {
-        // -14 dBFS of 32768 is 6538.
-        Assert.Empty(SoundFiles.Problems(Wav(Rising(400, peak: 6538)), shortCall: false));
-        Fails(Wav(Rising(400, peak: 6540)), "dBFS");
+        // Owner, 2026-10-31: "do not make them too loud". -16 dBFS of 32768 is 5193.
+        Assert.Empty(SoundFiles.Problems(Wav(Rising(400, peak: 5193)), shortCall: false));
+        Fails(Wav(Rising(400, peak: 5195)), "dBFS");
     }
 
     [Fact]
@@ -357,7 +509,7 @@ public class HalloweenSoundsTests
         // Measured from the file's first sample this reaches its peak after a second, and the jump would pass for a slow rise.
         var lead = new short[Rate];
         var fade = Rate / 2;
-        var tail = Enumerable.Range(0, fade).Select(i => (short)(6000 * (fade - 1 - i) / (fade - 1))).ToArray();
+        var tail = Enumerable.Range(0, fade).Select(i => (short)(5000 * (fade - 1 - i) / (fade - 1))).ToArray();
         Fails(Wav([.. lead, .. tail]), "attack");
     }
 
@@ -379,13 +531,13 @@ public class HalloweenSoundsTests
 }
 
 /// <summary>
-/// The promise that nothing jumps, as numbers (owner, 2026-10-31: "not be jump-scary"; docs/DESIGN.md, "Halloween"): each
-/// WAV in Assets\Sounds\ is 16-bit PCM, peaks at -14 dBFS at most, takes 300 ms (a short call 80 ms) to reach -6 dB of its
-/// own peak, and ends on a silent sample.
+/// The promise that nothing jumps, as numbers (owner, 2026-10-31: "do not make them too loud, they should be spooky but not
+/// a jump scare"; docs/DESIGN.md, "Halloween"): each WAV in Assets\Sounds\ is 16-bit PCM, peaks at -16 dBFS at most, takes
+/// 300 ms (a short call 80 ms) to reach -6 dB of its own peak, and ends on a silent sample.
 /// </summary>
 internal static class SoundFiles
 {
-    public const double PeakDbfs = -14;
+    public const double PeakDbfs = -16;
     public const double AttackMs = 300;
     public const double ShortCallAttackMs = 80;
 

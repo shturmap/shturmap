@@ -685,6 +685,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     /// (Halloween's sounds wait for it; docs/DESIGN.md, "Halloween").</summary>
     public bool ReadingLogBack => _tailer is { ReadBackDone: false };
 
+    /// <summary>When the game last wrote to a followed log while Shturmap was following it (<see cref="LogTailer.LastActivityUtc"/>);
+    /// null when it hasn't since the start.</summary>
+    public DateTime? LogsWrittenAtUtc => _tailer?.LastActivityUtc;
+
     // Follows the found logs live, if there are any.
     private void FollowLogs()
     {

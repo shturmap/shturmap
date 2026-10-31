@@ -1,12 +1,13 @@
 using Microsoft.UI.Dispatching;
 using Shturmap.App.Rules;
+using Shturmap.Core.Raid;
 
 namespace Shturmap.App;
 
-// Halloween's sounds (owner, 2026-10-31; docs/DESIGN.md, "Halloween", "The sounds"; Rules.HalloweenSounds says when and
-// which). Nothing shows when one plays, nothing takes the focus, and the study log and the reports don't hear of it. No
-// setting (the owner's choice): the way out is Windows' volume mixer, where HalloweenSoundPlayer's sounds have the app's
-// own name. Outside the season this timer doesn't tick.
+// Halloween's sounds, in a raid only (owner, 2026-10-31; docs/DESIGN.md, "Halloween", "The sounds"; Rules.HalloweenSounds
+// says when and which). Nothing shows when one plays, nothing takes the focus, and the study log and the reports don't
+// hear of it. No setting (the owner's choice): the way out is Windows' volume mixer, where HalloweenSoundPlayer's sounds
+// have the app's own name. Outside the season this timer doesn't tick.
 public sealed partial class MainWindow
 {
     private readonly HalloweenSoundPlayer _soundPlayer = new();
@@ -57,7 +58,8 @@ public sealed partial class MainWindow
             return;
         }
 #endif
-        var (state, sound) = HalloweenSounds.Look(_sounds, HalloweenSounds.All, DateTime.UtcNow, _phase, Random.Shared);
+        var raid = Volatile.Read(ref _snapshot)?.Raid ?? new RaidState();
+        var (state, sound) = HalloweenSounds.Look(_sounds, HalloweenSounds.All, DateTime.UtcNow, raid, _session.LogsWrittenAtUtc, Random.Shared);
         _sounds = state;
         if (sound is not null)
             _soundPlayer.Play(sound.File);

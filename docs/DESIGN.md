@@ -1772,19 +1772,24 @@ them fly whatever the date and over an example; the colony still keeps out of a 
 `shturmap-cli frames customs <folder> --scene list-callout --bats`; without the flag its 260 frames were the same to the
 byte as before the bats (2026-10-31). What each moment must show: `tools\qa\halloween-bats.md`.
 
-**The sounds.** A sound now and then (owner, 2026-10-31: "some creepy sounds it plays from time to time … not be jump-scary,
-but halloween-like to throw them off a little"; from a panel, the same day): in the menus, while a raid loads, and in a raid
-at most once per raid, a random 20 to 45 minutes apart across a session, the first 10 to 45 minutes after the app starts so
-it can't be tied to opening it (`Rules.HalloweenSounds`). The owner took them in a raid, once per raid, knowing the app can't
-tell a firefight from a quiet minute; an entry not marked `InRaid`, one that sounds like the game's own events, never plays
-in one. **No setting**, the owner's choice, and nothing on screen, in What's New, the study log or the reports: the way out
-is Windows' volume mixer, where `PlaySound` gives the app a session of its own (`HalloweenSoundPlayer`; checked 2026-10-31 on
-pure silence: the process's own, not the system sounds'). Only a player's run plays, once the logs are read back: never a
-snapshot, the demo or a fake game, `--halloween` or not, nor the CLI or the tests. Each WAV in `Assets\Sounds\` is held by
-`HalloweenSoundsTests` to the promise that nothing jumps (16-bit PCM, peak at most -14 dBFS, at least 300 ms, a `ShortCall`
-80 ms, from where it starts to -6 dB of its own peak, a silent last sample), has its entry in the list and its source and
-licence in `THIRD-PARTY-NOTICES.md` (§3). A developer build's `--sound-now <file>` (a name in that folder or a full path)
-plays one through the same timer and player, at its real volume.
+**The sounds.** In a raid only, and at most one per raid, a random 20 to 45 minutes apart (owner, 2026-10-31: "some creepy
+sounds it plays from time to time … not be jump-scary, but halloween-like to throw them off a little", then "Only play the
+sounds in raid, never outside. Also do not make them too loud, they should be spooky but not a jump scare";
+`Rules.HalloweenSounds`). The owner took this knowing the app can't tell a firefight from a quiet minute. Eight real
+recordings, public domain or CC0, none of them the game's, chosen from a second panel, cut, faded and levelled, each with
+its source and licence in `THIRD-PARTY-NOTICES.md` (§3). Each arrival in a raid draws a moment 2 to 12 minutes off: one owed
+from the menus would otherwise come as the raid starts, every raid, and players would learn that. A transit is the same raid,
+so its one stays its one, and its arrival draws anew, so nothing comes on arrival; a short raid may get none. It stays quiet
+when the logs do (the panel: "Quiet once the game has gone quiet"), after 55 minutes of silence, not the panel's 30: the logs
+Shturmap reads hardly write in a raid, the longest silence measured (39.3 minutes, 2026-10-31) was as long as its raid, and
+the data's longest raid is 50. So a game that crashes in a raid may still get that raid's one sound. **No setting**, the
+owner's choice, and nothing on screen, in What's New, the study log or the reports: the way out is Windows' volume mixer,
+where `PlaySound` gives the app a session of its own (`HalloweenSoundPlayer`; checked on pure silence: the process's own, not
+the system sounds'). Only a player's run plays, once the logs are read back: never a snapshot, the demo or a fake game,
+`--halloween` or not, nor the CLI or the tests. `HalloweenSoundsTests` hold each WAV in `Assets\Sounds\` to the promise that
+nothing jumps (16-bit PCM, peak at most -16 dBFS, at least 300 ms, a `ShortCall` 80 ms, from where it starts to -6 dB of its
+own peak, a silent last sample). A developer build's `--sound-now <file>` (a name in that folder or a full path) plays one
+through the same timer and player, at its real volume.
 
 ### Screen anatomy
 
