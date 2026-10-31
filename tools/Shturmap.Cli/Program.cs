@@ -95,16 +95,19 @@ switch (command)
                                             the last position that old (its tag and the grid's readout); --pointer
                                             <fx> <fy> the mouse over the map at those fractions of the picture (the
                                             grid's square under it lit and how much lighter, its reference read out)
-            shturmap-cli frames <map> <out folder> [--scene list-read|whatsnew-extracts|list-callout|plan] [--every <ms>]
+            shturmap-cli frames <map> <out folder> [--scene list-read|whatsnew-extracts|list-callout|plan|colony] [--every <ms>]
                                 [--count <n>] [--fix <x> <y> <z>] [--glide [ms] | --notch [ms] | --step <factor> [ms]
                                 | --sway [n]] [--toward <name>] [--viewport <W>x<H>] [--grid off] [--quests all]
-                                [--pointer]
+                                [--pointer] [--bats] [--seed <n>]
                                             draw a map's animations headless, frame by frame: an extract list just
                                             read (list-read: every other extract lit, two "??:??:??", the rest struck
                                             out, at a PMC spawn or --fix; whatsnew-extracts: What's New's preview, no
                                             position), rung out at t0 and drawn every 100 ms 36 times into
                                             frame-000.png..., with frames.json (each symbol's place, size, state and
                                             animation values as drawn) and summary.txt (what changed frame by frame);
+                                            --bats has Halloween's bats carry list-callout's icons; --scene colony is
+                                            the colony out of the big cue over the map, 100 ms apart to 3 s (--seed
+                                            another flight than the approved one);
                                             --glide moves the view from the whole map to 3x on the position, 1200 ms;
                                             --notch turns the wheel 3 notches in at the position, 300 ms apart, as
                                             the window animates them (every 16 ms by default); --step zooms by
