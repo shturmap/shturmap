@@ -677,7 +677,7 @@
     <comment>en: {key} for the door</comment>
   </data>
   <data name="ExtractMayNeedItem" xml:space="preserve">
-    <value>Braucht evtl. einen Gegenstand</value>
+    <value>Braucht evtl. ein Item</value>
     <comment>en: May need an item</comment>
   </data>
   <data name="ExtractNoBackpack" xml:space="preserve">

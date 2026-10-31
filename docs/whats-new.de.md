@@ -7,7 +7,7 @@ are; the release's name stays as it is. Words: docs/glossary-de.md.
 ## 0.7.3 · Kaomoji
 
 - halloween · Halloween · Fledermäuse tragen deine Extracts, dazu etwas Deko. Endet nach dem 2. November von selbst.
-- infected · Infiziertes Factory und Lab · Maps von Factory und The Lab, nur gemeldete Extracts. Noch nicht mit der App gespielt.
+- infected · Infiziertes Factory und Lab · Maps von Factory und The Lab, nur als offen gemeldete Extracts. Noch nicht mit der App gespielt.
 
 ## 0.7.2 · Kaomoji
 
