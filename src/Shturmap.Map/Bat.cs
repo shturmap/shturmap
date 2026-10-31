@@ -11,14 +11,11 @@ namespace Shturmap.Map;
 /// </summary>
 public static class Bat
 {
-    // The eyes' colour; Halloween's own token, once merged (Palette.Pumpkin).
-    private const string BatEye = "#D9822B";
-
     // The glow and the edge: AmberHi at 50 %. The fingers: Muted at 38 %. The body: the ground, the darkest of the palette.
     private static readonly SKColor Moonlight = Palette.Sk(Palette.AmberHi);
     private static readonly SKColor Fingers = Palette.Sk(Palette.Muted);
     private static readonly SKColor Body = Palette.Sk(Palette.Ground);
-    private static readonly SKColor Eyes = Palette.Sk(BatEye);
+    private static readonly SKColor Eyes = Palette.Sk(Palette.Pumpkin);
 
     private const float MoonlightAlpha = 0.5f;
     private const float FingersAlpha = 0.38f;

@@ -1381,7 +1381,7 @@ a new hue may not. Each kind colour has one meaning (owner, 2026-10-03: one symb
 | `Red` | `#B8604A` | bosses, danger | RedColor · Red · — |
 | `Sand` | `#E9E2C8` | the player: the marker, the trail, the ping, the edge badge, and nothing else | SandColor · Player · `--sand` |
 | `Kept` | `#3FD2E0` | the dev build's icon plate (until 2026-10-04 also every picked quest) | KeptColor · — · — |
-| `Pumpkin` | `#D9822B` | Halloween's decoration and nothing else (owner, 2026-10-31; "Halloween") | PumpkinColor · — · — |
+| `Pumpkin` | `#D9822B` | Halloween's decoration and its bats' eyes, and nothing else (owner, 2026-10-31; "Halloween") | PumpkinColor · bats' eyes · — |
 | `Pick1` | `#8DD3C7` | the first pick: its markers, name, badges, row tint and pen | map · code |
 | `Pick2` | `#FB8072` | the second pick | map · code |
 | `Pick3` | `#80B1D3` | the third pick | map · code |
