@@ -71,6 +71,7 @@ public sealed partial class MainWindow
         // Where they now stand, after the layout pass, and the notes' plates with them.
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, ControlsOverMap);
         PlateOverMapSoon();
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PlaceHalloweenDeco);
     }
 
     // Watched for the map's drawing: as they change their size, show or go, and as the map changes its own.

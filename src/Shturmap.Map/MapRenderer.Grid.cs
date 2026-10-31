@@ -437,6 +437,7 @@ public static partial class MapRenderer
     // lit; then the readout at the top left (DrawReadout).
     private static void DrawGridStrips(SKCanvas canvas, Camera camera, MapScene scene, MapLayout layout, float ui, GridPointer? pointer)
     {
+        scene.ReadoutShown = null;
         if (layout.Grid is not { } grid)
             return;
         var (w, h) = (camera.Viewport.Width, camera.Viewport.Height);
@@ -520,6 +521,7 @@ public static partial class MapRenderer
         var box = you is null ? line!.Line
             : line is null ? you.Box
             : new SKRect(you.Box.Left, you.Box.Top, Math.Max(you.Box.Right, line.Line.Right), line.Line.Bottom);
+        scene.ReadoutShown = box;
         using var plate = new SKPaint { Color = Background.WithAlpha(235) };
         using var frame = new SKPaint { Color = Palette.Sk(Palette.LineStrong), Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
         canvas.DrawRect(box, plate);

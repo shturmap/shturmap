@@ -80,6 +80,7 @@ public sealed partial class MainWindow : Window
         InstallDesk();
         InstallGlance();
         InstallControlsOverMap();
+        InstallHalloweenDeco();
         // Rows open their cards in their window's stack.
         Linked.Hovered += (element, key) => CardStack.For(element.XamlRoot)?.Enter(element, key);
         // A row unloaded under the pointer can't say which window it was in: every stack hears it, its own takes it.
@@ -226,6 +227,7 @@ public sealed partial class MainWindow : Window
         _cueTimer?.Stop();
         _glanceHide?.Stop();
         _glanceWait?.Stop();
+        StopHalloweenDeco();
         _cards.Stop();
         Map.StopDrawing();
         EndColony();
@@ -660,6 +662,7 @@ public sealed partial class MainWindow : Window
         LoadFollowOnce();
         LoadGridOnce();
         UpdateMap(s);
+        LookAtHalloween();
         _cards.Refresh(UpdateCard);
         ShowTourWhenDue(s);
         ShowHelpOnFirstRun(s);
@@ -743,8 +746,9 @@ public sealed partial class MainWindow : Window
         var fix = StatusWidth(ViewModel.FixText);
         var lights = new[] { ViewModel.LogsText, ViewModel.ScreenshotsText, ViewModel.DataText }
             .Sum(word => LightSquare + (StatusWidth(word) is > 0 and var width ? LightGap + width : 0)) + 2 * StatusSpacing;
-        var buttons = Math.Max(0, StatusRight.ActualWidth - StatusLights.ActualWidth);
+        var buttons = Math.Max(0, StatusRight.ActualWidth - StatusLights.ActualWidth - LanternTaken);
         var needed = left + (fix > 0 ? StatusSpacing + fix : 0) + StatusSpacing + lights + buttons + StatusEnd;
+        FitLantern(needed);
         var words = StatusBarFit.Words(ViewModel.LightWords, StatusBar.ActualWidth, needed);
         if (words != ViewModel.LightWords)
         {
@@ -3018,6 +3022,7 @@ public sealed partial class MainWindow : Window
             }
             else
                 await RenderToPngAsync((UIElement)Content, Path.Combine(folder, "window.png"));
+            await SaveDecoSnapshotAsync(folder);
             if (_helpInSnapshot && !TourOpen && !HelpFlyout.IsOpen)
                 await OpenForSnapshotAsync(HelpFlyout, HelpButton);
             if (HelpFlyout.IsOpen && HelpFlyout.Content is UIElement help)

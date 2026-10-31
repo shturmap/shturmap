@@ -156,6 +156,10 @@ public sealed class MapScene
     /// player's readout, for the tests and the developer tools that measure it.</summary>
     public MapRenderer.GridLayout? GridShown => LastLayout?.Layout.Grid;
 
+    /// <summary>Where the last frame drew the grid's readout at the map's top left, pixels, YOU's line and the pointer's on
+    /// their one plate (null before a frame, without one, or without the grid), for what the window lays over the map.</summary>
+    public SkiaSharp.SKRect? ReadoutShown { get; internal set; }
+
     /// <summary>How the last frame placed the symbols set apart on leaders (null before one): afresh, going on from the
     /// frame before while the view only moved, or as the frame before (its layout or its repel's placement held); the
     /// frames tool records it.</summary>

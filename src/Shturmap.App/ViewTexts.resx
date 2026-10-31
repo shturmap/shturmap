@@ -720,6 +720,10 @@
     <value>DESK</value>
     <comment>The rail's head, above the MAP heading: the second of the two words that switch the window's view, to the stash desk (your stash and gear from a screenshot, each item with its price), each in the title style across half the rail (174 DIP); the one on screen in amber. Capitals; keep it short.</comment>
   </data>
+  <data name="HalloweenTape" xml:space="preserve">
+    <value>QUARANTINE  ✕  КАРАНТИН</value>
+    <comment>Halloween, from 24 October to 2 November: the words on a strip of tape across the map's top right corner, as on a quarantine tape, repeated along it in dark on orange. The first word in the language; КАРАНТИН stays in Russian in every language (the game's setting). Capitals, two spaces either side of the ✕. It may be as long as it likes: the tape runs off the map.</comment>
+  </data>
   <data name="DeskSwitchPlanTip" xml:space="preserve">
     <value>The raid planner: your maps, quests and what to bring</value>
     <comment>Tooltip of PLAN at the rail's head (DeskSwitchPlan).</comment>

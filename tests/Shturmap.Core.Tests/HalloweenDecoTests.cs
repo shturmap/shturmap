@@ -1,0 +1,87 @@
+using Shturmap.App.Rules;
+using Shturmap.Core.Raid;
+
+namespace Shturmap.Core.Tests;
+
+public class HalloweenDecoTests
+{
+    [Fact]
+    public void Things_move_only_between_raids_with_the_effects_on_and_not_in_a_picture()
+    {
+        Assert.True(HalloweenDeco.MayMove(RaidPhase.Menu, effects: true, stills: false));
+        Assert.False(HalloweenDeco.MayMove(RaidPhase.Loading, effects: true, stills: false));
+        Assert.False(HalloweenDeco.MayMove(RaidPhase.InRaid, effects: true, stills: false));
+        Assert.False(HalloweenDeco.MayMove(RaidPhase.Menu, effects: false, stills: false));
+        Assert.False(HalloweenDeco.MayMove(RaidPhase.Menu, effects: true, stills: true));
+    }
+
+    [Theory]
+    [InlineData(0, 20)]
+    [InlineData(0.5, 30)]
+    [InlineData(0.999999, 40)]
+    public void The_ghost_comes_once_every_20_to_40_minutes(double dice, int minutes) =>
+        Assert.Equal(minutes, HalloweenDeco.GhostAfter(dice).TotalMinutes, 2);
+
+    [Theory]
+    [InlineData(0, 3)]
+    [InlineData(0.999999, 6)]
+    public void The_spider_goes_down_once_every_few_minutes(double dice, int minutes) =>
+        Assert.Equal(minutes, HalloweenDeco.SpiderAfter(dice).TotalMinutes, 2);
+
+    [Fact]
+    public void A_ghost_due_during_a_raid_waits_for_the_raids_end_and_its_cue()
+    {
+        var justOver = TimeSpan.FromSeconds(5);
+        var after = HalloweenDeco.GhostAfterRaid;
+        Assert.False(HalloweenDeco.GhostComes(mayMove: false, TimeSpan.FromHours(1)));
+        Assert.False(HalloweenDeco.GhostComes(mayMove: true, justOver));
+        Assert.True(HalloweenDeco.GhostComes(mayMove: true, after));
+    }
+
+    [Theory]
+    [InlineData(821, 480)] // the panel's window
+    [InlineData(860, 480)] // 1600×900
+    [InlineData(520, 380)] // the smallest window: above the scale bar, the wiki link and the credit
+    public void The_ghost_looks_out_about_480_down_and_higher_above_the_maps_foot(double height, double at) =>
+        Assert.Equal(at, HalloweenDeco.GhostAt(height));
+
+    [Theory]
+    [InlineData(476, 94)] // a tall window: where the panel drew it
+    [InlineData(216, 94)] // just enough for the tape's lower side above the floor list
+    [InlineData(136, 54)] // the smallest window with six floors: nearer the corner
+    public void The_tape_stands_94_from_the_corner_or_nearer_where_the_map_buttons_come_up(double controlsTop, double inset) =>
+        Assert.Equal(inset, HalloweenDeco.TapeInset(controlsTop));
+
+    [Fact]
+    public void The_tape_goes_where_its_words_would_not_read() =>
+        Assert.Null(HalloweenDeco.TapeInset(100));
+
+    [Theory]
+    [InlineData(800, GraveyardFit.Whole)]
+    [InlineData(690, GraveyardFit.Whole)]
+    [InlineData(689, GraveyardFit.Part)]
+    [InlineData(360, GraveyardFit.Part)]
+    [InlineData(359, GraveyardFit.None)]
+    [InlineData(-40, GraveyardFit.None)]
+    public void The_graveyard_steps_back_then_hides_in_a_small_window(double room, GraveyardFit fit) =>
+        Assert.Equal(fit, HalloweenDeco.Graveyard(room));
+
+    [Fact]
+    public void The_lantern_goes_before_the_lights_words()
+    {
+        const double lantern = 48;
+        // Room for all the bar says and the lantern: it stands.
+        Assert.True(StatusBarFit.Lantern(shown: true, room: 1248, needed: 1200, lantern));
+        // Room for all the bar says, not for the lantern: it goes, and the words stay.
+        Assert.False(StatusBarFit.Lantern(shown: true, room: 1247, needed: 1200, lantern));
+        Assert.True(StatusBarFit.Words(shown: true, room: 1247, needed: 1200));
+    }
+
+    [Fact]
+    public void The_lantern_comes_back_only_with_room_to_spare()
+    {
+        const double lantern = 48;
+        Assert.False(StatusBarFit.Lantern(shown: false, room: 1248, needed: 1200, lantern));
+        Assert.True(StatusBarFit.Lantern(shown: false, room: 1248 + StatusBarFit.Slack, needed: 1200, lantern));
+    }
+}

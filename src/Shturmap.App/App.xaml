@@ -31,6 +31,7 @@
       <Color x:Key="RedColor">#B8604A</Color>
       <Color x:Key="SandColor">#E9E2C8</Color>
       <Color x:Key="KeptColor">#3FD2E0</Color>
+      <Color x:Key="PumpkinColor">#D9822B</Color>
 
       <SolidColorBrush x:Key="GroundBrush" Color="{StaticResource GroundColor}" />
       <SolidColorBrush x:Key="RailBrush" Color="{StaticResource RailColor}" />
@@ -59,6 +60,8 @@
            from the map's (Linked.PickBrush, MapRenderer.PickColors); these two are no longer used by the views. -->
       <SolidColorBrush x:Key="KeptBrush" Color="{StaticResource KeptColor}" />
       <SolidColorBrush x:Key="SelectBrush" Color="#263FD2E0" />
+      <!-- Halloween's decoration and nothing else (docs/DESIGN.md §4, "Halloween"). -->
+      <SolidColorBrush x:Key="PumpkinBrush" Color="{StaticResource PumpkinColor}" />
 
       <FontFamily x:Key="UiFont">Bahnschrift</FontFamily>
 

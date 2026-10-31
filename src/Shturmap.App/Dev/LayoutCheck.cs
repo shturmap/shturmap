@@ -169,7 +169,8 @@ internal sealed class LayoutCheck
 
     private void Walk(DependencyObject node, List<DependencyObject> chain, List<Clip> clips, bool inScrollBar)
     {
-        if (node is UIElement { Visibility: Visibility.Collapsed } or UIElement { Opacity: <= 0.01 })
+        // Halloween's tape runs off the map's panel on purpose, its words with it (Controls.MapDeco).
+        if (node is UIElement { Visibility: Visibility.Collapsed } or UIElement { Opacity: <= 0.01 } or MapDeco)
             return;
         chain.Add(node);
         var added = 0;

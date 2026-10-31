@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Shturmap.App.Controls.MapDeco"
+    IsHitTestVisible="False"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Shturmap.App.Controls">
+
+  <!-- Halloween on the map panel (owner, 2026-10-31, from a panel: all five; docs/DESIGN.md §4, "Halloween"): the web and its
+       spider, the quarantine tape, the graveyard and the ghost, in the panel's own numbers. It ignores the pointer, lies over
+       the map and under everything else, and is only made in the season (MainWindow.HalloweenDeco). -->
+  <!-- Its background only gives a snapshot's picture of it the panel's whole size (deco.png). -->
+  <Grid x:Name="Room" Background="Transparent" UseLayoutRounding="False" SizeChanged="OnRoomSized">
+    <Grid.Clip>
+      <RectangleGeometry x:Name="RoomClip" />
+    </Grid.Clip>
+
+    <!-- The web's hairlines, Ink at 30 % (code: Web). -->
+    <Canvas x:Name="WebPlace" HorizontalAlignment="Left" VerticalAlignment="Top" />
+
+    <!-- The spider on its thread from the top edge. The trip down moves the spider and stretches the thread (Lower). -->
+    <Canvas x:Name="SpiderPlace" HorizontalAlignment="Left" VerticalAlignment="Top">
+      <Canvas.RenderTransform>
+        <TranslateTransform x:Name="SpiderAnchor" X="108" />
+      </Canvas.RenderTransform>
+      <!-- The part above the grid's readout, while the thread runs behind it (KeepOff). -->
+      <Line x:Name="ThreadAbove" Stroke="#66D9D5C4" StrokeThickness="0.7" Visibility="Collapsed" />
+      <Canvas x:Name="ThreadBelow">
+        <Line Y2="88" Stroke="#66D9D5C4" StrokeThickness="0.7">
+          <Line.RenderTransform>
+            <ScaleTransform x:Name="ThreadScale" />
+          </Line.RenderTransform>
+        </Line>
+      </Canvas>
+      <Canvas>
+        <Canvas.RenderTransform>
+          <TranslateTransform x:Name="SpiderShift" Y="94" />
+        </Canvas.RenderTransform>
+        <Path Data="M-3 -2Q-9 -9 -13 -4M-3 0Q-11 -4 -15 1M-3 1Q-10 3 -14 8M-2 3Q-7 7 -9 13M3 -2Q9 -9 13 -4M3 0Q11 -4 15 1M3 1Q10 3 14 8M2 3Q7 7 9 13"
+              Stroke="#C7D9D5C4" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+        <Ellipse Canvas.Left="-4.6" Canvas.Top="-3.6" Width="9.2" Height="11.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
+        <Ellipse Canvas.Left="-2.8" Canvas.Top="-6.8" Width="5.6" Height="5.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
+        <Ellipse Canvas.Left="-1.8" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+        <Ellipse Canvas.Left="0.4" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+      </Canvas>
+    </Canvas>
+
+    <!-- The tape across the top right corner; its margin is where its centre stands (Place). -->
+    <Canvas x:Name="Tape" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,94,94,0">
+      <Canvas>
+        <Canvas.RenderTransform>
+          <RotateTransform Angle="45" />
+        </Canvas.RenderTransform>
+        <Rectangle Canvas.Left="-248" Canvas.Top="-17" Width="500" Height="40">
+          <Rectangle.Fill>
+            <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+              <GradientStop Offset="0" Color="#000B0C0B" />
+              <GradientStop Offset="0.15" Color="#590B0C0B" />
+              <GradientStop Offset="0.85" Color="#590B0C0B" />
+              <GradientStop Offset="1" Color="#000B0C0B" />
+            </LinearGradientBrush>
+          </Rectangle.Fill>
+        </Rectangle>
+        <Rectangle Canvas.Left="-250" Canvas.Top="-14" Width="500" Height="28" Fill="{StaticResource PumpkinBrush}" />
+        <Rectangle Canvas.Left="-250" Canvas.Top="-14" Width="500" Height="1.4" Fill="#8C0B0C0B" />
+        <Rectangle Canvas.Left="-250" Canvas.Top="12.6" Width="500" Height="1.4" Fill="#8C0B0C0B" />
+        <!-- The words keep their size at every text size: the tape's width doesn't change. Their middle at the tape's. -->
+        <Viewbox x:Name="TapeBox" Canvas.Top="-9" Height="18" StretchDirection="DownOnly" SizeChanged="OnTapeWordsSized">
+          <TextBlock x:Name="TapeWords" FontFamily="{StaticResource UiFont}" FontSize="14.5" FontWeight="SemiBold" FontStretch="SemiCondensed"
+                     CharacterSpacing="150" Foreground="{StaticResource GroundBrush}" TextWrapping="NoWrap" IsTextScaleFactorEnabled="False"
+                     AutomationProperties.AccessibilityView="Raw" />
+        </Viewbox>
+      </Canvas>
+    </Canvas>
+
+    <!-- The graveyard along the foot, 690 wide; the numbers are the window's the panel was drawn on (right end, map's foot). -->
+    <Canvas x:Name="Graves" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="690" Height="110" Margin="0,0,94,0">
+      <Canvas>
+        <Canvas.RenderTransform>
+          <TranslateTransform X="-800" Y="-751" />
+        </Canvas.RenderTransform>
+        <Canvas x:Name="GravesLeft">
+          <Path Data="M868 847V826H861V821H868V814H873V821H880V826H873V847Z" Fill="{StaticResource RaisedBrush}" />
+          <Path Data="M925 849V828A9 9 0 0 1 943 828V849Z" Fill="{StaticResource RaisedBrush}" />
+          <Path Data="M1000 848V833A7 7 0 0 1 1014 833V848Z" Fill="{StaticResource RaisedBrush}" />
+          <Path Data="M1062 847V829H1056V825H1062V819H1066V825H1072V829H1066V847Z" Fill="{StaticResource RaisedBrush}" />
+          <Path Data="M800 861Q840 848 930 849T1080 846T1240 851T1380 846T1490 861Z" Fill="{StaticResource RaisedBrush}" />
+          <Path Data="M925 849V828A9 9 0 0 1 943 828V849" Stroke="{StaticResource LineStrongBrush}" StrokeThickness="0.8" />
+        </Canvas>
+        <Path x:Name="MoundPart" Data="M1130 861Q1180 848 1240 851T1380 846T1490 861Z" Fill="{StaticResource RaisedBrush}" Visibility="Collapsed" />
+        <Path Data="M1255 851V831A8 8 0 0 1 1271 831V851Z" Fill="{StaticResource RaisedBrush}" />
+        <Path Data="M1330 849V824H1323V819H1330V812H1335V819H1342V824H1335V849Z" Fill="{StaticResource RaisedBrush}" />
+        <Path Data="M1422 850V790L1411 772L1414 770L1423 783V760L1427 760V777L1439 763L1442 766L1428 786V800L1447 788L1449 791L1428 808V850Z" Fill="{StaticResource RaisedBrush}" />
+        <Path Data="M1255 851V831A8 8 0 0 1 1271 831V851" Stroke="{StaticResource LineStrongBrush}" StrokeThickness="0.8" />
+        <Canvas>
+          <Canvas.RenderTransform>
+            <TranslateTransform X="1147" Y="831.7" />
+          </Canvas.RenderTransform>
+          <controls:Lantern x:Name="GravesPumpkin" />
+        </Canvas>
+      </Canvas>
+    </Canvas>
+
+    <!-- The ghost, behind the rail's edge until it looks out (Peek). -->
+    <Canvas x:Name="Ghost" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+      <Canvas.RenderTransform>
+        <TranslateTransform x:Name="GhostShift" X="-26" Y="480" />
+      </Canvas.RenderTransform>
+      <Path Data="M-15 19V-3A15 17 0 0 1 15 -3V19Q11 13 7.5 19Q3.7 13 0 19Q-3.7 13 -7.5 19Q-11 13 -15 19Z" Fill="#EDD9D5C4" />
+      <Ellipse Canvas.Left="-6.6" Canvas.Top="-6" Width="4.4" Height="6" Fill="{StaticResource GroundBrush}" />
+      <Ellipse Canvas.Left="2.8" Canvas.Top="-6" Width="4.4" Height="6" Fill="{StaticResource GroundBrush}" />
+      <Ellipse Canvas.Left="-1.5" Canvas.Top="1.8" Width="3.8" Height="4.8" Fill="{StaticResource GroundBrush}" />
+    </Canvas>
+  </Grid>
+</UserControl>

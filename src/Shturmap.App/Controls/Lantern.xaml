@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Shturmap.App.Controls.Lantern"
+    IsHitTestVisible="False"
+    Width="26"
+    Height="26"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+  <!-- The Ш-o'-lantern (owner, 2026-10-31; docs/DESIGN.md §4, "Halloween"): a pumpkin with the logo's Ш carved as its mouth
+       and two triangle eyes, drawn around 0,0, about 26 DIP wide, with a faint glow behind it that takes no room. -->
+  <Canvas UseLayoutRounding="False">
+    <Canvas.RenderTransform>
+      <TranslateTransform X="13" Y="14.3" />
+    </Canvas.RenderTransform>
+    <Canvas x:Name="GlowRings" />
+    <Canvas>
+      <Canvas.RenderTransform>
+        <ScaleTransform x:Name="Size" />
+      </Canvas.RenderTransform>
+      <Rectangle Canvas.Left="-1.3" Canvas.Top="-12.2" Width="2.6" Height="4" Fill="{StaticResource MutedBrush}" />
+      <Path Fill="{StaticResource PumpkinBrush}">
+        <Path.Data>
+          <GeometryGroup FillRule="Nonzero">
+            <EllipseGeometry Center="-6.8,0" RadiusX="6.4" RadiusY="8.8" />
+            <EllipseGeometry Center="6.8,0" RadiusX="6.4" RadiusY="8.8" />
+            <EllipseGeometry Center="0,0" RadiusX="7" RadiusY="9.6" />
+          </GeometryGroup>
+        </Path.Data>
+      </Path>
+      <Path Data="M-4 -8.6Q-6 0 -4 8.6M4 -8.6Q6 0 4 8.6" Stroke="#4D0B0C0B" StrokeThickness="0.8" />
+      <Path Data="M-8.2 -3.4L-5.2 -5.6L-3.8 -2.6ZM8.2 -3.4L5.2 -5.6L3.8 -2.6Z" Fill="#E2CF9C" />
+      <Path Data="M-6 -0.2H-3.8V3H-1.1V-0.2H1.1V3H3.8V-0.2H6V5.4H-6Z" Fill="#E2CF9C" />
+    </Canvas>
+  </Canvas>
+</UserControl>

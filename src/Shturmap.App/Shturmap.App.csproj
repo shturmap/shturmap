@@ -51,6 +51,7 @@
     <Content Include="Assets\Shturmap-dev.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- Halloween's sounds, whichever are there (docs/DESIGN.md, "Halloween"; HalloweenSoundsTests): no file, or no folder, builds too. -->
     <Content Include="Assets\Sounds\*.wav" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="Assets\Shturmap-halloween.ico" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <!-- The privacy notice for reports, opened from help and the Report dialog (PRIVACY ↗). -->
     <Content Include="..\..\PRIVACY.md" Link="privacy.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>

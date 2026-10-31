@@ -1381,6 +1381,7 @@ a new hue may not. Each kind colour has one meaning (owner, 2026-10-03: one symb
 | `Red` | `#B8604A` | bosses, danger | RedColor · Red · — |
 | `Sand` | `#E9E2C8` | the player: the marker, the trail, the ping, the edge badge, and nothing else | SandColor · Player · `--sand` |
 | `Kept` | `#3FD2E0` | the dev build's icon plate (until 2026-10-04 also every picked quest) | KeptColor · — · — |
+| `Pumpkin` | `#D9822B` | Halloween's decoration and nothing else (owner, 2026-10-31; "Halloween") | PumpkinColor · — · — |
 | `Pick1` | `#8DD3C7` | the first pick: its markers, name, badges, row tint and pen | map · code |
 | `Pick2` | `#FB8072` | the second pick | map · code |
 | `Pick3` | `#80B1D3` | the third pick | map · code |
@@ -1739,7 +1740,42 @@ itself. Snapshot and demo runs stay as the rest of the year, so their pictures d
 `--halloween` says otherwise; `--no-halloween` keeps any run plain. Nothing of Battlestate's is used (§3): their own event
 that week, a zombie outbreak under quarantine, gave the tape its idea, no art and no names.
 
-**The decoration.**
+**The decoration.** "Cute little deco that is not too annoying" (owner, 2026-10-31); from the panel the owner took all
+five, against its recommendation of three: the graveyard and the ghost had been left out as one accessory too many and as
+motion at the edge of the eye. All of it ignores the pointer. On the map panel it lies right over the map and under
+everything else there (the desk, the glance's plate, the cue, the notes, the tour's dim, every flyout) and goes with it when
+the desk takes that space (`Controls.MapDeco`); the lantern stays with the status bar (`Controls.Lantern`). Rules:
+`Rules.HalloweenDeco`, `StatusBarFit.Lantern`; code: `MainWindow.HalloweenDeco`. Colours: the one new token, `Pumpkin`, for
+this decoration alone, the rest in existing tokens.
+- **Ш-o'-lantern.** A pumpkin 26 DIP wide, the logo's Ш carved as its mouth, two triangle eyes, a faint glow, just left of
+  the input lights. It is the first thing to go when the status bar has no room, before the lights' words. It is also the
+  window's icon while the season is on (`Assets\Shturmap-halloween.ico`, from `brand\build.cs`), in the release's identity
+  only: the dev build keeps its cyan icon, which tells it from the release all year.
+- **Web and spider.** A hairline web in the top left corner, radius about 168 DIP, sagging rings, `Ink` at 30 %, 0.8 DIP
+  (the panel's drawing: 8 radial lines, so 7 gaps, and 6 rings). A spider on a thread of 88 DIP, 108 DIP along the top edge.
+  The web and the thread stop at the grid's readout ("YOU C8-7", `MapView.Readout`) as if they ran behind its plate: the
+  panel, drawn out of a raid, didn't show that it stands there, and hairlines across the reference a squad reads out made
+  it harder to read.
+- **Quarantine tape.** A strip 28 DIP wide at 45° across the top right corner, its centre 94 DIP from the top and from the
+  right edge, in `Pumpkin` with `Ground` hairlines and a soft shadow; its words in `Ground`, semi-condensed semibold 14.5 at
+  every text size (`HalloweenTape`, КАРАНТИН in every language). Nearer the corner where the floor list comes up the right
+  edge, and gone where its words would no longer read (Streets' six floors at 900×560).
+- **Graveyard.** A low silhouette along the foot between the credit and the buttons: mound, crosses, rounded tombstones, a
+  bare tree about 88 DIP tall, a small lit pumpkin, in `Raised` with `LineStrong` on two tombstones. It stands on the grid's
+  strip, not over its letters. With less than 690 DIP of room it steps back to its right part (360 DIP), with less than that
+  it hides.
+- **Peeking ghost.** `Ink` at 93 %, 30 DIP wide, about 480 DIP below the panel's top (higher in a low window, clear of the map's
+  foot). It slides out from behind the rail's edge over 0.8 s, stays 2 s and goes back, once every 20 to 40 minutes at random.
+
+Two things move, between raids only (principle 2): the ghost, and the spider, which every 3 to 6 minutes lowers 58 DIP over
+4 s, hangs 3 s and climbs back over 8 s. In a raid or while one loads nothing moves: the spider holds still where it is and
+goes on after the raid, the ghost is gone at once, and one that came due waits for 30 s after the raid (the raid's end has its
+cue). With Windows' animation effects off, and in a snapshot, nothing moves at all. Both are storyboards on the compositor,
+so nothing is drawn again on the window's thread. `HalloweenNow` is looked at once a minute and at each state change, so a
+window left open past 2 November goes plain by itself; outside the season that look at the date is all that runs, and no
+element exists. To see it: `tools\fake-raid.ps1 -MoreArgs --halloween`, with `--ghost-out` for the ghost looked out; beside
+`window.png`, whose map panel is empty, a snapshot saves `deco.png`, the decoration alone with its transparency, to lay over
+`map.png`.
 
 **The bats.** Two moves, both from the panel of 2026-10-31 (owner: "change the animation to be one with cool bats flying"),
 both of one bat, black, with a soft warm glow and a thin edge in `AmberHi` at 50 % so it reads on the map's artwork and on
