@@ -32,9 +32,7 @@ downloads at runtime are not part of a build; they are credited in the [README](
 | `raven-caws.wav`: a raven croaking over a hot spring. National Park Service, Yellowstone, <https://www.nps.gov/yell/learn/photosmultimedia/sounds-raven.htm>; 3.0 to 11.6 s of it, cut, low cut at 150 Hz, faded and levelled | Public domain (US federal work) | NPS/David Restivo |
 | `loon-wail.wav`: a loon wailing across dark water. U.S. Fish and Wildlife Service, by way of Wikimedia Commons, <https://commons.wikimedia.org/wiki/File:Loons.ogg>; 16.2 to 23.7 s of it, cut, low cut at 200 Hz, faded and levelled | Public domain (US federal work) | U.S. Fish and Wildlife Service |
 | `elk-night.wav`: a bull elk bugling far off on a cold night. National Park Service, Yellowstone, <https://www.nps.gov/yell/learn/photosmultimedia/sounds-elk.htm>; 72.2 to 78.6 s of it, cut, low cut at 150 Hz, faded and levelled | Public domain (US federal work) | NPS/Jennifer Jerrett |
-| `wind-moan.wav`: wind howling through a building. Wikimedia Commons, <https://commons.wikimedia.org/wiki/File:Howling_wind.ogg>; 53.8 to 62.3 s of it, cut, low cut at 120 Hz, faded and levelled | CC0 1.0 | Tvabutzku1234 |
 | `midnight-bell.wav`: a tower bell tolling midnight across a valley, Freyburg (Unstrut). Freesound, <https://freesound.org/people/blaukreuz/sounds/240586/>; 28.4 to 36.6 s of it, cut, low cut at 120 Hz, faded and levelled | CC0 1.0 | blaukreuz |
-| `omsk-bells.wav`: Orthodox cathedral bells pealing in Omsk. Wikimedia Commons, from Freesound, <https://commons.wikimedia.org/wiki/File:St._Nicholas_Cossack_Cathedral_church_bells_chiming_-_Zabuhailo.ogg>; 83.3 to 90.8 s of it, cut, low cut at 150 Hz and softened above 3.2 kHz, faded and levelled | CC0 1.0 | Zabuhailo |
 
 The Windows App SDK runtime files in a build are licensed by Microsoft under the terms in
 `licenses\Microsoft.WindowsAppSDK\license.txt`, not under Shturmap's MIT licence. Using or passing on a build means

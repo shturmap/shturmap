@@ -1811,7 +1811,7 @@ byte as before the bats (2026-10-31). What each moment must show: `tools\qa\hall
 **The sounds.** In a raid only, and at most one per raid, a random 20 to 45 minutes apart (owner, 2026-10-31: "some creepy
 sounds it plays from time to time … not be jump-scary, but halloween-like to throw them off a little", then "Only play the
 sounds in raid, never outside. Also do not make them too loud, they should be spooky but not a jump scare";
-`Rules.HalloweenSounds`). The owner took this knowing the app can't tell a firefight from a quiet minute. Eight real
+`Rules.HalloweenSounds`). The owner took this knowing the app can't tell a firefight from a quiet minute. Six real
 recordings, public domain or CC0, none of them the game's, chosen from a second panel, cut, faded and levelled, each with
 its source and licence in `THIRD-PARTY-NOTICES.md` (§3). Each arrival in a raid draws a moment 2 to 12 minutes off: one owed
 from the menus would otherwise come as the raid starts, every raid, and players would learn that. A transit is the same raid,

@@ -35,9 +35,7 @@ public static class HalloweenSounds
         new("raven-caws.wav", ShortCall: true),
         new("loon-wail.wav", ShortCall: true),
         new("elk-night.wav"),
-        new("wind-moan.wav"),
         new("midnight-bell.wav"),
-        new("omsk-bells.wav"),
     ];
 
     /// <summary>How often the window looks whether one is due.</summary>
