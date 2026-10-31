@@ -917,6 +917,19 @@ public sealed class MapScene
         return added;
     }
 
+    /// <summary>
+    /// While the season is on, a bat carries each icon the roll call flies, and leaves as it lands (owner, 2026-10-31: "change
+    /// the animation to be one with cool bats flying"; docs/DESIGN.md, "Halloween", *The bats*): the window sets it as it calls
+    /// a list out, and the map knows nothing of dates. The flight's arc, times and landing are the same with it or without.
+    /// </summary>
+    public bool BatsCarry { get; set; }
+
+    /// <summary>How long a bat takes to leave once it has let go of its icon.</summary>
+    public static readonly TimeSpan BatLeaves = TimeSpan.FromSeconds(1.2);
+
+    /// <summary>Whether a bat is on its way out at a frame's time: a "??:??:??" extract's ring is over before its bat has left.</summary>
+    public bool BatsLeavingAt(DateTime now) => Pulse && BatsCarry && _flights.Values.Any(f => now >= f.Landing && now - f.Landing < BatLeaves);
+
     /// <summary>Whether an extract still rings out, or waits for its turn to.</summary>
     public bool ExitsArriving => ExitsArrivingAt(DateTime.Now);
 

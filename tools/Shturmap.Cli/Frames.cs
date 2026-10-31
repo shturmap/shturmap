@@ -64,9 +64,17 @@ internal static class Frames
         // 2026-10-26: the grid's square under it lit), so a frame's drawing time with it can be set against one without.
         var sweep = options.Remove("--pointer");
         var scene = Take(options, "--scene") ?? "list-read";
-        if (scene is not ("list-read" or "whatsnew-extracts" or "list-callout" or "plan"))
-            throw new ArgumentException($"Unknown scene {scene}: list-read, whatsnew-extracts, list-callout or plan");
+        if (scene is not ("list-read" or "whatsnew-extracts" or "list-callout" or "plan" or "colony"))
+            throw new ArgumentException($"Unknown scene {scene}: list-read, whatsnew-extracts, list-callout, plan or colony");
         var callOut = scene == "list-callout";
+        // --bats: Halloween's bats carry the roll call's icons (MapScene.BatsCarry), as the window has them while the season is
+        // on. --scene colony: the colony out of the big cue (BatColony), over the map, on a stand-in for the cue's band; --seed
+        // gives another flight than the one the owner approved.
+        var bats = options.Remove("--bats");
+        if (bats && !callOut)
+            throw new ArgumentException("--bats goes with --scene list-callout: the colony is --scene colony");
+        var colonySeed = int.Parse(Take(options, "--seed") ?? BatColony.ApprovedSeed.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+        var isColony = scene == "colony";
         // --sway [n]: the view goes back and forth n times (owner, 2026-10-17: two symbols on one spot "get expanded every
         // time when the user pans or zooms the camera"), each a SwayRound: a glide in and one back out, then the wheel's
         // notches in and as many out.
@@ -123,6 +131,7 @@ internal static class Frames
         var every = int.Parse(Take(options, "--every") ?? (callOut ? "33" : zooms ? "16" : "100"), CultureInfo.InvariantCulture);
         var count = int.Parse(Take(options, "--count")
             ?? (callOut ? "260"
+                : isColony ? ((int)(BatColony.Length.TotalMilliseconds / every) + 1).ToString(CultureInfo.InvariantCulture)
                 : sway is { } swayRounds ? ((int)(swayRounds * SwayRound / every) + 1).ToString(CultureInfo.InvariantCulture)
                 : notchMs is { } apartMs ? ((int)((Notches - 1) * apartMs / every) + 160 / every + 6).ToString(CultureInfo.InvariantCulture)
                 : stepFactor is not null ? ((int)((stepAgainMs ?? 0) / every) + 210 / every + 6).ToString(CultureInfo.InvariantCulture)
@@ -169,9 +178,9 @@ internal static class Frames
             glideMs ??= MapScene.CallOutFitLength.TotalMilliseconds;
         if (options.Count != 2)
         {
-            throw new ArgumentException("Use: shturmap-cli frames <map> <out folder> [--scene list-read|whatsnew-extracts|list-callout|plan] [--every <ms>] [--count <n>] " +
+            throw new ArgumentException("Use: shturmap-cli frames <map> <out folder> [--scene list-read|whatsnew-extracts|list-callout|plan|colony] [--every <ms>] [--count <n>] " +
                                         "[--fix <x> <y> <z>] [--glide [ms] | --notch [ms] | --step <factor> [ms] | --sway [n]] [--toward <name>] [--viewport <W>x<H>] " +
-                                        "[--grid off] [--quests all] [--pointer]");
+                                        "[--grid off] [--quests all] [--pointer] [--bats] [--seed <n>]");
         }
         var (mapName, output) = (options[0], Path.GetFullPath(options[1]));
 
@@ -199,7 +208,7 @@ internal static class Frames
         var (shown, about) = scene switch
         {
             "whatsnew-extracts" => WhatsNewExtracts(data, map.Id, definition, artwork, tiles),
-            "plan" => Plan(data, map, definition, artwork, tiles, fixAt),
+            "plan" or "colony" => Plan(data, map, definition, artwork, tiles, fixAt),
             _ => ListRead(data, map, definition, artwork, tiles, fixAt),
         };
         shown.ShowGrid = grid;
@@ -216,6 +225,9 @@ internal static class Frames
         }
         // One fitted view for every frame, as the map opens (inside the grid's strips while it shows, Camera.Inset); with
         // --glide the view moves from it as AnimateView moves it.
+        shown.BatsCarry = bats;
+        if (bats)
+            about.Add("Bats: carrying the icons, as the window has them while the season is on (--bats; MapScene.BatsCarry)");
         var camera = new Camera { Inset = MapRenderer.GridInset(shown, 1) };
         camera.Resize(new SKSize(Width, Height));
         camera.Fit(shown.Projection.WorldRect, 24, Camera.LabelRoom);
@@ -247,7 +259,7 @@ internal static class Frames
         }
         else
         {
-            if (scene != "plan")
+            if (scene is not ("plan" or "colony"))
                 shown.RingExits(Start);
             // Where the view goes: the place of the symbol --toward names, or the position, or the middle of the extracts.
             MapPoint? towardAt = null;
@@ -297,6 +309,13 @@ internal static class Frames
                 about.Add(FormattableString.Invariant($"View: a step of {factor:0.###}x at t0{(stepAgainMs is null ? "" : $" and again at +{stepAgainMs} ms")} about {(shown.Player is null ? "the middle of the extracts on the list" : "the position")} ({pointer.X:0}, {pointer.Y:0} px), each over {WheelZoom.Step.TotalMilliseconds} ms as MapView zooms + and −, the zoom buttons and a double-click (WheelZoom), the point in place"));
             }
         }
+
+        // The colony on a canvas of its own, cleared each frame, as the window paints it; its time apart from the map's.
+        var colony = isColony ? new BatColony(colonySeed, Width, Height) : null;
+        using var colonySurface = isColony ? SKSurface.Create(new SKImageInfo(Width, Height, SKColorType.Bgra8888, SKAlphaType.Premul)) : null;
+        var colonyDrawn = new List<double>();
+        if (isColony)
+            about.Add(FormattableString.Invariant($"Colony: seed {colonySeed}, {BatColony.Count} bats, over the map and a stand-in for the cue's band ({CueBandHeight} px tall, without its words), from the moment it springs open"));
 
         Directory.CreateDirectory(output);
         var frames = new List<FrameRecord>();
@@ -348,13 +367,26 @@ internal static class Frames
             var drawing = System.Diagnostics.Stopwatch.StartNew();
             MapRenderer.Render(surface.Canvas, camera, shown, 1, null, time, trace);
             drawn.Add(drawing.Elapsed.TotalMilliseconds);
+            List<BatRecord>? colonyBats = null;
+            if (colony is not null)
+            {
+                var seconds = ms / 1000;
+                DrawCueBand(surface.Canvas, seconds);
+                var painting = System.Diagnostics.Stopwatch.StartNew();
+                colonySurface!.Canvas.Clear(SKColors.Transparent);
+                colony.Draw(colonySurface.Canvas, seconds);
+                colonyDrawn.Add(painting.Elapsed.TotalMilliseconds);
+                surface.Canvas.DrawSurface(colonySurface, 0, 0);
+                colonyBats = colony.At(seconds).Select(b => new BatRecord(b.Bat, Round(b.X), Round(b.Y), Round(b.HalfSpan), Round(b.Tilt, 3), Round(b.Raise, 3), Round(b.Alpha, 3),
+                    b.X > -b.HalfSpan * Bat.Reach && b.X < Width + b.HalfSpan * Bat.Reach && b.Y > -b.HalfSpan * Bat.Reach && b.Y < Height + b.HalfSpan * Bat.Reach)).ToList();
+            }
             if (shown.GridShown is { } gridShown)
                 keypads.Add((k, gridShown.Keypad, gridShown.References.Count));
             var file = $"frame-{k:000}.png";
             using (var image = surface.Snapshot())
             using (var png = image.Encode(SKEncodedImageFormat.Png, 90))
                 await File.WriteAllBytesAsync(Path.Combine(output, file), png.ToArray());
-            frames.Add(Record(k, ms, file, camera, shown, trace, time));
+            frames.Add(Record(k, ms, file, camera, shown, trace, time) with { Colony = colonyBats });
         }
 
         var rings = shown.ExitsRinging.OrderBy(r => r.Value.At).ThenBy(r => r.Key, StringComparer.Ordinal)
@@ -380,6 +412,10 @@ internal static class Frames
         var timing = FormattableString.Invariant(
             $"Drawing (MapRenderer.Render, CPU raster, {Width}x{Height}): median {sorted[sorted.Count / 2]:0.00} ms, mean {drawn.Average():0.00} ms, slowest {sorted[^1]:0.00} ms over {drawn.Count} frames (the first {drawn[0]:0.00} ms)");
         summary += timing + Environment.NewLine;
+        if (bats)
+            summary += BatsSummary(flown) + Environment.NewLine;
+        if (isColony)
+            summary += ColonySummary(frames, colonyDrawn) + Environment.NewLine;
         if (sweep)
             summary += FormattableString.Invariant($"Pointer: {pointerFrames} of {count} frames showed another square or ninth than the frame before (the window draws a frame for those only)") + Environment.NewLine;
         if (keypads.Count > 0)
@@ -393,6 +429,45 @@ internal static class Frames
         await File.WriteAllTextAsync(Path.Combine(output, "summary.txt"), summary);
         Console.WriteLine(summary);
         Console.WriteLine($"{count} frames, frames.json and summary.txt in {output}");
+    }
+
+    // ---- the season's bats (docs/DESIGN.md, "Halloween", *The bats*) ----
+
+    // The big cue's band as the panel drew it, for the colony's scene: the words are the window's.
+    private const float CueBandHeight = 309;
+    private const double CueBandOpens = 0.28;
+
+    private static void DrawCueBand(SKCanvas canvas, double seconds)
+    {
+        var open = 1 - Math.Pow(1 - Math.Clamp(seconds / CueBandOpens, 0, 1), 3);
+        var h = (float)(CueBandHeight * open);
+        var band = SKRect.Create(0, (Height - h) / 2, Width, h);
+        using var dark = new SKPaint { Color = Palette.Sk(Palette.Ground).WithAlpha(0xEB) };
+        using var hairline = new SKPaint { Color = Palette.Sk(Palette.LineStrong), Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+        canvas.DrawRect(band, dark);
+        canvas.DrawRect(band, hairline);
+    }
+
+    // Each bat's times, to find the frames to look at: carrying from its lift-off to its landing, then leaving.
+    private static string BatsSummary(List<FlightRecord> flown)
+    {
+        var s = new StringBuilder("Bats (MapScene.BatsCarry), each carrying its icon, then leaving:");
+        foreach (var f in flown)
+            s.Append(Environment.NewLine).Append(Fmt($"  turn {f.Turn}  {f.Name}: carrying +{f.LiftOffMs:0} to +{f.LandingMs:0} ms, leaving to +{f.LandingMs + MapScene.BatLeaves.TotalMilliseconds:0} ms"));
+        return s.ToString();
+    }
+
+    // How many bats are in the air and in the panel, frame by frame, when the last has left, and what a frame costs.
+    private static string ColonySummary(List<FrameRecord> frames, List<double> drawn)
+    {
+        var s = new StringBuilder("Colony, in the air (of them in the panel) by frame:");
+        foreach (var f in frames)
+            s.Append(Fmt($" {f.Index:000}: {f.Colony!.Count} ({f.Colony.Count(b => b.InPanel)})"));
+        var last = frames.LastOrDefault(f => f.Colony!.Any(b => b.InPanel));
+        s.Append(Environment.NewLine).Append(last is null ? "No bat in the panel in any frame" : Fmt($"The last bat in the panel at frame {last.Index:000} (+{last.Ms:0} ms); from +{BatColony.Length.TotalMilliseconds:0} ms none is in the air"));
+        var sorted = drawn.Order().ToList();
+        s.Append(Environment.NewLine).Append(Fmt($"Colony's frame (BatColony.Draw on a cleared transparent canvas, CPU raster, as the window paints it, {Width}x{Height}): median {sorted[sorted.Count / 2]:0.00} ms, mean {drawn.Average():0.00} ms, slowest {sorted[^1]:0.00} ms over {drawn.Count} frames"));
+        return s.ToString();
     }
 
     // ---- the scenes ----
@@ -564,9 +639,15 @@ internal static class Frames
     /// <param name="TurnMs">When its turn comes, from t0 (MapScene.ExitsRinging).</param>
     private sealed record RingRecord(string Id, string Name, double TurnMs, bool Listed);
 
+    /// <summary>A bat of the colony in a frame (BatColony.At), in pixels; whether any of it is in the panel.</summary>
+    private sealed record BatRecord(int Bat, double X, double Y, double HalfSpan, double Tilt, double Raise, double Alpha, bool InPanel);
+
     /// <param name="Ringing">Whether an extract still rings out or waits for its turn (MapScene.ExitsArrivingAt).</param>
     private sealed record FrameRecord(int Index, double Ms, string File, ViewRecord View, bool Ringing, IReadOnlyList<ExitRecord> Exits, IReadOnlyList<SymbolRecord> Others)
     {
+        /// <summary>--scene colony: the bats in the air in this frame, the small ones first.</summary>
+        public IReadOnlyList<BatRecord>? Colony { get; init; }
+
         /// <summary>Where the scale bar's left end is drawn, in pixels: at its place at the lower left, or stepped up from a
         /// symbol under it (MapRenderer.ScaleBarRise).</summary>
         public PointRecord? ScaleBar { get; init; }
@@ -667,7 +748,7 @@ internal static class Frames
         var s = new StringBuilder();
         var first = frames[0];
         var callOut = sceneName == "list-callout";
-        s.AppendLine(Fmt($"{mapName}, scene {sceneName}: {frames.Count} frames {every} ms apart from t0 (the moment the list is read: {(callOut ? "CallOutExits" : "RingExits")}), {Width} x {Height} px"));
+        s.AppendLine(Fmt($"{mapName}, scene {sceneName}: {frames.Count} frames {every} ms apart from t0 ({(sceneName == "colony" ? "the moment the cue springs open" : $"the moment the list is read: {(callOut ? "CallOutExits" : "RingExits")}")}), {Width} x {Height} px"));
         if (!callOut)
             s.AppendLine(Fmt($"View: fitted to the map (centre {first.View.CenterX:0.#}, {first.View.CenterY:0.#}; zoom {first.View.Zoom:0.####} px per map unit)"));
         foreach (var line in about)

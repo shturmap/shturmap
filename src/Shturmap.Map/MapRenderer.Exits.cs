@@ -233,7 +233,8 @@ public static partial class MapRenderer
     /// extract's own symbol (its kind's colour, the dark collar, no "?" yet), drawn along its arc toward the symbol as this
     /// frame draws it, which waits unlit until the icon lands on it and its ring starts (<see cref="ArrivalOf"/>). One whose
     /// place is still out of view flies toward where the place is, as the view zooms out to it. Nothing flies with
-    /// animation effects off, or for one the list no longer lights or marks.
+    /// animation effects off, or for one the list no longer lights or marks. While the season is on a bat carries each icon,
+    /// and leaves as it lands (<see cref="MapScene.BatsCarry"/>).
     /// </summary>
     /// <returns>The trace's records of called extracts out of view, which the layout's symbols don't hold; null for none.</returns>
     private static List<SymbolTrace>? DrawFlights(SKCanvas canvas, Camera camera, MapScene scene, IReadOnlyList<ShownMarker> markers, float ui,
@@ -246,7 +247,8 @@ public static partial class MapRenderer
         {
             var p = (now - flight.LiftOff) / MapScene.FlightLength;
             var id = flight.MarkerId;
-            if (p is < 0 or >= 1 || scene.ExitsNotListed.Contains(id) || !(scene.ExitsListed.Contains(id) || scene.ExitsUnsure.Contains(id)))
+            var leaving = scene.BatsCarry && p >= 1 && now - flight.Landing < MapScene.BatLeaves;
+            if ((p is < 0 or >= 1 && !leaving) || scene.ExitsNotListed.Contains(id) || !(scene.ExitsListed.Contains(id) || scene.ExitsUnsure.Contains(id)))
                 continue;
             var shown = markers.FirstOrDefault(m => m.Marker.Id == id);
             var inView = shown is not null;
@@ -256,8 +258,22 @@ public static partial class MapRenderer
                     continue;
                 shown = Show(camera, scene, marker, ui);
             }
+            if (leaving)
+            {
+                DrawBatLeaving(canvas, camera, flight, shown.At, (now - flight.Landing) / MapScene.BatLeaves, ui);
+                continue;
+            }
             var (at, scale) = FlightAt(new SKPoint(flight.FromX, flight.FromY), shown.At, p);
-            DrawExtract(canvas, scene, shown with { At = at, R = shown.R * scale }, ui, now, null);
+            if (scene.BatsCarry)
+            {
+                var bob = BatBob(flight, p) * ui;
+                DrawExtract(canvas, scene, shown with { At = new SKPoint(at.X, at.Y + bob), R = shown.R * scale }, ui, now, null);
+                DrawBatCarrying(canvas, flight, at, bob, FlightAt(new SKPoint(flight.FromX, flight.FromY), shown.At, Math.Min(1, p + 0.02)).At.X, p, ui);
+            }
+            else
+            {
+                DrawExtract(canvas, scene, shown with { At = at, R = shown.R * scale }, ui, now, null);
+            }
             if (traced is null)
                 continue;
             var trace = Traced(traced, shown);
@@ -274,6 +290,76 @@ public static partial class MapRenderer
         }
         return outOfView;
     }
+
+    // ---- the season's carriers (owner, 2026-10-31: "change the animation to be one with cool bats flying"; from a panel the
+    // same day; docs/DESIGN.md, "Halloween", *The bats*): the icon's flight is as it always is, a bat over it ----
+
+    // DIPs: half the span of a bat carrying, its middle above the icon's, its legs.
+    private const float BatCarrySpan = 32;
+    private const float BatCarryAbove = 20;
+    private const float BatLegTop = 10;
+    private const float BatLegFoot = 6;
+    private const float BatBobReach = 1.6f;
+
+    // Beats a second, carrying and leaving; a bat leaving flaps a little faster.
+    private const double BatCarryBeats = 7.5;
+    private const double BatLeaveBeats = 9;
+
+    // The farthest a bat carrying leans with its horizontal speed, and a bat leaving; its turn's share of a second on the beat,
+    // so no two beat alike.
+    private const float BatCarryTilt = 0.5f;
+    private const float BatLeaveTilt = 0.42f;
+    private const double BatTurnBeat = 0.13;
+
+    // A bat leaving: half its span as it lets go, how far it climbs (DIPs, with its acceleration and evenly) and at least how
+    // far it goes aside (the panel's 640 DIP; on a larger view, past the nearer edge).
+    private const float BatLeaveSpan = 34;
+    private const float BatLeaveAside = 640;
+    private const float BatLeaveClimb = 300;
+    private const float BatLeaveDrift = 60;
+    private const float BatLeaveFrom = 22;
+
+    // A bat's small bob at this point of its flight, in DIPs, with the icon it holds: none as it lifts off its row and as it
+    // lands, so the flight starts and ends where it always does.
+    private static float BatBob(ExitFlight flight, double p)
+    {
+        var beat = 2 * Math.PI * BatCarryBeats * p * MapScene.FlightLength.TotalSeconds + flight.Turn;
+        return (float)(Math.Sin(beat) * BatBobReach * Math.Min(1, Math.Min(p, 1 - p) * 8));
+    }
+
+    // The bat over an icon in the air: its legs down to the icon, its lean from its horizontal speed.
+    private static void DrawBatCarrying(SKCanvas canvas, ExitFlight flight, SKPoint at, float bob, float nextX, double p, float ui)
+    {
+        using var legs = new SKPaint { Color = Ink.WithAlpha(153), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = ui };
+        var (top, foot) = (at.Y + bob - BatLegTop * ui, at.Y + bob - BatLegFoot * ui);
+        canvas.DrawLine(at.X - 3 * ui, top, at.X - 2 * ui, foot, legs);
+        canvas.DrawLine(at.X + 3 * ui, top, at.X + 2 * ui, foot, legs);
+        var tilt = Math.Clamp((nextX - at.X) / ui * 0.05f, -BatCarryTilt, BatCarryTilt);
+        Bat.Draw(canvas, new SKPoint(at.X, at.Y + bob - BatCarryAbove * ui), BatCarrySpan, Bat.Raise(BatBeat(flight, p * MapScene.FlightLength.TotalSeconds, 0)), tilt, 1, ui);
+    }
+
+    // The bat that has let go, q of the way out (0 to 1): it accelerates to the nearer side and upward, flapping a little
+    // faster, narrowing a quarter as it goes away, fading only in the last fifth.
+    private static void DrawBatLeaving(SKCanvas canvas, Camera camera, ExitFlight flight, SKPoint landed, double q, float ui)
+    {
+        var e = (float)(q * q);
+        var left = landed.X < camera.Viewport.Width / 2;
+        var edge = left ? landed.X : camera.Viewport.Width - landed.X;
+        var aside = Math.Max(BatLeaveAside * ui, edge + 2 * BatLeaveSpan * ui);
+        var side = left ? -1 : 1;
+        var x = landed.X + side * e * aside + (float)(Math.Sin(q * 7 + flight.Turn) * 8 * q) * ui;
+        var y = landed.Y - (BatLeaveFrom + e * BatLeaveClimb + (float)q * BatLeaveDrift) * ui;
+        // Into its lean over the first moments, not in a frame.
+        var tilt = side * BatLeaveTilt * (float)Math.Min(1, q / 0.15);
+        var alpha = 1 - (float)Math.Clamp((q - 0.8) / 0.2, 0, 1);
+        var raise = Bat.Raise(BatBeat(flight, MapScene.FlightLength.TotalSeconds, q * MapScene.BatLeaves.TotalSeconds));
+        Bat.Draw(canvas, new SKPoint(x, y), BatLeaveSpan * (1 - 0.25f * (float)q), raise, tilt, alpha, ui);
+    }
+
+    // Where a bat is on its beat, flying that long and then leaving that long: one beat on from the other, so its wings don't
+    // jump as it lets go.
+    private static double BatBeat(ExitFlight flight, double flying, double leaving) =>
+        2 * Math.PI * (BatCarryBeats * (flying + flight.Turn * BatTurnBeat) + BatLeaveBeats * leaving);
 
     // A symbol's record in a developer's trace of the frame (Render), made by whichever drawing reaches it first.
     private static SymbolTrace Traced(Dictionary<ShownMarker, SymbolTrace> traced, ShownMarker shown)

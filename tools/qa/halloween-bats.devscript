@@ -1,0 +1,46 @@
+# QA replay of Halloween's bats (owner, 2026-10-31: "change the animation to be one with cool bats flying"; docs/DESIGN.md,
+# "Halloween", *The bats*). A developer build plays it with --dev-view --dev-script; how to run it, and what each still must
+# show: halloween-bats.md beside this file. Times are in seconds.
+
+# A --dev-view session starts on settings of its own, as at a first start: the tour goes first. A quest to complete
+# in the raid and one for the menus.
+tour end
+map customs
+wait 3
+quest start Debut
+quest start Background Check
+wait 1
+
+# RAID LOADING springs open, and the colony bursts out of it, across the title and CHECK YOUR KIT.
+load
+wait 0.5
+snapshot %TEMP%\shturmap-qa\halloween-bats\t0
+steps
+wait 3
+start
+wait 6
+
+# QUEST COMPLETE in the raid: no colony (the app log's "Colony:" lines count them).
+quest complete Debut
+wait 0.5
+snapshot %TEMP%\shturmap-qa\halloween-bats\t1
+wait 6
+
+# The extract list: bats carry the icons. Three in the air at about 2.6 s, the first leaving from 3.1 s.
+pos -220.21 1.07 -141.94 90
+wait 6.5
+exits Crossroads "Trailer Park" "ZB-1013?" "Railroad Passage (Flare)"
+wait 2.2
+snapshot %TEMP%\shturmap-qa\halloween-bats\t2
+wait 0.9
+snapshot %TEMP%\shturmap-qa\halloween-bats\t3
+wait 4
+
+# Back in the menus, QUEST COMPLETE has its colony.
+end
+wait 20
+quest complete Background Check
+wait 0.5
+snapshot %TEMP%\shturmap-qa\halloween-bats\t4
+wait 4
+exit

@@ -162,6 +162,8 @@ public sealed partial class MainWindow
         EndRollCall();
         _rollScene = scene;
         _rollOwner = owner;
+        // While the season is on, bats carry the icons, those of a list that joins too (MainWindow.HalloweenBats).
+        scene.BatsCarry = BatsOn(example: owner != RollOwner.Raid);
         _rollTotal = total;
         _rollFoot = foot;
         _rollHead = head;

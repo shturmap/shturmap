@@ -228,6 +228,7 @@ public sealed partial class MainWindow : Window
         _glanceWait?.Stop();
         _cards.Stop();
         Map.StopDrawing();
+        EndColony();
         StopTasksCue();
         StashDesk.Stop();
         _whatsNewDesk?.Stop();
@@ -2013,6 +2014,8 @@ public sealed partial class MainWindow : Window
             StartRollCall();
             title = CueTitle.Text;
         }
+        // Halloween's colony bursts out of the cue as it springs open (MainWindow.HalloweenBats).
+        ReleaseColony(cue, example, animations);
 
         if (!animations)
         {

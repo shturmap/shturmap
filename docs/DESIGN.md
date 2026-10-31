@@ -1445,7 +1445,9 @@ roll call's, 0.1 s apart from 0.5 s, each over 0.3 s by 8 DIP, eased out; the ra
 new minute its figure and rule just change (owner, 2026-10-09: its
 figure decoded and a dark notch ran along its rule at each minute until then). With Windows' animation effects off
 the app shows and hides without motion, and following jumps to the position, the roll call's view to its extracts,
-the wheel's zoom to its notch.
+the wheel's zoom to its notch. While Halloween is on, bats carry the roll call's icons on the same times and leave over 1.2 s
+as each lands, and a colony leaves the big cue within 3 s as it springs open ("Halloween", *The bats*); with the effects off nothing
+flies.
 **The stash desk** (owner, 2026-10-19, from a panel: A1 · B1 · C1 · D2; "Screen anatomy", *The stash desk*) moves three
 ways and no more: a page just read comes in cell by cell, 50 ms apart, as the kit's pictures do; its totals count up
 once; a copied cell's frame flashes gold once and its figure decodes, as a cue's title does. New prices move nothing:
@@ -1739,7 +1741,36 @@ that week, a zombie outbreak under quarantine, gave the tape its idea, no art an
 
 **The decoration.**
 
-**The bats.**
+**The bats.** Two moves, both from the panel of 2026-10-31 (owner: "change the animation to be one with cool bats flying"),
+both of one bat, black, with a soft warm glow and a thin edge in `AmberHi` at 50 % so it reads on the map's artwork and on
+the sheet's dark ground, and two eyes in `Pumpkin` from a half-span of 14 DIP up (`Bat`: straight lines and quadratic curves
+only, its wings bent about the shoulders by one raise; its blur cached by size, a filter a bat a frame being the one
+allocation worth avoiding).
+- **Bats carry the extracts** (`MapScene.BatsCarry`, set by the window as it calls a list out; the map knows no dates). In the
+  roll call ("Map drawing", *A list just read is called out*), each triangle flies in a bat's claws, a list that joins the
+  cue too. The flight's arc, times and landing are exactly the rest of the year's, and the cue is no longer: the bat (half-span
+  32 DIP, its middle 20 DIP above the triangle, two short legs down to it, about 7.5 wing beats a second, leaning up to 0.5 rad
+  with its horizontal speed) and the triangle share a bob of 1.6 DIP, none at the row and none at the landing, so the
+  flight starts and ends where it always did. As the triangle lands and rings out, the bat lets go: over 1.2 s it
+  accelerates to the nearer side and upward, 9 beats a second, a quarter smaller at the end, fading only in the last
+  fifth. It flies in the map's own layer, so under the cue's band as the triangles do until the band's dark has gone, and
+  under the player's marker. A list after the cue only rings, as ever, with no bats; What's New's preview and the tour stay as
+  they are.
+- **A colony bursts out of the big cue** (`BatColony`; when: `Rules.ColonyRule`). As RAID LOADING or QUEST COMPLETE springs
+  open, 22 bats leave the band's middle at both sides, up two times in three and down the third, and scatter off the
+  map panel's edges, on any panel and for any seed, all gone within 3 s (out of view after about 2 s: 1.8 s at 1600 × 1000).
+  Half-spans go by depth from 13 to 55 DIP, most of them small, small ones behind big ones, each growing to its size as it
+  comes at you. It draws above the band, across the title and CHECK YOUR KIT: the owner took that for the moment it takes. Never in a
+  raid: a QUEST COMPLETE that comes while one loads or runs has none, nor does any other cue. It has a canvas of its own
+  above the cue, the map panel's size, taking no clicks, there only while the bats fly (`MainWindow.HalloweenBats`), and
+  nothing ticks once they have gone. Its frame costs about 1.3 ms at 1600 × 1000 on the CPU (median; 8 ms at most,
+  `shturmap-cli frames customs <folder> --scene colony`).
+
+With Windows' animation effects off nothing flies. A `--snapshot` run has none whatever the date or `--halloween`, unless
+`--bats` asks: so the decoration's pictures stay still. `MainWindow.BatsForced` (`--bats`, or a preview that shows them off) has
+them fly whatever the date and over an example; the colony still keeps out of a raid. The roll call with bats frame by frame:
+`shturmap-cli frames customs <folder> --scene list-callout --bats`; without the flag its 260 frames were the same to the
+byte as before the bats (2026-10-31). What each moment must show: `tools\qa\halloween-bats.md`.
 
 **The sounds.** A sound now and then (owner, 2026-10-31: "some creepy sounds it plays from time to time … not be jump-scary,
 but halloween-like to throw them off a little"; from a panel, the same day): in the menus, while a raid loads, and in a raid
