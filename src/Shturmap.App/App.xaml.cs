@@ -218,6 +218,7 @@ public partial class App : Application
             // Developer aid: "--halloween" dresses this run up whatever the date (snapshots, the dev view), "--no-halloween"
             // keeps it plain (docs/DESIGN.md, "Halloween").
             HalloweenOnStart = cli.Contains("--halloween") ? true : cli.Contains("--no-halloween") ? false : null,
+            RunPlaysSounds = Rules.HalloweenSounds.RunPlays(cli),
             // Developer aid for the website's hero clip: plays a scripted interaction (Demo.cs); fake games only.
             DemoQuest = cli.Contains("--fake-game") ? Arg(cli, "--demo") : null,
         };

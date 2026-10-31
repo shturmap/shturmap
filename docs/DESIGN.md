@@ -1741,7 +1741,19 @@ that week, a zombie outbreak under quarantine, gave the tape its idea, no art an
 
 **The bats.**
 
-**The sounds.**
+**The sounds.** A sound now and then (owner, 2026-10-31: "some creepy sounds it plays from time to time … not be jump-scary,
+but halloween-like to throw them off a little"; from a panel, the same day): in the menus, while a raid loads, and in a raid
+at most once per raid, a random 20 to 45 minutes apart across a session, the first 10 to 45 minutes after the app starts so
+it can't be tied to opening it (`Rules.HalloweenSounds`). The owner took them in a raid, once per raid, knowing the app can't
+tell a firefight from a quiet minute; an entry not marked `InRaid`, one that sounds like the game's own events, never plays
+in one. **No setting**, the owner's choice, and nothing on screen, in What's New, the study log or the reports: the way out
+is Windows' volume mixer, where `PlaySound` gives the app a session of its own (`HalloweenSoundPlayer`; checked 2026-10-31 on
+pure silence: the process's own, not the system sounds'). Only a player's run plays, once the logs are read back: never a
+snapshot, the demo or a fake game, `--halloween` or not, nor the CLI or the tests. Each WAV in `Assets\Sounds\` is held by
+`HalloweenSoundsTests` to the promise that nothing jumps (16-bit PCM, peak at most -14 dBFS, at least 300 ms, a `ShortCall`
+80 ms, from where it starts to -6 dB of its own peak, a silent last sample), has its entry in the list and its source and
+licence in `THIRD-PARTY-NOTICES.md` (§3). A developer build's `--sound-now <file>` (a name in that folder or a full path)
+plays one through the same timer and player, at its real volume.
 
 ### Screen anatomy
 

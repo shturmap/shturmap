@@ -57,6 +57,13 @@ public sealed partial class LogTailer(string logsRoot) : IAsyncDisposable
     public DateTime? LastActivityUtc { get; private set; }
 
     /// <summary>
+    /// What the logs held at the start has been read to its end, whenever that was: from here on they say what the game
+    /// does now, not what it did. False until then, and while a file of that session is still busy. Not the same as the
+    /// last event being live (<see cref="LogEvent.IsReplay"/>), which a game quiet in its menus may not write for long.
+    /// </summary>
+    public bool ReadBackDone { get; private set; }
+
+    /// <summary>
     /// Something in the logs couldn't be read and was left out, while the following goes on: what ("a record in
     /// … application_000.log", "a poll of the game's logs") and why. The log isn't a documented format, so a patch
     /// may write a record the parser throws on. Raised on the polling thread, once per kind of exception per log
@@ -128,7 +135,10 @@ public sealed partial class LogTailer(string logsRoot) : IAsyncDisposable
         var now = UtcNow();
         var newest = NewestSession(LogsRoot);
         if (newest is null)
+        {
+            ReadBackDone = true;
             return 0;
+        }
 
         // Listed before anything is noted: a folder that can't be read now is met again, as new, at the next poll.
         var paths = WatchedFiles(Path.Combine(LogsRoot, newest));
@@ -184,6 +194,7 @@ public sealed partial class LogTailer(string logsRoot) : IAsyncDisposable
             foreach (var (e, replay, _) in events.OrderBy(e => e.Instant))
                 _events.Writer.TryWrite(new LogEvent(e, newest, replay));
         }
+        ReadBackDone = _files.Values.All(f => !f.StartsOld || f.Offset >= f.ReplayUntil);
         return finished + events.Count;
     }
 

@@ -681,6 +681,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         await BackfillLogsAsync();
     }
 
+    /// <summary>What the logs held at the start is still being read: the raid's phase is the past's, not yet the game's
+    /// (Halloween's sounds wait for it; docs/DESIGN.md, "Halloween").</summary>
+    public bool ReadingLogBack => _tailer is { ReadBackDone: false };
+
     // Follows the found logs live, if there are any.
     private void FollowLogs()
     {

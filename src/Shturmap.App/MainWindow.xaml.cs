@@ -288,6 +288,7 @@ public sealed partial class MainWindow : Window
 
     private void OnClockTick()
     {
+        KeepSoundLook();
         UpdateClockTexts();
         // The desk's prices' age ticks with the minutes (owner, 2026-10-27, D2 C).
         if (_deskChosen)

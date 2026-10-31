@@ -47,6 +47,10 @@ public partial class App
     {
         if (_window is null || _session is null)
             return;
+        // "--sound-now <file>": this sound through Halloween's timer and player (MainWindow.HalloweenSounds), never with a
+        // snapshot or the demo. No sound on a PC where someone may be playing: QA's checks use a silent WAV.
+        if (!cli.Contains("--snapshot") && !cli.Contains("--demo"))
+            _window.DevSoundNow = Arg(cli, "--sound-now");
         // "--switch-language <culture>": the language switches as a choice in settings does, once the data is on screen
         // and before any snapshot (docs/DESIGN.md §8, "Developer aids"; the layout check, docs/LANGUAGES.md).
         if (Arg(cli, "--switch-language") is { } language)

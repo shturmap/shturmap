@@ -85,6 +85,37 @@ public sealed class LogTailerReplayTests : IDisposable
     }
 
     [Fact]
+    public async Task The_read_back_is_done_when_what_the_logs_held_at_the_start_is_read_though_the_game_writes_on()
+    {
+        var old = App("15:00:10", Mode) + App("15:18:00", Scene) + App("15:20:00", Started);
+        Append(_app, old);
+        await using var tailer = Tailer(maxRead: 64);
+        Assert.False(tailer.ReadBackDone);
+
+        tailer.PollOnce();
+        Assert.False(tailer.ReadBackDone);
+
+        // What the game writes meanwhile is no part of it, and isn't waited for.
+        Append(_app, App("15:52:00", Menu));
+        for (var i = 0; i < old.Length / 64 + 1; i++)
+            tailer.PollOnce();
+        Assert.True(tailer.ReadBackDone);
+
+        // And it stays done: a line the game writes later is live, not more to read back.
+        Append(_app, App("15:53:00", Scene));
+        tailer.PollOnce();
+        Assert.True(tailer.ReadBackDone);
+    }
+
+    [Fact]
+    public async Task With_no_log_yet_there_is_nothing_to_read_back()
+    {
+        await using var tailer = new LogTailer(Path.Combine(_root, "no-such-folder")) { UtcNow = () => _now };
+        tailer.PollOnce();
+        Assert.True(tailer.ReadBackDone);
+    }
+
+    [Fact]
     public async Task A_log_longer_than_one_read_is_replay_up_to_the_length_it_had_at_start()
     {
         var old = App("15:00:10", Mode) + App("15:18:00", Scene) + App("15:20:00", Started) + App("15:40:00", Menu) + App("15:50:00", Scene);
