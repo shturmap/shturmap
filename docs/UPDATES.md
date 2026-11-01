@@ -108,6 +108,12 @@ local cache and skip without it.
    pictures showed say "Seen in your stash". `shturmap-cli stash "<the screenshot>"` prints what it read cell by
    cell (a changed cell size, label font or line breaks it silently). Copy both into `tests\fixtures\ocr\stash`
    (git-ignored) and run `StashReaderTests`.
+10. The hideout: open the stash from the hideout and take one screenshot there with the game's key; the app log says
+    "Menu screenshot … named with a position while the game's logs show no raid (the hideout): read for the menus",
+    then "Desk read from a menu screenshot …" (without a position in its name it is read as any menu screenshot: write
+    that down in DESIGN.md §2). One that goes the raid's way ("not taken for the in-raid glance: no raid running") is
+    drift: the logs showed the hideout as a raid loading (`GameSession.IsMenuScreenshot`; a player's report of
+    2026-11-01).
 
 When a check finds drift: fix the rule, add a test with made-up ids (never a real log line or quest text), update
 DESIGN.md in the same change, and add a line to the log at the end.
@@ -193,6 +199,7 @@ QA pass runs").
 | assumption | where | if it stops holding | check |
 | --- | --- | --- | --- |
 | File name `yyyy-MM-dd[HH-mm]_x, y, z_qx, qy, qz, qw_clock (n).png`, `.` as the decimal point; facing from the quaternion | `ScreenshotName` | no position, or a wrong facing | `ScreenshotNameTests`; `render` with a new name |
+| A position is in the name wherever the player stands in a scene, in a raid and in the hideout (a player's report of 2026-11-01; not yet seen on the owner's PC), none on the main menu's screens; the hideout writes no `scene preset path` line (none in the owner's logs of 2026-08-15 to 2026-11-01), so the logs show the menus there and a screenshot with a position is a menu screenshot | `GameSession.IsMenuScreenshot` | a hideout screenshot goes the raid's way: the desk, the marks and the tasks never read it, the app log says "not taken for the in-raid glance: no raid running" | step 10 of section 4; the app log's "Menu screenshot … named with a position" line |
 | The folder `Documents\Escape from Tarkov\Screenshots` | `InstallLocator` | no screenshots seen | `locate` |
 | The list in the top right 0.60 × 0.62 of the picture's height, under a green bar, the "??:??:??" column right of it, header "Find an extraction point"; in full light its lightest pixels at 200 of 255 or more, darker only while the raid fades in (then brightened, `ExitListReader.Brighten`) | `ExitListReader`, `ExitList` | nothing read (says "not checked": safe, but silent); a list of one exit refused | the app log; the study log's `exits.none` on a screenshot at a raid's start is a list missed; `ExitListReaderTests` with new screenshots (`Every_real_list_is_read`) |
 | The list's names are tarkov.dev's extract names, in the game's language or English | `ExitList.Match`, `GameSession.Exits` | ⚠ an extract the game renamed reads "not on your list" and is struck out though it is open | compare the app log's count with the game's list (step 4.6) |
