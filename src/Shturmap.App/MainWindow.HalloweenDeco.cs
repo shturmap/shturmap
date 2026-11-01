@@ -22,6 +22,7 @@ public sealed partial class MainWindow
 
     private readonly Random _decoDice = new();
     private DispatcherQueueTimer? _decoLook;
+    private DispatcherQueueTimer? _spiderLook;
     private MapDeco? _mapDeco;
     private Lantern? _lantern;
     private DateTime _spiderDue;
@@ -51,6 +52,7 @@ public sealed partial class MainWindow
     private void StopHalloweenDeco()
     {
         _decoLook?.Stop();
+        _spiderLook?.Stop();
         _mapDeco?.Stop();
     }
 
@@ -80,13 +82,14 @@ public sealed partial class MainWindow
             deco.GhostStandsOut();
         else if (!mayMove)
             deco.GhostGone();
-        if (!mayMove)
+        // Under the desk it is hidden: it holds still there too, so that nothing goes on being drawn unseen.
+        if (!mayMove || ViewModel.DeskUp)
         {
-            deco.HoldSpider();
+            deco.HoldStill();
             return;
         }
-        deco.LetSpiderGo();
-        if (ViewModel.DeskUp || TourOpen)
+        deco.MoveOn();
+        if (TourOpen)
             return;
         if (now >= _spiderDue)
         {
@@ -98,6 +101,11 @@ public sealed partial class MainWindow
             deco.Peek();
             _ghostDue = now + HalloweenDeco.GhostAfter(_decoDice.NextDouble());
         }
+        // The next trip comes when it is due, 45 s to 2 minutes on, not at the next minute's look.
+        _spiderLook ??= WindowTimer(LookAtHalloween);
+        _spiderLook.IsRepeating = false;
+        _spiderLook.Interval = TimeSpan.FromSeconds(Math.Max(1, (_spiderDue - now).TotalSeconds));
+        _spiderLook.Start();
     }
 
     // Right above the map, under the desk and everything else that lies over it (the glance's plate, the cue, the notes,
@@ -123,6 +131,7 @@ public sealed partial class MainWindow
     {
         if (_mapDeco is null)
             return;
+        _spiderLook?.Stop();
         _mapDeco.Stop();
         MapPanel.Children.Remove(_mapDeco);
         _mapDeco = null;

@@ -29,8 +29,11 @@
         </Path.Data>
       </Path>
       <Path Data="M-4 -8.6Q-6 0 -4 8.6M4 -8.6Q6 0 4 8.6" Stroke="#4D0B0C0B" StrokeThickness="0.8" />
-      <Path Data="M-8.2 -3.4L-5.2 -5.6L-3.8 -2.6ZM8.2 -3.4L5.2 -5.6L3.8 -2.6Z" Fill="#E2CF9C" />
-      <Path Data="M-6 -0.2H-3.8V3H-1.1V-0.2H1.1V3H3.8V-0.2H6V5.4H-6Z" Fill="#E2CF9C" />
+      <!-- The candle's light through the carved eyes and mouth; in the graveyard it flickers with the glow (Flicker). -->
+      <Canvas x:Name="Face">
+        <Path Data="M-8.2 -3.4L-5.2 -5.6L-3.8 -2.6ZM8.2 -3.4L5.2 -5.6L3.8 -2.6Z" Fill="#E2CF9C" />
+        <Path Data="M-6 -0.2H-3.8V3H-1.1V-0.2H1.1V3H3.8V-0.2H6V5.4H-6Z" Fill="#E2CF9C" />
+      </Canvas>
     </Canvas>
   </Canvas>
 </UserControl>

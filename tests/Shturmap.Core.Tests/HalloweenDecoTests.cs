@@ -23,10 +23,30 @@ public class HalloweenDecoTests
         Assert.Equal(minutes, HalloweenDeco.GhostAfter(dice).TotalMinutes, 2);
 
     [Theory]
-    [InlineData(0, 3)]
-    [InlineData(0.999999, 6)]
-    public void The_spider_goes_down_once_every_few_minutes(double dice, int minutes) =>
-        Assert.Equal(minutes, HalloweenDeco.SpiderAfter(dice).TotalMinutes, 2);
+    [InlineData(0, 45)]
+    [InlineData(0.5, 82.5)]
+    [InlineData(0.999999, 120)]
+    public void The_spider_goes_down_once_every_45_to_120_seconds(double dice, double seconds) =>
+        Assert.Equal(seconds, HalloweenDeco.SpiderAfter(dice).TotalSeconds, 2);
+
+    [Fact]
+    public void The_fog_drifts_along_the_whole_mound_or_its_right_part_and_not_where_the_graveyard_is_gone()
+    {
+        Assert.Equal((40, 650), HalloweenDeco.FogLane(GraveyardFit.Whole));
+        // On the right part's own mound, which starts 330 DIP in.
+        var part = HalloweenDeco.FogLane(GraveyardFit.Part)!.Value;
+        Assert.True(part.From >= HalloweenDeco.GraveyardWhole - HalloweenDeco.GraveyardPart);
+        Assert.Equal(650, part.To);
+        Assert.Null(HalloweenDeco.FogLane(GraveyardFit.None));
+    }
+
+    [Theory]
+    [InlineData(610, 100.0 / 610)] // the whole mound: the wisp is wholly on it before it shows fully
+    [InlineData(280, 100.0 / 280)] // the right part
+    [InlineData(150, 0.45)] // a short lane still shows it a moment
+    [InlineData(0, 0.45)]
+    public void The_fog_fades_in_and_out_over_a_half_width_of_its_pass_at_most_45_percent(double lane, double fade) =>
+        Assert.Equal(fade, HalloweenDeco.FogFade(lane), 6);
 
     [Fact]
     public void A_ghost_due_during_a_raid_waits_for_the_raids_end_and_its_cue()

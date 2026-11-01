@@ -11,7 +11,8 @@ namespace Shturmap.App.Controls;
 /// <summary>
 /// Halloween on the map panel (docs/DESIGN.md §4, "Halloween"): the web and spider, the tape, the graveyard and the ghost.
 /// The window says when anything moves (MainWindow.HalloweenDeco, Rules.HalloweenDeco); this draws them, places them and
-/// runs the two moves there are, each a storyboard on the compositor, so nothing is drawn again on the window's thread.
+/// runs their moves, the spider's trips and the ghost's visits, and between raids the spider's sway, the candle's flicker
+/// and the fog's drift, each a storyboard on the compositor, so nothing is drawn again on the window's thread.
 /// </summary>
 public sealed partial class MapDeco : UserControl
 {
@@ -34,16 +35,32 @@ public sealed partial class MapDeco : UserControl
     // The thread's place along the top edge (SpiderAnchor in the XAML).
     private const double ThreadAt = 108;
 
+    // The fog's clip starts this far down the graveyard (110 high), well under the lowest tombstone's top at 75; and where
+    // along its lane the wisp stands while nothing moves (a snapshot, the effects off).
+    private const double FogTop = 88, FogRest = 0.45;
+
     // The web four times over, each copy clipped to one side of the grid's readout, so that together they draw it around
     // the plate: a UIElement's clip is one rectangle (KeepOff). Without a readout the first alone draws all of it.
     private readonly Path[] _web = new Path[4];
 
     private Storyboard? _spider;
     private Storyboard? _ghost;
+    // What moves on and on between raids (owner, 2026-11-01): the spider's sway, the candle's flicker, the fog's drift.
+    private Storyboard? _sway;
+    private Storyboard? _flicker;
+    private Storyboard? _fog;
+    private bool _moving;
+    private (double From, double To)? _lane;
     private (double, double, double, double, double) _placed;
 
     public MapDeco()
     {
+        // Asked to move before it stands in the window: it starts as it comes in (MoveOn).
+        Loaded += (_, _) =>
+        {
+            if (_moving)
+                MoveOn();
+        };
         InitializeComponent();
         var ink = new SolidColorBrush(Alpha("InkColor", 0x4D));
         for (var part = 0; part < _web.Length; part++)
@@ -106,6 +123,19 @@ public sealed partial class MapDeco : UserControl
         Graves.Margin = new Thickness(0, 0, right, foot);
         GravesLeft.Visibility = fit == GraveyardFit.Whole ? Visibility.Visible : Visibility.Collapsed;
         MoundPart.Visibility = fit == GraveyardFit.Part ? Visibility.Visible : Visibility.Collapsed;
+        // The fog's lane goes with what stands: a drift under way starts again along the new one.
+        var lane = HalloweenDeco.FogLane(fit);
+        if (lane == _lane)
+            return;
+        _lane = lane;
+        _fog?.Stop();
+        _fog = null;
+        if (lane is { } l)
+        {
+            FogClip.Rect = new Windows.Foundation.Rect(l.From, FogTop, l.To - l.From, Graves.Height - FogTop);
+            FogShift.X = l.From + FogRest * (l.To - l.From);
+        }
+        KeepGravesMoving();
     }
 
     /// <summary>The tape and the graveyard stand on the map or are gone, at once (Rules.HalloweenDeco.StandOnTheMap).</summary>
@@ -165,11 +195,76 @@ public sealed partial class MapDeco : UserControl
         trip.Begin();
     }
 
-    /// <summary>In a raid the spider holds still, where it is.</summary>
-    public void HoldSpider() => _spider?.Pause();
+    /// <summary>In a raid or while one loads, under the desk, with the effects off and in a picture, everything holds still
+    /// where it is: the spider's trip and its sway, the candle and the fog.</summary>
+    public void HoldStill()
+    {
+        _moving = false;
+        _spider?.Pause();
+        _sway?.Pause();
+        KeepGravesMoving();
+    }
 
-    /// <summary>Between raids a trip held goes on.</summary>
-    public void LetSpiderGo() => _spider?.Resume();
+    /// <summary>Between raids a trip held goes on, the spider sways on its thread, and while the graveyard stands its candle
+    /// flickers and its fog drifts, each from where it held still.</summary>
+    public void MoveOn()
+    {
+        _moving = true;
+        if (!IsLoaded)
+            return;
+        _spider?.Resume();
+        Run(ref _sway, Sway);
+        KeepGravesMoving();
+    }
+
+    // The candle and the fog move while everything may and the graveyard stands, and hold still where they are otherwise.
+    private void KeepGravesMoving()
+    {
+        if (_moving && IsLoaded && _lane is { } lane)
+        {
+            Run(ref _flicker, GravesPumpkin.Flicker);
+            Run(ref _fog, () => Drift(lane));
+        }
+        else
+        {
+            _flicker?.Pause();
+            _fog?.Pause();
+        }
+    }
+
+    private static void Run(ref Storyboard? board, Func<Storyboard> make)
+    {
+        if (board is null)
+        {
+            board = make();
+            board.Begin();
+        }
+        else
+            board.Resume();
+    }
+
+    // The spider sways as a pendulum about the thread's anchor on the top edge, about 5° to either side once in 5 s, round
+    // after round: out to one side, across to the other and back, fastest as it passes straight down. The thread and the
+    // spider sway as one, lowered or not.
+    private Storyboard Sway()
+    {
+        var angle = HalloweenDeco.SwayAngle;
+        var period = HalloweenDeco.SwayPeriod.TotalSeconds;
+        var sway = Keys(SpiderSway, "Angle",
+            (0, 0, null), (period / 4, angle, EasingMode.EaseOut), (period * 3 / 4, -angle, EasingMode.EaseInOut), (period, 0, EasingMode.EaseIn));
+        return new Storyboard { Children = { sway }, RepeatBehavior = RepeatBehavior.Forever };
+    }
+
+    // The fog drifts along its lane at an even pace in 25 s, fading in as it comes onto it and out as it leaves, and starts
+    // again from the lane's start unseen.
+    private Storyboard Drift((double From, double To) lane)
+    {
+        var pass = HalloweenDeco.FogPass.TotalSeconds;
+        var fade = HalloweenDeco.FogFade(lane.To - lane.From) * pass;
+        var along = Keys(FogShift, "X", (0, lane.From, null), (pass, lane.To, null));
+        var shows = Keys(Wisp, "Opacity", (0, 0, null), (fade, 1, EasingMode.EaseInOut), (pass - fade, 1, null), (pass, 0, EasingMode.EaseInOut));
+        return new Storyboard { Children = { along, shows }, RepeatBehavior = RepeatBehavior.Forever };
+    }
 
     /// <summary>The ghost looks out from behind the rail's edge, stays about 2 s and goes back.</summary>
     public void Peek()
@@ -206,8 +301,10 @@ public sealed partial class MapDeco : UserControl
     /// <summary>The window is ending or the season is over: nothing runs any more.</summary>
     public void Stop()
     {
-        _spider?.Stop();
-        _spider = null;
+        _moving = false;
+        foreach (var board in new[] { _spider, _sway, _flicker, _fog })
+            board?.Stop();
+        _spider = _sway = _flicker = _fog = null;
         GhostGone();
     }
 
@@ -222,6 +319,19 @@ public sealed partial class MapDeco : UserControl
                 Value = value,
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseInOut },
             });
+        Storyboard.SetTarget(animation, target);
+        Storyboard.SetTargetProperty(animation, property);
+        return animation;
+    }
+
+    // Each key reached along a sine's ease (a pendulum's swing, a fade), or at an even pace without one (the fog's drift).
+    private static DoubleAnimationUsingKeyFrames Keys(DependencyObject target, string property, params (double Second, double Value, EasingMode? Ease)[] keys)
+    {
+        var animation = new DoubleAnimationUsingKeyFrames();
+        foreach (var (second, value, ease) in keys)
+            animation.KeyFrames.Add(ease is { } mode
+                ? new EasingDoubleKeyFrame { KeyTime = TimeSpan.FromSeconds(second), Value = value, EasingFunction = new SineEase { EasingMode = mode } }
+                : new LinearDoubleKeyFrame { KeyTime = TimeSpan.FromSeconds(second), Value = value });
         Storyboard.SetTarget(animation, target);
         Storyboard.SetTargetProperty(animation, property);
         return animation;

@@ -6,6 +6,15 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Shturmap.App.Controls">
 
+  <UserControl.Resources>
+    <!-- The graveyard's fog: Muted, faint, fading to nothing at both ends. -->
+    <LinearGradientBrush x:Key="FogBrush" StartPoint="0,0.5" EndPoint="1,0.5">
+      <GradientStop Offset="0" Color="#008A8778" />
+      <GradientStop Offset="0.5" Color="#248A8778" />
+      <GradientStop Offset="1" Color="#008A8778" />
+    </LinearGradientBrush>
+  </UserControl.Resources>
+
   <!-- Halloween on the map panel (owner, 2026-10-31, from a panel: all five; docs/DESIGN.md §4, "Halloween"): the web and its
        spider, the quarantine tape, the graveyard and the ghost, in the panel's own numbers. It ignores the pointer, lies over
        the map and under everything else, and is only made in the season (MainWindow.HalloweenDeco). -->
@@ -18,30 +27,36 @@
     <!-- The web's hairlines, Ink at 30 % (code: Web). -->
     <Canvas x:Name="WebPlace" HorizontalAlignment="Left" VerticalAlignment="Top" />
 
-    <!-- The spider on its thread from the top edge. The trip down moves the spider and stretches the thread (Lower). -->
+    <!-- The spider on its thread from the top edge. The trip down moves the spider and stretches the thread (Lower); the
+         whole of it sways about the thread's anchor on the top edge (Sway). -->
     <Canvas x:Name="SpiderPlace" HorizontalAlignment="Left" VerticalAlignment="Top">
       <Canvas.RenderTransform>
         <TranslateTransform x:Name="SpiderAnchor" X="108" />
       </Canvas.RenderTransform>
-      <!-- The part above the grid's readout, while the thread runs behind it (KeepOff). -->
-      <Line x:Name="ThreadAbove" Stroke="#66D9D5C4" StrokeThickness="0.7" Visibility="Collapsed" />
-      <Canvas x:Name="ThreadBelow">
-        <Line Y2="88" Stroke="#66D9D5C4" StrokeThickness="0.7">
-          <Line.RenderTransform>
-            <ScaleTransform x:Name="ThreadScale" />
-          </Line.RenderTransform>
-        </Line>
-      </Canvas>
       <Canvas>
         <Canvas.RenderTransform>
-          <TranslateTransform x:Name="SpiderShift" Y="94" />
+          <RotateTransform x:Name="SpiderSway" />
         </Canvas.RenderTransform>
-        <Path Data="M-3 -2Q-9 -9 -13 -4M-3 0Q-11 -4 -15 1M-3 1Q-10 3 -14 8M-2 3Q-7 7 -9 13M3 -2Q9 -9 13 -4M3 0Q11 -4 15 1M3 1Q10 3 14 8M2 3Q7 7 9 13"
-              Stroke="#C7D9D5C4" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-        <Ellipse Canvas.Left="-4.6" Canvas.Top="-3.6" Width="9.2" Height="11.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
-        <Ellipse Canvas.Left="-2.8" Canvas.Top="-6.8" Width="5.6" Height="5.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
-        <Ellipse Canvas.Left="-1.8" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
-        <Ellipse Canvas.Left="0.4" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+        <!-- The part above the grid's readout, while the thread runs behind it (KeepOff). -->
+        <Line x:Name="ThreadAbove" Stroke="#66D9D5C4" StrokeThickness="0.7" Visibility="Collapsed" />
+        <Canvas x:Name="ThreadBelow">
+          <Line Y2="88" Stroke="#66D9D5C4" StrokeThickness="0.7">
+            <Line.RenderTransform>
+              <ScaleTransform x:Name="ThreadScale" />
+            </Line.RenderTransform>
+          </Line>
+        </Canvas>
+        <Canvas>
+          <Canvas.RenderTransform>
+            <TranslateTransform x:Name="SpiderShift" Y="94" />
+          </Canvas.RenderTransform>
+          <Path Data="M-3 -2Q-9 -9 -13 -4M-3 0Q-11 -4 -15 1M-3 1Q-10 3 -14 8M-2 3Q-7 7 -9 13M3 -2Q9 -9 13 -4M3 0Q11 -4 15 1M3 1Q10 3 14 8M2 3Q7 7 9 13"
+                Stroke="#C7D9D5C4" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+          <Ellipse Canvas.Left="-4.6" Canvas.Top="-3.6" Width="9.2" Height="11.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
+          <Ellipse Canvas.Left="-2.8" Canvas.Top="-6.8" Width="5.6" Height="5.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
+          <Ellipse Canvas.Left="-1.8" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+          <Ellipse Canvas.Left="0.4" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+        </Canvas>
       </Canvas>
     </Canvas>
 
@@ -100,6 +115,22 @@
             <TranslateTransform X="1147" Y="831.7" />
           </Canvas.RenderTransform>
           <controls:Lantern x:Name="GravesPumpkin" />
+        </Canvas>
+      </Canvas>
+      <!-- A wisp of fog, Muted and faint, on the mound's foot, in front of the stones' feet; between raids it drifts along
+           its lane and back to the start unseen (Drift; owner, 2026-11-01). Clipped to the lane, where the mound stands
+           high enough to hold it, and to the foot, far under the tombstones' tops (Rules.HalloweenDeco.FogLane). -->
+      <Canvas x:Name="Fog">
+        <Canvas.Clip>
+          <RectangleGeometry x:Name="FogClip" />
+        </Canvas.Clip>
+        <Canvas x:Name="Wisp">
+          <Canvas.RenderTransform>
+            <TranslateTransform x:Name="FogShift" Y="104" />
+          </Canvas.RenderTransform>
+          <Ellipse Canvas.Left="-100" Canvas.Top="-6" Width="200" Height="12" Fill="{StaticResource FogBrush}" />
+          <Ellipse Canvas.Left="-86" Canvas.Top="-4" Width="150" Height="8" Fill="{StaticResource FogBrush}" />
+          <Ellipse Canvas.Left="-30" Canvas.Top="-2" Width="90" Height="4" Fill="{StaticResource FogBrush}" />
         </Canvas>
       </Canvas>
     </Canvas>
