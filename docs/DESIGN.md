@@ -3176,8 +3176,11 @@ through the same timer and player, at its real volume.
       plates of the ground's dark at 70 %. The figure is ink, semibold, 10.5 px (12 at 56 DIP); the count and the
       change 10 px (11.5). "~" is drawn in Segoe UI's bolder wave: Bahnschrift's, at 10.5 px, read as a minus. What
       gives way where a cell is narrow, by an estimate of the text's width at the size it is drawn (the window's text
-      size included; a figure about half an em a character, a count's digits 0.45, its slash 0.3, measured on the
-      pass's pictures): a number is never cut (UI QA pass of 2026-10-19, F6: at 125 % "166/300" read "166/30"). First
+      size included; a figure about half an em a character, its decimal sign 0.2 and the space before a unit 0.24, a
+      count's digits 0.45, its slash 0.3, measured on the pass's pictures and, the sign and the space, from the font's
+      advance widths on 2026-11-01, when a UI check found the LEDX's "1.00 M" gone from its 1×1 cell with a keep notch
+      at 40 DIP: at half an em each it took 25.4 DIP at 8 px of the 24 the notch leaves, drawn it is 18.9): a number is
+      never cut (UI QA pass of 2026-10-19, F6: at 125 % "166/300" read "166/30"). First
       the change, beside the count (so at 40 DIP a 1×1 cell with "166/400" loses its arrow, and one with "2/4" keeps
       it; at 56 the figure, then the arrow alone, *The cell*); then the source's glyph, beside the notch or the "?"
       plate (a 1×1 cell at 40 DIP with a notch shows its figure alone); a "?" plate that leaves its range no room moves

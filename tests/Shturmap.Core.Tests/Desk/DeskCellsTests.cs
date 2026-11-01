@@ -90,6 +90,21 @@ public class DeskCellsTests
         Assert.Equal(DeskSourceMark.Flea, DeskCells.Of(Cell(1, 1, Flea(46_000)), DeskCells.Small).Source);
     }
 
+    // A UI check of 2026-11-01: the LEDX's 1×1 cell with its keep notch showed no figure at 40 DIP. Its "1.00 M" was
+    // counted half an em a character, the point and the space too, 25.4 DIP at 8 px against the 24 the notch leaves; at
+    // the font's widths it is 18.9. Counted so, it fits, set smaller than the badges' 10.5, never under 8.
+    [Fact]
+    public void A_million_fits_a_small_cell_beside_its_notch()
+    {
+        var marks = DeskCells.Of(Cell(1, 1, Flea(1_000_000), DeskKeepLevel.Now), DeskCells.Small);
+        Assert.Equal("1.00\u00A0M", marks.Figure);
+        Assert.Equal(DeskNotch.Now, marks.Notch);
+        Assert.Equal(DeskSourceMark.None, marks.Source);
+        Assert.InRange(marks.FigureSize, DeskCells.LeastFigure, 10);
+        // A wider figure still goes to the card: "~1.00 M+" doesn't fit beside the notch even at 8.
+        Assert.Null(DeskCells.Of(Cell(1, 1, Flea(1_000_000) with { Estimate = true, Plus = true }, DeskKeepLevel.Now), DeskCells.Small).Figure);
+    }
+
     // At 40 DIP a 1×1 cell with a long condition ("166/400") has no room for the arrow, which gives way (the card keeps the
     // change); a short one ("2/4") keeps it, and so does a wider cell.
     [Fact]
