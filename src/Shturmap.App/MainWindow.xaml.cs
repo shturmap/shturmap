@@ -417,6 +417,11 @@ public sealed partial class MainWindow : Window
 
     public Visibility ShownIfSet(object? value) => value is null ? Visibility.Collapsed : Visibility.Visible;
 
+    /// <summary>The glance's EXIT shares NEXT's hairline, right under it; without NEXT (a Scav raid, no objective) it is
+    /// the glance's first row and stands 12 DIP under what is above it, as NEXT does (a UI check of 2026-11-01: with the
+    /// raid card's empty lists collapsed, nothing else kept it off the summary's last line).</summary>
+    public Thickness GlanceExitMargin(ObjectiveItem? next) => new(-6, next is null ? 12 : 0, -6, 0);
+
     /// <summary>The rail's hint stands above the raid card's head in a raid (the head stays at the top of the rail and
     /// the rest of the card scrolls under it), and at the top of what scrolls otherwise.</summary>
     public Visibility HintInRaid(string? hint, bool inRaid) => inRaid && !string.IsNullOrEmpty(hint) ? Visibility.Visible : Visibility.Collapsed;
