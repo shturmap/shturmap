@@ -127,7 +127,13 @@ public sealed partial class MainWindow
         if (_devPlace is { } before)
             _cards.Exit(before);
         _devPlace = null;
+        // As OnMarkerHovered does: the rail's place is kept as the light comes on, and in a raid it goes back there as
+        // the light goes out (Rules.LitRowReturn).
+        if (focus is not null)
+            KeepRailHome();
         Linked.Set(focus, bringIntoView: true);
+        if (focus is null)
+            RailBack();
         if (!card || focus?.Quests.FirstOrDefault() is not { } quest)
             return;
         _devPlace = new object();

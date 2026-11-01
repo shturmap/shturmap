@@ -1120,10 +1120,12 @@
                 </HyperlinkButton>
                 <TextBlock Text="{x:Bind ViewModel.GameNote, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" />
               </StackPanel>
-              <!-- NEXT RAID, and while quests are picked, the one deliberate way to drop them all (Esc never does). -->
+              <!-- NEXT RAID, and while quests are picked, the one deliberate way to drop them all (Esc never does). The
+                   link stands on the label's baseline: the label's own 6 DIP under it, and no border round the link's
+                   words (a UI check of 2026-11-01: WinUI's 1 DIP and the margin had CLEAR PICKS 5 px low). -->
               <Grid Visibility="{x:Bind ShownIfNot(ViewModel.NoGameLogs), Mode=OneWay}">
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.PlanNextRaid}" />
-                <HyperlinkButton Padding="0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="OnClearPicksClick"
+                <HyperlinkButton Padding="0" BorderThickness="0" Margin="0,0,0,6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="OnClearPicksClick"
                                  Visibility="{x:Bind ShownIfTrue(ViewModel.HasPicks), Mode=OneWay}"
                                  ToolTipService.ToolTip="{x:Bind local:ViewTexts.PlanClearPicksTip}">
                   <TextBlock Text="{x:Bind local:ViewTexts.PlanClearPicks}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
@@ -1377,6 +1379,9 @@
                  (the gap under the clock is the head's, so its rule's ticks keep clear of the edge it gets when scrolled). -->
             <StackPanel Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
               <Border Padding="14,0,14,12" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1,0,1,1">
+                <!-- Each list is collapsed while it is empty, as its label is: an empty one still took the spacing, 3 DIP
+                     each, so a gap grew with every empty list before it (a UI check of 2026-11-01: from the glance's
+                     hairline to the capitals of FIND IN RAID 35 px in a Scav raid, of COMPLETE 26 in a PMC raid; 20 now). -->
                 <StackPanel Spacing="3">
                   <TextBlock Text="{x:Bind ViewModel.RaidSummary, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidSummary), Mode=OneWay}"
                              Foreground="{StaticResource AmberBrush}" FontSize="14" TextWrapping="Wrap"
@@ -1394,10 +1399,10 @@
                        to check: Shturmap knows no inventory. Gone when the raid starts; BRING is back below then. -->
                   <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidCheckYourKit}" Foreground="{StaticResource AmberBrush}" Margin="0,14,0,6"
                              Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKit, Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKit, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
                   <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidAlsoUseful}" Margin="0,12,0,4"
                              Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKitMore, Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKitMore, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
                   <!-- The glance: the nearest objective and the nearest way out, big, before anything else. Its labels share
                        one column, as wide as the longest of them in the language in use (Controls.Columns.Glance), so the
                        names line up. At a larger text size, where that column and the figures would leave the names a
@@ -1421,7 +1426,7 @@
                                  Foreground="{StaticResource InkBrush}" HorizontalAlignment="Right" />
                     </StackPanel>
                   </Grid>
-                  <Grid x:Name="GlanceExit" Margin="-6,0" Padding="6,0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,1"
+                  <Grid x:Name="GlanceExit" Margin="{x:Bind GlanceExitMargin(ViewModel.RaidNext), Mode=OneWay}" Padding="6,0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,1"
                         Visibility="{x:Bind ShownIfSet(ViewModel.RaidExit), Mode=OneWay, FallbackValue=Collapsed}" controls:Linked.Marker="{x:Bind ViewModel.RaidExit.Id, Mode=OneWay}"
                         SizeChanged="OnGlanceSizeChanged">
                     <Grid.ColumnDefinitions>
@@ -1490,7 +1495,7 @@
                   <!-- The picks first of the quests, nearest first, as in Plan. -->
                   <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardPicked}" Margin="0,14,0,4"
                              Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidPicks, Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidPicks, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
                   <!-- OPERATIONAL: the raid's map's daily and weekly tasks, then the any-map ones (owner, 2026-10-19, B); under
                        the picks, above COMPLETE, as in Plan (owner, 2026-10-19: "Ordering - under picked."), the one that ends
                        soonest first. -->
@@ -1498,16 +1503,16 @@
                              Visibility="{x:Bind ShownIfOperational(ViewModel.RaidOperational, ViewModel.RaidOperationalEnded), Mode=OneWay}" />
                   <TextBlock Text="{x:Bind ViewModel.RaidOperationalEnded, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,0,0,4"
                              Visibility="{x:Bind ShownIf(ViewModel.RaidOperationalEnded), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidOperational, Mode=OneWay}" ItemTemplate="{StaticResource OperationalTemplate}" IsTabStop="False" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidOperational, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidOperational), Mode=OneWay}" ItemTemplate="{StaticResource OperationalTemplate}" IsTabStop="False" />
                   <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardComplete}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidComplete, Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidComplete, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
                   <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardProgress}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidProgress, Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidProgress, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
                   <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardBring}" Margin="0,14,0,6" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidBring, Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidBring, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
                   <!-- A Scav raid: the loot your quests need found in raid takes the place of their objectives. -->
                   <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidFindInRaid}" Margin="0,14,0,6" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLoot, Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLoot, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
                   <TextBlock Text="{x:Bind ViewModel.RaidLootMore, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidLootMore), Mode=OneWay}"
                              Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,4,0,0" />
                 </StackPanel>

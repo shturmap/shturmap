@@ -457,8 +457,9 @@ public static partial class MapRenderer
     /// Places symbols first, then labels by priority (cartography review, 2026-10-02): the kept or pointed-at quest,
     /// bosses, quests, extracts and transits, snipers, and the map's own names last. Each marker label tries right,
     /// left, above and below its symbol and is dropped when all four are taken; no label covers a symbol, and none starts
-    /// past the map's left edge (<see cref="Inward"/>). A selected label that finds no free place still shows on the
-    /// right, giving way only to its own copies; it never runs past the map's right edge either (<see cref="LitNameMost"/>).
+    /// past the map's left edge (<see cref="Inward"/>). A selected label that finds no free place still shows, over
+    /// symbols but never over another label: on the right, or where a label stands there on the first of its other sides
+    /// that no label takes (a UI check of 2026-11-01); it never runs past the map's right edge either (<see cref="LitNameMost"/>).
     /// The scale bar steps aside from the symbols first (<see cref="Scale"/>).
     /// </summary>
     /// <param name="now">The frame's time (<see cref="Render"/>'s): the player's age tag takes room. The clock's when null.</param>
@@ -601,12 +602,19 @@ public static partial class MapRenderer
                 side = candidates.FindIndex(c => c is { } free && Free(free));
                 box = side >= 0 ? candidates[side] : null;
             }
-            // A lit step finding no free place gives way as an unlit name does: at the Saferoom the last two stand at the
-            // extract's door, and on its right they covered one another and the extract's name.
+            // A lit name finding no free place goes over symbols, never over another name: on its right where no name
+            // stands there, else on the first of its other sides that no name takes, and with every side under a name
+            // not at all (a UI check of 2026-11-01: at the smallest window on Streets the held quest's name, Ballet Lover,
+            // went on its right over its door's key name, "Skybridge 46-48", lit too and placed on its own right before
+            // it). A lit step finding no free place gives way as an unlit name does: at the Saferoom the last two stand at
+            // the extract's door, and on its right they covered one another and the extract's name.
             if (box is null && m.Selected && m.StepOf is null)
             {
-                box = OffBadges(m, LabelCandidates(m.At, m.Reach + gap, font.MeasureText(text), font.Size).First(), 0, ui);
-                side = 0;
+                var right = OffBadges(m, LabelCandidates(m.At, m.Reach + gap, font.MeasureText(text), font.Size).First(), 0, ui);
+                var sides = candidates.Select((c, i) => i == 0 ? right : c).ToList();
+                side = sides.FindIndex(c => c is { } over && !labels.Any(l => l.Box.IntersectsWith(over)
+                    || OnOneLine(l.Box, over) && SKRect.Inflate(l.Box, labelGap, 0).IntersectsWith(over)));
+                box = side >= 0 ? sides[side] : null;
             }
             if (box is not { } placed)
                 continue;

@@ -53,7 +53,7 @@ public static class DevScript
             + "as Tab moves it there, so a snapshot shows its focus ring",
         ["hover"] = "[<quest id or name> [<n> | cell | key]]: the pointer on the quest's block in the lists, and in it on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's events call; alone, it leaves the innermost of them",
         ["point"] = "[<quest id or name> [<n>] [card] | item <id or name>]: points at the quest, at its n-th objective or at an item, as the pointer on one of its places on the map would "
-            + "(its rows lit, a list one stands in out of view scrolled to it); card, its hover card opens too, as a rest on the place opens it; alone, at nothing again",
+            + "(its rows lit, a list one stands in out of view scrolled to it); card, its hover card opens too, as a rest on the place opens it; alone, at nothing again, as the pointer leaving the map does (in a raid the rail back where it stood)",
         ["trail"] = "<x> <y> [<x> <y> ...]: where the pointer has been in the main window, for the cards to tell where it is heading; no pointer moves",
         ["cards"] = "writes the open cards' titles to the app log, with its time",
         ["pos"] = "<x> <y> <z> [yaw]: a screenshot at that world position",

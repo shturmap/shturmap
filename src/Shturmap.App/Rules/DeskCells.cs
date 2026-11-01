@@ -85,6 +85,16 @@ public static class DeskCells
     // Bahnschrift's semi-condensed semibold figures run about half an em wide; enough to tell what fits.
     private const double Em = 0.53;
 
+    // Its decimal sign and the space before a unit run far narrower: ".", "," 0.198 em and the space, a no-break one too,
+    // 0.235 (the font's advance widths, measured with SkiaSharp at 100 px, 2026-11-01; the digits 0.30 to 0.50, "k" 0.47,
+    // "M" 0.67, so Em holds for a figure of them). At Em each, "1.00 M" came to 25.4 DIP at 8 px against the 24 a 40 DIP
+    // cell with a keep notch leaves, and the LEDX's price went to its card (a UI check of 2026-11-01); it is 18.9 DIP at
+    // 8 px, and estimated so it is set at 9 px, 21.3 DIP.
+    private const double PointEm = 0.2, SpaceEm = 0.24;
+
+    // A figure's width in em, by its characters.
+    private static double FigureEms(string figure) => figure.Sum(c => c is '.' or ',' ? PointEm : c is ' ' or '\u00A0' or '\u202F' ? SpaceEm : Em);
+
     // A count's digits run narrower, its slash more so: "166/300" at 10 px stands 28 DIP wide (the desk's 40 DIP cells at
     // 100 %, measured on the QA pass's pictures of 2026-10-19).
     private const double DigitEm = 0.45, SlashEm = 0.3;
@@ -184,7 +194,8 @@ public static class DeskCells
             var plateRoom = plate ? PlateAt(size) + 2 : 0;
             var glyph = source == DeskSourceMark.Portrait ? PortraitAt(size) + 2 : source != DeskSourceMark.None ? drawn(GlyphAt(size)) + 2 : 0;
             var room = width - 4;
-            double Words(double at) => text.Length * drawn(at) * Em;
+            var ems = FigureEms(text);
+            double Words(double at) => ems * drawn(at);
             if (source != DeskSourceMark.None && notchRoom + plateRoom + glyph + Words(figureSize) > room)
                 source = DeskSourceMark.None;
             if (plate && notchRoom + plateRoom + Words(figureSize) > room && change is null)
