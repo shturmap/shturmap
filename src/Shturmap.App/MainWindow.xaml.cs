@@ -655,6 +655,9 @@ public sealed partial class MainWindow : Window
             // And the rail goes back to its top, so the raid's card opens with its glance in view: Plan's rail is
             // scrolled by the pointer on the map now (owner, 2026-11-01), and its offset meant nothing in the raid card.
             RailScroll.ChangeView(null, 0, null, disableAnimation: true);
+            // A light from the map on at this step goes out to the top too, not to Plan's offset (Rules.LitRowReturn).
+            if (_railHome is not null)
+                _railHome = 0;
         }
         _phase = s.Raid.Phase;
         NoteFreshMarks(s);
@@ -1748,10 +1751,13 @@ public sealed partial class MainWindow : Window
         // What the place lights in the lists, and a list where a lit row stands out of view (the rail, a long card)
         // scrolls just far enough to show it (owner, 2026-11-01: "it should scroll to the corresponding entry";
         // Rules.LitRowScroll): the pointer is on the map, not in that list.
+        if (marker is not null)
+            KeepRailHome();
         switch (marker)
         {
             case null:
                 Linked.Set(null);
+                RailBack();
                 break;
             case { Group: { } quest, Objective: not null }:
                 // The quest, and within it the objective this place belongs to: its line in the raid card and its row
@@ -1780,6 +1786,22 @@ public sealed partial class MainWindow : Window
                 Linked.Set(new Focus(new HashSet<string>(), Marker: marker.Id), bringIntoView: true);
                 break;
         }
+    }
+
+    // Where the rail stood when the light from the map came on, while it is on (Rules.LitRowReturn).
+    private double? _railHome;
+
+    // The light from the map comes on, or goes from one place to another: where the rail stood before it, once.
+    private void KeepRailHome() => _railHome ??= RailScroll.VerticalOffset;
+
+    // The light from the map goes out: in a raid the rail goes back to where it stood before the light moved it, so the
+    // glance, NEXT and EXIT, is in view again; out of a raid it stays where the light took it (a UI check of 2026-11-01;
+    // Rules.LitRowReturn).
+    private void RailBack()
+    {
+        if (LitRowReturn.Back(ViewModel.InRaid, _railHome, RailScroll.VerticalOffset) is { } back)
+            RailScroll.ChangeView(null, back, null, disableAnimation: !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled);
+        _railHome = null;
     }
 
     // Clicking a quest marker holds its card, like clicking the quest in the list; the card's pen picks the quest.
