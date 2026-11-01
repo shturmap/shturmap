@@ -50,9 +50,39 @@ public static class HalloweenDeco
     /// a run that only takes pictures.</summary>
     public static bool MayMove(RaidPhase phase, bool effects, bool stills) => phase == RaidPhase.Menu && effects && !stills;
 
-    /// <summary>The spider's next trip down: once every few minutes.</summary>
+    /// <summary>The spider's next trip down: once every 45 to 120 seconds (owner, 2026-11-01: "The spider and the halloween
+    /// graveyard should be animated"; every 3 to 6 minutes until then, and nobody saw it move).</summary>
     /// <param name="dice">A random number from 0 up to 1.</param>
-    public static TimeSpan SpiderAfter(double dice) => TimeSpan.FromMinutes(3 + 3 * dice);
+    public static TimeSpan SpiderAfter(double dice) => TimeSpan.FromSeconds(45 + 75 * dice);
+
+    /// <summary>The spider's sway on its thread, either side of hanging straight down (degrees), and its period.</summary>
+    public const double SwayAngle = 5;
+
+    /// <inheritdoc cref="SwayAngle"/>
+    public static readonly TimeSpan SwayPeriod = TimeSpan.FromSeconds(5);
+
+    /// <summary>The fog wisp's pass along the graveyard's mound, from one end to the other.</summary>
+    public static readonly TimeSpan FogPass = TimeSpan.FromSeconds(25);
+
+    /// <summary>The fog wisp's half-width (DIP): it fades in and out over this much of its pass at each end of its lane, so
+    /// that it is wholly in its lane before it shows fully, and what the lane's ends cut off of it is faint.</summary>
+    public const double FogHalfWidth = 100;
+
+    /// <summary>Where the fog wisp's middle drifts along the graveyard's foot (DIP from the graveyard's left edge, 690 wide):
+    /// where the mound stands at least about 8 DIP high, so that the fog lies on it and not over the map's names beside it;
+    /// along the right part alone when only that stands; nowhere when the graveyard is gone.</summary>
+    /// <param name="fit">What of the graveyard stands (<see cref="Graveyard"/>).</param>
+    public static (double From, double To)? FogLane(GraveyardFit fit) => fit switch
+    {
+        GraveyardFit.Whole => (40, 650),
+        GraveyardFit.Part => (GraveyardWhole - GraveyardPart + 40, 650),
+        _ => null,
+    };
+
+    /// <summary>The share of the fog's pass it takes to fade in at the lane's start, and again to fade out at its end: the
+    /// time its middle takes to cross a half-width, at most 45 % each.</summary>
+    /// <param name="lane">The lane's length (DIP).</param>
+    public static double FogFade(double lane) => lane <= 0 ? 0.45 : Math.Min(0.45, FogHalfWidth / lane);
 
     /// <summary>The ghost's next visit: once every 20 to 40 minutes, at random.</summary>
     /// <param name="dice">A random number from 0 up to 1.</param>

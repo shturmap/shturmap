@@ -104,6 +104,24 @@ thing to do or see, so 0.7.3's notes say it (the rule of 2026-10-19, DESIGN.md *
 - The volume mixer's on-screen name, and the bats' look on the GPU, are unverified.
 - Three kill objectives listing Infected Lab but not The Lab now count under The Lab's row.
 
+**2026-11-01: the spider and the graveyard move.** **Asked** (owner): "The spider and the halloween graveyard should be
+animated." They had seen neither move: the spider lowered once every 3 to 6 minutes, the graveyard never moved. **Built**
+(DESIGN.md "Halloween", *What moves*; `MapDeco`, `Lantern.Flicker`, `HalloweenDeco.SpiderAfter`, `FogLane`, `FogFade`;
+`HalloweenDecoTests`): between raids the spider sways on its thread, 5° either way once in 5 s, and lowers every 45 to 120 s,
+on time rather than at the minute's look; the graveyard's lit pumpkin flickers (its glow 68 to 100 %, about 2.6 changes a
+second) and a faint `Muted` wisp of fog drifts along the mound's foot, one pass in 25 s, on the whole mound or on the right
+part's when only that stands; nothing else. In a raid or while one loads, under the desk, with the effects off and in a
+snapshot all of it holds still where it is, as the spider's trip did. Seen in a developer view's stills (`snapshot` steps)
+at 1600×900, the whole graveyard, at about 1250×760, its right part, and at 900×560, where there is no graveyard, as
+before, and the spider sways alone; through a raid (held from `load` to `end`, then on from where it held); behind the
+pointer's readout; and in `--snapshot` runs at both sizes, where nothing moved and two runs' `deco.png` were the same to the
+byte. **Open:**
+- The owner's look in the dev build: the fog is faint on purpose (one number, `FogBrush`'s alpha, if it should show more or
+  less), the sway 5° (`HalloweenDeco.SwayAngle`).
+- What the continuous moves cost the compositor between raids, which keeps drawing for them there, is unmeasured.
+- `tools\record-window` gets no frame from a window off every monitor (a quiet run), so the motion was checked in stills,
+  not in a clip; a clip needs `--visible`, a window on the owner's screen.
+
 ## 2026-10-28: Follow my position on by default
 
 **Asked** (owner, 2026-10-28): "Also enable the follow position setting of the map per default". It was off by default

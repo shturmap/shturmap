@@ -1065,7 +1065,8 @@ quoting it anywhere new.
    outside raids only, and still in the cues' own motion), the QUEST COMPLETE cue (§1's third), the extract list's
    roll call (§1's fourth), the cue of the daily and weekly tasks read (§1's fifth), and the stash desk's three moves
    (owner, 2026-10-19: "it should also be fun to use"; from a panel: A1 · B1 · C1 · D2; "Screen anatomy", *The stash
-   desk*), and Halloween's bats and its few moves between raids (owner, 2026-10-31; "Halloween"). (Until 2026-10-04 this also said "primary text
+   desk*), and Halloween's bats and its moves between raids (owner, 2026-10-31 and 2026-11-01; "Halloween", *What
+   moves*). (Until 2026-10-04 this also said "primary text
    ≥ 14 px, numbers in a monospaced face"; the app never kept to either, and the owner dropped the rule: "the 14px rule
    is not necessary".)
 3. **One window, three states** (owner, 2026-10-19: "one raid planning view and one stash desk view"; from a panel:
@@ -1456,7 +1457,9 @@ lit row comes into view*). With Windows' animation effects off
 the app shows and hides without motion, and following jumps to the position, the roll call's view to its extracts,
 the wheel's zoom to its notch, a list to its lit row. While Halloween is on, bats carry the roll call's icons on the same times and leave over 1.2 s
 as each lands, and a colony leaves the big cue within 3 s as it springs open ("Halloween", *The bats*); with the effects off nothing
-flies.
+flies. Between raids its spider sways 5° either way once in 5 s and lowers every 45 to 120 s, and its graveyard's candle
+flickers and a wisp of fog drifts along it in 25 s, all held still in a raid and with the effects off ("Halloween", *What
+moves*; owner, 2026-11-01).
 **The stash desk** (owner, 2026-10-19, from a panel: A1 · B1 · C1 · D2; "Screen anatomy", *The stash desk*) moves three
 ways and no more: a page just read comes in cell by cell, 50 ms apart, as the kit's pictures do; its totals count up
 once; a copied cell's frame flashes gold once and its figure decodes, as a cue's title does. New prices move nothing:
@@ -1769,7 +1772,7 @@ this decoration alone, the rest in existing tokens.
   (the panel's drawing: 8 radial lines, so 7 gaps, and 6 rings). A spider on a thread of 88 DIP, 108 DIP along the top edge.
   The web and the thread stop at the grid's readout ("YOU C8-7", `MapView.Readout`) as if they ran behind its plate: the
   panel, drawn out of a raid, didn't show that it stands there, and hairlines across the reference a squad reads out made
-  it harder to read.
+  it harder to read. Between raids the spider sways on its thread and lowers every 45 to 120 s (below, *What moves*).
 - **Quarantine tape.** A strip 28 DIP wide at 45° across the top right corner, its centre 94 DIP from the top and from the
   right edge, in `Pumpkin` with `Ground` hairlines and a soft shadow; its words in `Ground`, semi-condensed semibold 14.5 at
   every text size (`HalloweenTape`, КАРАНТИН in every language). Nearer the corner where the floor list comes up the right
@@ -1780,7 +1783,9 @@ this decoration alone, the rest in existing tokens.
   bare tree about 88 DIP tall, a small lit pumpkin, in `Raised` with `LineStrong` on two tombstones, all at 60 % so that a map's
   names read through it (the same pass: opaque, at 1600×900 in the fit view a tombstone hid the middle of Woods' "RUAF
   Roadblock", and a cross ran through Interchange's "Transit to Customs"). It stands on the grid's strip, not over its
-  letters. With less than 690 DIP of room it steps back to its right part (360 DIP), with less than that it hides.
+  letters. With less than 690 DIP of room it steps back to its right part (360 DIP), with less than that it hides. Between
+  raids the lit pumpkin's candle flickers and a wisp of fog drifts along the mound's foot, and nothing else of it moves
+  (below, *What moves*).
 - **Between raids only: the tape and the graveyard** (the same pass; `HalloweenDeco.StandOnTheMap`). In a raid a zoomed or
   followed map can pass any symbol under them, and its map is what the player reads, so they are gone at once, without motion,
   from the moment a raid starts loading, when its map is already up and being read, until the raid is over. The web, the
@@ -1788,15 +1793,37 @@ this decoration alone, the rest in existing tokens.
 - **Peeking ghost.** `Ink` at 93 %, 30 DIP wide, about 480 DIP below the panel's top (higher in a low window, clear of the map's
   foot). It slides out from behind the rail's edge over 0.8 s, stays 2 s and goes back, once every 20 to 40 minutes at random.
 
-Two things move, between raids only (principle 2): the ghost, and the spider, which every 3 to 6 minutes lowers 58 DIP over
-4 s, hangs 3 s and climbs back over 8 s. In a raid or while one loads nothing moves: the spider holds still where it is and
-goes on after the raid, the ghost is gone at once, and one that came due waits for 30 s after the raid (the raid's end has its
-cue). With Windows' animation effects off, and in a snapshot, nothing moves at all. Both are storyboards on the compositor,
-so nothing is drawn again on the window's thread. `HalloweenNow` is looked at once a minute and at each state change, so a
+**What moves**, between raids only (principle 2). Until 2026-11-01 two things did, the ghost and the spider, which lowered
+once every 3 to 6 minutes, and the graveyard never moved; the owner had seen neither move ("The spider and the halloween
+graveyard should be animated.", 2026-11-01), so the spider and the graveyard now move all the time between raids, gently,
+the decoration still "not too annoying":
+- **The spider sways** on its thread, a pendulum's swing about the thread's anchor on the top edge: 5° to either side, once
+  in 5 s (about 8 DIP either way where it hangs), fastest as it passes straight down, round after round; the thread and the
+  spider sway as one, lowered or not (`MapDeco.Sway`; `HalloweenDeco.SwayAngle`, `SwayPeriod`). And it lowers more often:
+  every 45 to 120 s at random, on time and not at the next minute's look, it lowers 58 DIP over 4 s, hangs 3 s and climbs back
+  over 8 s, swaying the while (`HalloweenDeco.SpiderAfter`).
+- **The graveyard lives**, two things and no more (no tree sways): the lit pumpkin's candle flickers, its glow between 68 and
+  100 % and its carved face's light half as deep, at uneven moments, about 2.6 changes a second, eased (`Lantern.Flicker`);
+  and a wisp of fog, `Muted`, faint, 200 DIP long and 12 high, drifts along the mound's foot in front of the stones' feet, one
+  pass in 25 s at an even pace, fading in and out at its lane's ends so that it starts again unseen (`MapDeco.Drift`). Its
+  lane is where the mound stands at least about 8 DIP high: the whole mound, or the right part's own when only that stands,
+  none when the graveyard hides (`HalloweenDeco.FogLane`, `FogFade`). It is clipped to that lane and to the graveyard's foot,
+  well under the tombstones' tops, so it lies on the mound and covers nothing of a map the graveyard doesn't cover already,
+  but for a faint fringe a few DIP above the mound where it dips.
+- **The ghost**, as above, once every 20 to 40 minutes.
+
+In a raid or while one loads nothing moves: the spider, its sway, the candle and the fog hold still where they are and go on
+from there after the raid (the tape and the graveyard are gone in the raid, the spider stays), the ghost is gone at once, and
+one that came due waits for 30 s after the raid (the raid's end has its cue). Under the desk the decoration is hidden and
+holds still too; with the tour open the sway, the candle and the fog go on, and a trip or a ghost that comes due waits for it
+to close. With Windows' animation effects off, and in a snapshot, nothing moves at all: the spider hangs straight down, the
+candle burns steady, the fog lies still on the mound left of the pumpkin. All of it is storyboards on the compositor, so
+nothing is drawn again on the window's thread. `HalloweenNow` is looked at once a minute and at each state change, so a
 window left open past 2 November goes plain by itself; outside the season that look at the date is all that runs, and no
 element exists. To see it: `tools\fake-raid.ps1 -MoreArgs --halloween`, with `--ghost-out` for the ghost looked out; beside
 `window.png`, whose map panel is empty, a snapshot saves `deco.png`, the decoration alone with its transparency, to lay over
-`map.png`.
+`map.png`. The moves: a developer script's `snapshot` steps in a `--dev-view --halloween` run picture them where they stand at
+that moment (2026-11-01: the spider's angle, the fog's place and its fading came out as the window's thread read them).
 
 **The bats.** Two moves, both from the panel of 2026-10-31 (owner: "change the animation to be one with cool bats flying"),
 both of one bat, black, with a soft warm glow and a thin edge in `AmberHi` at 50 % so it reads on the map's artwork and on
