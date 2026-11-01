@@ -1120,10 +1120,12 @@
                 </HyperlinkButton>
                 <TextBlock Text="{x:Bind ViewModel.GameNote, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" />
               </StackPanel>
-              <!-- NEXT RAID, and while quests are picked, the one deliberate way to drop them all (Esc never does). -->
+              <!-- NEXT RAID, and while quests are picked, the one deliberate way to drop them all (Esc never does). The
+                   link stands on the label's baseline: the label's own 6 DIP under it, and no border round the link's
+                   words (a UI check of 2026-11-01: WinUI's 1 DIP and the margin had CLEAR PICKS 5 px low). -->
               <Grid Visibility="{x:Bind ShownIfNot(ViewModel.NoGameLogs), Mode=OneWay}">
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.PlanNextRaid}" />
-                <HyperlinkButton Padding="0" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="OnClearPicksClick"
+                <HyperlinkButton Padding="0" BorderThickness="0" Margin="0,0,0,6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="OnClearPicksClick"
                                  Visibility="{x:Bind ShownIfTrue(ViewModel.HasPicks), Mode=OneWay}"
                                  ToolTipService.ToolTip="{x:Bind local:ViewTexts.PlanClearPicksTip}">
                   <TextBlock Text="{x:Bind local:ViewTexts.PlanClearPicks}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
