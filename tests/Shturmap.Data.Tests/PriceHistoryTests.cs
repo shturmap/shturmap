@@ -73,9 +73,11 @@ public class PriceHistoryTests : IDisposable
         Assert.Equal(12, history.Points[1].Offers);
     }
 
-    // The desk's prices (owner, 2026-10-26: "When finding prices in the stash it's important that they are recent"): the
-    // item file is asked for again with its ETag once the saved copy is five minutes old (ten from 2026-10-19, an hour
-    // before); a younger copy is used as it is. When it is asked (a reading, the desk on screen): DeskPricesSessionTests.
+    // The desk's prices (owner, 2026-10-26: "When finding prices in the stash it's important that they are recent"): five
+    // minutes is the item file's age for the desk while the file's rhythm isn't known, after a failure and once the rhythm
+    // is lost (DeskPricesTiming.Fallback; its pace throughout from 2026-10-26 until 2026-10-27, when the desk began to ask
+    // as the next file falls due; ten from 2026-10-19, an hour before); a younger copy is used as it is. When it is asked
+    // (a reading, the desk on screen): DeskPricesTimingTests, DeskPricesSessionTests.
     [Fact]
     public async Task The_desks_item_file_is_asked_for_again_after_five_minutes()
     {

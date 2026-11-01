@@ -98,13 +98,19 @@ public sealed partial class MainWindow
     private static readonly Point RollTriangleCentre = new(10, RollLine / 2 + 1.2);
 
     // The rows rise in from 0.5 s, 0.1 s apart, over 0.3 s (as the kit's pictures come in, one after another); a row fades
-    // over 0.3 s from its icon's lift-off; the title stays 1.5 s after the last landing; without motion the band stands 5 s.
+    // over 0.3 s from its icon's lift-off; the title stays 1.5 s after the last landing, then the cue fades over 0.6 s;
+    // without motion the band stands 5 s.
     private static readonly TimeSpan RollRiseFrom = TimeSpan.FromSeconds(0.5);
     private static readonly TimeSpan RollRiseApart = TimeSpan.FromSeconds(0.1);
     private static readonly TimeSpan RollRise = TimeSpan.FromSeconds(0.3);
     private static readonly TimeSpan RollFade = TimeSpan.FromSeconds(0.3);
     private static readonly TimeSpan RollTitleStays = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan RollFadeOut = TimeSpan.FromSeconds(0.6);
     private static readonly TimeSpan RollStill = TimeSpan.FromSeconds(5);
+
+    // The roll call's times as the website demo counts them: it begins once the roll call is over (Rules.DemoLead).
+    private static DemoLead.RollCallTimes RollTimes => new(MapScene.CallOutLiftOff, MapScene.CallOutTurn, MapScene.FlightLength,
+        RollTitleStays, RollFadeOut, MapRenderer.RingLength(listed: true));
 
     // A joining list's rows rise in first: their icons lift off no sooner than this after the list came (and after the last
     // icon before them, MapScene.CallOutExits), never straight off a row that isn't there yet.
@@ -173,6 +179,9 @@ public sealed partial class MainWindow
         _rollWaiting = exits;
         _rollIds.UnionWith(exits.Select(m => m.Id));
         ShowCue(new ViewCue(CueKind.ExitsListed, ""), example: owner != RollOwner.Raid);
+        // The website demo begins once the raid's roll call is over (MainWindow.Demo).
+        if (owner == RollOwner.Raid)
+            DemoRollCalled(_rollStart, _rollRows.Count);
     }
 
     // The cue's words: "FROM YOUR SCREENSHOT" over "YOUR EXTRACTS THIS RAID · 6 OF 12", the extracts the band names (the
@@ -751,7 +760,7 @@ public sealed partial class MainWindow
             CuePanel.Visibility = Visibility.Collapsed;
             return;
         }
-        var fade = new DoubleAnimation { From = CuePanel.Opacity, To = 0, Duration = TimeSpan.FromSeconds(0.6) };
+        var fade = new DoubleAnimation { From = CuePanel.Opacity, To = 0, Duration = RollFadeOut };
         Storyboard.SetTarget(fade, CuePanel);
         Storyboard.SetTargetProperty(fade, "Opacity");
         var story = new Storyboard { Children = { fade } };

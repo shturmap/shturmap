@@ -40,8 +40,8 @@ public sealed partial class MainWindow
     private int _deskExampleReading = 1;
     private readonly Dictionary<DeskCellKey, string> _deskExamplePicks = [];
 
-    // The made-up desk's flea prices against its own (the developer script's "desk prices": new prices, as the session's
-    // every five minutes bring them).
+    // The made-up desk's flea prices against its own (the developer script's "desk prices": new prices, as the session
+    // brings them when tarkov.dev's next item file comes in).
     private double _deskExamplePriced = 1;
 
     // The price histories the cards asked for, by item, for the mode in hand; those on their way.

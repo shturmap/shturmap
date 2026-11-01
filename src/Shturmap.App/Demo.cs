@@ -4,6 +4,7 @@ using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Shturmap.App.Controls;
+using Shturmap.App.Rules;
 using Shturmap.Map;
 using Shturmap.Session;
 using Point = Windows.Foundation.Point;
@@ -11,15 +12,17 @@ using Point = Windows.Foundation.Point;
 namespace Shturmap.App;
 
 // Developer aid for the website's hero clip: "--demo <quest>" (with --fake-game) plays one scripted interaction. The
-// clip must never read as live tracking, so the position changes exactly once, and only after a key press. First a
-// pause: the window dims and a large screenshot key holds the middle. It is pressed ("Demo: press" in the log),
-// tools\fake-raid.ps1 -Demo writes the screenshot file the game would, and the name the position comes from appears
-// under the key. That position is held back from the view until the pause ends (demo only), so the marker moves, pings
-// and the raid card re-sorts as the dim clears: cause, then effect. Then a drawn pointer goes to the quest in the raid
-// card (the map highlights it, its card opens), clicks its pen (picked, cyan), the map zooms to the quest and the
-// player, the pointer rests on the quest's nearest marker on the map (its card stays up to be read), and everything is
-// let go and the view zooms back. It calls the app's own code paths: nothing is sent to the system as input, and
-// nothing is captured here (the recorder is tools\record-window, which records this window only).
+// clip must never read as live tracking, so the position changes exactly once, and only after a key press. The first
+// screenshot sets the scene and brings the extract list; the demo begins once the list's roll call is over, the floor
+// picker back (Rules.DemoLead). First a pause: the window dims and a large screenshot key holds the middle. It is
+// pressed ("Demo: press" in the log), tools\fake-raid.ps1 -Demo writes the screenshot file the game would, and the name
+// the position comes from appears under the key. That position is held back from the view until the pause ends (demo
+// only), so the marker moves, pings and the raid card re-sorts as the dim clears: cause, then effect. Then a drawn
+// pointer goes to the quest in the raid card (the map highlights it, its card opens), clicks its pen (picked, cyan), the
+// map zooms to the quest and the player, the pointer rests on the quest's nearest marker on the map (its card stays up
+// to be read), and everything is let go and the view zooms back. It calls the app's own code paths: nothing is sent to
+// the system as input, and nothing is captured here (the recorder is tools\record-window, which records this window
+// only).
 public sealed partial class MainWindow
 {
     private string? _demoQuest;
@@ -38,12 +41,42 @@ public sealed partial class MainWindow
 
     public bool DemoMode => _demoQuest is not null;
 
-    // The first fix sets the scene; the demo starts this long after it (the script starts the recorder in between).
-    private static readonly TimeSpan DemoLead = TimeSpan.FromSeconds(6);
     private int _demoFixes;
     private PlayerFix? _demoLastFix;
     private TaskCompletionSource<PlayerFix>? _demoFixWanted;
     private bool _demoHolding;
+
+    // The raid's roll call (MainWindow.RollCall): when it started and how many rows it called. The list it calls is read a
+    // moment after the fix that arms the demo, or, with a window that took both at once, before it.
+    private readonly TaskCompletionSource<(DateTime Start, int Rows)> _demoRollCall = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    private void DemoRollCalled(DateTime start, int rows)
+    {
+        if (DemoMode && rows > 0)
+            _demoRollCall.TrySetResult((start, rows));
+    }
+
+    // The scene's first screenshot brought the extract list: the demo begins once its roll call is over, the cue gone and the
+    // floor picker back, so the clip's first frame and its poster show neither (2026-11-01: a fixed 6 s after the first fix,
+    // the 0.7.4 clip opened on the roll call's end). Counted from the roll call's own start (Rules.DemoLead); without a list
+    // called within DemoLead.ListWait, it begins without.
+    private async Task DemoAfterRollCall()
+    {
+        var called = _demoRollCall.Task;
+        if (await Task.WhenAny(called, Task.Delay(DemoLead.ListWait)) != called)
+        {
+            AppLog.Warn("Demo: no extract list was called out; it begins without its roll call");
+            return;
+        }
+        var (start, rows) = called.Result;
+        var lead = DemoLead.Lead(rows, RollTimes);
+        AppLog.Debug(FormattableString.Invariant($"Demo: roll call of {rows} rows; the demo begins {lead.TotalSeconds:0.0} s after it started"));
+        var left = start + lead - DateTime.Now;
+        if (left > TimeSpan.Zero)
+            await Task.Delay(left);
+        if (CuePanel.Visibility == Visibility.Visible)
+            AppLog.Warn("Demo: a cue still shows as the demo begins");
+    }
 
     // From the first fix on there are no notices, so the clip has none.
     private bool DemoQuiet => DemoMode && _demoFixes >= 1;
@@ -77,7 +110,7 @@ public sealed partial class MainWindow
     {
         var root = (FrameworkElement)Content;
         AppLog.Debug("Demo: armed");
-        await Task.Delay(DemoLead);
+        await DemoAfterRollCall();
         var startView = Map.View;
         var quest = _snapshot?.Objectives.FirstOrDefault(o => o.QuestName.Contains(_demoQuest!, StringComparison.OrdinalIgnoreCase))?.QuestId;
         if (quest is null || Map.Scene is not { } scene)
