@@ -104,11 +104,14 @@ public sealed record ApiTraderPrice(string Trader, double Price, string? Currenc
 /// unseen until its window is read.</param>
 /// <param name="StackMaxSize">The most of it one cell stacks (1 for an item that doesn't stack): on the desk a count read
 /// past it is a misread (a drill read "×310" on 2026-10-19).</param>
+/// <param name="WikiLink">Its page on the Escape from Tarkov wiki: the stash desk's card links to it (owner, 2026-11-01),
+/// only where it is an https address on the wiki (<c>Rules.OutsideLink</c>). A preset mostly carries its gun's page (one
+/// in the PvE file of 2026-10-30 another item's): the desk links a gun's own.</param>
 public sealed record ApiItem(string Id, List<string>? Types, int? MinLevelForFlea, double? LastLowPrice, List<ApiTraderOffer>? BuyFromTrader,
     List<string>? Categories = null, ApiItemProperties? Properties = null,
     double? Avg24hPrice = null, double? Low24hPrice = null, double? High24hPrice = null, double? ChangeLast48hPercent = null,
     int? LastOfferCount = null, List<ApiTraderPrice>? SellToTrader = null, double? BasePrice = null, string? Updated = null,
-    int? Width = null, int? Height = null, bool? HasGrid = null, int? StackMaxSize = null);
+    int? Width = null, int? Height = null, bool? HasGrid = null, int? StackMaxSize = null, string? WikiLink = null);
 
 /// <summary>The flea market's rules in the item file (<c>data.fleaMarket</c>): the fee's two rates, the level it opens
 /// at, and whether an item must be found in raid to be listed (the game's globals; false in PvE on 2026-10-19).</summary>

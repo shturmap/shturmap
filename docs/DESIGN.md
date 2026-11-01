@@ -788,7 +788,8 @@ code names any other address, or if anything but the reporting code uses Sentry.
 data instead (maps.json gives each map's artwork and tile paths), so the app's download client itself asks only
 `json.tarkov.dev`, `assets.tarkov.dev` and `raw.githubusercontent.com`, over https, and refuses anything else before
 a request is sent (`CachedHttp.Hosts`; review of 2026-10-04: a changed maps.json could have pointed every Shturmap at
-another host). The links that leave Shturmap come out of the data as well (a quest's wiki page, a map's wiki page):
+another host). The links that leave Shturmap come out of the data as well (a quest's wiki page, a map's wiki page, and
+since 2026-11-01 an item's on the stash desk's card, the item file's `wikiLink`; §4, *The stash desk*, *The card*):
 one is offered only when it is an https address on the Escape from Tarkov wiki (`OutsideLink`); anything else in
 that field is no link, since a click would start whatever program Windows has registered for it.
 
@@ -1560,7 +1561,7 @@ pushpin, so the type beside the trader portrait read as a useless second pin). A
 everywhere: rows, cards, map markers, the legend, buttons. The pushpin `E840` is only the Place type (the card's
 button that kept it as a window became a box with an arrow out, `E8A7`, that day; it went with popped-out cards on
 2026-10-09). Text links that open something outside
-Shturmap (LOG FOLDER, PRIVACY, LICENCES, WIKI MAP, a quest card's WIKI PAGE) end in "↗". A check of all symbols the
+Shturmap (LOG FOLDER, PRIVACY, LICENCES, WIKI MAP, a quest card's and a desk card's WIKI PAGE) end in "↗". A check of all symbols the
 same day, by rendering them side by side:
 - **A framed glyph is an operational task** (owner, 2026-10-19, from a panel of four: B): on a NEXT RAID row a quest
   type's glyph in a 1 DIP frame (`LineStrong`) is a daily or weekly task of the map, after the quests' glyphs and a
@@ -2989,11 +2990,23 @@ through the same timer and player, at its real volume.
     every 2 h, with a mark 7 days back and the high and the low in words ("HIGH 1.05 M · LOW 0.82 M (DAY 17)"); 24 H,
     the day's range bar with the average and the last low, a high far past it said in a line, not drawn ("The high,
     9 999 999, is past the bar: one offer, likely an outlier."); TRADERS, each with portrait and price; CRAFTS AND
-    BARTERS; "Price 4 min old · tarkov.dev" (from tarkov.dev's scan of the item; singular, one item's, as the copy notice's "price 4 min old", kept apart from the head line's PRICES, the page's: the release UI QA pass of 0.7.1, 2026-10-27; „Preis 4 min alt · tarkov.dev“; just in, minutes, from two hours in hours). About 640 DIP: the first 200 (the
+    BARTERS; WIKI PAGE ↗, the item's page on the wiki (2026-11-01, below); "Price 4 min old · tarkov.dev" (from tarkov.dev's scan of the item; singular, one item's, as the copy notice's "price 4 min old", kept apart from the head line's PRICES, the page's: the release UI QA pass of 0.7.1, 2026-10-27; „Preis 4 min alt · tarkov.dev“; just in, minutes, from two hours in hours). About 640 DIP: the first 200 (the
     figure, the click, the keep) fit the smallest rail in English and German, no line of them wider than the rail's
     351 DIP (at 125 % text they wrap, between their parts), the rest scrolls. EVE Online's min-max channel became the min-to-average band: the history has no
     maximum. A figure with a "+" says "Contents unseen: open it in the game, then a screenshot", a scaled one "Scaled to
     1469/1800 · full 37 386" (the addendum). Built (step C, 2026-10-19; *As built*, *The card*).
+    **The item's wiki page** (owner, 2026-11-01: "When clicking on an icon in the desk view there should be a link to the
+    wiki entry of the icon."; `Rules.DeskCards`, `Controls.DeskCardView`): at the card's foot, after its last section and
+    above the price's age (as WIKI MAP stands above the map's credit), WIKI PAGE ↗ in a quest card's look, „WIKI-SEITE ↗“,
+    its tip "This item on the Escape from Tarkov wiki"; the item's page from the item file (`wikiLink`), offered only where
+    it is an https address on the wiki (§2, `OutsideLink`), and opened in the browser as a quest card's is. On the pointed
+    card and a pinned one; never on a pinned card's line in the rail's foot (a click there shows the card whole, link and
+    all), on a "?" card (no one item until a pick makes it one), or in a raid, where the glance takes no clicks
+    (principle 1). A gun the cell pictures by its default preset links to the gun's own page, as its name and card are the
+    gun's (the cached PvE item file of 2026-10-30: all 172 guns carry one; 498 of the 500 presets carry their gun's page,
+    one a plate carrier's in place of its SCAR-H's, one none). The cell's own click still copies its price (*The click*): the link stands on the card,
+    where the item pointed at already has its details, so "clicking on an icon" is pointing at it and following its
+    card's link (the coordinator's reading, the owner's to overrule). Built (2026-11-01; *As built*, *The card*).
   - **The click** (D2; owner, 2026-10-19, after trying step B: "The user interface on how to copy a price is not clear";
     then, on a COPY button on the card: "I don't think we need a visible copy button, clicking on the item suffices. But
     there should be a visual feedback and UI elements for setting what is copied clearly visible."): the cell is the
@@ -3102,7 +3115,10 @@ through the same timer and player, at its real volume.
       AGO"), a note on what it shows; 24 H: "LAST LOW … · AVG …" over a 4 DIP track from the day's low to its high, the
       last low's tick in amber, the average's in ink, the ends' figures under it ("›" after the end where an outlier high
       is past it, and the line saying so); TRADERS, every one with a price, the best first, per item; CRAFTS AND BARTERS,
-      as the item card has them (those that give the item); "Price 4 min old · tarkov.dev" (one item's; from two hours, in hours),
+      as the item card has them (those that give the item); WIKI PAGE ↗ where the item file has a wiki address for the item
+      (2026-11-01; *The card*, above): a `HyperlinkButton` with the address as its `NavigateUri`, as a quest card's, its
+      words in the status words' style at 11 px in amber, 6 DIP more over it than the card's rows have, its click a line in
+      the study log (`wiki.open`, the item); "Price 4 min old · tarkov.dev" (one item's; from two hours, in hours),
       from the item's scan (`updated`; of a "?" card its candidates' newest), the item file's fetch where none says.
       Figures in full with the language's thousands separator ("970,000 ₽", "970.000 ₽"). A "?" cell's card: its slot's
       name, "One of 3 items", "Pick the one it is: …", and a row a candidate (its icon, name and figure), the best first.

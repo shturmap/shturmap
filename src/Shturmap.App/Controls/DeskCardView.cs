@@ -17,8 +17,9 @@ namespace Shturmap.App.Controls;
 /// pin at its head; the gold figure with its 7-day change; the plate "A CLICK COPIES" with the rule's − and + and what a
 /// click on the cell copies now, or why nothing (the gold light above the best net); the flea's net with the fee and the
 /// 48 h change; the condition; KEEP. Then the 30 days' band from the lowest offer to the average with the 7-day mark, the
-/// day's bar, the traders, the crafts and barters, the prices' age. A "?" cell's card is its candidates, a click picks
-/// one. Its words come from <see cref="DeskCards"/>; built in code, as the desk's page is.
+/// day's bar, the traders, the crafts and barters, the item's wiki page (WIKI PAGE ↗, as a quest's card has it; owner,
+/// 2026-11-01), the prices' age. A "?" cell's card is its candidates, a click picks one. Its words come from
+/// <see cref="DeskCards"/>; built in code, as the desk's page is.
 /// </summary>
 public sealed partial class DeskCardView : UserControl
 {
@@ -120,6 +121,8 @@ public sealed partial class DeskCardView : UserControl
                     body.Children.Add(SourceLine(source));
             }
         }
+        if (words.WikiLink is { } wiki)
+            body.Children.Add(WikiLink(wiki));
         if (words.Age is { } age)
         {
             var line = Note(age);
@@ -468,6 +471,26 @@ public sealed partial class DeskCardView : UserControl
         Grid.SetColumn(text, 1);
         row.Children.Add(text);
         return row;
+    }
+
+    // ---- the wiki page ----
+
+    // The item's page on the wiki (owner, 2026-11-01: "When clicking on an icon in the desk view there should be a link to the
+    // wiki entry of the icon."), in a quest card's look for a link that leaves Shturmap: capitals in amber and the arrow
+    // (WIKI MAP ↗, LOG FOLDER ↗). Only an https address on the wiki gets here (DeskCards, Rules.OutsideLink); the button
+    // opens it itself, the click is only logged. The cell's own click still copies its price (*The click*).
+    private HyperlinkButton WikiLink(Uri uri)
+    {
+        var link = new HyperlinkButton
+        {
+            NavigateUri = uri,
+            Padding = new Thickness(0),
+            Margin = new Thickness(0, 6, 0, 0),
+            Content = new TextBlock { Text = ViewTexts.DeskCardWikiPage, Style = StyleOf("StatusText"), FontSize = 11, Foreground = Brush("AmberBrush") },
+        };
+        ToolTipService.SetToolTip(link, ViewTexts.DeskCardWikiTip);
+        link.Click += (_, _) => Study.Ui("wiki.open", ("item", Words.ItemId), ("name", Words.Name), ("pinned", Pinned));
+        return link;
     }
 
     // ---- a "?" cell's candidates ----

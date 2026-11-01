@@ -6,6 +6,20 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-01: desk card wiki link
+
+**Asked** (owner, 2026-11-01): "When clicking on an icon in the desk view there should be a link to the wiki entry of the
+icon." **Built** (DESIGN.md §2, the links that leave Shturmap; §4, *The stash desk*, *The card* and *As built*): the desk's
+card, pointed or pinned, ends in WIKI PAGE ↗ („WIKI-SEITE ↗“) above the price's age, in a quest card's look, opening the
+item's page from the item file's `wikiLink` (now read: `ApiItem.WikiLink`), only where it is an https address on the wiki
+(`OutsideLink`); none on a pinned card's line in the rail's foot, on a "?" card or in a raid; a gun pictured by its preset
+links to the gun's own page. The cell's click still copies its price: the link is on the card, the coordinator's reading of
+"clicking on an icon". `ItemWikiLinkTests`, `DeskCardTests`. **Found:** the cached PvE item file (2026-10-30) has a wiki
+address on 5,357 of 5,498 items, all on the wiki's host over https; all 172 guns carry one; 498 of 500 presets carry their
+gun's page, one a plate carrier's in place of its SCAR-H's, one none. **Open:** the senior translator's review of the two texts; the UI QA
+pass, if the coordinator counts it a new feature; whether the owner meant the cell's own click (it copies the price, *The
+click*) or the card's icon to open the page; a What's New line at the next release.
+
 ## 2026-10-31: Halloween
 
 **Asked** (owner, 2026-10-31): "I want to ship a Halloween update today. I want to have cute little deco that is not too

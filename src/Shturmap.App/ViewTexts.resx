@@ -756,6 +756,14 @@
     <value>Unpin this card</value>
     <comment>Tooltip and name of the pin at the head of a stash desk's card pinned in the rail: takes the card out of the rail.</comment>
   </data>
+  <data name="DeskCardWikiPage" xml:space="preserve">
+    <value>WIKI PAGE ↗</value>
+    <comment>The stash desk's card: link at the card's foot to the item's page on the game's wiki, as a quest's card has it (QuestCardWikiPage). Upper case, small; the arrow says it leaves Shturmap.</comment>
+  </data>
+  <data name="DeskCardWikiTip" xml:space="preserve">
+    <value>This item on the Escape from Tarkov wiki</value>
+    <comment>The stash desk's card: tooltip of WIKI PAGE ↗ (DeskCardWikiPage), as a quest's card has QuestCardWikiTip.</comment>
+  </data>
   <data name="HelpDesk" xml:space="preserve">
     <value>The desk (DESK, at the top of the left column): your last stash or gear screenshot, each item priced; point at an item for its card, click it to copy its flea price (the card sets how), right-click it to pin its card.</value>
     <comment>Help: paragraph on the stash desk, the view beside Plan that mirrors a stash or GEAR screenshot with each item's price: its card, the click that copies a list price, the right-click that pins the card. One sentence.</comment>

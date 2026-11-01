@@ -33,16 +33,19 @@ public sealed record DeskCardSource(string? TraderId, string Text, bool Craft);
 public sealed record DeskCardCandidate(string ItemId, string Name, string Figure, DeskSource Source);
 
 /// <summary>What the card needs besides the cell: the item file's facts, the flea's rules, the copy rule, the names, when the
-/// item file was had (the age's last resort: an item's own scan time says it) and the time now.</summary>
+/// item file was had (the age's last resort: an item's own scan time says it), the time now, and an item's wiki page as the
+/// item file gives it (its <c>wikiLink</c>; none without the file).</summary>
 public sealed record DeskCardContext(Func<string, DeskItemFacts?> Facts, DeskFleaRules Flea, DeskCopyRule Rule, Func<string, string> ItemName,
-    Func<string, string> TraderName, Func<string, string> QuestName, Func<string, string> StationName, DateTimeOffset? PricesAt, DateTimeOffset Now);
+    Func<string, string> TraderName, Func<string, string> QuestName, Func<string, string> StationName, DateTimeOffset? PricesAt, DateTimeOffset Now,
+    Func<string, string?>? WikiLink = null);
 
 /// <summary>
 /// Everything the stash desk's card says, in its order (owner, 2026-10-19, from a panel: C1; owner, 2026-10-19: the
 /// sparkline, the 24 h bar, every trader, the keep lines and the copy; docs/DESIGN.md §4, *The stash desk*, *The card*):
 /// decision first (the item, its offers and flea level, the gold figure with its 7-day change, the flea's net with the fee
 /// and the 48 h change, the plate with what a click copies by the rule, the condition, KEEP), then the 30 days' band, the
-/// day's bar, the traders, the crafts and barters, and the prices' age. A "?" cell's card is its candidates instead.
+/// day's bar, the traders, the crafts and barters, the item's wiki page (owner, 2026-11-01), and the prices' age. A "?" cell's
+/// card is its candidates instead.
 /// </summary>
 public sealed record DeskCardWords
 {
@@ -125,6 +128,12 @@ public sealed record DeskCardWords
 
     /// <summary>"Prices 4 min old · tarkov.dev".</summary>
     public string? Age { get; init; }
+
+    /// <summary>The item's page on the Escape from Tarkov wiki, WIKI PAGE ↗ at the card's foot (owner, 2026-11-01: "When
+    /// clicking on an icon in the desk view there should be a link to the wiki entry of the icon."): the item file's address
+    /// where it is an https address on the wiki (<see cref="OutsideLink.Wiki"/>), else null and no link; null on a "?" card,
+    /// which is no one item. A gun shown by its preset's picture links to the gun's own page.</summary>
+    public Uri? WikiLink { get; init; }
 
     /// <summary>A "?" cell's candidates, best figure first; empty for one item.</summary>
     public IReadOnlyList<DeskCardCandidate> Candidates { get; init; } = [];
@@ -229,6 +238,7 @@ public static class DeskCards
                 .Select(t => new DeskCardTrader(t.Trader, context.TraderName(t.Trader), Roubles(t.Price))).ToList(),
             Sources = sources ?? [],
             Age = age,
+            WikiLink = OutsideLink.Wiki(context.WikiLink?.Invoke(id)),
         };
     }
 

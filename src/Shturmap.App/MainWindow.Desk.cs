@@ -336,7 +336,10 @@ public sealed partial class MainWindow
             id => data?.TraderName(id) is { Length: > 0 } name ? name : id,
             id => data?.Tasks.GetValueOrDefault(id)?.Name ?? id,
             id => sources?.Stations.GetValueOrDefault(id) ?? id,
-            view.PricesAt, DateTimeOffset.Now);
+            view.PricesAt, DateTimeOffset.Now,
+            // The item's own page (a gun's, not its preset's, whose picture the cell shows); the card offers it only where it
+            // is a wiki address (Rules.OutsideLink).
+            id => sources?.Items.GetValueOrDefault(id)?.WikiLink);
     }
 
     // The item's price history: the made-up desk's own; else the one had, or asked for now (the card shows "…" until it

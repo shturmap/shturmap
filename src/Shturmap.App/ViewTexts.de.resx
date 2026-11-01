@@ -756,6 +756,14 @@
     <value>Diese Karte lösen</value>
     <comment>en: Unpin this card</comment>
   </data>
+  <data name="DeskCardWikiPage" xml:space="preserve">
+    <value>WIKI-SEITE ↗</value>
+    <comment>en: WIKI PAGE ↗</comment>
+  </data>
+  <data name="DeskCardWikiTip" xml:space="preserve">
+    <value>Dieses Item im Wiki zu Escape from Tarkov</value>
+    <comment>en: This item on the Escape from Tarkov wiki</comment>
+  </data>
   <data name="HelpDesk" xml:space="preserve">
     <value>Der Desk (DESK, oben in der linken Spalte): dein letzter Stash- oder Gear-Screenshot, jedes Item mit Preis; zeig auf ein Item für seine Karte, klick drauf, um seinen Flea-Preis zu kopieren (auf der Karte einstellbar), Rechtsklick heftet seine Karte an.</value>
     <comment>en: The desk (DESK, at the top of the left column): your last stash or gear screenshot, each item priced; point at an item for its card, click it to copy its flea price (the card sets how), right-click it to pin its card.</comment>

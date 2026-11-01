@@ -224,6 +224,39 @@ public class DeskCardTests
         Assert.Equal("Price 3 h old · tarkov.dev", DeskCards.Of(region, ledx, context with { Facts = Old }).Age);
     }
 
+    // The item's wiki page at the card's foot (owner, 2026-11-01: "When clicking on an icon in the desk view there should be a
+    // link to the wiki entry of the icon."): the item file's address, carried only where it is an https address on the wiki
+    // (Rules.OutsideLink); another host, plain http, another scheme, nothing in the file and no item file give none. A gun
+    // shown by its preset's picture asks for the gun's own page; a "?" card, no one item, asks for none.
+    [Fact]
+    public void The_wiki_page_is_carried_only_when_it_is_an_https_address_on_the_wiki()
+    {
+        const string Page = "https://escapefromtarkov.fandom.com/wiki/LEDX_Skin_Transilluminator";
+        var (region, ledx) = At("stash", 8, 0);
+        var asked = new List<string>();
+        DeskCardWords With(string? link, DeskRegion? where = null, DeskCellSheet? cell = null) =>
+            DeskCards.Of(where ?? region, cell ?? ledx, Context() with { WikiLink = id => { asked.Add(id); return link; } });
+        Assert.Equal(new Uri(Page), With(Page).WikiLink);
+        Assert.Equal(["5c0530ee86f774697952d952"], asked);
+        Assert.Null(With("http://escapefromtarkov.fandom.com/wiki/LEDX_Skin_Transilluminator").WikiLink);
+        Assert.Null(With("https://escapefromtarkov.example.com/wiki/LEDX_Skin_Transilluminator").WikiLink);
+        Assert.Null(With("https://example.com/escapefromtarkov.fandom.com/wiki/LEDX").WikiLink);
+        Assert.Null(With("file:///C:/Windows/notepad.exe").WikiLink);
+        Assert.Null(With("").WikiLink);
+        Assert.Null(With(null).WikiLink);
+        Assert.Null(DeskCards.Of(region, ledx, Context()).WikiLink);
+        // The AK-74N on the sling, pictured by its default preset: the gun's own id is asked.
+        asked.Clear();
+        var (loadout, rifle) = At("loadout", 0, 0, "onsling");
+        Assert.Equal(new Uri("https://escapefromtarkov.fandom.com/wiki/AK-74N"), With("https://escapefromtarkov.fandom.com/wiki/AK-74N", loadout, rifle).WikiLink);
+        Assert.Equal(["5644bd2b4bdc2d3b4c8b4572"], asked);
+        // The keycards' "?": no link, nothing asked.
+        asked.Clear();
+        var (stash, unsure) = At("stash", 4, 1);
+        Assert.Null(With(Page, stash, unsure).WikiLink);
+        Assert.Empty(asked);
+    }
+
     [Fact]
     public void Changes_and_ages_read_as_the_card_says_them()
     {

@@ -1,7 +1,8 @@
 namespace Shturmap.App.Rules;
 
 /// <summary>
-/// The links that leave Shturmap (WIKI PAGE ↗ on a quest's card, WIKI MAP ↗ on the map) come out of tarkov.dev's data.
+/// The links that leave Shturmap (WIKI PAGE ↗ on a quest's card and on the stash desk's card, WIKI MAP ↗ on the map) come
+/// out of tarkov.dev's data.
 /// A link is offered only when it is an https address on the Escape from Tarkov wiki; anything else in that field is
 /// no link at all, since a click would hand it to whatever program Windows has registered for its scheme (review of
 /// 2026-10-04: the links were taken as given). If the wiki ever moves, the links go until the host here follows.
