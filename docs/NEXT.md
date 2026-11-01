@@ -19,6 +19,7 @@ address on 5,357 of 5,498 items, all on the wiki's host over https; all 172 guns
 gun's page, one a plate carrier's in place of its SCAR-H's, one none. **Open:** the senior translator's review of the two texts; the UI QA
 pass, if the coordinator counts it a new feature; whether the owner meant the cell's own click (it copies the price, *The
 click*) or the card's icon to open the page; a What's New line at the next release.
+
 ## 2026-11-01: cards and lists
 
 **Asked** (owner, 2026-11-01): "Sometimes when there are too many tasks to fit on the screen (like the 'is this a
