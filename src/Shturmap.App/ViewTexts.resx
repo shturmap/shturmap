@@ -781,7 +781,7 @@
     <comment>Settings, under APP AND DATA: a tick box's words, and its name for screen readers (owner, 2026-11-01: "an option to include the extensive logging even in the release version"): the app log (LOG FOLDER) also writes its detail lines, to look into a problem a player reports. Off unless ticked.</comment>
   </data>
   <data name="SettingsDetailedLogTip" xml:space="preserve">
-    <value>Writes more to the app log: what each reading, cue and timer did, line by line, to look into a problem. The log stays on this PC and keeps its rules (no positions, no ids, your user folder masked); a report's diagnostics carry its last lines. Off unless you tick it.</value>
+    <value>Writes more to the app log: what each reading, cue and timer did, to look into a problem. The log stays on this PC and keeps its rules (no positions, no ids, your user folder masked); a report's diagnostics carry its last lines.</value>
     <comment>Settings: tooltip of the Detailed log tick. "Reading" is a screenshot read (the extract list, the stash, the desk); a "cue" the big words over the map (RAID LOADING, the extract list's roll call); "ids" the game's profile and account ids; "diagnostics" what a report includes (Include diagnostics).</comment>
   </data>
 </root>

@@ -6,8 +6,8 @@ are; the release's name stays as it is. Words: docs/glossary-de.md.
 
 ## 0.7.5 · Kaomoji
 
-- halloween · Spinne und Friedhof reagieren · Zeig auf Spinne, Grabstein, Kreuz oder Kürbis oder klick sie an: Jedes antwortet. Bis 2. November.
-- desk · Screenshots zwischen Raids · Stash- oder Gear-Screenshots erreichen den Desk jetzt, wenn kein Raid läuft, auch aus dem Hideout.
+- halloween · Spinne und Friedhof reagieren · Zeig zwischen Raids auf Spinne, Grabstein, Kreuz oder Kürbis oder klick sie an. Bis 2. November.
+- desk · Screenshots aus dem Hideout · Stash- und Gear-Screenshots aus dem Hideout erscheinen jetzt auch auf dem Desk.
 
 ## 0.7.4 · Kaomoji
 

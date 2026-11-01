@@ -6,6 +6,45 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-01: design review of 0.7.5's additions
+
+**Asked** (the coordinator, after 0.7.5's release): a design lead's review, with the frontend-design skill's lens and
+DESIGN.md §4 as the judge where they differ, of what 0.7.5 added that a player sees; defects fixed, nits to the owner.
+**Looked at:** settings' FORGET ALL MARKS · CLEAR THE DESK row and the Detailed log tick (the layout check's stills of the
+release in English and German at 900×560 and 1600×900; a `-Desk` snapshot's, CLEAR THE DESK live, at 900×560 in both); the
+"Desk cleared." notice with UNDO at 900×560 and 1600×900 in both languages, settings open and closed (the new developer
+step `desk clear`, which logs where the notice, its UNDO and settings stand); the graveyard at 1600×900 between raids over
+Customs (`--halloween`); the What's New card's two 0.7.5 lines. The row reads as one group with its tick (indented with the
+note, 10 DIP under it, the next setting 16 DIP below), DESK LEEREN whole beside ALLE MARKIERUNGEN VERGESSEN at 900×560, and
+the tick sits under LOG FOLDER, where a player looking for the log looks; the flow keeps its names (CLEAR THE DESK, "Desk
+cleared.", DESK LEEREN, „Desk geleert.“).
+**Found and fixed:**
+1. *Should:* settings stood over the notice its CLEAR THE DESK brings: at 900×560 over the whole of it (settings 356–874 ×
+   38–525 DIP, the notice 513–756 × 74–116 in German), at 1600×900 over its ✕ and, in German, the end of RÜCKGÄNGIG
+   (settings from 1056, UNDO 991–1069). UNDO stands in for a question (principle 7), and its 8 s ran under the panel the player had
+   clicked in. The click now closes settings (`MainWindow.ClearDeskAsync`; DESIGN.md *Clearing the page in settings*,
+   "Settings").
+2. *Should:* the second tombstone and the three crosses, `Raised` at 60 % with no edge, hardly showed on the dark ground,
+   nor did their 4° wobble, while the pointer's hand over them pointed at almost nothing. Every tombstone and cross now wears
+   the first one's `LineStrong` edge (`GraveFigure.Edged` gone). The bony hand stays `Ink` at the graveyard's 60 %, about
+   `Muted`'s light: the click's answer, there for 1.6 s (DESIGN.md "Halloween", *Graveyard*, *The reactions*).
+3. *Should (copy):* What's New 0.7.5's desk line named a condition, "Screenshots between raids", not what changed, and
+   said "whenever no raid runs" after it: now "Screenshots from the hideout · Stash and gear screenshots taken in the
+   hideout now show on the desk too."; the Halloween line's "each answers" repeated its name (in German „reagieren“, then
+   „antwortet“) and didn't say when: now "… a cross or the pumpkin between raids. Until 2 November."
+4. *Nit, fixed as a text* (DESIGN.md, "Explanations in the app are terse": nothing the control already shows): the Detailed
+   log's tooltip lost "line by line" and "Off unless you tick it." (and their German).
+5. The developer step `desk clear` (DESIGN.md §8; `DevToolsTests`); CLEAR THE DESK lives for the made-up desk too
+   (`HasDeskPage` from the desk shown, the same for a player), so a `-Desk` snapshot pictures it live.
+**Left to the owner (nits, not changed):** CLEAR THE DESK and FORGET ALL MARKS dead are `Muted`, as an unpicked choice
+(ALWAYS SEND, NEVER) and UNINSTALL SHTURMAP… are while live, and a dead link shows no tooltip, so nothing says why it
+doesn't answer (DESIGN.md asks for "muted and dead"); FORGET ALL MARKS's notice ("Forgot 3 marks. …") also opens under
+settings, with no UNDO to lose; at 900×560 in German the notice's frame starts about 3 DIP under the desk's line for no
+page and runs under it; What's New's `halloween` preview shows 0.7.3's bats, not the reactions its 0.7.5 line names; the
+desk line is a fix, which the card's own rule sends to the release notes alone (docs/whats-new.md), as 0.7.2's and 0.7.4's
+refinements weren't. **Open:** the senior translator's review of the German of 3 and 4; the wobble with the edge looked at
+in a still only at rest (`tools\qa\deco-reactions.devscript` not run again); a real mouse's click on the link.
+
 ## 2026-11-01: menu screenshots from the hideout
 
 **Asked** (a player's report through the app, 2026-11-01, on 0.7.4; nothing of it is copied here): the stash desk took

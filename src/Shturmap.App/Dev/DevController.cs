@@ -652,9 +652,11 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
             case "desk":
                 // The made-up stash desk: a reading, a cell pointed at, pinned, clicked or picked, the copy's rule, or PLAN
                 // (step B, 2026-10-19; step C, 2026-10-19; the fold's "open" gone with the fold, 2026-10-25; CLEAR and its
-                // UNDO, 2026-10-26, gone 2026-10-27).
+                // UNDO, 2026-10-26, gone 2026-10-27), or settings' CLEAR THE DESK clicked (2026-11-01).
                 if (DevScript.DeskOf(step) is { } desk)
-                    Say(desk.Probe ? await window.DevDeskProbedAsync(desk) : window.DevDesk(desk));
+                    Say(desk.Probe ? await window.DevDeskProbedAsync(desk)
+                        : desk.Act == DevScript.DeskAct.Clear ? await window.DevDeskClearAsync()
+                        : window.DevDesk(desk));
                 break;
             case "glance":
                 // The made-up in-raid glance: a raid screenshot of an inventory screen, its reading as the session publishes it

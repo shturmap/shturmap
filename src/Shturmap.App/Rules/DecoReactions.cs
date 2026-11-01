@@ -59,22 +59,24 @@ public readonly record struct DecoRound(double X, double Y, double Radius)
 /// <summary>
 /// A figure of the graveyard that answers, in the graveyard's own place (690 by 110 DIP, from its left edge and its top):
 /// what it is, whether it stands on the whole graveyard's left part (gone with it when only the right part stands), its
-/// outline, the margin around it the pointer still finds it in, its foot (where it wobbles, and where the hand comes out of
-/// the mound), and for a tombstone whether its edge is drawn in LineStrong.
+/// outline, the margin around it the pointer still finds it in, and its foot (where it wobbles, and where the hand comes out
+/// of the mound). Each tombstone and cross is drawn with its edge in LineStrong (design review of 0.7.5, 2026-11-01: until
+/// then only two tombstones had one, and the rest, in Raised at the graveyard's 60 %, hardly showed on the dark ground, nor
+/// did their wobble).
 /// </summary>
 public sealed record GraveFigure(
     DecoFigure Figure, bool LeftPart, IReadOnlyList<DecoBox> Boxes, IReadOnlyList<DecoRound> Rounds, double Margin,
-    double FootX, double FootY, bool Edged = false)
+    double FootX, double FootY)
 {
     /// <summary>Whether the pointer at this place in the graveyard is on the figure.</summary>
     public bool Holds(double x, double y) => Boxes.Any(b => b.Holds(x, y, Margin)) || Rounds.Any(r => r.Holds(x, y, Margin));
 
     /// <summary>A rounded tombstone: straight sides from its foot up to its shoulder, a half circle over them.</summary>
-    public static GraveFigure Stone(bool leftPart, double left, double right, double shoulder, double foot, bool edged = false)
+    public static GraveFigure Stone(bool leftPart, double left, double right, double shoulder, double foot)
     {
         var r = (right - left) / 2;
         return new(DecoFigure.Stone, leftPart, [new(left, shoulder, right, foot)], [new(left + r, shoulder, r)], DecoReactions.Margin,
-            left + r, foot, edged);
+            left + r, foot);
     }
 
     /// <summary>A cross: its upright, and its arm across it.</summary>
@@ -108,11 +110,11 @@ public static class DecoReactions
     public static IReadOnlyList<GraveFigure> Graves { get; } =
     [
         GraveFigure.Cross(leftPart: true, upright: new(68, 63, 73, 96), arm: new(61, 70, 80, 75)),
-        GraveFigure.Stone(leftPart: true, 125, 143, 77, 98, edged: true),
+        GraveFigure.Stone(leftPart: true, 125, 143, 77, 98),
         GraveFigure.Stone(leftPart: true, 200, 214, 82, 97),
         GraveFigure.Cross(leftPart: true, upright: new(262, 68, 266, 96), arm: new(256, 74, 272, 78)),
         new(DecoFigure.Pumpkin, false, [], [PumpkinHit], 0, PumpkinHit.X, PumpkinHit.Y),
-        GraveFigure.Stone(leftPart: false, 455, 471, 80, 100, edged: true),
+        GraveFigure.Stone(leftPart: false, 455, 471, 80, 100),
         GraveFigure.Cross(leftPart: false, upright: new(530, 61, 535, 98), arm: new(523, 68, 542, 73)),
     ];
 

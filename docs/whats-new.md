@@ -34,8 +34,8 @@ translated. A version the translation lacks, or whose lines aren't this section'
 
 ## 0.7.5 · Kaomoji
 
-- halloween · Spider and graveyard answer · Point at or click the spider, a tombstone, a cross or the pumpkin: each answers. Until 2 November.
-- desk · Screenshots between raids · A stash or gear screenshot now reaches the desk whenever no raid runs, from the hideout too.
+- halloween · Spider and graveyard answer · Point at or click the spider, a tombstone, a cross or the pumpkin between raids. Until 2 November.
+- desk · Screenshots from the hideout · Stash and gear screenshots taken in the hideout now show on the desk too.
 
 ## 0.7.4 · Kaomoji
 

@@ -522,6 +522,40 @@ public sealed partial class MainWindow
         return line;
     }
 
+    /// <summary>
+    /// The developer script's "desk clear" (2026-11-01): settings opened as the gear opens it (without the focus, in a quiet
+    /// run), unless it is open, and its CLEAR THE DESK clicked through the code the click calls, which closes settings. What
+    /// was done, with where the notice and its UNDO stand in the window (DIP) and whether settings, a popup a still of the
+    /// window doesn't show, still stands over them (design review of 0.7.5: it covered the notice before the click closed it).
+    /// </summary>
+    internal async Task<string> DevDeskClearAsync()
+    {
+        if (!SettingsFlyout.IsOpen && !await OpenSettingsForSnapshotAsync())
+            return "desk: settings didn't open";
+        if (!ViewModel.HasDeskPage)
+            return "desk: CLEAR THE DESK is dead, no page in this mode";
+        var done = await ClearDeskAsync("dev");
+        await Task.Delay(150); // the notice laid out
+        var root = (UIElement)Content;
+        Windows.Foundation.Rect? Place(FrameworkElement? e) => e is { ActualWidth: > 0 } && (e.Visibility == Visibility.Visible)
+            ? e.TransformToVisual(root).TransformBounds(new Windows.Foundation.Rect(0, 0, e.ActualWidth, e.ActualHeight)) : null;
+        static string Say(Windows.Foundation.Rect? r) => r is { } b ? FormattableString.Invariant($"{b.X:0},{b.Y:0} {b.Width:0}×{b.Height:0}") : "none";
+        var notice = Place(MapNotes.Children.FirstOrDefault() as FrameworkElement);
+        var undo = ViewModel.NoticeOffersUndo ? Place(NoticeUndo) : null;
+        // The flyout's frame: its content's parents up to the presenter that draws its border and padding.
+        var frame = SettingsFlyout.Content as FrameworkElement;
+        while (frame is not null and not Microsoft.UI.Xaml.Controls.FlyoutPresenter)
+            frame = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(frame) as FrameworkElement;
+        var settings = SettingsFlyout.IsOpen ? Place(frame ?? SettingsFlyout.Content as FrameworkElement) : null;
+        static bool Meet(Windows.Foundation.Rect? a, Windows.Foundation.Rect? b) => a is { } x && b is { } y
+            && x.X < y.X + y.Width && y.X < x.X + x.Width && x.Y < y.Y + y.Height && y.Y < x.Y + x.Height;
+        var line = $"{done}; the notice at {Say(notice)}, its UNDO at {Say(undo)}, "
+            + (settings is null ? "settings closed" : $"settings at {Say(settings)}"
+               + (Meet(settings, undo) ? ": settings covers UNDO" : Meet(settings, notice) ? ": settings covers part of the notice" : ": settings covers none of the notice"));
+        AppLog.Info("Developer view: " + line);
+        return line;
+    }
+
     /// <summary>The developer script's "desk" (DevScript.DeskOf): what was done, or why not.</summary>
     internal string DevDesk(DevScript.DeskStep step)
     {
