@@ -275,12 +275,19 @@ public static class Linked
             .OrderByDescending(e => e.ActualHeight)
             .FirstOrDefault();
 
-    /// <summary>Sets the focus from outside the rows, e.g. a map marker under the pointer.</summary>
-    public static void Set(Focus? focus)
+    /// <summary>
+    /// Sets the focus from outside the rows, e.g. a map marker under the pointer. With <paramref name="bringIntoView"/> (the
+    /// pointer on the map) a list a lit row stands in out of view, the rail or a card that scrolls inside, scrolls just far
+    /// enough to show it, and so does a card that opens while this focus holds (<see cref="ShowLitOn"/>).
+    /// </summary>
+    public static void Set(Focus? focus, bool bringIntoView = false)
     {
         Nest.Clear();
         _source = null;
         Apply(focus);
+        _fromMap = bringIntoView && focus is not null;
+        if (_fromMap)
+            BringLitIntoView(null, animate: Ui.AnimationsEnabled);
     }
 
     /// <summary>
@@ -312,6 +319,7 @@ public static class Linked
     {
         Nest.Clear();
         Refocus();
+        _fromMap = false;
         Apply(null);
     }
 
@@ -455,6 +463,178 @@ public static class Linked
         return bar;
     }
 
+    // ---- the lit row in view (owner, 2026-11-01; docs/DESIGN.md §4, "Quest cards") ----
+
+    private static readonly Windows.UI.ViewManagement.UISettings Ui = new();
+
+    // Whether the focus is the pointer's on the map (Set with bringIntoView): only then do lists scroll to its rows.
+    private static bool _fromMap;
+
+    /// <summary>
+    /// A card has opened (CardStack): while the pointer on the map lights a row on it, the card shows that row at once, as
+    /// the hover card of a quest with more objectives than it has room for opens beside the place pointed at.
+    /// </summary>
+    public static void ShowLitOn(FrameworkElement card)
+    {
+        if (!_fromMap || Current is null)
+            return;
+        card.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (!_fromMap || !card.IsLoaded)
+                return;
+            card.UpdateLayout();
+            BringLitIntoView(card, animate: false);
+        });
+    }
+
+    // Each list (a ScrollViewer: the rail, a card's body) with a row the focus lights in full scrolls just far enough to show
+    // one (Rules.LitRowScroll); with `within`, only the rows inside it count. A small thing among others (a need cell, a
+    // glyph on a folded Plan card) isn't a row: its row is.
+    private static void BringLitIntoView(FrameworkElement? within, bool animate)
+    {
+        if (Current is not { } focus)
+            return;
+        var lists = new Dictionary<ScrollViewer, List<FrameworkElement>>();
+        foreach (var element in Live)
+        {
+            if (GetInline(element) || element.ActualHeight <= 0 || LevelOf(element, focus) != Rules.LinkLevel.Same
+                || (within is not null && !IsWithin(element, within)) || ListOf(element) is not { } list)
+                continue;
+            if (!lists.TryGetValue(list, out var lit))
+                lists[list] = lit = [];
+            lit.Add(element);
+        }
+        foreach (var (list, lit) in lists)
+        {
+            if (list.Content is not UIElement content)
+                continue;
+            var spans = new Dictionary<FrameworkElement, Rules.LitRowScroll.Span>();
+            foreach (var element in lit)
+            {
+                if (SpanIn(element, content) is { } span)
+                    spans[element] = span;
+            }
+            // A line inside another lit row of the list (an objective's line in its quest's block) is the row; the
+            // outermost lit row around it is its block, and no row of its own.
+            var rows = spans.Keys
+                .Where(row => !spans.Keys.Any(inner => IsWithin(inner, row)))
+                .Select(row => new Rules.LitRowScroll.Row(spans[row],
+                    spans.Keys.Where(outer => IsWithin(row, outer)).Select(outer => (Rules.LitRowScroll.Span?)spans[outer])
+                        .OrderBy(block => block!.Value.Top).FirstOrDefault()))
+                .ToList();
+            if (Rules.LitRowScroll.Offset(list.VerticalOffset, list.ViewportHeight, list.ScrollableHeight, rows) is { } to)
+                list.ChangeView(null, to, null, disableAnimation: !animate);
+        }
+    }
+
+    // The list a row stands in: the nearest scroll view around it that scrolls, with nothing between collapsed (the rows of
+    // Plan in a raid are loaded but not shown).
+    private static ScrollViewer? ListOf(FrameworkElement element)
+    {
+        for (DependencyObject? node = element; node is not null; node = VisualTreeHelper.GetParent(node))
+        {
+            if (node is UIElement { Visibility: Visibility.Collapsed })
+                return null;
+            if (node is ScrollViewer list && !ReferenceEquals(list, element))
+                return list.ScrollableHeight > 0 ? list : null;
+        }
+        return null;
+    }
+
+    private static Rules.LitRowScroll.Span? SpanIn(FrameworkElement element, UIElement content)
+    {
+        try
+        {
+            var box = element.TransformToVisual(content).TransformBounds(new Windows.Foundation.Rect(0, 0, element.ActualWidth, element.ActualHeight));
+            return new Rules.LitRowScroll.Span(box.Top, box.Bottom);
+        }
+        catch (ArgumentException)
+        {
+            return null; // not in the list's tree any more
+        }
+    }
+
+    // ---- the lit row at full strength (owner, 2026-11-01: "when you already have crossed off items those can be a bit
+    // tough to distinguish from the currently mouse-overed one. Solve this."; docs/DESIGN.md §4, *Visual language*) ----
+
+    public static readonly DependencyProperty LitBrushProperty = DependencyProperty.RegisterAttached(
+        "LitBrush", typeof(Brush), typeof(Linked), new PropertyMetadata(null));
+
+    /// <summary>
+    /// The brush a part of a linked row takes while the row is lit in full (its words: a TextBlock's Foreground; its type
+    /// glyph: a KindGlyph's Brush), where its own may be muted, as a ticked objective's are: the row the pointer lights reads
+    /// at full strength among the done ones, and goes back to its own brush as the light leaves.
+    /// </summary>
+    public static Brush? GetLitBrush(DependencyObject d) => (Brush?)d.GetValue(LitBrushProperty);
+
+    public static void SetLitBrush(DependencyObject d, Brush? value) => d.SetValue(LitBrushProperty, value);
+
+    // The rows lit in full now, with what they stood in before: their own opacity (a trader's focus steps rows back) and
+    // their parts' own brushes, as set on them (UnsetValue: none of their own).
+    private sealed record Before(double Opacity, (DependencyObject Part, DependencyProperty Property, object Own)[] Parts);
+
+    private static readonly Dictionary<FrameworkElement, Before> Strong = [];
+
+    // A row lit in full stands at full strength: whole where it is stepped back, its muted words and glyph in their full
+    // brush (LitBrush). The rest of the time, as it is.
+    private static void Strengthen(FrameworkElement element, bool lit)
+    {
+        if (lit == Strong.ContainsKey(element))
+            return;
+        if (!lit)
+        {
+            Weaken(element);
+            return;
+        }
+        // Not before it is loaded: by then its own brushes and opacity are set (x:Bind), and its Loaded paints it again.
+        if (!element.IsLoaded)
+            return;
+        var parts = PartsOf(element);
+        Strong[element] = new Before(element.Opacity, [.. parts.Select(p => (p.Part, p.Property, p.Part.ReadLocalValue(p.Property)))]);
+        element.Opacity = 1;
+        foreach (var (part, property) in parts)
+            part.SetValue(property, GetLitBrush(part));
+    }
+
+    private static void Weaken(FrameworkElement element)
+    {
+        if (!Strong.Remove(element, out var rest))
+            return;
+        element.Opacity = rest.Opacity;
+        foreach (var (part, property, own) in rest.Parts)
+        {
+            if (own == DependencyProperty.UnsetValue)
+                part.ClearValue(property);
+            else
+                part.SetValue(property, own);
+        }
+    }
+
+    // A row's parts with a LitBrush, and the property it goes to; not inside a linked element of its own, which paints itself.
+    private static List<(DependencyObject Part, DependencyProperty Property)> PartsOf(FrameworkElement row)
+    {
+        var found = new List<(DependencyObject, DependencyProperty)>();
+        void Walk(DependencyObject node)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is FrameworkElement inner && Hooked.TryGetValue(inner, out _))
+                    continue;
+                if (GetLitBrush(child) is not null)
+                {
+                    if (child is KindGlyph)
+                        found.Add((child, KindGlyph.BrushProperty));
+                    else if (child is TextBlock)
+                        found.Add((child, TextBlock.ForegroundProperty));
+                }
+                Walk(child);
+            }
+        }
+        Walk(row);
+        return found;
+    }
+
     private static void OnChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
     {
         if (d is not FrameworkElement element)
@@ -480,6 +660,7 @@ public static class Linked
                 Live.Remove(element);
                 if (LitRows.Remove(element, out var glyphs))
                     Rest(glyphs);
+                Weaken(element);
                 // Rows are rebuilt with every snapshot, and a row that goes while the pointer is on it gets no
                 // PointerExited: its focus would stay (the quest lit, the map pulsing, its hover card open) until
                 // the pointer entered something else. So it lets go as it leaves, and of everything: what lies
@@ -584,6 +765,9 @@ public static class Linked
             }
             _source = top;
             _enteredAt = DateTime.Now;
+            // The pointer in a list or on a card: no list moves for it (a list never moves under the pointer, and one
+            // beside it moved while skimming would lose the reader's place).
+            _fromMap = false;
             Apply(top is null ? null : FocusOf(top));
         }
         // For the cards the pointer is on the innermost element that opens one: an objective's line opens none, and
@@ -661,6 +845,7 @@ public static class Linked
             _ when row && GetQuest(element) is { } quest && _held.Contains(quest) => Bar(PickTint(element)),
             _ => PickTint(element),
         });
+        Strengthen(element, level == Rules.LinkLevel.Same);
     }
 
     // A pick's row, and a row that serves picks, in the pick's colour (the first's, where it serves several); else none.

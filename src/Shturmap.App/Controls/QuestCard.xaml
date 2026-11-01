@@ -61,10 +61,14 @@
                   <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
                 <!-- An objective the player ticked as done is muted, as done objectives are on the map, and says where
-                     "done" comes from in the place of its distance (owner, 2026-10-04). -->
-                <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestCard.GlyphBrush(Done)}" Margin="0,2,0,0" />
+                     "done" comes from in the place of its distance (owner, 2026-10-04). While the row is lit its words and
+                     glyph stand at full strength, so the row pointed at never reads as one of the done ones (owner,
+                     2026-11-01; Linked.LitBrush). -->
+                <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestCard.GlyphBrush(Done)}" Margin="0,2,0,0"
+                                    controls:Linked.LitBrush="{StaticResource AmberBrush}" />
                 <StackPanel Grid.Column="1">
-                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{x:Bind controls:QuestCard.TextBrush(Done)}" />
+                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{x:Bind controls:QuestCard.TextBrush(Done)}"
+                             controls:Linked.LitBrush="{StaticResource InkBrush}" />
                   <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
                              Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
                   <!-- The quest item it stashes, got in the quest and so in no BRING row: the raid card's line, in its

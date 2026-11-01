@@ -9,9 +9,10 @@ namespace Shturmap.App.Controls;
 
 /// <summary>
 /// Cards that open from what the pointer rests on, and from things on those cards, like the nested tooltips in
-/// Crusader Kings III. Rest on a quest, key or item for 0.65 s (0.4 s on a card) and its card opens beside it, see-through; it stays
-/// while the pointer is on it, so things on it can open their own cards, and goes when the pointer leaves. A click
-/// on the quest (or on the card) holds it: it turns solid and stays while the pointer is near it, until a click
+/// Crusader Kings III. Rest on a quest, key or item for 0.65 s (0.4 s on a card) and its card opens beside it, solid (owner,
+/// 2026-11-01; see-through until then); it stays while the pointer is on it, so things on it can open their own cards, and
+/// goes when the pointer leaves. A click on the quest (or on the card) holds it: framed in amber, it stays while the
+/// pointer is near it, until a click
 /// elsewhere, Esc, another click on the quest, a full rest on something else that opens a card in its place, or the
 /// pointer moving well away from it and from what it was opened from.
 /// One stack per window (Shturmap has one: popped-out cards were removed on 2026-10-09).
@@ -374,6 +375,9 @@ public sealed class CardStack
         // far as it needs to stay in the room: placed by its row near the window's foot, it ran off the edge, where
         // nothing scrolls it into view (2026-10-15). The same rule as its place at opening (CardPlace).
         card.SizeChanged += (_, e) => popup.VerticalOffset = CardPlace.Kept(popup.VerticalOffset, e.NewSize.Height, Room());
+        // A card opened while the pointer on the map lights one of its rows (the hover card of a place on the map) opens
+        // with that row in view, where it scrolls inside (owner, 2026-11-01: Is This a Reference?'s 27 objectives).
+        card.Loaded += (_, _) => Linked.ShowLitOn(card);
         popup.IsOpen = true;
         _pendingKey = null;
     }

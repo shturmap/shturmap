@@ -52,7 +52,7 @@ public sealed partial class QuestCard : UserControl, ICard
     public void SetMode(CardMode mode)
     {
         Mode = mode;
-        Opacity = mode == CardMode.Hover ? CardLook.HoverOpacity : 1;
+        // Solid either way (owner, 2026-11-01); held, framed in amber.
         Frame.BorderBrush = (Brush)Application.Current.Resources[mode == CardMode.Held ? "AmberBrush" : "LineStrongBrush"];
         ShowNotes();
     }

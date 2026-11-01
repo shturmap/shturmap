@@ -647,6 +647,9 @@ public sealed partial class MainWindow : Window
             }
             // And the tour: it covers the window. It comes back at its chapter when the raid is over (MainWindow.Tour).
             CloseTour("raid");
+            // And the rail goes back to its top, so the raid's card opens with its glance in view: Plan's rail is
+            // scrolled by the pointer on the map now (owner, 2026-11-01), and its offset meant nothing in the raid card.
+            RailScroll.ChangeView(null, 0, null, disableAnimation: true);
         }
         _phase = s.Raid.Phase;
         NoteFreshMarks(s);
@@ -1737,6 +1740,9 @@ public sealed partial class MainWindow : Window
         _hoveredMarker = marker;
         _markerHoveredAt = DateTime.Now;
         _markerAt = at;
+        // What the place lights in the lists, and a list where a lit row stands out of view (the rail, a long card)
+        // scrolls just far enough to show it (owner, 2026-11-01: "it should scroll to the corresponding entry";
+        // Rules.LitRowScroll): the pointer is on the map, not in that list.
         switch (marker)
         {
             case null:
@@ -1745,14 +1751,14 @@ public sealed partial class MainWindow : Window
             case { Group: { } quest, Objective: not null }:
                 // The quest, and within it the objective this place belongs to: its line in the raid card and its row
                 // on the quest's card light up, and only its own places pulse.
-                Linked.Set(new Focus(new HashSet<string> { quest }, Objective: MapRenderer.ObjectiveOf(marker)));
+                Linked.Set(new Focus(new HashSet<string> { quest }, Objective: MapRenderer.ObjectiveOf(marker)), bringIntoView: true);
                 var p = Map.TransformToVisual(Content).TransformPoint(at);
                 _cards.Enter(marker, new CardKey.Quest(quest), new Windows.Foundation.Rect(p.X - 8, p.Y - 8, 16, 16));
                 break;
             case { Kind: MarkerKind.Lock } when MapContentBuilder.KeyOf(marker.Group) is { } key:
                 // A padlock: its key's card, the key's rows in BRING and every lock the key opens light up, and the
                 // quests the key is for here take the weaker tint (a door is its key, and it is for quests).
-                Linked.Set(new Focus(Rules.LinkDoor.Quests(marker.Group, _snapshot?.Content?.QuestKeys), Item: key, Marker: marker.Id));
+                Linked.Set(new Focus(Rules.LinkDoor.Quests(marker.Group, _snapshot?.Content?.QuestKeys), Item: key, Marker: marker.Id), bringIntoView: true);
                 var k = Map.TransformToVisual(Content).TransformPoint(at);
                 _cards.Enter(marker, new CardKey.Item(key), new Windows.Foundation.Rect(k.X - 8, k.Y - 8, 16, 16));
                 break;
@@ -1763,10 +1769,10 @@ public sealed partial class MainWindow : Window
                     .Where(g => MapContentBuilder.BossesOf(g).Intersect(bosses).Any())
                     .Append(group).ToHashSet();
                 // A set, as the boss's name is: its zones breathe together.
-                Linked.Set(new Focus(groups) { IsSet = true });
+                Linked.Set(new Focus(groups) { IsSet = true }, bringIntoView: true);
                 break;
             default:
-                Linked.Set(new Focus(new HashSet<string>(), Marker: marker.Id));
+                Linked.Set(new Focus(new HashSet<string>(), Marker: marker.Id), bringIntoView: true);
                 break;
         }
     }

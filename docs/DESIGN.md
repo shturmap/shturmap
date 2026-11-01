@@ -1450,9 +1450,11 @@ about 7.2 s ("Map drawing", *The player's extracts this raid*); the daily and we
 stand as QUEST COMPLETE does, 5 s after the last reading of the run joined, 12 s at most, their rows rising in as the
 roll call's, 0.1 s apart from 0.5 s, each over 0.3 s by 8 DIP, eased out; the raid card's time doesn't move: at a
 new minute its figure and rule just change (owner, 2026-10-09: its
-figure decoded and a dark notch ran along its rule at each minute until then). With Windows' animation effects off
+figure decoded and a dark notch ran along its rule at each minute until then); a list the pointer on the map lights a
+row in, out of view, scrolls to it with the scroll view's own short animation (owner, 2026-11-01; "Quest cards", *The
+lit row comes into view*). With Windows' animation effects off
 the app shows and hides without motion, and following jumps to the position, the roll call's view to its extracts,
-the wheel's zoom to its notch. While Halloween is on, bats carry the roll call's icons on the same times and leave over 1.2 s
+the wheel's zoom to its notch, a list to its lit row. While Halloween is on, bats carry the roll call's icons on the same times and leave over 1.2 s
 as each lands, and a colony leaves the big cue within 3 s as it springs open ("Halloween", *The bats*); with the effects off nothing
 flies.
 **The stash desk** (owner, 2026-10-19, from a panel: A1 · B1 · C1 · D2; "Screen anatomy", *The stash desk*) moves three
@@ -1630,7 +1632,13 @@ portrait, a boss's name or marker, an item: what a row names as several, `Linked
 `LinkFocus.IsSet`) breathes instead: a halo under each of its places and the type glyph of each row it lights swell and
 fade together, the rest a little further back; held, with the pointer still 6 s or with the effects off it stands in a
 static look, a ring on each lit collar and a bar at each lit row's left (between two rings the lit and the rest had
-been the same gold, so a set stopped standing out between them). A pulse, a breath or a ping draws the
+been the same gold, so a set stopped standing out between them). **A row lit in full stands at full strength** (owner,
+2026-11-01: "when you already have crossed off items those can be a bit tough to distinguish from the currently
+mouse-overed one. Solve this."; "Quest cards"): its words in ink and its type glyph in amber where they are muted at rest
+(a ticked objective's row on its card, a done or after-the-raid line in the raid card), and the whole row at full
+opacity where a trader's focus steps it back to 30 % (its tint stepped back with it, so a row the map lit there showed
+hardly any); back as it was when the light leaves. Muted keeps its meaning at rest, grey still means done, and no new
+colour or tint is added (`Linked.LitBrush`). A pulse, a breath or a ping draws the
 map again about 60 times a second and moves nothing, so a frame's layout (which marker, badge and label goes where)
 is kept from frame to frame while what it is made from stands: the view, the display's scale, the scene's data and
 the minute of the player's age tag (`MapRenderer.LayoutOf`, `MapScene.LayoutVersion`; the review of 2026-10-04: every
@@ -4652,7 +4660,9 @@ Cards behave like the nested tooltips in Crusader Kings III:
 
 1. **Hover**: rest the pointer on a quest, key or item for 0.65 s on a rail row or map marker (the study log: 62 %
    of cards opened from lists closed within a second, opened by a pointer passing over), 0.4 s on a row on a card,
-   and its card appears beside it, see-through (80 %) so it doesn't hide the map. It stays while the pointer is on its
+   and its card appears beside it, solid (owner, 2026-11-01: "we currently have the semi-opaque mode and then when
+   clicking it turns entirely opaque. It should be opaque right away to improve readability"; until then it was
+   see-through, at 80 %, so as not to hide the map, and only a held card was solid). It stays while the pointer is on its
    subject or on the card, and goes 0.35 s after it leaves both. Moving down a list swaps it after 0.12 s.
    **On its way to the card the pointer is only passing over** (`CardAim`; owner, 2026-10-04: "When you then move
    the mouse to the right to mouse-over the quest and you are too slow another quest opens"). A card opens beside
@@ -4665,9 +4675,9 @@ Cards behave like the nested tooltips in Crusader Kings III:
    the card, the card was still there 0.2 s later and the other quest's 0.6 s after that; not heading, it had
    swapped within 0.2 s; left into a gap and still heading, it was there after 0.45 s, where a resting pointer
    had lost it.
-2. **Held**: a click holds it: on the quest (row or marker), or anywhere on the card. A held card is solid with an
-   amber border and stays while the pointer is near it. It closes on a click on nothing in particular (bare rail
-   or map), Esc, another click on its quest, a full rest on something else that opens a card in its place (0.65 s
+2. **Held**: a click holds it: on the quest (row or marker), or anywhere on the card. A held card has an amber border
+   (until 2026-11-01 it was also the one card that was solid) and stays while the pointer is near it. It closes on a
+   click on nothing in particular (bare rail or map), Esc, another click on its quest, a full rest on something else that opens a card in its place (0.65 s
    from the rail or the map, 0.4 s on a card), or the pointer moving more than 240 px away from both the card and
    what it was opened from, its row or its marker (`CardReach`; 2026-10-04: measured from the card alone, a click on
    the left of a row held a card that closed with the next move of the mouse). Nothing holds by itself (owner,
@@ -4695,6 +4705,23 @@ its cards in sight. In quiet runs at 900×560 and 1600×900, in English and Germ
 the rail (Insomnia at the foot of Streets' card, held, on hover, and held with five notes) already stood inside the
 window before this; the one cut that rule could leave was the screen's, so that is the change (a guess at the owner's
 window, which was not seen).
+**The lit row comes into view** (owner, 2026-11-01: "Sometimes when there are too many tasks to fit on the screen (like
+the 'is this a reference') it should scroll to the corresponding entry that corresponds to position that is currently a
+mouse-over"; `Rules.LitRowScroll`). When the pointer on the map (a quest's place, a padlock, an extract, a boss's zone)
+lights a row that stands out of view in a list that scrolls, the list scrolls just far enough to show it: a long card's
+objectives (Is This a Reference? has 27, on eight maps; its card at 900×560 shows about seven), and the rail (in Plan
+the open map's card stands below the MAP list, at 900×560 wholly below the fold; in a raid, the raid card's quests and
+ways out). A lit row in view moves nothing; one above the view comes to its top and one below to its foot, 12 DIP to
+spare; a row taller than the view shows its top; an objective's line in the raid card brings its quest's name along
+where the two fit; of several lit rows in one list, the one the least scrolling shows (a small thing among others, a
+need cell or a glyph on a folded Plan card, is not a row: its row is). A card that opens beside the place pointed at
+(its hover card) opens with the row already in view, without motion; a card already open, and the rail, scroll with
+the scroll view's own short animation, at once with Windows' animation effects off. Only the pointer on the map moves a
+list: in a list or on a card it moves none, since a list never moves under the pointer, and the rail or a card moving
+beside the row being read would lose the reader's place. When the light goes, the list stays where it took it. In a
+raid too: nothing here keeps the rail still on hover in a raid, and the card's head with the clock stands above what
+scrolls; at each step into a raid (`WhileInRaid`) the rail goes back to its top, so the raid card opens with its
+glance in view wherever Plan's rail was scrolled (its offset meant nothing in the raid card anyway).
 
 Rows on a card take part in linked highlighting (pointing at a key lights it up in BRING and the quest on the map),
 but don't light up for their own card's quest, or the whole card would glow. The card's body keeps its subject in
@@ -4703,6 +4730,14 @@ focus all the same, without a tint: the quest on a quest's card, the item and it
 pointing at it marks that objective within the quest (on the map only its places pulse; in the raid card its line
 takes the tint), and the row lights up when one of its places on the map, or its line in the raid card, is pointed
 at (the review of 2026-10-04). Rows that show the same item still light together, as before.
+**The lit row at full strength** (owner, 2026-11-01: "when you already have crossed off items those can be a bit tough
+to distinguish from the currently mouse-overed one. Solve this."; `Linked.LitBrush`): while an objective's row is lit,
+by the pointer on it or on one of its places, its words stand in ink and its type glyph in amber even when it is
+ticked, over the tint, and go back to muted as the light leaves; its tick and "Done · ticked by you" still say it is
+done, and at rest grey still means done. Looked at first, at 900×560 on Is This a Reference?'s card with three ticked:
+a lit done row was the tint alone behind the same muted words and glyph as the done rows around it, gold at 18 % on the
+dark panel (about 1.4:1 against it), and the hover card's 80 % thinned even that; an open row lit among done ones read
+plainly. So the words and glyph, not the tint, were the weak part, and the tint stays as it is.
 
 ### Picks: the quests for the coming raid
 
@@ -5630,7 +5665,7 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   name> [look]` (with look, the map only shown, as a pick in the MAP list shows it: in a raid, a look), `side pmc|scav`,
   `hosting server|local`, `group` (the group's leader picks the current map), `load`, `steps`,
   `start`, `end`, `cancel` (matching cancelled), `transit <normalized name>`, `quest start|complete|fail <id or name>`,
-  `quest here [<n>]` (starts the first n, 8 without one, of the shown map's quests by level), `pick <id or name>` (picks or unpicks a quest, as its pen does), `trader [<name or id>]` (holds that trader's focus, as a click on its portrait in the strip under the MAP list does, and as `--trader-focus <name>` does for a snapshot, `tools\fake-raid.ps1 -TraderFocus`; alone, lets go of it; owner, 2026-10-17), `tick <id or name> <n>` (ticks or unticks its n-th objective as done, for the session only), `show <name> [at row]` (its card held, for a snapshot; with `at row`, held at the quest's own row in the rail as a click on the row holds it, the row scrolled into view first, so a card from a row near the window's foot can be pictured; owner, 2026-10-15, D10), `focus help|feedback|settings|map|rail|<x:Name>` (the keyboard focus on that control, or on the first control inside it that takes it, as Tab moves it there, so a `snapshot` after it shows the focus ring; QA pass, 2026-10-15), `point [<id or name> [<n>] | item <id or name>]` (points at the quest, at its n-th objective or at an item as the pointer on its line would, and holds it for a snapshot; alone, at nothing again), `hover [<id or name> [<n> | cell | key]]` (the pointer on the quest's block in the lists and, inside it, on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's own events call; alone, it leaves the innermost of them, so a script can check what a mouse does with things that lie inside one another), `place <fx> <fy>
+  `quest here [<n>]` (starts the first n, 8 without one, of the shown map's quests by level), `pick <id or name>` (picks or unpicks a quest, as its pen does), `trader [<name or id>]` (holds that trader's focus, as a click on its portrait in the strip under the MAP list does, and as `--trader-focus <name>` does for a snapshot, `tools\fake-raid.ps1 -TraderFocus`; alone, lets go of it; owner, 2026-10-17), `tick <id or name> <n>` (ticks or unticks its n-th objective as done, for the session only), `show <name> [at row]` (its card held, for a snapshot; with `at row`, held at the quest's own row in the rail as a click on the row holds it, the row scrolled into view first, so a card from a row near the window's foot can be pictured; owner, 2026-10-15, D10), `focus help|feedback|settings|map|rail|<x:Name>` (the keyboard focus on that control, or on the first control inside it that takes it, as Tab moves it there, so a `snapshot` after it shows the focus ring; QA pass, 2026-10-15), `point [<id or name> [<n>] [card] | item <id or name>]` (points at the quest, at its n-th objective or at an item as the pointer on one of its places on the map would, and holds it for a snapshot: its rows lit, and a list one of them stands in out of view scrolled to it; with `card`, the quest's hover card opens too, beside the map's middle, as a rest on the place opens it, so a snapshot shows the card opened at the lit row; owner, 2026-11-01; alone, at nothing again), `hover [<id or name> [<n> | cell | key]]` (the pointer on the quest's block in the lists and, inside it, on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's own events call; alone, it leaves the innermost of them, so a script can check what a mouse does with things that lie inside one another), `place <fx> <fy>
   [<fx> <fy>]`, `pointer <fx> <fy> | leave` (the mouse moved onto the map at those fractions of its size, through the code its own moves call, so a `snapshot` after it shows the grid's square under it lit and its reference in the readout, and the app log names the square; `leave`, off the map, as leaving does; 2026-10-26, "Map drawing", *The grid*, *Under the pointer*; the replay `tools\qa\grid-pointer.devscript`), `trail <x> <y> [<x> <y> ...]` (where the pointer has been in the main window, for the cards to tell where it is heading), `cards` (the open cards' titles into the app log, with its time), `pos <x> <y> <z> [yaw]`, `exits <name> [<name> ...] | all` (the game's extract list as a screenshot taken now shows it, taken by the session from where text recognition hands its reading over, so the window calls it out as a real one; names with spaces "quoted", a name ending in `?` marked "??:??:??", `all` every extract of the raid's map for the side; 2026-10-15, for the roll call's replay), `repeat`, `age <min>`, `walk <s>`, `trigger report|crash|update|offline|404|503|nogame|reload`, `choose <folder> | game | auto` ("Choose game folder…" with that folder, with the view's fake game, or FIND AUTOMATICALLY), `whatsnew [<version>] [<n>]` (the newest version's What's New card, as help's link shows it, or with a version, `0.4.0`, that version's card alone, so a script reaches an older version's lines, 0.4.0's `extracts` preview among them; owner, 2026-10-15, D10; with n, the pointer on its n-th line, so its preview starts; alone, off it), `whatsnew [<version>] click <n>` (the pointer onto its n-th line and a tap there, through the code the pointer's own events call, so a line about the tour opens it there), `whatsnew leave` (the pointer off the line it is on, as leaving the card does, or the tour's layer coming over it), `replay` (the made-up raid of What's New's preview replayed on Customs, as at a raid's end), `stash` (the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it), `tasks [<n>] [ended]` (the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, from where the reading hands its rows over on: n made-up tasks, 3 without a number and at most 9, a survival on Streets of Tarkov ending in 25 minutes, a kill with its condition on Customs, a weekly's two hand-overs on any map, a kill without a countdown on Shoreline, a line of no known kind on Woods, then a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve (seven to nine reach the cue's "+N"; QA pass of 2026-10-19, F3) and a kill on Ground Zero at 0 % with no single count, the rail's "0%" (UI QA re-check of 94591a5, F3); with `ended` one more that runs out 3 s later; the operational tasks' file isn't written that run; owner, 2026-10-19, B; it calls the cue of the tasks read as a real reading does, and a second `tasks` in the run counts its countdowns down from the first, so the same table again is the same tasks and calls none), `desk [<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> | rule match|under:<n>|over:<n> | plan | show [<n>] | prices | probe <n>` (`prices` the made-up desk's flea prices a tenth up, the same reading, as the session's new prices every five minutes bring them, and `probe <n>` its reading n, each saying in its line how many of the page's pictures the frame before and the first frame after drew, of how many in view, a cell coming in counted apart: `DeskBoard.PicturesDrawnAsync`, 2026-10-26, the replay `tools\qa\desk-prices.devscript`; step C, 2026-10-19: `pin` a cell right-clicked, its card pinned in the rail or unpinned; `copy` a cell clicked, its flash, decode and notice, the clipboard left alone in a script, the app log saying what would have been copied; `unpin` a pinned card's pin clicked, `all` or nothing named every pin; `pick` a "?" cell's n-th candidate, from 1, clicked on its card; `rule` the copy's rule as the card's − and + set it, saved in the session's settings; a slot by its key, "desk pin loadout headwear"; the made-up stash desk of `-Desk`, its reading n as a reading in the menus brings it, 1 to 4 (`open <region>`, a folded region's name clicked, went with the fold, 2026-10-25); `point` the pointer on a region's cell at that grid place, or its first cell, as the pointer's events do, so a still shows a window's light and the rail's card; `plan` and `show` PLAN and DESK at the rail's head, `show <n>` the n-th pinned line in the rail's foot clicked, from the top (UI QA pass of the desk's second round, F3, 2026-10-19); step B, 2026-10-19; the replay `tools\qa\desk.devscript`), `glance [<n>]` (the made-up in-raid glance's reading n, 1 a drawer, 2 a body, as a raid screenshot of an inventory screen brings it, in a raid only: its plate at the top of the map's column for 6 s, or waiting while a cue is up; 2026-10-19; the replay `tools\qa\glance.devscript`), `tour end` (ends the tour as Esc does), `textsize normal|larger|largest` (settings' Text size chosen as its row chooses it and saved in the session's settings; the window's text, the map and the smallest window follow at once, so a `snapshot` before and after pictures the change while Shturmap runs; under `--text-scale` the run's factor stands whatever the step; UI QA pass of 2026-10-19, F4), `language <culture>` (settings' Language for the run, chosen as its row chooses it and not saved: `en-US`, `de-DE`, `qps-ploc`; the window's texts, the desk's page and cards among them, follow at once and the game data in the new language a moment later, so a `snapshot` before and after pictures a switch with the desk's cards up, which the layout check's `-SwitchCheck` can't; release QA pass of 2026-10-19, F1), `wait <s>`,
   `snapshot <folder>`, `exit`, `note <id or name> <text>` (adds a note to the quest as the field on its card does, for
   the session only; the quest one word or quoted, `\n` in the text a line break)), for checks without clicking.

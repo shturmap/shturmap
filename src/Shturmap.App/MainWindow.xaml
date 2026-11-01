@@ -214,7 +214,9 @@
                 <Grid Padding="6,3" Margin="-6,0" controls:Linked.Objective="{x:Bind ObjectiveId}" controls:Linked.Also="{x:Bind QuestId}">
                   <controls:ObjectiveLine Spacing="10">
                     <StackPanel Spacing="1">
-                      <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" FontSize="13" Foreground="{x:Bind TextBrush}" />
+                      <!-- Muted when done or after the raid; in ink while its line is lit (owner, 2026-11-01; Linked.LitBrush). -->
+                      <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" FontSize="13" Foreground="{x:Bind TextBrush}"
+                                 controls:Linked.LitBrush="{StaticResource InkBrush}" />
                       <Border Visibility="{x:Bind NeedsVisibility}" HorizontalAlignment="Left" Padding="4,0" Margin="-4,0"
                               controls:Linked.Item="{x:Bind KeyId}" controls:Linked.Inline="True">
                         <TextBlock Text="{x:Bind Needs}" FontSize="12.5" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
