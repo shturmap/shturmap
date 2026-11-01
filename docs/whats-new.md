@@ -32,6 +32,11 @@ that language (docs/DESIGN.md §8, "Texts"): a section per version this file has
 with on, each with this section's lines in the same order and their previews as they are, the names and words
 translated. A version the translation lacks, or whose lines aren't this section's, shows from this file.
 
+## 0.7.5 · Kaomoji
+
+- halloween · Spider and graveyard answer · Point at or click the spider, a tombstone, a cross or the pumpkin: each answers. Until 2 November.
+- desk · Screenshots between raids · A stash or gear screenshot now reaches the desk whenever no raid runs, from the hideout too.
+
 ## 0.7.4 · Kaomoji
 
 - desk · The item's wiki page · Point at a desk item: its card ends in WIKI PAGE, its page on the Tarkov wiki.

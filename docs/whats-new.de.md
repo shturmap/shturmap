@@ -4,6 +4,11 @@ The German lines of the What's New card, a translation of docs/whats-new.md, whi
 written and read. Each section is a version of that file, with its lines in the same order and their previews as they
 are; the release's name stays as it is. Words: docs/glossary-de.md.
 
+## 0.7.5 · Kaomoji
+
+- halloween · Spinne und Friedhof reagieren · Zeig auf Spinne, Grabstein, Kreuz oder Kürbis oder klick sie an: Jedes antwortet. Bis 2. November.
+- desk · Screenshots zwischen Raids · Stash- oder Gear-Screenshots erreichen den Desk jetzt, wenn kein Raid läuft, auch aus dem Hideout.
+
 ## 0.7.4 · Kaomoji
 
 - desk · Die Wiki-Seite des Items · Zeig auf ein Item auf dem Desk: Seine Karte endet mit WIKI-SEITE, dem Eintrag im Tarkov-Wiki.
