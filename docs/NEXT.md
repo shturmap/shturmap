@@ -6,6 +6,52 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-01: menu screenshots from the hideout
+
+**Asked** (a player's report through the app, 2026-11-01, on 0.7.4; nothing of it is copied here): the stash desk took
+none of their screenshots one evening, though it had read one that morning. **Found:** the app log the report carried
+says, of each of the evening's screenshots, that the in-raid glance didn't take it because no raid ran, and never that
+the desk or the stash read it. That line comes only from a screenshot named with a position: `ReadScreenshotAsync` sent
+one with a position the raid's way (the position, the extract list, the glance) whatever the game's state, and only one
+without to the menus' reader (DESIGN.md §2, "Which pictures", as it stood); the morning's, which was read, was named
+without. The game writes a position wherever the player stands in a scene, and out of a raid that is the hideout, the
+usual way to the stash: a stash or GEAR screenshot from there was refused, one from the main menu read. 0.7.4 changed
+nothing on this path (the item file's wiki link and a developer script), so what changed from the day before is where
+the screenshot was taken, not the release. The owner's own data neither confirms nor refutes the hideout's names: the
+457 screenshots with a position in their Screenshots folder all fall within a raid of the game's logs (2026-08-15 to
+2026-11-01), the 191 without one outside; those logs hold no `scene preset path` line for the hideout, so the logs
+show the menus there. **Built** (DESIGN.md §2, "Which pictures" of the extract list, the stash, the tasks and the desk,
+and the glance's app log line; §4, principle 8; §8, "Screenshot names" and "Menu screenshots"; docs/UPDATES.md): the
+game's state decides, not the name alone (`GameSession.IsMenuScreenshot`). A screenshot named with a position is a menu
+screenshot while the game's logs are followed and show the menus and it wasn't taken before the last raid's end line or
+within 10 s after it: the Tasks screen, the marks, the desk, the readings log and deleting after reading, as one
+without. In a raid, while one loads, just before a raid's end line and with no game logs nothing changed. Its position
+is never put on the map; the app log says it in one INFO line without the position ("Menu screenshot
+2026-01-01[13-35] (0) named with a position while the game's logs show no raid (the hideout): read for the menus", or
+"not read, the setting … is off"). **The notice** "Got a position, but the game's log shows no raid, so it isn't
+shown." comes after the reading, and only when it found no menu screen in the picture: no Tasks screen, no item grid,
+no screen the desk tells, or nothing read at all (`GameSession.SaysNoRaid`). A stash screenshot from the hideout says
+what it is by its reading; the notice stays for a picture of the hideout's rooms and for the case it was made for, the
+logs missing a raid that runs. Tests (`HideoutScreenshotTests`, made-up names and readers): with the menus in the logs
+one with a position is read for the desk, its readings log written, no glance, no position, no notice; one the reading
+finds no screen in, or with the tick off, gets the notice; while a raid loads it goes the raid's way (its position on
+the raid's map, no reading), in a raid to the glance and never the desk; one taken 5 s before the end line is read by
+nothing and says nothing, one half a minute after it is the desk's; with no game logs the shown map takes it as before;
+the routing and the notice rule as tables; the app log's line carries no number of the name. **Checked:** the whole
+suite, 3,001 tests: 2,953 passed, 0 failed, 48 skipped (the git-ignored fixtures aren't in the worktree, and the
+release-build and website checks). The app wasn't started (its window was being recorded for the website).
+
+**Open:**
+- That the hideout names its screenshots with a position is the report's reading, not yet seen on the owner's PC:
+  docs/UPDATES.md's played steps have a new step 10 (a screenshot from the hideout's stash, and the app log's line).
+- The readings log of such a screenshot is named after it, as every menu screenshot's, so the hideout's position is in
+  its file name (on the PC, never in a report or the diagnostics); PRIVACY.md's "a text file per screenshot named after
+  it" still holds. Naming it without the position is the owner's to decide.
+- No text or view changed: no translation, no UI QA pass. The next release's notes can say the fix.
+- Seen on the way, not touched: `GameFoldersLiveTests.Choosing_and_finding_the_game_run_off_the_callers_thread` failed
+  in one of three full runs (the launcher's folder where the chosen Steam folder was expected, as if the look every
+  30 s had come between), then passed five times alone and in the next full run: a race in the test or the folder look.
+
 ## 2026-11-01: desk card wiki link
 
 **Asked** (owner, 2026-11-01): "When clicking on an icon in the desk view there should be a link to the wiki entry of the

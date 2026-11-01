@@ -4,6 +4,7 @@ using Shturmap.Core.Maps;
 using Shturmap.Core.Navigation;
 using Shturmap.Core.Quests;
 using Shturmap.Core.Raid;
+using Shturmap.Core.Screenshots;
 using Shturmap.Data.Http;
 using Shturmap.Data.Images;
 using Shturmap.Data.Maps;
@@ -327,9 +328,34 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         _ = Task.Run(WatchDeskPricesAsync);
     }
 
-    // A new screenshot: its name's position, then its picture's extract list and inventory (in a raid) or item grids (in
-    // the menus).
+    // A new screenshot, read a raid's way or the menus' (docs/DESIGN.md §2, "Which pictures"): by the game's state as its
+    // logs tell it, not by the name alone (a player's report of 2026-11-01: the desk's screenshots, taken with no raid
+    // running and named with a position, the hideout's, went the raid's way and were never read).
     private async Task ReadScreenshotAsync(ScreenshotSeen s)
+    {
+        bool menus;
+        await _gate.WaitAsync();
+        try
+        {
+            menus = IsMenuScreenshot(s.Info.HasPosition, _tracker.State.Phase, _locations?.LogsFolder is not null, FromEndedRaid(s.CreatedAt));
+            if (menus && s.Info.HasPosition)
+                AppLog.Info(MenuScreenshotWithPosition(s.Info, _readStash));
+        }
+        finally
+        {
+            _gate.Release();
+        }
+        if (menus)
+            await ReadMenuScreenshotAsync(s);
+        else
+            await ReadRaidScreenshotAsync(s);
+    }
+
+    // A raid's: its name's position; then the picture's top right corner, the game's extract list, if it shows there
+    // (settings, on unless unticked; after the position, which never waits for it); then an inventory screen in the
+    // picture, for the in-raid glance (the menu screenshots' tick; after the extract list, which never waits for it).
+    // Nothing of the glance's is kept.
+    private async Task ReadRaidScreenshotAsync(ScreenshotSeen s)
     {
         try
         {
@@ -339,24 +365,14 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         {
             Failed("Placing a position", e);
         }
-        // Then, in a raid, the picture's top right corner: the game's extract list, if it shows there (settings,
-        // on unless unticked). After the position, which never waits for it. A screenshot without a position
-        // was taken in the menus: its item grids, for what the quests need (settings, on unless unticked).
         try
         {
-            if (s.Info.HasPosition)
-                await ReadExitsAsync(s);
-            else
-                await ReadStashAsync(s);
+            await ReadExitsAsync(s);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
-            Failed(s.Info.HasPosition ? "Reading the extract list from a screenshot" : "Reading the stash from a menu screenshot", e);
+            Failed("Reading the extract list from a screenshot", e);
         }
-        // Then, in a raid, an inventory screen in the picture, for the in-raid glance (the menu screenshots' tick; after the
-        // extract list, which never waits for it). Nothing of it is kept.
-        if (!s.Info.HasPosition)
-            return;
         try
         {
             await ReadRaidInventoryAsync(s);
@@ -366,6 +382,82 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             Failed("Reading the inventory from a raid screenshot", e);
         }
     }
+
+    // A menu screenshot's: the Tasks screen, or its item grids for what the quests need and for the stash desk (settings,
+    // on unless unticked; never while a raid loads or runs). One named with a position, the hideout's, is never put on the
+    // map (out of a raid there is no "you"), and says that the log shows no raid only when its reading found no menu screen
+    // in it (SaysNoRaid): a picture read for the desk, the marks or the tasks says nothing of its position.
+    private async Task ReadMenuScreenshotAsync(ScreenshotSeen s)
+    {
+        // A screenshot key press that gave no position (the study log asked how often this happens).
+        if (!s.Info.HasPosition)
+            Study.Game("screenshot.nopos", ("name", Path.GetFileName(s.Path)), ("phase", _tracker.State.Phase));
+        MenuReading? menu = null;
+        try
+        {
+            menu = await ReadStashAsync(s);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Failed("Reading the stash from a menu screenshot", e);
+        }
+        if (!s.Info.HasPosition)
+            return;
+        await _gate.WaitAsync();
+        try
+        {
+            // Not once a raid loads: the notice speaks of the menus.
+            var said = _tracker.State.Phase == RaidPhase.Menu && SaysNoRaid(menu);
+            Study.Game("screenshot.unplaced", ("phase", _tracker.State.Phase), ("said", said), ("menus", true));
+            if (said)
+                Say(SessionTexts.FixNoRaid);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// Whether a new screenshot is read as a menu screenshot (the Tasks screen, the stash's marks, the stash desk) rather
+    /// than as a raid's (its position, the extract list, the in-raid glance); docs/DESIGN.md §2, "Which pictures". One
+    /// named without a position always is (the menus' reading itself reads nothing of it while a raid loads or runs). One
+    /// named with a position is when the game's logs are followed and show the menus, unless it was taken just before a
+    /// raid's end line reached the log: the game writes a position wherever the player stands in a scene, the hideout
+    /// too (a player's report of 2026-11-01). With no game logs nothing says where the game is, so it stays a raid's,
+    /// for the shown map (<see cref="PlaceFix"/>).
+    /// </summary>
+    /// <param name="logsFollowed">The game's logs are found, so they say whether a raid runs.</param>
+    /// <param name="fromEndedRaid">The screenshot was taken before the raid's end line reached the log, or within 10 s
+    /// after it.</param>
+    public static bool IsMenuScreenshot(bool hasPosition, RaidPhase phase, bool logsFollowed, bool fromEndedRaid) =>
+        !hasPosition || phase == RaidPhase.Menu && logsFollowed && !fromEndedRaid;
+
+    /// <summary>
+    /// Whether a menu screenshot named with a position, the hideout's, says "Got a position, but the game's log shows no
+    /// raid" (<see cref="SessionTexts.FixNoRaid"/>): only when its reading found no menu screen in it, no Tasks screen, no
+    /// item grid and no screen the desk tells (also when it wasn't read: the tick off, no recognition, a picture that
+    /// couldn't be opened). A picture read for the desk, the marks or the tasks is what the player took it for.
+    /// </summary>
+    public static bool SaysNoRaid(MenuReading? menu) =>
+        menu is null
+        || menu.Tasks is not { Screen: not TaskScreen.None }
+        && menu.Stash is not ({ IsTradingScreen: true } or { Grids.Count: > 0 })
+        && menu.Desk is not { Screen: not DeskScreen.None };
+
+    /// <summary>The app log's line for a screenshot named with a position that is read as a menu screenshot, since the
+    /// game's logs show no raid: named as <see cref="ScreenshotNamed"/> names it, never its position (docs/DESIGN.md §2,
+    /// "Never share a position": the app log records none).</summary>
+    /// <param name="readOn">"Read your stash, gear and tasks from menu screenshots, …" is ticked.</param>
+    public static string MenuScreenshotWithPosition(ScreenshotInfo shot, bool readOn) =>
+        $"Menu screenshot {ScreenshotNamed(shot)} named with a position while the game's logs show no raid (the hideout): " +
+        (readOn ? "read for the menus" : "not read, the setting \"Read your stash, gear and tasks from menu screenshots, and loot in a raid\" is off");
+
+    // Under the gate: the screenshot was taken just before the raid's end line reached the log (or just after): the raid
+    // is over, and so is its "you". By the time that passed between the two (WallClock), not by the two clock times: those
+    // are an hour apart across a clock change.
+    private bool FromEndedRaid(DateTime takenAt) =>
+        _lastRaidEnded is { } ended && WallClock.Apart(ended, takenAt, Zone) <= TimeSpan.FromSeconds(10);
 
     // ---- deleting screenshots after reading (owner, 2026-10-04; menu screenshots too since 2026-10-14) ----
 
@@ -1727,26 +1819,19 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
 
     // ---- screenshots ----
 
-    // A screenshot gives a position (from its name) and, in a raid, the extract list if its picture shows it
-    // (ReadExitsAsync); quest states come from the logs alone.
+    // A raid screenshot gives a position (from its name) and, in a raid, the extract list if its picture shows it
+    // (ReadExitsAsync); quest states come from the logs alone. One named with a position while the logs show the menus
+    // goes the menus' way instead (ReadScreenshotAsync), unless it was taken just before the raid's end line came.
     private async Task OnScreenshotAsync(ScreenshotSeen seen)
     {
-        if (!seen.Info.HasPosition)
-        {
-            // A screenshot key press that gave no position (the study log asked how often this happens).
-            Study.Game("screenshot.nopos", ("name", Path.GetFileName(seen.Path)), ("phase", _tracker.State.Phase));
+        if (seen.Info.Position is not { } position)
             return;
-        }
         await _gate.WaitAsync();
         try
         {
-            var position = seen.Info.Position!.Value;
             var place = PlaceFix(_tracker.State.Phase, _raidMap, _locations?.LogsFolder is not null, _map,
                 onShownMap: _map is not null && _data?.DefinitionFor(_map.NormalizedName) is { } shown && shown.Bounds.Contains(position.X, position.Z),
-                // Taken just before the raid's end line reached the log: the raid is over, and so is its "you". By the
-                // time that passed between the two (WallClock), not by the two clock times: those are an hour apart
-                // across a clock change.
-                fromEndedRaid: _lastRaidEnded is { } ended && WallClock.Apart(ended, seen.CreatedAt, Zone) <= TimeSpan.FromSeconds(10));
+                fromEndedRaid: FromEndedRaid(seen.CreatedAt));
             if (place.Map is not { } map)
             {
                 Study.Game("screenshot.unplaced", ("phase", _tracker.State.Phase), ("said", place.Why is not null));

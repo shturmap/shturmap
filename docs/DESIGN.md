@@ -100,7 +100,8 @@ That list was the one thing read from a picture until the menu screenshots below
 this narrow (`ExitListReader`, `Shturmap.Core.Screenshots.ExitList`):
 
 - **Which pictures:** only a screenshot the watcher reported as new, named with a position, while the log shows a raid
-  running on a map the data knows. Never a menu screenshot, never one already in the folder, never while a raid loads.
+  running on a map the data knows. Never a menu screenshot (one named with a position while the log shows the menus,
+  the hideout's, is one since 2026-11-01: below), never one already in the folder, never while a raid loads.
 - **How much of it:** the top right corner (0.60 by 0.62 of the picture's height). A corner whose lightest pixels
   stand below 170 of 255 is first brightened until they are white again, by up to 8 times (`ExitListReader.Brighten`):
   the game fades a raid in from black, and its first seconds are when the list shows by itself, so a screenshot taken
@@ -137,9 +138,25 @@ takes there with the game's own key is read for those grids, and what it showed 
 becomes a mark on their rows (§4, "What you have"). The reading is kept as narrow as the list's (`StashReader`,
 `GameSession.Stash`):
 
-- **Which pictures:** only a screenshot the watcher reported as new, named without a position (the game names a
-  menu screenshot so), while the log shows the menus (not a raid loading or running). Never one already in the
-  folder, never a raid screenshot (those keep their one corner). The trading screen (a grid of cells hanging on the
+- **Which pictures:** only a screenshot the watcher reported as new, while the log shows the menus (not a raid
+  loading or running): a menu screenshot. **Which one is a menu screenshot goes by the game's state, not by the name
+  alone** (2026-11-01): one named without a position always is (the game names a screenshot of the main menu's
+  screens so); one named with a position is when the game's logs are followed and show the menus, and it wasn't
+  taken just before a raid's end line reached the log (before the last one, or within 10 s after it: the raid's,
+  which is over; `GameSession.IsMenuScreenshot`). The game writes a position wherever the player stands in a scene, and the hideout
+  is one: a stash or GEAR screenshot taken from the hideout, the usual way to the stash, is named with one. Until
+  2026-11-01 only a name without a position made a menu screenshot, so such a picture went the raid's way, the in-raid
+  glance declined it ("no raid running") and the desk never saw it (a player's report of 2026-11-01, "the desk doesn't
+  update on screenshots": every screenshot of an evening named with a position, the one read that morning without;
+  docs/NEXT.md). The owner's own 457 screenshots with a position all fall within a raid, so that the hideout names its
+  screenshots so is the report's reading, not yet seen on the owner's PC (docs/UPDATES.md, the played steps). With no
+  game logs nothing says where the game is: a screenshot with a position stays a raid's, for the shown map (§4,
+  principle 8). Such a menu screenshot is read as any other (the Tasks screen, the marks, the desk, the readings log,
+  "Delete screenshots after reading"); its position is never put on the map, and the app log says it in one line,
+  without the position ("Menu screenshot 2026-01-01[13-35] (0) named with a position while the game's logs show no raid
+  (the hideout): read for the menus"); its readings log is named after it as every menu screenshot's, the position in
+  the name with it (the hideout's, which tells nothing of a raid; on the PC, never in a report). Never one already in
+  the folder, never a raid screenshot (those keep their one corner). The trading screen (a grid of cells hanging on the
   screen's left edge, the trader's; the stash's cells show prices there, not names) is recognised and nothing is read
   from it. The messages screen (owner, 2026-10-11: a message's attachments, a trader's delivery or a reward, "will be
   on the left hand side of the screen", in a grid of the stash's width set in from the edge by most of a cell where
@@ -182,8 +199,9 @@ accept view, it is not added to shturmap"; on the session's decision page, docs/
 2): a trader's TASKS tab whose header names a task that also stands in its list's OPERATIONAL TASKS is that one
 operational task, added to the set or updating it, and the list's countdowns refresh the tasks kept:
 
-- **Which pictures:** the stash's (above): a screenshot the watcher reported as new, named without a position, while
-  the log shows the menus. Its picture is opened once for both readings (`MenuScreenshotReader`): the tasks reader
+- **Which pictures:** the stash's (above): a menu screenshot the watcher reported as new (named without a position, or
+  with one while the logs show the menus: the hideout's, since 2026-11-01), while the log shows the menus. Its picture
+  is opened once for both readings (`MenuScreenshotReader`): the tasks reader
   looks first, and a picture with the table's header (Trader, Type, Class, Task, Location, Status, Progress) goes to
   it alone; the stash reader never sees it, and sees every other picture as before. A trader's TASKS tab (TRADING with
   SERVICES, or REPLACE with TASKS) goes to the tasks reader alone too, never to the stash's: its grids are the task's
@@ -294,13 +312,14 @@ day: "Maybe we need to fetch the prices more often then?"; 2026-10-26: "When fin
 that they are recent"; 2026-10-27, D3 E: when the file is due; §3). The boundary widens for the desk alone, and no further (and, decided the same
 day, for the in-raid glance: "Which pictures", below):
 
-- **Which pictures:** the stash's (above): a menu screenshot of the player's own stash or inventory, new, named
-  without a position, while the log shows the menus. The inventory is the GEAR tab (Character › GEAR), the player's
-  loadout beside the stash, so a screenshot taken right after a raid shows what came back (owner, 2026-10-19: "the
-  stash also has the player loadout in view and when a raid ends the player might want just take a screenshot of the
-  items they have and get an overview of what to do with that"). Never a raid screenshot for the desk, the menus'
-  view. **In a raid, for the in-raid glance alone** (owner, 2026-10-19, three choices; its reading built the same day,
-  the reader round, and its plate; until then a raid screenshot kept its one corner; the coordinator's scoping of
+- **Which pictures:** the stash's (above): a menu screenshot of the player's own stash or inventory, new (named
+  without a position, or with one while the logs show the menus: the hideout's, since 2026-11-01, a player's report
+  that the desk took none of theirs), while the log shows the menus. The inventory is the GEAR tab (Character ›
+  GEAR), the player's loadout beside the stash, so a screenshot taken right after a raid shows what came back (owner,
+  2026-10-19: "the stash also has the player loadout in view and when a raid ends the player might want just take a
+  screenshot of the items they have and get an overview of what to do with that"). Never a raid screenshot for the
+  desk, the menus' view. **In a raid, for the in-raid glance alone** (owner, 2026-10-19, three choices; its reading
+  built the same day, the reader round, and its plate; until then a raid screenshot kept its one corner; the coordinator's scoping of
   the same day had left the glance a later step with a boundary for the owner to decide): every in-raid screenshot that
   shows an inventory screen (the player's own loadout, or a looted container or body) is read as it arrives, as the
   extract list is and after its corner, for its grids, as the desk reads them (below; the nested windows open there too
@@ -338,7 +357,9 @@ day, for the in-raid glance: "Which pictures", below):
   54 items 48 named right and 6 "one of N" (the dogtag, the PS rounds), none wrong, the box's 12 of 12; the 22 and the
   menu sets read as before. A raid screenshot the glance doesn't take says so in the app log, one INFO line with why
   (not an inventory screen; told as the menus' GEAR tab, stash or trading screen; read nothing; the raid changed
-  meanwhile; the setting off; no raid running; the item data not loaded; no text recognition), and one it takes says
+  meanwhile; the setting off; no raid running, which since 2026-11-01 is said only while a raid loads, of a screenshot
+  taken just before a raid's end line, or with no game logs, the menus' own going to the menus' reading, above; the
+  item data not loaded; no text recognition), and one it takes says
   what it read; each names the screenshot by its date, minute and number ("2026-01-01[13-35] (0)"), never its position
   (below, "Never share a position": the app log records none).
 - **How much of it:** the item grids' cells, their labels, counts and found-in-raid mark as above, and their positions
@@ -1134,8 +1155,14 @@ quoting it anywhere new.
    memory for its replay until the next raid loads ("Map drawing", *The raid replay*). So while the game's logs are followed, a position
    the log shows no raid for isn't plotted, and a notice says so ("Got a position, but the game's log shows no
    raid, so it isn't shown."; nothing is said for a screenshot taken just before the raid's end line reached the
-   log). Only with no game logs at all, when nothing can say where the game is, does the shown map take a position
-   that lies on it (review of 2026-10-04: with the logs followed, a position in the menus used to be plotted on the
+   log). Such a screenshot is a menu screenshot since 2026-11-01, the hideout's (§2, "Which pictures"), and the notice
+   comes once its menus' reading is done, only when that reading found no menu screen in it: no Tasks screen, no item
+   grid, no screen the desk tells (also when it wasn't read: the tick off, no recognition, a picture that couldn't be
+   opened; `GameSession.SaysNoRaid`). A stash or GEAR screenshot from the hideout is what the player took it for, and
+   its reading says itself (the desk, the marks' cue); the notice would only nag. A picture of the hideout's rooms
+   still gets it, and so does every screenshot while the logs miss a raid that runs, where it tells the player that
+   something is wrong. Only with no game logs at all, when nothing can say where the game is, does the shown map take
+   a position that lies on it (review of 2026-10-04: with the logs followed, a position in the menus used to be plotted on the
    shown map whenever it fell inside its bounds). A position's age is said beside the marker: from
    a minute, the ring turns dashed and a tag gives the age ("1 MIN OLD"; with "OLD" from the first minute since
    2026-10-04, bare minutes on a map read as a time to get somewhere); from 2 minutes the tag ("7 MIN
@@ -5901,11 +5928,19 @@ session (also under `build`). The newest log session wins, at the start and at e
 game", *It keeps looking*); all valid installs feed the quest backfill.
 
 **Screenshot names.** `yyyy-MM-dd[HH-mm]_x, y, z_qx, qy, qz, qw_clock (n).png`; the trailing number is the in-raid
-time of day when a position is present. Facing: `yaw = atan2(2(qx·qz + qw·qy), 1 − 2(qx² + qy²))`.
+time of day when a position is present. Facing: `yaw = atan2(2(qx·qz + qw·qy), 1 − 2(qx² + qy²))`. A position is in
+the name wherever the player stands in a scene, the hideout too (a player's report of 2026-11-01, §2), so the name
+alone doesn't tell a raid's screenshot from a menu's: the game's logs do (`GameSession.IsMenuScreenshot`, below).
 
 **Menu screenshots** (§2). The watcher reports a new screenshot (`ScreenshotWatcher`, with the file's creation time to
-the second); one without a position, while the log shows the menus and "Read your stash, gear and tasks from menu
-screenshots" is ticked, goes to `GameSession.ReadStashAsync`, which hands it to the menus' reader with the items
+the second); `GameSession.ReadScreenshotAsync` sends it the menus' way or a raid's by the game's state
+(`IsMenuScreenshot`): one without a position the menus' always, one with a position the menus' while the game's logs
+are followed and show the menus and it wasn't taken before the last raid's end line or within 10 s after it (the
+hideout's; 2026-11-01; the app log's line `MenuScreenshotWithPosition`, never the position; its position is never
+placed, and `FixNoRaid`'s notice comes after its reading only when `SaysNoRaid`: no Tasks screen, item grid or desk
+screen in it), every other one a raid's (`OnScreenshotAsync`'s position, `ReadExitsAsync`, `ReadRaidInventoryAsync`).
+A menu one, while the log shows the menus and "Read your stash, gear and tasks from menu screenshots" is ticked, goes
+to `GameSession.ReadStashAsync`, which hands it to the menus' reader with the items
 BRING lists (`MenuScreenshotReader`): the picture is opened once, whole and read-only (`MenuPicture`); the tasks
 reader reads the words of its left two thirds (`TasksReader`, about 110 ms) and tells the screen by them (`TaskTable`):
 the OPERATIONAL table is read row by row, its bands' digits by vote (about 400 ms more), and goes to the operational

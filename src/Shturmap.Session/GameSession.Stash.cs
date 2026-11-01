@@ -231,11 +231,12 @@ public sealed partial class GameSession
     // the rest is "+N".
     private const int StashCueShown = 24;
 
-    // A screenshot without a position, taken in the menus: the Tasks screen's OPERATIONAL table (owner, 2026-10-19:
-    // from a panel of four, B; GameSession.Operational), else its item grids, read against what the quests need. One
-    // tick says yes to both ("Read your stash and tasks from menu screenshots"). Reading takes a moment (decoding, the
-    // recognition), so it runs outside the gate.
-    private async Task ReadStashAsync(ScreenshotSeen seen)
+    // A menu screenshot (named without a position, or with one while the logs show the menus, the hideout's;
+    // ReadScreenshotAsync): the Tasks screen's OPERATIONAL table (owner, 2026-10-19: from a panel of four, B;
+    // GameSession.Operational), else its item grids, read against what the quests need. One tick says yes to both ("Read
+    // your stash and tasks from menu screenshots"). Reading takes a moment (decoding, the recognition), so it runs outside
+    // the gate. What the readers gave; null when the picture wasn't read.
+    private async Task<MenuReading?> ReadStashAsync(ScreenshotSeen seen)
     {
         Func<string, IReadOnlyList<StashCandidate>, DeskCatalogue?, DateTimeOffset, CancellationToken, Task<MenuReading?>>? read;
         IReadOnlyList<StashCandidate> candidates;
@@ -246,7 +247,7 @@ public sealed partial class GameSession
             // Not while a raid loads or runs: the game's menus aren't on screen then, and a raid's own screenshots
             // keep their one corner (the extract list).
             if (!_readStash || _tracker.State.Phase != RaidPhase.Menu || _data is null)
-                return;
+                return null;
             read = ReaderForMenu();
             candidates = StashCandidates();
             catalogue = DeskCatalogueNow();
@@ -256,7 +257,7 @@ public sealed partial class GameSession
             _gate.Release();
         }
         if (read is null)
-            return;
+            return null;
         var started = Stopwatch.GetTimestamp();
         var menu = await read(seen.Path, candidates, catalogue, new DateTimeOffset(seen.CreatedAt), _stop.Token);
         ReadingLogEntry? log;
@@ -273,6 +274,7 @@ public sealed partial class GameSession
         }
         if (log is not null)
             WriteReadingLog(log);
+        return menu;
     }
 
     // Under the gate: what a menu screenshot's readings showed, taken into the operational tasks, the desk's page and What
