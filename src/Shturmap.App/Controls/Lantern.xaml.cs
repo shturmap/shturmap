@@ -61,6 +61,57 @@ public sealed partial class Lantern : UserControl
         return new Storyboard { Children = { Wavers(GlowRings, 1), Wavers(Face, 0.5) }, RepeatBehavior = RepeatBehavior.Forever };
     }
 
+    // The flare's rings: AmberHi in the middle, Pumpkin outside, each adding a little towards the middle, as the glow's do.
+    private const byte FlareAlpha = 0x1A;
+
+    /// <summary>
+    /// The candle flares and the face brightens (owner, 2026-11-01, the graveyard's "Candle and hand": the pumpkin answering
+    /// the pointer, docs/DESIGN.md "Halloween", *The reactions*): a radial flare over the pumpkin, AmberHi to Pumpkin, up at
+    /// once, wavering once and fading by the end; the flicker goes on under it. From where a flare under way stands, so a click
+    /// that takes over a mouse-over's flare doesn't blink. The moves, for the caller's storyboard.
+    /// </summary>
+    /// <param name="radius">The flare's radius (DIP).</param>
+    /// <param name="length">From its start to gone.</param>
+    public IEnumerable<Timeline> Flare(double radius, TimeSpan length)
+    {
+        if (FlareRings.Children.Count == 0)
+        {
+            var colours = Application.Current.Resources;
+            var pumpkin = (Windows.UI.Color)colours["PumpkinColor"];
+            // AmberHi, the face's own light (DESIGN.md's table; App.xaml names it only as the system's accent).
+            Windows.UI.Color amberHi = Windows.UI.Color.FromArgb(FlareAlpha, 0xE2, 0xCF, 0x9C);
+            for (var ring = 0; ring < Rings; ring++)
+            {
+                var r = radius * (Rings - ring) / Rings;
+                var colour = ring < Rings / 2 ? Windows.UI.Color.FromArgb(FlareAlpha, pumpkin.R, pumpkin.G, pumpkin.B) : amberHi;
+                var circle = new Ellipse { Width = 2 * r, Height = 2 * r, Fill = new SolidColorBrush(colour) };
+                Canvas.SetLeft(circle, -r);
+                Canvas.SetTop(circle, -r);
+                FlareRings.Children.Add(circle);
+            }
+        }
+        var end = length.TotalSeconds;
+        DoubleAnimationUsingKeyFrames Flares(UIElement part)
+        {
+            var animation = new DoubleAnimationUsingKeyFrames();
+            foreach (var (second, value, mode) in new (double, double, EasingMode)[]
+            {
+                (0, part.Opacity, EasingMode.EaseOut), (0.12, 1, EasingMode.EaseOut), (0.4, 0.84, EasingMode.EaseInOut),
+                (0.62, 1, EasingMode.EaseInOut), (end, 0, EasingMode.EaseIn),
+            })
+                animation.KeyFrames.Add(new EasingDoubleKeyFrame
+                {
+                    KeyTime = TimeSpan.FromSeconds(second),
+                    Value = value,
+                    EasingFunction = new SineEase { EasingMode = mode },
+                });
+            Storyboard.SetTarget(animation, part);
+            Storyboard.SetTargetProperty(animation, "Opacity");
+            return animation;
+        }
+        return [Flares(FlareRings), Flares(FaceFlare)];
+    }
+
     private void Glow(double radius)
     {
         GlowRings.Children.Clear();

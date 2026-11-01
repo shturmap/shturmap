@@ -205,6 +205,27 @@ public sealed partial class MainWindow
         return Map.DevPointer(at);
     }
 
+    /// <summary>
+    /// "deco &lt;figure&gt; [&lt;n&gt;] hover|click | hits" (owner, 2026-11-01; docs/DESIGN.md "Halloween", *The reactions*): the
+    /// pointer over one of Halloween's figures, or a click on it, through the code the pointer's own events call; or what the
+    /// window's hit test finds over the decoration. Says what it did.
+    /// </summary>
+    internal string DevDeco(DevScript.DecoAct act, string figure, int n)
+    {
+        if (_mapDeco is null)
+            return "no decoration: not the season (--halloween dresses a run up)";
+        if (act == DevScript.DecoAct.Hits)
+            return _mapDeco.DevHits();
+        var which = figure switch
+        {
+            "stone" => DecoFigure.Stone,
+            "cross" => DecoFigure.Cross,
+            "pumpkin" => DecoFigure.Pumpkin,
+            _ => DecoFigure.Spider,
+        };
+        return _mapDeco.DevTouch(which, n, act == DevScript.DecoAct.Click ? DecoTouch.Click : DecoTouch.Hover);
+    }
+
     // A quest's own block in the lists: not the glance's NEXT (an objective's row), not a glyph on a folded card.
     private FrameworkElement? DevQuestRow(string questId) =>
         Linked.DevLive(Content.XamlRoot)

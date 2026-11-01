@@ -189,6 +189,8 @@ public sealed partial class MainWindow
             TourLayer.UpdateLayout();
         }
         ShowChapter(at);
+        // Halloween's figures hold still while it is open and take no pointer (the owner's Q2, 2026-11-01).
+        AnswerHalloweenPointer();
         PlaceTour();
     }
 
@@ -210,6 +212,8 @@ public sealed partial class MainWindow
         _tourHolesNow = null;
         _tourTitleTimer?.Stop();
         Study.Ui("tour.close", ("how", how), ("chapter", at + 1));
+        // Halloween's figures answer the pointer again (Rules.DecoReactions.MayAnswer).
+        AnswerHalloweenPointer();
         if (how == "raid")
         {
             _tourResume = at;

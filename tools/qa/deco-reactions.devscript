@@ -1,0 +1,136 @@
+# QA replay of Halloween's reactions (owner, 2026-11-01: "Make some cute animations or things that happen in a playful way
+# when you click the spider or mouse-over the spider and the same with the graveyard"; from a panel the same night: the
+# spider A, "Startled", the graveyard A, "Candle and hand"; docs/DESIGN.md §4, "Halloween", *The reactions*). A developer
+# build plays it with --dev-view --halloween --dev-script; how to run it, and what each still must show: deco-reactions.md
+# beside this file. Each reaction starts anew for each of its stills, so that a still's moment is counted from its own
+# touch (a still takes longer than the moments between them); a still is taken about 0.1 s after its step, so each wait
+# before one is that much shorter than the moment it shows. Times are in seconds.
+
+# A --dev-view session starts as a first start: the tour is open, and nothing answers.
+wait 2
+deco spider click
+deco stone 1 click
+deco pumpkin hover
+wait 0.5
+snapshot %TEMP%\shturmap-qa\deco-reactions\tour-open
+tour end
+map customs
+wait 7
+
+# Where the pointer goes: only the figures take it, the map has it under the web, the thread, the tape, the mound, the
+# fog, the tree and the glow.
+deco hits
+
+# The spider, mouse-over: it flinches up its thread 8 DIP, legs splayed, for 0.3 s, then sways wider, 8° either way.
+deco spider hover
+wait 0.05
+snapshot %TEMP%\shturmap-qa\deco-reactions\spider-flinch
+wait 4
+deco spider hover
+wait 0.55
+snapshot %TEMP%\shturmap-qa\deco-reactions\spider-wide-1
+wait 4
+deco spider hover
+wait 1.85
+snapshot %TEMP%\shturmap-qa\deco-reactions\spider-wide-2
+wait 4
+
+# The spider, click: it drops 58 DIP in 0.35 s, bounces twice, and climbs back over 2 s.
+deco spider click
+wait 0.25
+snapshot %TEMP%\shturmap-qa\deco-reactions\spider-drop-bottom
+wait 4
+deco spider click
+wait 0.4
+snapshot %TEMP%\shturmap-qa\deco-reactions\spider-bounce
+wait 4
+deco spider click
+wait 2
+snapshot %TEMP%\shturmap-qa\deco-reactions\spider-climb
+wait 4
+
+# One at a time: a mouse-over while one runs does nothing; a click takes over a mouse-over's (the app log says so).
+deco spider hover
+deco stone 1 hover
+deco pumpkin hover
+deco spider click
+deco spider click
+wait 0.25
+snapshot %TEMP%\shturmap-qa\deco-reactions\spider-click-takes-over
+wait 4
+
+# The pumpkin, mouse-over: the candle flares and the face brightens, for about 1.4 s.
+deco pumpkin hover
+wait 0.1
+snapshot %TEMP%\shturmap-qa\deco-reactions\pumpkin-flare
+wait 3
+
+# A tombstone and a cross, mouse-over: each wobbles on its foot, 4° and back in 0.6 s.
+deco stone 1 hover
+wait 0.05
+snapshot %TEMP%\shturmap-qa\deco-reactions\stone-wobble
+wait 2
+deco cross 3 hover
+wait 0.05
+snapshot %TEMP%\shturmap-qa\deco-reactions\cross-wobble
+wait 2
+
+# A tombstone and a cross, click: a bony hand rises out of the mound in front of it and waves twice, 1.6 s in all.
+deco stone 2 click
+wait 0.3
+snapshot %TEMP%\shturmap-qa\deco-reactions\hand-out
+wait 3
+deco cross 2 click
+wait 0.4
+snapshot %TEMP%\shturmap-qa\deco-reactions\hand-wave
+wait 3
+deco stone 3 click
+wait 1.25
+snapshot %TEMP%\shturmap-qa\deco-reactions\hand-sinking
+wait 3
+
+# The pumpkin, click: it flares, and a puff of fog rolls out left and right along the mound's foot and thins away over
+# 2.6 s.
+deco pumpkin click
+wait 0.5
+snapshot %TEMP%\shturmap-qa\deco-reactions\puff-out
+wait 4
+deco pumpkin click
+wait 1.8
+snapshot %TEMP%\shturmap-qa\deco-reactions\puff-thinned
+wait 4
+
+# A raid starting mid-reaction: the spider back at rest at once (as the still spider of a raid always hangs), the graveyard
+# gone; nothing answers in the raid, and the map has the pointer where the spider hangs.
+deco spider click
+wait 0.3
+load
+wait 1
+snapshot %TEMP%\shturmap-qa\deco-reactions\raid-loading
+deco spider hover
+deco hits
+steps
+start
+wait 4
+end
+wait 4
+
+# Again with the hand out: after the raid the graveyard comes back with no hand, every figure at rest.
+deco cross 1 click
+wait 0.4
+load
+wait 1
+steps
+start
+wait 3
+end
+wait 4
+snapshot %TEMP%\shturmap-qa\deco-reactions\after-raid-rest
+
+# After the raid the figures answer again.
+deco hits
+deco stone 1 click
+wait 0.4
+snapshot %TEMP%\shturmap-qa\deco-reactions\after-raid
+wait 2
+exit

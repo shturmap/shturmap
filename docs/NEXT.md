@@ -99,6 +99,57 @@ whether the notice and its UNDO are in reach with settings open at 900×560 (the
 the flyout opens under the gear; a click outside a flyout may only close it: not checked); a What's New line at the next
 release.
 
+## 2026-11-01: spider and graveyard reactions
+
+**Asked** (owner, 2026-11-01, after the spider's sway and the graveyard's candle and fog were built the same day): "Make
+some cute animations or things that happen in a playful way when you click the spider or mouse-over the spider and the same
+with the graveyard." **The owner's picks**, from a panel of three options for each, that night: the spider A, "Startled";
+the graveyard A, "Candle and hand"; Q1, the hand cursor over a figure that answers; Q2, nothing answers while the tour is
+open (the sway, the candle and the fog go on there); Q3, a mouse-over answered every time, no rest. The panel's rules: between
+raids only, only the figures answer, one at a time but a click takes over a mouse-over's, still with the effects off and in
+a snapshot, a raid mid-reaction puts the figure back at rest, storyboards on the compositor, no sounds.
+
+**Built** (DESIGN.md "Halloween", *The reactions*, the pointer line of *The decoration*, *What moves*, *Motion*, principle 2,
+§8's `deco` step and the study log's `deco.react`; `Rules.DecoReactions`, `DecoReactionsTests`, `DevToolsTests`;
+`Controls.MapDeco`, `Lantern.Flare`; `tools\qa\deco-reactions.devscript` and `.md`):
+- The decoration takes the pointer only on its figures' hit shapes, made in code from the rules' outlines: the spider's
+  circle (26 DIP, on its body, moving with it), each tombstone's and cross's outline with 3 DIP (the left part's two and two
+  while they stand), the pumpkin's circle (22 DIP); everything else is `IsHitTestVisible="False"`, its snapshot size kept by a
+  transparent rectangle that takes no pointer. The hand cursor is the decoration's own (`ProtectedCursor`), so it shows over
+  those shapes alone. The tombstones and crosses are now drawn in code from the same outlines, each on a foot of its own to
+  wobble on; at rest every picture is the same to the byte as before.
+- Spider: mouse-over, a flinch 8 DIP up its thread with its legs splayed, then a quicker, wider swing (8° either way) that
+  hands back to the usual sway at one side; click, a drop of 58 DIP in 0.35 s, two bounces, a climb over 2 s, taking over a
+  trip down under way, and the next trip timed anew after the climb (the window's own spider timer; no new timer).
+- Graveyard: pumpkin, a flare (rings `AmberHi` to `Pumpkin`) and a brighter face for 1.4 s over the flicker; tombstone or
+  cross, a 4° wobble on its foot in 0.6 s; click on one, a bony `Ink` hand out of the mound in front of it, waving twice, 1.6 s,
+  cut at the ground line; click on the pumpkin, the flare and a puff of fog rolling out both ways in the fog's lane, 2.6 s.
+- The window says when the figures may answer (`DecoReactions.MayAnswer`: between raids, effects on, not a picture, the tour
+  closed, the desk down) at each state change and as the tour opens and closes; the effects are asked again at each touch.
+  Otherwise no shape takes the pointer, and a reaction under way stops at once with its figure at rest.
+- Developer scripts: `deco <figure> [<n>] hover|click` and `deco hits` (the window's own hit test at places of the
+  decoration).
+
+**Checked** headless with the replay at 1600×900 (the whole graveyard) and about 1250×760 (its right part), in English
+(Debug build, `--dev-view --halloween`): every still as `deco-reactions.md` says (the flinch, both sides of the wider sway, the
+drop's bottom, a bounce, the climb, a click taking over a startle, the flare, a tombstone's and a cross's wobble, the hand out,
+waving and sinking at the ground line, the puff out and thinned, a raid loading mid-drop with the spider at rest, the
+graveyard back with no hand after a raid loaded mid-hand); `deco hits` found the map on the web, the thread, the tape, the
+mound, the fog, the tree and the glow, each figure on itself, and the map on the spider in a raid; the tour open and the
+whole script run as a `--snapshot` run answered nothing, and that run's `deco.png` was the same to the byte as a snapshot's
+taken before the change.
+
+**Open:**
+- Not seen with a real mouse: the hand cursor, and the pointer's own enter and tap on the figures (the script's step calls
+  the code they call); the map's hover and click beside a figure was checked by the window's hit test, not by a pointer.
+- With the right part alone (a window of about 1250×760), the fog's lane starts just right of the pumpkin, so its puff shows
+  only its right half, as the panel's rule (clipped to the lane as the wisp is) has it; a lane of its own would show both.
+- Under a figure the map loses its wheel and drags too (the panel named hovers and clicks): a zoom or a pan can't start right
+  on the spider or a tombstone.
+- The owner's look in the dev build: the 4° wobble is small at 60 % (one number, `DecoReactions.WobbleAngle`), the hand 13 DIP
+  (the panel's), the flare's strength (`Lantern.FlareAlpha`).
+- No UI QA pass yet (a new visible feature: the coordinator's to run).
+
 ## 2026-11-01: desk card wiki link
 
 **Asked** (owner, 2026-11-01): "When clicking on an icon in the desk view there should be a link to the wiki entry of the
