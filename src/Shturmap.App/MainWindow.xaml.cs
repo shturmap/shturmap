@@ -169,7 +169,11 @@ public sealed partial class MainWindow : Window
         // (MainWindow.TasksCue, FitTasksCue).
         MapNotes.SizeChanged += (_, _) => RefitTasksCue();
         MapFoot.SizeChanged += (_, _) => RefitTasksCue();
-        Map.SizeChanged += (_, _) => RefitTasksCue();
+        Map.SizeChanged += (_, _) =>
+        {
+            FitCueRules();
+            RefitTasksCue();
+        };
         WhatsNewPlateBox.SizeChanged += (_, _) => PlaceWhatsNewPlate();
         WhatsNewPlate.SizeChanged += (_, _) => PlaceWhatsNewPlate();
         WhatsNewPlateStack.SizeChanged += (_, _) => PlaceWhatsNewPlate();
@@ -1998,6 +2002,7 @@ public sealed partial class MainWindow : Window
         if (Map.ActualWidth > 0)
             CueStack.MaxWidth = Map.ActualWidth;
         FitCueTitle(title);
+        FitCueRules();
         CuePanel.Visibility = Visibility.Visible;
         _cueStory?.Stop();
         _cueTimer?.Stop();
@@ -2173,6 +2178,18 @@ public sealed partial class MainWindow : Window
                 narrow = middle;
         }
         CueTitle.MaxWidth = Math.Ceiling(wide) + 1;
+    }
+
+    /// <summary>
+    /// The cue's gold rules at their own 460 DIP where the map's column has room, else as wide as the column less the room
+    /// the map's buttons take on each side, as the roll call's and the tasks read's rows keep (2026-11-01, the owner's "With
+    /// the frontend-design skill, run a brief check of the UI and fix problems": at 900×560 the roll call's bottom rule ran
+    /// under the "+" button and out beyond it, as the tasks read's had until its QA pass of 2026-10-19, F2).
+    /// </summary>
+    private void FitCueRules()
+    {
+        if (Map.ActualWidth > 0)
+            CueRuleTop.Width = CueRuleBottom.Width = Math.Min(TasksRuleMost, Math.Max(4 * TasksGlyphRoom, Map.ActualWidth - 2 * RollClearOfButtons));
     }
 
     // A text block measured off screen as the given one sets its words (FitCueTitle, Decode).

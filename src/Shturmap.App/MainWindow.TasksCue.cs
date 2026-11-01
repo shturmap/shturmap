@@ -53,8 +53,8 @@ public sealed partial class MainWindow
     // DIPs the cue keeps above the map's foot (WIKI MAP and the credit), as What's New's plate does.
     private const double TasksCueFoot = 8;
 
-    // The cue's gold rules at their own width (MainWindow.xaml); the tasks' cue keeps them clear of the map's buttons, as
-    // its rows.
+    // The cue's gold rules at their own width (MainWindow.xaml); every cue keeps them clear of the map's buttons, as the
+    // rows of this one and of the roll call (FitCueRules).
     private const double TasksRuleMost = 460;
 
     // The room the cue was last fitted to: the notes' clearance at the map's top, the foot's, and the map's size.
@@ -271,8 +271,8 @@ public sealed partial class MainWindow
         _tasksFitted = (head, foot, Map.ActualWidth, height);
         var room = Math.Max(4 * RollLine, height - head - foot);
         // The gold rules clear of the map's buttons, as the rows (QA pass of 2026-10-19, F2: at 900×560 the bottom rule ran
-        // under the "−" button), at their own width where the column has room.
-        CueRuleTop.Width = CueRuleBottom.Width = Math.Min(TasksRuleMost, Math.Max(4 * TasksGlyphRoom, Map.ActualWidth - 2 * RollClearOfButtons));
+        // under the "−" button), at their own width where the column has room; every cue's since 2026-11-01 (FitCueRules).
+        FitCueRules();
         CueFit.MaxHeight = double.PositiveInfinity;
         var wide = FitTasksRows(double.PositiveInfinity);
         var tall = FitTasksRows(room);

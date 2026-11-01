@@ -1201,6 +1201,11 @@ quoting it anywhere new.
     flickering in gold and settling in ink (each through glyphs no wider than itself, so a title never grows while it
     decodes: QA pass 3, 2026-10-15, the roll call's title, held at its width as it ends, lost its last word at 1600×900),
     with one line under it (what the raid can do, or the next raid suggested); then it fades. Nothing with text in it is ever scaled, so the text stays sharp. It takes no clicks.
+    **Every cue's gold rules keep clear of the map's buttons** (2026-11-01, a check of the UI on the owner's "With the
+    frontend-design skill, run a brief check of the UI and fix problems": at 900×560 the roll call's bottom rule ran
+    under the "+" button and out beyond it, as the tasks read's had until its QA pass of 2026-10-19): 460 DIP where the
+    map's column has room, else the column less the room the buttons take on each side, as the rows keep
+    (`MainWindow.FitCueRules`).
     **Its title in two lines at most** (owner, confirmed 2026-10-15 (evening page, E1); QA pass 3, the same day: at
     900×560 "YOUR EXTRACTS THIS RAID · 7 OF 12" took three lines at 48 px, and the cue ran under the preview label and
     the tour's band): where one or two lines hold it in the map's column, it breaks there; where the column is too
