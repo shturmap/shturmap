@@ -6,6 +6,45 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-01: cards and lists
+
+**Asked** (owner, 2026-11-01): "Sometimes when there are too many tasks to fit on the screen (like the 'is this a
+reference') it should scroll to the corresponding entry that corresponds to position that is currently a mouse-over."
+"Also, when you already have crossed off items those can be a bit tough to distinguish from the currently mouse-overed
+one. Solve this." "Also, we currently have the semi-opaque mode and then when clicking it turns entirely opaque. It
+should be opaque right away to improve readability."
+
+**Built** (DESIGN.md §4, "Quest cards": *The lit row comes into view*, *The lit row at full strength*, item 1 Hover;
+*Visual language*, the linked highlight; *Motion*; §8, `point`):
+- The pointer on the map lights a row that stands out of view in a list that scrolls: the list scrolls just far enough
+  to show it (`Rules.LitRowScroll`, `LitRowScrollTests`; `Linked.Set(…, bringIntoView)`, `Linked.ShowLitOn`). Is This
+  a Reference? has 27 objectives on eight maps: its hover card from the place of its 20th opens already scrolled to that
+  row; its held card scrolls to it, and back up to the 2nd; in Plan at 900×560 the open map's card lies wholly below the
+  MAP list and the rail scrolls to the quest's row; in a raid the raid card scrolls to the objective's line with its
+  quest's name. Only the pointer on the map moves a list, never the pointer in one; smooth, at once with the effects off
+  and for a card that just opened. At each step into a raid the rail goes back to its top, so the raid card opens with
+  its glance in view (Plan's rail, scrolled by the map now, carried its offset into the raid card before).
+- A row lit in full stands at full strength (`Linked.LitBrush`): a ticked objective's words and glyph in ink and amber
+  while lit, on its card and in the raid card, muted again when the light leaves; a rail row stepped back for a trader's
+  focus whole while lit. Looked at first: a lit done row was the 18 % tint (1.4:1 on the panel) behind the same muted
+  words as its done neighbours; the words, not the tint, were the weak part, so no tint or token changed.
+- Hover cards are solid (`CardLook.HoverOpacity` gone; a held card differs by its amber border and its stay rules).
+- Developer scripts: `point <quest> [<n>] card` also opens the quest's hover card, as a rest on its place does.
+
+**Checked** headless at 900×560 in English (Debug build, `--dev-script`): the hover card from the map at the 20th
+objective, the held card scrolled to it and back, the rail in Plan scrolled to Stirrup's row and, with Fence's focus held,
+to Scout's stepped-back row standing whole, the raid card at its top after the start and scrolled to the 20th's line,
+three ticked objectives with the 2nd lit in ink and amber, and Scout's hover card solid.
+
+**Open:**
+- In a raid the rail stays where the light took it when the pointer leaves the map: NEXT and EXIT can be scrolled out of
+  view until the player scrolls back or the next raid. The owner's to decide whether the rail should go back to its top
+  when the window loses the focus in a raid.
+- A row whose stepping back is on a part around it, not on itself (the need cells of a map row a trader's focus steps
+  back), stays dim when lit; no such case was seen lit from the map.
+- Not checked: German, 1600×900, the effects off, the real mouse on the map (the script's `point` goes through the same
+  focus and card code, not the map's hit test), a UI QA pass.
+
 ## 2026-10-31: Halloween
 
 **Asked** (owner, 2026-10-31): "I want to ship a Halloween update today. I want to have cute little deco that is not too

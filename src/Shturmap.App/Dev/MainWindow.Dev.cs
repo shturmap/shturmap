@@ -116,14 +116,27 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// Points at a quest, one of its objectives or an item as the pointer on its line would (for a script's
-    /// snapshot): the same focus, with no mouse to hold it or to let go of it. Null points at nothing again.
+    /// Points at a quest, one of its objectives or an item as the pointer on one of its places on the map would (for a
+    /// script's snapshot): the same focus, its rows lit and a list one of them stands in out of view scrolled to it, with no
+    /// mouse to hold it or to let go of it. With <paramref name="card"/>, a quest's hover card opens too, at the map's middle,
+    /// as a rest on its place opens it (owner, 2026-11-01). Null points at nothing again.
     /// </summary>
-    internal void DevPoint(Focus? focus)
+    internal void DevPoint(Focus? focus, bool card = false)
     {
         ScriptedPointer = focus is not null;
-        Linked.Set(focus);
+        if (_devPlace is { } before)
+            _cards.Exit(before);
+        _devPlace = null;
+        Linked.Set(focus, bringIntoView: true);
+        if (!card || focus?.Quests.FirstOrDefault() is not { } quest)
+            return;
+        _devPlace = new object();
+        var middle = Map.TransformToVisual(Content).TransformPoint(new Windows.Foundation.Point(Map.ActualWidth / 2, Map.ActualHeight / 2));
+        _cards.Enter(_devPlace, new CardKey.Quest(quest), new Windows.Foundation.Rect(middle.X - 8, middle.Y - 8, 16, 16));
     }
+
+    // The place a "point … card" stands for, while its hover card is open.
+    private object? _devPlace;
 
     /// <summary>
     /// Moves the pointer, as far as the linked highlight goes, onto a quest's block in the lists and from there into

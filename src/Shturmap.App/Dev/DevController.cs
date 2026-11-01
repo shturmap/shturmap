@@ -538,12 +538,17 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 break;
             case "point":
                 // Points at a quest, at one of its objectives (counted from 1 in the card's order, as "tick" counts
-                // them) or at an item, as the pointer on its line would; without arguments, at nothing again.
+                // them) or at an item, as the pointer on one of its places on the map would: its rows lit, and a list
+                // one stands in out of view scrolled to it; "card" at the end opens the quest's hover card as a rest on
+                // the place does (owner, 2026-11-01). Without arguments, at nothing again.
                 if (step.Args.Count == 0)
                 {
                     window.DevPoint(null);
                     break;
                 }
+                var pointCard = step.Args.Count > 1 && step.Args[^1].Equals("card", StringComparison.OrdinalIgnoreCase);
+                if (pointCard)
+                    step = step with { Args = [.. step.Args.Take(step.Args.Count - 1)] };
                 if (step.Args.Count > 1 && step.Arg(0).Equals("item", StringComparison.OrdinalIgnoreCase))
                 {
                     var itemName = string.Join(' ', step.Args.Skip(1));
@@ -570,7 +575,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                     Say($"No objective {pointNumber} of a quest {pointName}");
                     break;
                 }
-                window.DevPoint(new Controls.Focus(new HashSet<string> { pointQuest }, Objective: numbered ? pointAll[pointNumber - 1].Id : null));
+                window.DevPoint(new Controls.Focus(new HashSet<string> { pointQuest }, Objective: numbered ? pointAll[pointNumber - 1].Id : null), pointCard);
                 break;
             case "pointer":
                 // The mouse onto the map at fractions of its size, through the code its own moves call (with the grid, the

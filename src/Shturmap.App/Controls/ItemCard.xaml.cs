@@ -34,17 +34,13 @@ public sealed partial class ItemCard : UserControl, ICard
     public void SetMode(CardMode mode)
     {
         Mode = mode;
-        Opacity = mode == CardMode.Hover ? CardLook.HoverOpacity : 1;
+        // Solid either way (owner, 2026-11-01); held, framed in amber.
         Frame.BorderBrush = (Brush)Application.Current.Resources[mode == CardMode.Held ? "AmberBrush" : "LineStrongBrush"];
     }
 
     /// <summary>The card stands in the rail while the stash desk is up (docs/DESIGN.md §4, *The stash desk*, *Its place*):
-    /// whole, in the stack's frame, not see-through, as no map lies under it.</summary>
-    public void InRail()
-    {
-        Opacity = 1;
-        Frame.BorderBrush = (Brush)Application.Current.Resources["LineStrongBrush"];
-    }
+    /// whole, in the stack's frame.</summary>
+    public void InRail() => Frame.BorderBrush = (Brush)Application.Current.Resources["LineStrongBrush"];
 
     // ---- x:Bind helpers ----
 
