@@ -51,9 +51,9 @@ to Scout's stepped-back row standing whole, the raid card at its top after the s
 three ticked objectives with the 2nd lit in ink and amber, and Scout's hover card solid.
 
 **Open:**
-- In a raid the rail stays where the light took it when the pointer leaves the map: NEXT and EXIT can be scrolled out of
-  view until the player scrolls back or the next raid. The owner's to decide whether the rail should go back to its top
-  when the window loses the focus in a raid.
+- Answered the same day (a UI check's fix round, `Rules.LitRowReturn`): in a raid the rail goes back to the offset it had
+  when the map's light goes out; out of a raid it stays where the light took it. Still the owner's to judge: in a raid, a
+  pointer moving from a map place to the rail to read the lit row scrolls the rail back as it leaves the map.
 - A row whose stepping back is on a part around it, not on itself (the need cells of a map row a trader's focus steps
   back), stays dim when lit; no such case was seen lit from the map.
 - Not checked: German, 1600×900, the effects off, the real mouse on the map (the script's `point` goes through the same
