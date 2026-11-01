@@ -81,7 +81,7 @@ public sealed partial class DeskBoard : Grid
     private readonly Dictionary<Canvas, FrameworkElement> _boxes = [];
 
     // The cells' pictures as decoded, by file and decoded width: this build's, and the build's before, kept for the next.
-    // A page built again (new prices every five minutes, a reading, a pick, a language) draws each picture it had from the
+    // A page built again (new prices, a reading, a pick, a language) draws each picture it had from the
     // bitmap already decoded, in its first frame; a new bitmap stays blank until its file is decoded, so every picture
     // blinked (the coordinator, 2026-10-26, on the desk's prices every five minutes). Only the last two builds' are kept.
     private Dictionary<(string Path, int Width), BitmapImage> _artBefore = [];

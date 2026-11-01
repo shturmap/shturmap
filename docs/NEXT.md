@@ -6,6 +6,19 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-01: demo lead and the prices' timing in the docs
+
+**Found** by the website's re-recording and revision of 2026-11-01 (app 0.7.4). The hero clip opened on the end of the
+extract roll call ("YOUR EXTRACTS THIS RAID · 6 OF 12" across the map in the first frame and the poster, icons landing,
+the floor picker away): the demo began a fixed 6 s after its first position, and the roll call of six runs 7.2 s from the
+list's reading since 0.6.1. And README.md, PRIVACY.md and the settings note still said the desk's prices were asked for
+"every five minutes", stale since 0.7.1 (`DeskPricesTiming`, D3 E). **Changed:** the demo begins once the roll call is
+over, 8.8 s after its own start for six rows (`Rules.DemoLead`: its run, 1 s, and the clip's 0.6 s lead-in; without a list
+within 6 s it begins without), `tools\fake-raid.ps1` records 32 s (24) and waits 20 s for the press (15); DESIGN.md §8. The
+README, PRIVACY.md, the settings note (EN, DE; the senior translator: OK), DESIGN.md §2 and "How the parts work",
+docs\UPDATES.md's row and the developer script's `desk prices` now say when the item file is asked for. **Open:** the
+clip's re-recording (the coordinator, after the merge).
+
 ## 2026-11-01: desk card wiki link
 
 **Asked** (owner, 2026-11-01): "When clicking on an icon in the desk view there should be a link to the wiki entry of the

@@ -65,10 +65,14 @@ download cache on your PC. Those servers see your internet address, as with any 
 for. Portraits, icons and the parts of those three maps are fetched when they are first shown, so the requests show
 which of them your Shturmap displayed. The stash desk draws the items on its page with their pictures, fetched the
 same way, so the first request for each shows tarkov.dev's image service an item your screenshots held. For the desk,
-the item file (every item's prices, about 1.4 MB) is asked for again once the saved copy is five minutes old: when a
-screenshot is read for it, and every five minutes while the desk is on screen (never while it isn't, nor with the window
-minimised), so the times of those requests show tarkov.dev when your desk was on screen; never more often, the same file
-for everyone. No account, profile, quest list
+the item file (every item's prices, about 1.4 MB) is asked for again when tarkov.dev's next one is due, looked at when
+a screenshot is read for the desk and while the desk is on screen (never while it isn't, nor with the window
+minimised). It is due 45 seconds after the next file should be out: the time the file in hand was made, plus the
+shortest gap seen between tarkov.dev's recent files (about ten minutes). While the answer is still the same file, it is
+asked for again each minute; every five minutes until that gap is known (Shturmap learns it anew after each start),
+after a failure, and once a file is a whole gap late. Never more often than once a minute, and the same file for
+everyone, so the times of those requests show tarkov.dev when your desk was on screen or a screenshot was read for it.
+No account, profile, quest list
 or position is sent with them. On those
 three maps the part displayed in a raid is usually the part you are in, so the requests for its picture can show
 roughly where on the map that is, to tarkov.dev's image service and to no one else.

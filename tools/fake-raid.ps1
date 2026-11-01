@@ -62,8 +62,10 @@ param(
   [switch] $Demo,
   # Part of the name of the quest the demo points at.
   [string] $DemoQuest = 'Road Closed',
-  # How long the recorder runs, in seconds; the loop is cut out of it.
-  [int] $RecordSeconds = 24,
+  # How long the recorder runs, in seconds; the loop is cut out of it. It starts 3 s after the first screenshot, and the
+  # demo begins once that screenshot's roll call is over (about 9 s after the list is read), so the loop's end comes
+  # about 28 s after the screenshot (24 until 2026-11-01, when the demo began 6 s after it).
+  [int] $RecordSeconds = 32,
   # ffmpeg, if it isn't on PATH (winget install --id Gyan.FFmpeg -e).
   [string] $Ffmpeg,
   # The raid's map, for snapshots (the demo always plays Streets). The Lab, Labyrinth and Icebreaker are drawn as
@@ -268,11 +270,13 @@ if ($Demo) {
     # One short walk on Primorsky Ave toward the taxi extract, about 29 m: the player stands at the first position,
     # and the key press brings the second. These are the only two positions the app gets.
     # The first screenshot shows the extract list, as in the stills: the clip's raid card names an extract on it.
-    ShotWithList $walkFrom $streetsList 0 # "Demo: armed"; the demo starts six seconds later
+    # "Demo: armed"; the demo begins once this list's roll call is over and the floor picker is back, 8.8 s after the
+    # list is read for its six extracts (src\Shturmap.App\Rules\DemoLead.cs), so the loop's first frame shows neither.
+    ShotWithList $walkFrom $streetsList 0
     Start-Sleep -Seconds 3
     $rec = Start-Process $recorder -ArgumentList '--seconds', $RecordSeconds, '--out', "`"$capture`"", '--ffmpeg', "`"$ffmpegExe`"" -PassThru -NoNewWindow
     $null = $rec.Handle # without it PowerShell loses the exit code
-    WaitFor 'press' 15
+    WaitFor 'press' 20
     Start-Sleep -Milliseconds 170 # the game takes a moment to write the screenshot
     Shot $walkTo 1
     $rec.WaitForExit()

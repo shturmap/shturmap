@@ -179,7 +179,7 @@ public static class DevScript
     /// "?" cell's n-th candidate clicked on its card, "desk rule match | under:&lt;n&gt; | over:&lt;n&gt;" the copy's rule, "desk
     /// plan" and "desk show" PLAN and DESK clicked, "desk show &lt;n&gt;" the n-th pinned line in the rail's foot clicked, from
     /// the top (UI QA pass of the second round, F3, 2026-10-19), so its card shows whole. "desk prices" the made-up desk's
-    /// flea prices a tenth up, as the session's new prices every five minutes bring them, and "desk probe &lt;n&gt;" its reading
+    /// flea prices a tenth up, as the session's new prices bring them, and "desk probe &lt;n&gt;" its reading
     /// n: each says how many of the page's pictures the first frame after it drew (2026-10-26). ("desk clear" and "desk
     /// undo", CLEAR and its UNDO, went with them on 2026-10-27.) A region is its key (loadout, rig,
     /// pockets, special, backpack, pouch, stash) or a window's title (zhuk); a slot its key (headwear, armband). Null for

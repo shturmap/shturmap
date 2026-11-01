@@ -509,7 +509,7 @@ public sealed partial class MainWindow
         switch (step.Act)
         {
             case DevScript.DeskAct.Prices:
-                // New prices, as the session's every five minutes bring them: the made-up desk's flea prices a tenth up,
+                // New prices, as tarkov.dev's next item file brings them: the made-up desk's flea prices a tenth up,
                 // the same reading, so nothing comes in.
                 if (_deskExample is not { } shown)
                     return "desk: the made-up desk isn't up";

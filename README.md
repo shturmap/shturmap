@@ -101,9 +101,10 @@ Shturmap works only from files the game writes for you and from public community
 - `Control.ini` and `Game.ini`, read-only: your screenshot key and the game language;
 - where the game is installed: the Windows uninstall entry, Steam's library list, and the games folder from the
   Battlestate Games launcher's settings (nothing else from that file);
-- quest, map and item data from tarkov.dev (for the desk, the item file with its prices again when it is five minutes
-  old: when a screenshot is read, and every five minutes while the desk is on screen, never more often), and the
-  community map artwork.
+- quest, map and item data from tarkov.dev (for the desk, the item file with its prices again when tarkov.dev's next
+  one is due, about every ten minutes, then each minute until it is out; every five minutes while that rhythm isn't
+  known or is lost, and after a failure; only when a screenshot is read for the desk and while the desk is on screen,
+  never more than once a minute), and the community map artwork.
 
 It never:
 
