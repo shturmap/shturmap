@@ -205,6 +205,35 @@ public class LabelTests
         Assert.True(label.Box.Left > 850 && label.Box.Right <= 1000 - MapRenderer.LabelEdge, $"{label.Box}");
     }
 
+    // A UI check of 2026-11-01: at the smallest window on Streets the held quest's name, Ballet Lover, lay across its
+    // door's key name beside it, "Skybridge 46-48", reading "SkBallet Lover18". Both lit, neither found a free side; the
+    // door's took its right, and the quest's went on its right anyway, over it. A lit name with no free side may cover
+    // symbols, never another name: it takes the first of its sides that no name takes.
+    [Fact]
+    public void A_lit_name_with_no_free_side_covers_symbols_never_another_name()
+    {
+        var door = MapContentBuilder.KeyGroup("k-door");
+        // The quest's left, above and below taken by symbols, its right by its door's symbol; the door's right free.
+        var (camera, scene) = View(
+        [
+            Quest("a", 0, 0, "Ballet Lover"),
+            new MapMarker($"lock:{door}", MarkerKind.Lock, new WorldPoint(26, 0, 0), "Skybridge 46-48", door),
+            new("extract:l", MarkerKind.ExtractPmc, new WorldPoint(-26, 0, 0), ""),
+            new("extract:u", MarkerKind.ExtractPmc, new WorldPoint(0, 0, 22), ""),
+            new("extract:d", MarkerKind.ExtractPmc, new WorldPoint(0, 0, -22), ""),
+            new("extract:du", MarkerKind.ExtractPmc, new WorldPoint(26, 0, 22), ""),
+            new("extract:dd", MarkerKind.ExtractPmc, new WorldPoint(26, 0, -22), ""),
+        ]);
+        scene.QuestKeys = new Dictionary<string, IReadOnlyList<string>> { ["quest-a"] = [door] };
+        scene.Kept = new HashSet<string> { "quest-a" };
+        var labels = MapRenderer.Layout(camera, scene, 1).Labels;
+        var quest = Assert.Single(labels, l => l.Text == "Ballet Lover");
+        var key = Assert.Single(labels, l => l.Text == "Skybridge 46-48");
+        Assert.False(quest.Box.IntersectsWith(key.Box), $"{quest.Box} over {key.Box}");
+        Assert.False(MapRenderer.OnOneLine(quest.Box, key.Box) && SKRect.Inflate(key.Box, MapRenderer.LabelGap, 0).IntersectsWith(quest.Box),
+            $"{quest.Box} against {key.Box}");
+    }
+
     [Fact]
     public void A_lit_name_longer_than_the_limit_moves_in_trimmed_to_it_and_reads_whole_where_its_right_has_room()
     {
