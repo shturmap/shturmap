@@ -74,7 +74,7 @@ public static class DevScript
         ["replay"] = "the made-up raid of What's New's preview replayed on Customs, as at a raid's end",
         ["stash"] = "the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it",
         ["desk"] = "[<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> "
-            + "| rule match|under:<n>|over:<n> | plan | show [<n>]: the made-up stash desk's n-th reading as a reading in the menus brings it "
+            + "| rule match|under:<n>|over:<n> | plan | show [<n>] | clear: the made-up stash desk's n-th reading as a reading in the menus brings it "
             + "(1, the first, every region read but the POUCH, which no reading shows; 2, seven minutes on, one that showed and changed the backpack alone, "
             + "the rest stepped back and dated, its windows folded; 3, the same again, which changed nothing); "
             + "point, the pointer on a region's cell at that grid place or slot (alone, its first cell: a slot, else its top left item), as the pointer's events do "
@@ -82,7 +82,10 @@ public static class DevScript
             + "pin, the cell right-clicked (its card pinned in the rail, or unpinned); unpin, a pinned card's pin clicked, all of them with all or nothing; "
             + "copy, the cell clicked (its flash, decode and notice; the clipboard left alone in a script); pick, the n-th candidate (from 1) clicked on a \"?\" cell's card; "
             + "rule, the copy's rule as the card's − and + set it; plan and show, PLAN and DESK at the rail's head; "
-            + "show n, the n-th pinned line in the rail's foot clicked, from the top (its card whole in the pointed card's place)",
+            + "show n, the n-th pinned line in the rail's foot clicked, from the top (its card whole in the pointed card's place); "
+            + "clear, settings opened as the gear opens it and its CLEAR THE DESK clicked, through the code the click calls (settings closed, the page forgotten, "
+            + "the made-up one let go, and the notice \"Desk cleared.\" with UNDO), and where the notice, its UNDO "
+            + "and settings stand into the app log",
         ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
             + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
         ["tasks"] = "[<n>] [ended]: the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, n made-up tasks (3; at most 9: "
@@ -156,6 +159,7 @@ public static class DevScript
         Pick,
         Rule,
         Prices,
+        Clear,
     }
 
     /// <summary>A "desk" step's parts: the act; the reading; the region and the cell's grid place (−1, −1 for its first
@@ -183,8 +187,10 @@ public static class DevScript
     /// plan" and "desk show" PLAN and DESK clicked, "desk show &lt;n&gt;" the n-th pinned line in the rail's foot clicked, from
     /// the top (UI QA pass of the second round, F3, 2026-10-19), so its card shows whole. "desk prices" the made-up desk's
     /// flea prices a tenth up, as the session's new prices bring them, and "desk probe &lt;n&gt;" its reading
-    /// n: each says how many of the page's pictures the first frame after it drew (2026-10-26). ("desk clear" and "desk
-    /// undo", CLEAR and its UNDO, went with them on 2026-10-27.) A region is its key (loadout, rig,
+    /// n: each says how many of the page's pictures the first frame after it drew (2026-10-26). "desk clear" settings'
+    /// CLEAR THE DESK clicked, settings opened around it as the player has it, the click closing it (2026-11-01; until
+    /// 2026-10-27 "desk clear" and "desk undo" were CLEAR in the desk's head and its UNDO, which went with them). A region
+    /// is its key (loadout, rig,
     /// pockets, special, backpack, pouch, stash) or a window's title (zhuk); a slot its key (headwear, armband). Null for
     /// anything else.
     /// </summary>
@@ -200,6 +206,7 @@ public static class DevScript
             [var n] when Number(n, out var reading) && reading is >= 1 and <= 3 => new DeskStep(DeskAct.Reading, reading),
             [var probe, var n] when Is(probe, "probe") && Number(n, out var reading) && reading is >= 1 and <= 3 => new DeskStep(DeskAct.Reading, reading) { Probe = true },
             [var prices] when Is(prices, "prices") => new DeskStep(DeskAct.Prices) { Probe = true },
+            [var clear] when Is(clear, "clear") => new DeskStep(DeskAct.Clear),
             [var plan] when Is(plan, "plan") => new DeskStep(DeskAct.Plan),
             [var show] when Is(show, "show") => new DeskStep(DeskAct.Show),
             [var show, var n] when Is(show, "show") && Number(n, out var line) && line >= 1 => new DeskStep(DeskAct.ShowPin) { N = line },
@@ -415,7 +422,7 @@ public static class DevScript
             if (verb == "desk" && DeskOf(step) is null)
             {
                 errors.Add($"line {i + 1}: 'desk' takes a reading (1 to 3), 'point|pin|copy <region> [<i> <j> | <slot>]', 'unpin [<region> <i> <j> | all]', "
-                    + "'pick <region> <i> <j> | <slot> <n>', 'rule match|under:<n>|over:<n>', 'plan', 'show [<n>]', 'prices' or 'probe <n>'");
+                    + "'pick <region> <i> <j> | <slot> <n>', 'rule match|under:<n>|over:<n>', 'plan', 'show [<n>]', 'prices', 'probe <n>' or 'clear'");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)

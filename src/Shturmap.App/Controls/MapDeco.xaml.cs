@@ -139,8 +139,9 @@ public sealed partial class MapDeco : UserControl
             var tilt = new RotateTransform { CenterX = figure.FootX, CenterY = figure.FootY };
             var place = new Canvas { RenderTransform = tilt };
             place.Children.Add(new Path { Data = Drawn(Outline(figure, closed: true)), Fill = raised, IsHitTestVisible = false });
-            if (figure.Edged)
-                place.Children.Add(new Path { Data = Drawn(Outline(figure, closed: false)), Stroke = edge, StrokeThickness = 0.8, IsHitTestVisible = false });
+            // Every figure that answers wears the edge, so that it, and its wobble, show on the dark ground (design review of
+            // 0.7.5, 2026-11-01: until then two tombstones only, as the panel drew them).
+            place.Children.Add(new Path { Data = Drawn(Outline(figure, closed: false)), Stroke = edge, StrokeThickness = 0.8, IsHitTestVisible = false });
             var group = new GeometryGroup { FillRule = FillRule.Nonzero };
             foreach (var box in figure.Boxes)
                 group.Children.Add(new RectangleGeometry

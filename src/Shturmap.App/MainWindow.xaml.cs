@@ -581,11 +581,7 @@ public sealed partial class MainWindow : Window
 
     // CLEAR THE DESK in settings (owner, 2026-11-01: "add a button to reset the desk"): the desk's page in this mode goes at
     // once, the next stash or gear screenshot starts it anew; no question, its notice offers UNDO (GameSession.ClearDeskAsync).
-    private async void OnClearDeskClick(object sender, RoutedEventArgs e)
-    {
-        Study.Ui("settings.clearDesk");
-        await _session.ClearDeskAsync();
-    }
+    private async void OnClearDeskClick(object sender, RoutedEventArgs e) => await ClearDeskAsync("click");
 
     // "Detailed log" in settings (owner, 2026-11-01: "an option to include the extensive logging even in the release
     // version"): the app log's DEBUG lines from now on, in any build, until unticked.
@@ -639,7 +635,6 @@ public sealed partial class MainWindow : Window
         vm.ReadExits = s.ReadExits;
         vm.ReadStash = s.ReadStash;
         vm.HasMarks = s.Marks.Count > 0;
-        vm.HasDeskPage = s.Desk is not null;
         vm.DetailedLog = s.DetailedLog;
         vm.HelpKeys = s.ScreenshotKeys.Count > 0 ? string.Join(AppTexts.KeysOr, s.ScreenshotKeys.Select(k => k.Name)) : AppTexts.ScreenshotKeyUnknown;
         // A raid loading ends any preview at once: the raid's map is what matters now.

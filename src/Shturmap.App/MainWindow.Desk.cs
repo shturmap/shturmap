@@ -94,6 +94,8 @@ public sealed partial class MainWindow
     private void UpdateDesk(SessionSnapshot s)
     {
         var view = DeskNow(s);
+        // Settings' CLEAR THE DESK lives while there is a page to forget, the made-up one of a developer run's too.
+        ViewModel.HasDeskPage = view is not null;
         var fresh = DeskSwitch.IsNew(view?.Reading, _deskReadingSeen);
         if (view is not null)
             _deskReadingSeen = Math.Max(_deskReadingSeen, view.Reading);
@@ -434,6 +436,37 @@ public sealed partial class MainWindow
     }
 
     private async void OnNoticeUndoClick(object sender, RoutedEventArgs e) => await UndoNoticeAsync("click");
+
+    /// <summary>
+    /// Settings' CLEAR THE DESK clicked (owner, 2026-11-01): settings closes, and the mode's page is forgotten, its notice
+    /// "Desk cleared." with UNDO (GameSession.ClearDeskAsync). Settings closes first because it stands over the notice, the
+    /// whole of it at 900×560 and its UNDO in German at 1600×900, and UNDO is what stands in for a question (principle 7;
+    /// design review of 0.7.5, 2026-11-01). The made-up desk of a developer run (--desk, a script's "desk") is let go the
+    /// same way, with the same notice for the same 8 s, its UNDO bringing it back as it stood, as its picks stay in the
+    /// window (PickDeskCell). What was done.
+    /// </summary>
+    private async Task<string> ClearDeskAsync(string how)
+    {
+        Study.Ui("settings.clearDesk", ("how", how));
+        if (SettingsFlyout.IsOpen)
+            SettingsFlyout.Hide();
+        if (_deskExample is { } made && Volatile.Read(ref _snapshot) is { } s)
+        {
+            _deskExample = null;
+            AppLog.Info("Example desk: cleared");
+            UpdateDesk(s);
+            ShowNotice(SessionTexts.DeskCleared, TimeSpan.FromSeconds(GameSession.DeskUndoSeconds), undo: new NoticeUndoAct(_deskReadingSeen, () =>
+            {
+                _deskExample = made;
+                if (Volatile.Read(ref _snapshot) is { } now)
+                    UpdateDesk(now);
+                return Task.FromResult(true);
+            }));
+            return "desk: the made-up page cleared";
+        }
+        var regions = await _session.ClearDeskAsync();
+        return $"desk: cleared, {regions} regions forgotten";
+    }
 
     /// <summary>The notice's UNDO clicked: the page it took away back, standing at once; the notice goes. What was done, or
     /// why not.</summary>
