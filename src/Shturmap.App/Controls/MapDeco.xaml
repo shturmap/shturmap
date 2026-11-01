@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <UserControl
     x:Class="Shturmap.App.Controls.MapDeco"
-    IsHitTestVisible="False"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:Shturmap.App.Controls">
@@ -13,22 +12,33 @@
       <GradientStop Offset="0.5" Color="#248A8778" />
       <GradientStop Offset="1" Color="#008A8778" />
     </LinearGradientBrush>
+    <!-- A puff of fog out of the clicked pumpkin: the same, a little denser. -->
+    <LinearGradientBrush x:Key="PuffBrush" StartPoint="0,0.5" EndPoint="1,0.5">
+      <GradientStop Offset="0" Color="#008A8778" />
+      <GradientStop Offset="0.5" Color="#478A8778" />
+      <GradientStop Offset="1" Color="#008A8778" />
+    </LinearGradientBrush>
   </UserControl.Resources>
 
   <!-- Halloween on the map panel (owner, 2026-10-31, from a panel: all five; docs/DESIGN.md §4, "Halloween"): the web and its
-       spider, the quarantine tape, the graveyard and the ghost, in the panel's own numbers. It ignores the pointer, lies over
-       the map and under everything else, and is only made in the season (MainWindow.HalloweenDeco). -->
-  <!-- Its background only gives a snapshot's picture of it the panel's whole size (deco.png). -->
-  <Grid x:Name="Room" Background="Transparent" UseLayoutRounding="False" SizeChanged="OnRoomSized">
+       spider, the quarantine tape, the graveyard and the ghost, in the panel's own numbers. It lies over the map and under
+       everything else, and is only made in the season (MainWindow.HalloweenDeco). Only its figures answer the pointer, between
+       raids (owner, 2026-11-01; Rules.DecoReactions): the spider's hit circle, the tombstones' and crosses' outlines and the
+       pumpkin's circle, made in code (MapDeco.Figures). Everything else here is IsHitTestVisible="False", so that the map under
+       the web, the thread, the mound, the glow and the fog keeps its hovers and clicks. -->
+  <Grid x:Name="Room" UseLayoutRounding="False" SizeChanged="OnRoomSized">
     <Grid.Clip>
       <RectangleGeometry x:Name="RoomClip" />
     </Grid.Clip>
+    <!-- Only gives a snapshot's picture of it the panel's whole size (deco.png); it takes no pointer. -->
+    <Rectangle Fill="Transparent" IsHitTestVisible="False" />
 
     <!-- The web's hairlines, Ink at 30 % (code: Web). -->
-    <Canvas x:Name="WebPlace" HorizontalAlignment="Left" VerticalAlignment="Top" />
+    <Canvas x:Name="WebPlace" HorizontalAlignment="Left" VerticalAlignment="Top" IsHitTestVisible="False" />
 
-    <!-- The spider on its thread from the top edge. The trip down moves the spider and stretches the thread (Lower); the
-         whole of it sways about the thread's anchor on the top edge (Sway). -->
+    <!-- The spider on its thread from the top edge. The trip down moves the spider and stretches the thread (Lower, and a
+         click's drop, DropDown); the whole of it sways about the thread's anchor on the top edge (Sway); a mouse-over's flinch moves
+         the spider alone up its thread and splays its legs (Startle). -->
     <Canvas x:Name="SpiderPlace" HorizontalAlignment="Left" VerticalAlignment="Top">
       <Canvas.RenderTransform>
         <TranslateTransform x:Name="SpiderAnchor" X="108" />
@@ -38,24 +48,34 @@
           <RotateTransform x:Name="SpiderSway" />
         </Canvas.RenderTransform>
         <!-- The part above the grid's readout, while the thread runs behind it (KeepOff). -->
-        <Line x:Name="ThreadAbove" Stroke="#66D9D5C4" StrokeThickness="0.7" Visibility="Collapsed" />
-        <Canvas x:Name="ThreadBelow">
+        <Line x:Name="ThreadAbove" Stroke="#66D9D5C4" StrokeThickness="0.7" Visibility="Collapsed" IsHitTestVisible="False" />
+        <Canvas x:Name="ThreadBelow" IsHitTestVisible="False">
           <Line Y2="88" Stroke="#66D9D5C4" StrokeThickness="0.7">
             <Line.RenderTransform>
               <ScaleTransform x:Name="ThreadScale" />
             </Line.RenderTransform>
           </Line>
         </Canvas>
-        <Canvas>
+        <Canvas x:Name="SpiderHere">
           <Canvas.RenderTransform>
             <TranslateTransform x:Name="SpiderShift" Y="94" />
           </Canvas.RenderTransform>
-          <Path Data="M-3 -2Q-9 -9 -13 -4M-3 0Q-11 -4 -15 1M-3 1Q-10 3 -14 8M-2 3Q-7 7 -9 13M3 -2Q9 -9 13 -4M3 0Q11 -4 15 1M3 1Q10 3 14 8M2 3Q7 7 9 13"
-                Stroke="#C7D9D5C4" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-          <Ellipse Canvas.Left="-4.6" Canvas.Top="-3.6" Width="9.2" Height="11.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
-          <Ellipse Canvas.Left="-2.8" Canvas.Top="-6.8" Width="5.6" Height="5.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
-          <Ellipse Canvas.Left="-1.8" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
-          <Ellipse Canvas.Left="0.4" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+          <Canvas IsHitTestVisible="False">
+            <Canvas.RenderTransform>
+              <TranslateTransform x:Name="SpiderFlinch" />
+            </Canvas.RenderTransform>
+            <Path Data="M-3 -2Q-9 -9 -13 -4M-3 0Q-11 -4 -15 1M-3 1Q-10 3 -14 8M-2 3Q-7 7 -9 13M3 -2Q9 -9 13 -4M3 0Q11 -4 15 1M3 1Q10 3 14 8M2 3Q7 7 9 13"
+                  Stroke="#C7D9D5C4" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round">
+              <Path.RenderTransform>
+                <ScaleTransform x:Name="LegsSplay" CenterY="1" />
+              </Path.RenderTransform>
+            </Path>
+            <Ellipse Canvas.Left="-4.6" Canvas.Top="-3.6" Width="9.2" Height="11.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
+            <Ellipse Canvas.Left="-2.8" Canvas.Top="-6.8" Width="5.6" Height="5.6" Fill="{StaticResource GroundBrush}" Stroke="#C7D9D5C4" />
+            <Ellipse Canvas.Left="-1.8" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+            <Ellipse Canvas.Left="0.4" Canvas.Top="-5.1" Width="1.4" Height="1.4" Fill="{StaticResource PumpkinBrush}" />
+          </Canvas>
+          <!-- Its hit circle goes here, with it (Figures). -->
         </Canvas>
       </Canvas>
     </Canvas>
@@ -63,7 +83,7 @@
     <!-- The tape and the graveyard, between raids only (BetweenRaids). -->
     <Grid x:Name="TapeAndGraves">
     <!-- The tape across the top right corner; its margin is where its centre stands (Place). -->
-    <Canvas x:Name="Tape" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,94,94,0">
+    <Canvas x:Name="Tape" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,94,94,0" IsHitTestVisible="False">
       <Canvas>
         <Canvas.RenderTransform>
           <RotateTransform Angle="45" />
@@ -93,23 +113,13 @@
     <!-- The graveyard along the foot, 690 wide; the numbers are the window's the panel was drawn on (right end, map's foot).
          Translucent, so that a map's names read through it (QA pass of 2026-10-31: opaque, a tombstone hid "RUAF Roadblock"). -->
     <Canvas x:Name="Graves" HorizontalAlignment="Right" VerticalAlignment="Bottom" Width="690" Height="110" Margin="0,0,94,0" Opacity="0.6">
-      <Canvas>
+      <Canvas IsHitTestVisible="False">
         <Canvas.RenderTransform>
           <TranslateTransform X="-800" Y="-751" />
         </Canvas.RenderTransform>
-        <Canvas x:Name="GravesLeft">
-          <Path Data="M868 847V826H861V821H868V814H873V821H880V826H873V847Z" Fill="{StaticResource RaisedBrush}" />
-          <Path Data="M925 849V828A9 9 0 0 1 943 828V849Z" Fill="{StaticResource RaisedBrush}" />
-          <Path Data="M1000 848V833A7 7 0 0 1 1014 833V848Z" Fill="{StaticResource RaisedBrush}" />
-          <Path Data="M1062 847V829H1056V825H1062V819H1066V825H1072V829H1066V847Z" Fill="{StaticResource RaisedBrush}" />
-          <Path Data="M800 861Q840 848 930 849T1080 846T1240 851T1380 846T1490 861Z" Fill="{StaticResource RaisedBrush}" />
-          <Path Data="M925 849V828A9 9 0 0 1 943 828V849" Stroke="{StaticResource LineStrongBrush}" StrokeThickness="0.8" />
-        </Canvas>
+        <Path x:Name="MoundWhole" Data="M800 861Q840 848 930 849T1080 846T1240 851T1380 846T1490 861Z" Fill="{StaticResource RaisedBrush}" />
         <Path x:Name="MoundPart" Data="M1130 861Q1180 848 1240 851T1380 846T1490 861Z" Fill="{StaticResource RaisedBrush}" Visibility="Collapsed" />
-        <Path Data="M1255 851V831A8 8 0 0 1 1271 831V851Z" Fill="{StaticResource RaisedBrush}" />
-        <Path Data="M1330 849V824H1323V819H1330V812H1335V819H1342V824H1335V849Z" Fill="{StaticResource RaisedBrush}" />
         <Path Data="M1422 850V790L1411 772L1414 770L1423 783V760L1427 760V777L1439 763L1442 766L1428 786V800L1447 788L1449 791L1428 808V850Z" Fill="{StaticResource RaisedBrush}" />
-        <Path Data="M1255 851V831A8 8 0 0 1 1271 831V851" Stroke="{StaticResource LineStrongBrush}" StrokeThickness="0.8" />
         <Canvas>
           <Canvas.RenderTransform>
             <TranslateTransform X="1147" Y="831.7" />
@@ -117,10 +127,29 @@
           <controls:Lantern x:Name="GravesPumpkin" />
         </Canvas>
       </Canvas>
+      <!-- The tombstones and the crosses, each on its own foot with its hit outline (Figures; Rules.DecoReactions.Graves). -->
+      <Canvas x:Name="GraveFigures" />
+      <!-- A bony hand out of the mound in front of a clicked tombstone or cross (Hand): Ink strokes, a palm, four fingers and a
+           thumb, about 13 DIP tall, clipped at the ground line so that it comes out of the earth. -->
+      <Canvas x:Name="HandPlace" Visibility="Collapsed" IsHitTestVisible="False">
+        <Canvas.Clip>
+          <RectangleGeometry Rect="-14,-30,28,30" />
+        </Canvas.Clip>
+        <Canvas>
+          <Canvas.RenderTransform>
+            <CompositeTransform x:Name="HandMove" TranslateY="17" CenterY="-1.5" />
+          </Canvas.RenderTransform>
+          <!-- The palm, then the forearm, four fingers fanned out, each with a knuckle, and the thumb. -->
+          <Path Data="M-2.4 -1.2Q-3.2 -3.6 -2.9 -5.6H2.9Q3.2 -3.6 2.4 -1.2Z" Fill="{StaticResource InkBrush}" Stroke="{StaticResource InkBrush}" StrokeThickness="0.6" StrokeLineJoin="Round" />
+          <Path Data="M0 9V-1.5M-2.5 -5.4L-4.1 -8.8L-4.9 -11.2M-0.9 -5.6L-1.3 -9.8L-1.5 -12.8M0.9 -5.6L1.3 -9.6L1.5 -12.4M2.5 -5.4L3.9 -8.4L4.7 -10.4M-2.4 -2L-4.9 -3.8L-6.4 -6"
+                Stroke="{StaticResource InkBrush}" StrokeThickness="1.1" StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" />
+        </Canvas>
+      </Canvas>
       <!-- A wisp of fog, Muted and faint, on the mound's foot, in front of the stones' feet; between raids it drifts along
            its lane and back to the start unseen (Drift; owner, 2026-11-01). Clipped to the lane, where the mound stands
-           high enough to hold it, and to the foot, far under the tombstones' tops (Rules.HalloweenDeco.FogLane). -->
-      <Canvas x:Name="Fog">
+           high enough to hold it, and to the foot, far under the tombstones' tops (Rules.HalloweenDeco.FogLane). A clicked
+           pumpkin's puff rolls out in the same lane (Puff). -->
+      <Canvas x:Name="Fog" IsHitTestVisible="False">
         <Canvas.Clip>
           <RectangleGeometry x:Name="FogClip" />
         </Canvas.Clip>
@@ -132,12 +161,27 @@
           <Ellipse Canvas.Left="-86" Canvas.Top="-4" Width="150" Height="8" Fill="{StaticResource FogBrush}" />
           <Ellipse Canvas.Left="-30" Canvas.Top="-2" Width="90" Height="4" Fill="{StaticResource FogBrush}" />
         </Canvas>
+        <Canvas x:Name="PuffLeft" Opacity="0">
+          <Canvas.RenderTransform>
+            <CompositeTransform x:Name="PuffLeftMove" TranslateX="360" TranslateY="101" />
+          </Canvas.RenderTransform>
+          <Ellipse Canvas.Left="-30" Canvas.Top="-7" Width="60" Height="14" Fill="{StaticResource PuffBrush}" />
+          <Ellipse Canvas.Left="-20" Canvas.Top="-4" Width="34" Height="8" Fill="{StaticResource PuffBrush}" />
+        </Canvas>
+        <Canvas x:Name="PuffRight" Opacity="0">
+          <Canvas.RenderTransform>
+            <CompositeTransform x:Name="PuffRightMove" TranslateX="360" TranslateY="101" />
+          </Canvas.RenderTransform>
+          <Ellipse Canvas.Left="-30" Canvas.Top="-7" Width="60" Height="14" Fill="{StaticResource PuffBrush}" />
+          <Ellipse Canvas.Left="-14" Canvas.Top="-4" Width="34" Height="8" Fill="{StaticResource PuffBrush}" />
+        </Canvas>
       </Canvas>
+      <!-- The pumpkin's hit circle goes here, over all of it (Figures). -->
     </Canvas>
     </Grid>
 
     <!-- The ghost, behind the rail's edge until it looks out (Peek). -->
-    <Canvas x:Name="Ghost" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed">
+    <Canvas x:Name="Ghost" HorizontalAlignment="Left" VerticalAlignment="Top" Visibility="Collapsed" IsHitTestVisible="False">
       <Canvas.RenderTransform>
         <TranslateTransform x:Name="GhostShift" X="-26" Y="480" />
       </Canvas.RenderTransform>

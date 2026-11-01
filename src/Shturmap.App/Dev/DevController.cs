@@ -706,6 +706,16 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 Say("lit: " + lit);
                 AppLog.Info("Developer view: lit: " + lit);
                 break;
+            case "deco":
+                // Halloween's figures (owner, 2026-11-01): the pointer over one or a click on it, through the code the
+                // pointer's events call, or what the hit test finds over the decoration; written to the app log with its
+                // time, so a still's moment in a reaction can be told.
+                if (DevScript.DecoOf(step) is not { } deco)
+                    break;
+                var decoSaid = $"{step}: {window.DevDeco(deco.Act, deco.Figure, deco.N)}";
+                Say(decoSaid);
+                AppLog.Info("Developer view: " + decoSaid);
+                break;
             case "wait":
                 await Task.Delay(TimeSpan.FromSeconds(step.Number(0, 1)));
                 break;

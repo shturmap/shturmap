@@ -34,6 +34,14 @@
         <Path Data="M-8.2 -3.4L-5.2 -5.6L-3.8 -2.6ZM8.2 -3.4L5.2 -5.6L3.8 -2.6Z" Fill="#E2CF9C" />
         <Path Data="M-6 -0.2H-3.8V3H-1.1V-0.2H1.1V3H3.8V-0.2H6V5.4H-6Z" Fill="#E2CF9C" />
       </Canvas>
+      <!-- The face brightened as the candle flares (Flare: the graveyard's pumpkin answering the pointer): its light spills a
+           little past the carved edges, over the flicker, which goes on under it. -->
+      <Canvas x:Name="FaceFlare" Opacity="0">
+        <Path Data="M-8.2 -3.4L-5.2 -5.6L-3.8 -2.6ZM8.2 -3.4L5.2 -5.6L3.8 -2.6Z" Fill="#E2CF9C" Stroke="#99E2CF9C" StrokeThickness="1.4" StrokeLineJoin="Round" />
+        <Path Data="M-6 -0.2H-3.8V3H-1.1V-0.2H1.1V3H3.8V-0.2H6V5.4H-6Z" Fill="#E2CF9C" Stroke="#99E2CF9C" StrokeThickness="1.4" StrokeLineJoin="Round" />
+      </Canvas>
     </Canvas>
+    <!-- The candle's flare over the pumpkin: rings from AmberHi in the middle to Pumpkin outside (Flare). -->
+    <Canvas x:Name="FlareRings" Opacity="0" />
   </Canvas>
 </UserControl>

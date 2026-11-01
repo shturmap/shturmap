@@ -517,6 +517,23 @@ public sealed class DevToolsTests : IDisposable
         Assert.All(errors, e => Assert.Contains("'pointer' takes where on the map", e));
     }
 
+    // "deco" (owner, 2026-11-01: Halloween's figures answer the pointer): a figure, which of its kind for a tombstone or a
+    // cross (1 without a number), and hover or click; or hits. The bare tree answers nothing, and the spider and the
+    // pumpkin are one each.
+    [Fact]
+    public void The_deco_step_takes_a_figure_and_hover_or_click_or_hits()
+    {
+        var (steps, errors) = DevScript.Parse(string.Join('\n',
+            "deco spider hover", "deco Stone 2 click", "deco cross hover", "deco pumpkin click", "deco hits",
+            "deco", "deco tree hover", "deco spider 2 click", "deco stone 0 hover", "deco stone hover click", "deco pumpkin"));
+        Assert.Equal(
+            [(DevScript.DecoAct.Hover, "spider", 1), (DevScript.DecoAct.Click, "stone", 2), (DevScript.DecoAct.Hover, "cross", 1),
+                (DevScript.DecoAct.Click, "pumpkin", 1), (DevScript.DecoAct.Hits, "", 0)],
+            steps.Select(s => DevScript.DecoOf(s)!.Value));
+        Assert.Equal([6, 7, 8, 9, 10, 11], errors.Select(e => int.Parse(e.Split(':')[0]["line ".Length..], System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.All(errors, e => Assert.Contains("'deco' takes spider, stone [<n>], cross [<n>] or pumpkin", e));
+    }
+
     // A step that writes nothing for the app to read follows at once: the click on a tour line, the pointer's leaving
     // 0.4 s later and the snapshot after it keep the times the script gives them.
     [Theory]
@@ -529,6 +546,8 @@ public sealed class DevToolsTests : IDisposable
     [InlineData("pointer leave", true)]
     [InlineData("cards", true)]
     [InlineData("lit", true)]
+    [InlineData("deco spider hover", true)]
+    [InlineData("deco hits", true)]
     [InlineData("wait 0.4", true)]
     [InlineData("whatsnew", false)]
     [InlineData("whatsnew 2", false)]

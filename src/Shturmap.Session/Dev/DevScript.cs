@@ -57,6 +57,9 @@ public static class DevScript
         ["trail"] = "<x> <y> [<x> <y> ...]: where the pointer has been in the main window, for the cards to tell where it is heading; no pointer moves",
         ["cards"] = "writes the open cards' titles to the app log, with its time",
         ["lit"] = "writes what the linked highlight lights to the app log, with its time, and whether a lost focus is still waiting (a snapshot takes longer than the wait)",
+        ["deco"] = "spider | stone [<n>] | cross [<n>] | pumpkin, then hover | click; or hits: Halloween's figure under the pointer, or clicked, through the code the pointer's events call "
+            + "(the n-th tombstone or cross standing, from the left, 1 without a number), what it did written to the app log with its time; "
+            + "hits, what the window's own hit test finds at places of the decoration (the web, the thread, the spider, the tape, the mound, the fog, the tree, the glow, each figure)",
         ["pos"] = "<x> <y> <z> [yaw]: a screenshot at that world position",
         ["exits"] = "<name> [<name> ...] | all: the game's extract list as a screenshot taken now shows it, read from where text recognition hands it over (\"quoted\" names with spaces; a name ending in ? is marked ??:??:??); all: every extract of the raid's map for the side",
         ["repeat"] = "a screenshot at the last position again",
@@ -325,13 +328,48 @@ public static class DevScript
     private static bool PointerReads(DevStep step) =>
         PointerOf(step) is not null || step.Args is [var only] && only.Equals("leave", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>What a "deco" step does with one of Halloween's figures: the pointer comes over it, or clicks it; or the hit
+    /// test's findings over the decoration.</summary>
+    public enum DecoAct
+    {
+        Hover,
+        Click,
+        Hits,
+    }
+
+    /// <summary>The figures a "deco" step names: the spider, a tombstone, a cross, the pumpkin.</summary>
+    public static IReadOnlyList<string> DecoFigures { get; } = ["spider", "stone", "cross", "pumpkin"];
+
     /// <summary>
-    /// Whether the next step follows at once. The pointer's steps (hover, point, pointer, trail, cards, lit, and What's New's
-    /// click and leave) and "wait" write nothing for the app to read, and what they check is a matter of tenths of a second;
-    /// after every other step the app is given 0.3 s, as it reads the logs about twice a second.
+    /// A "deco" step (owner, 2026-11-01: Halloween's figures answer the pointer; docs/DESIGN.md "Halloween", *The reactions*):
+    /// "deco spider hover", "deco stone 2 click", "deco pumpkin click", the figure in lower case and which of its kind
+    /// standing, from the left (1 without a number; the spider and the pumpkin are one each), or "deco hits". Null for
+    /// anything else.
+    /// </summary>
+    public static (DecoAct Act, string Figure, int N)? DecoOf(DevStep step)
+    {
+        static DecoAct? Touch(string word) =>
+            word.Equals("hover", StringComparison.OrdinalIgnoreCase) ? DecoAct.Hover
+            : word.Equals("click", StringComparison.OrdinalIgnoreCase) ? DecoAct.Click
+            : null;
+        static string? Figure(string word) => DecoFigures.FirstOrDefault(f => f.Equals(word, StringComparison.OrdinalIgnoreCase));
+        return step.Args switch
+        {
+            [var hits] when hits.Equals("hits", StringComparison.OrdinalIgnoreCase) => (DecoAct.Hits, "", 0),
+            [var figure, var touch] when Figure(figure) is { } f && Touch(touch) is { } act => (act, f, 1),
+            [var figure, var n, var touch] when Figure(figure) is { } f && f is "stone" or "cross"
+                && int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var nth) && nth >= 1 && Touch(touch) is { } act => (act, f, nth),
+            _ => null,
+        };
+    }
+
+    /// <summary>
+    /// Whether the next step follows at once. The pointer's steps (hover, point, pointer, trail, cards, lit, deco, and What's
+    /// New's click and leave) and "wait" write nothing for the app to read, and what they check is a matter of tenths of a
+    /// second; after every other step the app is given 0.3 s, as it reads the logs about twice a second.
     /// </summary>
     public static bool FollowsAtOnce(DevStep step) =>
-        step.Verb is "hover" or "point" or "pointer" or "trail" or "cards" or "lit" or "wait"
+        step.Verb is "hover" or "point" or "pointer" or "trail" or "cards" or "lit" or "deco" or "wait"
         || step.Verb == "whatsnew" && WhatsNewOf(step) is { Act: WhatsNewAct.Click or WhatsNewAct.Leave };
 
     /// <summary>A folder a step names, with its %VARIABLES% expanded: a script kept in the repository names no user's
@@ -413,6 +451,11 @@ public static class DevScript
             if (verb == "focus" && FocusOf(step) is null)
             {
                 errors.Add($"line {i + 1}: 'focus' takes one of help, feedback, settings, map, rail or a control's x:Name");
+                continue;
+            }
+            if (verb == "deco" && DecoOf(step) is null)
+            {
+                errors.Add($"line {i + 1}: 'deco' takes spider, stone [<n>], cross [<n>] or pumpkin, then hover or click; or hits");
                 continue;
             }
             steps.Add(step);

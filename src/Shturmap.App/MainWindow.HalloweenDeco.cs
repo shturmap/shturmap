@@ -10,7 +10,9 @@ namespace Shturmap.App;
 // docs/DESIGN.md §4, "Halloween"): the Ш-o'-lantern in the status bar and as the window's icon, and on the map panel the web
 // and spider, the tape, the graveyard and the ghost (Controls.MapDeco). All of it comes and goes with HalloweenNow, looked
 // at once a minute and at each state change, so a window left open past 2 November goes plain by itself. Outside the
-// season that look at the date is all there is: no element is made and nothing else runs.
+// season that look at the date is all there is: no element is made and nothing else runs. Between raids its figures answer
+// the pointer (owner, 2026-11-01; Rules.DecoReactions): the window says when they may (DecoAnswers), the decoration does
+// the rest.
 public sealed partial class MainWindow
 {
     // The lantern's room in the status bar: its width, a little air, and the bar's 16 DIP to the first light.
@@ -73,6 +75,7 @@ public sealed partial class MainWindow
         deco.Visibility = ViewModel.DeskUp ? Visibility.Collapsed : Visibility.Visible;
         deco.BetweenRaids(HalloweenDeco.StandOnTheMap(_phase));
         PlaceHalloweenDeco();
+        deco.Answer(DecoAnswers());
 
         var now = DateTime.Now;
         if (_phase != RaidPhase.Menu)
@@ -108,6 +111,28 @@ public sealed partial class MainWindow
         _spiderLook.Start();
     }
 
+    // Whether the figures answer the pointer now (owner, 2026-11-01; Rules.DecoReactions.MayAnswer): between raids, with the
+    // effects on, outside a picture, the tour closed and the desk down. The effects are asked anew at each touch.
+    private bool DecoAnswers() =>
+        DecoReactions.MayAnswer(_phase, DecoSettings.AnimationsEnabled, SnapshotMode || DemoMode, TourOpen, ViewModel.DeskUp);
+
+    // The tour opened or closed: with it open the figures hold still and take no pointer (the owner's Q2), and a reaction
+    // running stops at once.
+    private void AnswerHalloweenPointer() => _mapDeco?.Answer(DecoAnswers());
+
+    // A click's drop is over: the spider's next trip down is timed anew from here, so it never goes down again just after it
+    // came back up (Rules.DecoReactions.TimesTheNextTrip).
+    private void TimeNextSpiderTrip()
+    {
+        var now = DateTime.Now;
+        _spiderDue = now + HalloweenDeco.SpiderAfter(_decoDice.NextDouble());
+        if (_spiderLook is not { } look || _stopped)
+            return;
+        look.Stop();
+        look.Interval = _spiderDue - now;
+        look.Start();
+    }
+
     // Right above the map, under the desk and everything else that lies over it (the glance's plate, the cue, the notes,
     // the tour's dim, the flyouts).
     private void Dress()
@@ -116,7 +141,8 @@ public sealed partial class MainWindow
         _spiderDue = now + HalloweenDeco.SpiderAfter(_decoDice.NextDouble());
         _ghostDue = now + HalloweenDeco.GhostAfter(_decoDice.NextDouble());
         _lastRaid = now - HalloweenDeco.GhostAfterRaid;
-        _mapDeco = new MapDeco();
+        _mapDeco = new MapDeco { MayAnswer = DecoAnswers };
+        _mapDeco.NextTrip += TimeNextSpiderTrip;
         MapPanel.Children.Insert(MapPanel.Children.IndexOf(Map) + 1, _mapDeco);
         _mapDeco.KeepOff(Map.Readout);
         // The status bar says whether it has the room (FitStatusBar, FitLantern).
@@ -131,8 +157,9 @@ public sealed partial class MainWindow
     {
         if (_mapDeco is null)
             return;
-        _spiderLook?.Stop();
+        // The decoration first: a click's drop it ends asks for the next trip, which the timer's stop then takes back.
         _mapDeco.Stop();
+        _spiderLook?.Stop();
         MapPanel.Children.Remove(_mapDeco);
         _mapDeco = null;
         StatusRight.Children.Remove(_lantern);
