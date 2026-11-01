@@ -4,6 +4,11 @@ The German lines of the What's New card, a translation of docs/whats-new.md, whi
 written and read. Each section is a version of that file, with its lines in the same order and their previews as they
 are; the release's name stays as it is. Words: docs/glossary-de.md.
 
+## 0.7.4 · Kaomoji
+
+- desk · Die Wiki-Seite des Items · Zeig auf ein Item auf dem Desk: Seine Karte endet mit WIKI-SEITE, dem Eintrag im Tarkov-Wiki.
+- notes · Die Liste folgt der Maus · Zeig auf die Map: Eine zu lange Liste scrollt zur Zeile, die dort leuchtet, abgehakt oder nicht.
+
 ## 0.7.3 · Kaomoji
 
 - halloween · Halloween · Fledermäuse tragen deine Extracts, dazu etwas Deko. Endet nach dem 2. November von selbst.

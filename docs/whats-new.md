@@ -32,6 +32,11 @@ that language (docs/DESIGN.md §8, "Texts"): a section per version this file has
 with on, each with this section's lines in the same order and their previews as they are, the names and words
 translated. A version the translation lacks, or whose lines aren't this section's, shows from this file.
 
+## 0.7.4 · Kaomoji
+
+- desk · The item's wiki page · Point at a desk item: its card ends in WIKI PAGE, its page on the Tarkov wiki.
+- notes · The list follows the pointer · Point at the map: a long list scrolls to the row lit there, ticked off or not.
+
 ## 0.7.3 · Kaomoji
 
 - halloween · Halloween · Bats carry your extracts, with a little decoration. Goes by itself after 2 November.
