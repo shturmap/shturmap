@@ -868,4 +868,8 @@
     <value>Neue Desk-Seite nach dem Raid.</value>
     <comment>en: A new desk page after the raid.</comment>
   </data>
+  <data name="DeskCleared" xml:space="preserve">
+    <value>Desk geleert.</value>
+    <comment>en: Desk cleared.</comment>
+  </data>
 </root>

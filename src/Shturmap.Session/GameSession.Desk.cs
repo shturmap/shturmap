@@ -53,8 +53,9 @@ public sealed partial class GameSession
     private readonly SemaphoreSlim _deskPricesWake = new(0, 1);
 
     // What a new page after a raid took away, for its notice's UNDO (owner, 2026-10-26: "Button + fresh after raid"; CLEAR
-    // gone, 2026-10-27): the page to put back, and the change it showed; until a reading comes, or it is put back. The
-    // notice's going is the window's to say: it drops the link (the page held here is then let go with the next reading).
+    // gone, 2026-10-27), or settings' CLEAR THE DESK (owner, 2026-11-01): the page to put back, and the change it showed;
+    // until a reading comes, or it is put back. The notice's going is the window's to say: it drops the link (the page held
+    // here is then let go with the next reading).
     private sealed record DeskUndoHeld(int Id, GameMode Mode, DeskPage Page, DeskChange? Change);
 
     private DeskUndoHeld? _deskUndo;
@@ -197,10 +198,44 @@ public sealed partial class GameSession
     }
 
     /// <summary>
-    /// The notice's UNDO (owner, 2026-10-26; kept with the new page after a raid when CLEAR went, 2026-10-27): the page a new
-    /// page after a raid took away put back as the mode's, the page the first reading after the raid would have made of the
-    /// page before it (its regions, cells, picks and reading times), standing at once (it is no reading: nothing comes in).
-    /// False when that page is no longer held: a reading came since, or it was put back already.
+    /// CLEAR THE DESK in settings (owner, 2026-11-01, after a player's report that the desk no longer updated: "add a button
+    /// to reset the desk"; docs/DESIGN.md §4, *The stash desk*, *Clearing the page in settings*): the page of the mode in
+    /// hand forgotten, as before its first reading, so the desk says "Screenshot your stash…" and the next stash or gear
+    /// screenshot starts the page anew; kept so in desk.json. The other mode's page, the stash marks, the notes, the readings
+    /// log and every setting stay. Its notice "Desk cleared." offers UNDO for 8 s, as a new page after a raid's does, which
+    /// puts the very page back while no reading came. No question (principle 7). The regions forgotten.
+    /// </summary>
+    public async Task<int> ClearDeskAsync()
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var mode = _mode;
+            var change = _deskChangeMode == mode ? _deskChange : null;
+            var had = _desk.Forget(mode);
+            var regions = had?.Regions.Count ?? 0;
+            // A page cleared: a new page after a raid's notice, if it is still owed, has nothing left to offer back.
+            _deskFreshOwed = null;
+            _deskUndo = had is null ? null : new DeskUndoHeld(++_deskUndoIds, mode, had, change);
+            AppLog.Info($"Desk cleared by the player ({mode}): {regions} regions forgotten");
+            Study.Ui("desk.clear", ("regions", regions));
+            SaveDeskIfDirty();
+            Publish();
+            Say(SessionTexts.DeskCleared, DeskUndoSeconds, undo: _deskUndo is { } held ? new DeskUndoOffer(held.Id, _deskReadings) : null);
+            return regions;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>
+    /// The notice's UNDO (owner, 2026-10-26; kept with the new page after a raid when CLEAR went, 2026-10-27; settings'
+    /// CLEAR THE DESK's too, 2026-11-01): the page a new page after a raid took away put back as the mode's, the page the
+    /// first reading after the raid would have made of the page before it, or the page CLEAR THE DESK forgot, as it was
+    /// (its regions, cells, picks and reading times), standing at once (it is no reading: nothing comes in). False when that
+    /// page is no longer held: a reading came since, or it was put back already.
     /// </summary>
     public async Task<bool> UndoDeskAsync(int id)
     {

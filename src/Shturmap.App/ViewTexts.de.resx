@@ -768,4 +768,20 @@
     <value>Der Desk (DESK, oben in der linken Spalte): dein letzter Stash- oder Gear-Screenshot, jedes Item mit Preis; zeig auf ein Item für seine Karte, klick drauf, um seinen Flea-Preis zu kopieren (auf der Karte einstellbar), Rechtsklick heftet seine Karte an.</value>
     <comment>en: The desk (DESK, at the top of the left column): your last stash or gear screenshot, each item priced; point at an item for its card, click it to copy its flea price (the card sets how), right-click it to pin its card.</comment>
   </data>
+  <data name="SettingsClearDesk" xml:space="preserve">
+    <value>DESK LEEREN</value>
+    <comment>en: CLEAR THE DESK</comment>
+  </data>
+  <data name="SettingsClearDeskTip" xml:space="preserve">
+    <value>Vergisst die Desk-Seite: Der nächste Screenshot von Stash oder Gear beginnt sie neu. Deine Markierungen, Notizen und Einstellungen bleiben.</value>
+    <comment>en: Forgets the desk's page: the next screenshot of your stash or gear starts it anew. Your stash marks, notes and settings stay.</comment>
+  </data>
+  <data name="SettingsDetailedLog" xml:space="preserve">
+    <value>Ausführliches Log</value>
+    <comment>en: Detailed log</comment>
+  </data>
+  <data name="SettingsDetailedLogTip" xml:space="preserve">
+    <value>Schreibt mehr in Shturmaps Log: was bei jedem gelesenen Screenshot, jeder Einblendung und jedem Timer geschah, Zeile für Zeile, um einem Problem nachzugehen. Das Log bleibt auf diesem PC und hält seine Regeln ein (keine Positionen, keine IDs, Benutzerordner maskiert); die Diagnosedaten eines Berichts enthalten seine letzten Zeilen. Aus, solange nicht angehakt.</value>
+    <comment>en: Writes more to the app log: what each reading, cue and timer did, line by line, to look into a problem. The log stays on this PC and keeps its rules (no positions, no ids, your user folder masked); a report's diagnostics carry its last lines. Off unless you tick it.</comment>
+  </data>
 </root>

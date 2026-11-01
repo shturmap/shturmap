@@ -15,7 +15,7 @@ public class DeskSessionTests
 {
     internal const string Water = "000000000000000000000401", Wallet = "000000000000000000000402";
 
-    private static ItemSources Sources(GameMode _) => new()
+    internal static ItemSources Sources(GameMode _) => new()
     {
         Items = new Dictionary<string, ApiItem>
         {

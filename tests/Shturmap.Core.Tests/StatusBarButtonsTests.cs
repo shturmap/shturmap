@@ -42,8 +42,10 @@ public class StatusBarButtonsTests
     {
         var doc = MainWindow();
         var settings = Clicks(Named(doc, "SettingsFlyout"));
+        // CLEAR THE DESK beside FORGET ALL MARKS and the Detailed log tick under APP AND DATA (owner, 2026-11-01).
         foreach (var handler in new[] { "OnCrashModeClick", "OnUpdateModeClick", "OnLogFolderClick", "OnPrivacyClick",
-                     "OnLicencesClick", "OnUninstallClick", "OnUninstallConfirmClick" })
+                     "OnLicencesClick", "OnUninstallClick", "OnUninstallConfirmClick", "OnForgetMarksClick", "OnClearDeskClick",
+                     "OnDetailedLogClick" })
             Assert.Contains(handler, settings);
         Assert.DoesNotContain("OnCopyDiagnosticsClick", settings);
         // Where a developer build puts "Keep a study log" (filled in code; a release has no switch).

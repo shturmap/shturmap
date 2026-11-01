@@ -5,7 +5,8 @@ namespace Shturmap.App.Rules;
 /// page after a raid*): the first desk reading after a raid of the mode starts an empty page, and its one-line notice "A new
 /// desk page after the raid." offers UNDO. The session keeps the page (GameSession.UndoDeskAsync); this is the view's rule.
 /// CLEAR, which emptied the page by hand with the same notice and UNDO, went on 2026-10-27 (owner, from the decision page:
-/// D1 B, the newest look in front).
+/// D1 B, the newest look in front); CLEAR THE DESK in settings (owner, 2026-11-01: "add a button to reset the desk"), a
+/// reset for a page gone wrong, offers the same UNDO by the same rule.
 /// </summary>
 public static class DeskFreshPage
 {

@@ -561,6 +561,12 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>Whether anything is known of the stash: FORGET ALL MARKS in settings is live then.</summary>
     [ObservableProperty] public partial bool HasMarks { get; set; }
 
+    /// <summary>Whether the stash desk has a page in this mode: CLEAR THE DESK in settings is live then.</summary>
+    [ObservableProperty] public partial bool HasDeskPage { get; set; }
+
+    /// <summary>"Detailed log" in settings: off unless the player ticked it (owner, 2026-11-01).</summary>
+    [ObservableProperty] public partial bool DetailedLog { get; set; }
+
     /// <summary>Help's "Uninstall Shturmap…" asks its one question.</summary>
     [ObservableProperty] public partial bool UninstallAsking { get; set; }
 

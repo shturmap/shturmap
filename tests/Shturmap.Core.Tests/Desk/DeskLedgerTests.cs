@@ -148,6 +148,34 @@ public sealed class DeskLedgerTests : IDisposable
         Assert.Equal(ZhukOther, back.Region("stash")!.Cells.Single(c => c.I == 2).ItemId);
     }
 
+    // Settings' CLEAR THE DESK (owner, 2026-11-01: "add a button to reset the desk"): the mode's page is forgotten, as
+    // before its first reading, kept so in the file, and given back for the notice's UNDO; the other mode's stays; the next
+    // reading is the mode's first. Forgetting a mode with no page changes nothing.
+    [Fact]
+    public void Forget_takes_the_modes_page_and_leaves_the_others()
+    {
+        var path = Path.Combine(_root, "desk.json");
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Cell(0, 0, 1, 2, Water)), Backpack(Cell(0, 0, 1, 1, Wallet))));
+        ledger.Apply(GameMode.Pvp, Page(1, Stash(Cell(4, 4, 1, 1, Salewa))));
+        ledger.Save(path);
+        var had = ledger.Page(GameMode.Pve);
+
+        Assert.Same(had, ledger.Forget(GameMode.Pve));
+        Assert.True(ledger.Dirty);
+        Assert.Null(ledger.Page(GameMode.Pve));
+        ledger.Save(path);
+        var file = DeskLedger.Load(path);
+        Assert.Null(file.Page(GameMode.Pve));
+        Assert.Equal(Salewa, Assert.Single(file.Page(GameMode.Pvp)!.Region("stash")!.Cells).ItemId);
+
+        Assert.Null(ledger.Forget(GameMode.Pve));
+        Assert.False(ledger.Dirty);
+        var change = ledger.Apply(GameMode.Pve, Page(2, Stash(Cell(3, 3, 1, 2, Water))));
+        Assert.True(change.First);
+        Assert.Null(ledger.Page(GameMode.Pve)!.Region("backpack"));
+    }
+
     // A page of no region (the desk file as the desk's CLEAR left it, 2026-10-26 to 27): the next reading is the mode's
     // first again, its regions come in, the rest stands as never read.
     [Fact]

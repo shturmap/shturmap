@@ -15,15 +15,16 @@ namespace Shturmap.Session;
 public sealed record SessionNotice(string Text, TimeSpan Duration, bool OffersReport = false)
 {
     /// <summary>The notice offers UNDO for the desk's page (owner, 2026-10-26: a new page after a raid; the desk's CLEAR,
-    /// which had it too, gone 2026-10-27): what <see cref="GameSession.UndoDeskAsync"/> takes; null for every other
-    /// notice.</summary>
+    /// which had it too, gone 2026-10-27; settings' CLEAR THE DESK, 2026-11-01): what <see cref="GameSession.UndoDeskAsync"/>
+    /// takes; null for every other notice.</summary>
     public DeskUndoOffer? Undo { get; init; }
 }
 
 /// <summary>
-/// The desk's page a new page after a raid took away, as its notice offers it back (owner, 2026-10-26: "Button + fresh
-/// after raid"; docs/DESIGN.md §4, *The stash desk*, *A new page after a raid*): UNDO stands while the notice does and no
-/// reading came after <paramref name="Reading"/>.
+/// The desk's page a new page after a raid or settings' CLEAR THE DESK took away, as its notice offers it back (owner,
+/// 2026-10-26: "Button + fresh after raid"; 2026-11-01: "add a button to reset the desk"; docs/DESIGN.md §4, *The stash
+/// desk*, *A new page after a raid*, *Clearing the page in settings*): UNDO stands while the notice does and no reading
+/// came after <paramref name="Reading"/>.
 /// </summary>
 /// <param name="Id">Which page: <see cref="GameSession.UndoDeskAsync"/> puts it back while it is the one held.</param>
 /// <param name="Reading">The desk's reading counter (<see cref="Shturmap.Core.Desk.DeskView.Reading"/>) when it was offered:
@@ -312,6 +313,10 @@ public sealed record SessionSnapshot
 
     /// <summary>Whether the study log is being kept this session.</summary>
     public bool StudyLogOn { get; init; }
+
+    /// <summary>Whether "Detailed log" is ticked (off unless ticked; owner, 2026-11-01): the app log writes its DEBUG lines.
+    /// <c>--verbose</c> writes them whatever it says.</summary>
+    public bool DetailedLog { get; init; }
 
     /// <summary>Whether "Delete screenshots after reading" is ticked: each new one is deleted once it was read.</summary>
     public bool DeleteScreenshots { get; init; }

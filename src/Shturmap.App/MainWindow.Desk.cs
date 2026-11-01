@@ -118,7 +118,7 @@ public sealed partial class MainWindow
         }
         else if (view is null && _deskShown is not null)
         {
-            // The mode changed to one without a page: the desk says so.
+            // The mode changed to one without a page, or settings' CLEAR THE DESK forgot it (2026-11-01): the desk says so.
             _deskShown = null;
             _deskPins = [];
             _deskPointed = null;
@@ -418,7 +418,7 @@ public sealed partial class MainWindow
     }
 
     // ---- a new page after a raid: its notice's UNDO (owner, 2026-10-26: "Button + fresh after raid"; CLEAR, which had the
-    // same notice and UNDO, gone 2026-10-27) ----
+    // same notice and UNDO, gone 2026-10-27); settings' CLEAR THE DESK's too (2026-11-01) ----
 
     /// <summary>What a notice's UNDO does, and the desk's reading counter it was offered at (a later reading ends it).</summary>
     private sealed record NoticeUndoAct(int Reading, Func<Task<bool>> Run);

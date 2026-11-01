@@ -868,4 +868,8 @@
     <value>A new desk page after the raid.</value>
     <comment>Notice when the first stash or gear screenshot read after a raid starts the stash desk's page anew (owner, 2026-10-26): nothing of the page from before the raid is kept, only what this screenshot showed. An UNDO link stands beside it while the notice does (about 8 s) and no other screenshot is read meanwhile; it keeps the page from before the raid with this screenshot taken into it. "Desk" is the stash desk, the view beside Plan (PLAN | DESK); "page" is what the desk shows, the regions read so far.</comment>
   </data>
+  <data name="DeskCleared" xml:space="preserve">
+    <value>Desk cleared.</value>
+    <comment>Notice after CLEAR THE DESK in settings (owner, 2026-11-01: "add a button to reset the desk"): the stash desk's page for this game mode was forgotten, and the desk shows its line for no page until the next stash or gear screenshot starts it anew. An UNDO link stands beside it while the notice does (about 8 s) and no screenshot is read meanwhile; it puts the page back as it was. "Desk" is the stash desk, the view beside Plan (PLAN | DESK).</comment>
+  </data>
 </root>

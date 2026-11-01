@@ -6,6 +6,40 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-01: desk reset and detailed log
+
+**Asked** (owner, 2026-11-01, after a player reported through the app that the stash desk no longer updated on their
+screenshots, release 0.7.4): "add a button to reset the desk and add an option to include the
+extensive logging even in the release version." The report's cause (menu screenshots taken from the hideout carry a
+position in their name and went the raid's way) is fixed on its own (DESIGN.md §2). **Built** (DESIGN.md §4, "Settings",
+*What you have*, *The stash desk*, *Clearing the page in settings*; §8, "App log", "Diagnostics", "The desk file",
+"Developer aids"; PRIVACY.md): CLEAR THE DESK („DESK LEEREN“) in settings beside FORGET ALL MARKS, in its look, muted
+and dead while the mode has no page: it forgets the page of the mode in hand (`DeskLedger.Forget`,
+`GameSession.ClearDeskAsync`), saved, the desk back to "Screenshot your stash in the game's menus.", the next stash or
+gear screenshot the mode's first reading; the other mode's page, the marks, the notes, the readings log and every setting
+stay; app log "Desk cleared by the player (Pve): 2 regions forgotten", study `settings.clearDesk` and `desk.clear`. Its
+notice "Desk cleared." („Desk geleert.“) offers the new page after a raid's UNDO, by its rule and for its 8 s: it cost one
+text and a held page, the rest was built, so the tooltip doesn't say "for good". The tick "Detailed log" („Ausführliches
+Log“) under APP AND DATA, after LOG FOLDER's row, off unless ticked, `log.detailed` in shturmap.db, read as the settings
+file opens: the app log's DEBUG lines in any build (`AppLog.Detailed`; `--verbose` and `--demo` force them,
+`AppLog.VerboseForced`), one INFO line "Detailed log: on" or "off" at a toggle and "Detailed log: on" at a start with it
+ticked, `SessionSnapshot.DetailedLog`; the diagnostics' header says "Detailed log: on/off". The 1 MB daily cap and the
+seven days stay; a detailed log can reach the cap in a long session, accepted. **Found** (every `AppLog.Debug` call in
+`src`, 29, checked against §8's rules): two wrote a position, both made-up and neither in a player's run: the website
+demo's "Demo: fix n at (x, y, z)" (now "Demo: fix n"; `tools\fake-raid.ps1 -Demo` still finds "Demo: fix 2") and the
+developer view's "screenshot at (x, y, z), facing … (the screenshot's name)" and "path point n at (x, y, z)" (the log now
+gets "screenshot taken" and "path point n"; the view's own list and a script's answer keep the rest); none writes an
+account or profile id or game file contents; "Notice: …" carries quest and item names and folders (masked), never a
+position. The diagnostics' 200-line tail and the crash records' 50 lines go through the same masking and `Redact`:
+nothing to change there. Tests: `DeskClearSessionTests`, `DetailedLogTests` (a collection run alone: the switch is one
+value for the whole app, and every session sets it as it opens), `DeskLedgerTests`, `DiagnosticsTests`,
+`StatusBarButtonsTests`. **Open:** the layout check of the settings view at 900×560 in English, German and the
+pseudo-language (the coordinator's: the row beside FORGET ALL MARKS, which wraps where it must, and the tick under APP AND
+DATA); the senior translator's review of the five texts; the UI QA pass, if the coordinator counts it a new feature;
+whether the notice and its UNDO are in reach with settings open at 900×560 (the notice stands at the map's top centre,
+the flyout opens under the gear; a click outside a flyout may only close it: not checked); a What's New line at the next
+release.
+
 ## 2026-11-01: desk card wiki link
 
 **Asked** (owner, 2026-11-01): "When clicking on an icon in the desk view there should be a link to the wiki entry of the

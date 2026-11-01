@@ -156,7 +156,8 @@ public partial class App : Application
     {
         var cli = CommandLine();
         // The website demo times its clip by its DEBUG lines (tools\fake-raid.ps1 -Demo).
-        AppLog.Verbose = cli.Contains("--verbose") || cli.Contains("--demo");
+        // The Detailed log setting turns them on too, once the session opens (GameSession.SetDetailedLogAsync).
+        AppLog.VerboseForced = cli.Contains("--verbose") || cli.Contains("--demo");
         AppLog.Info($"Starting Shturmap {GameSession.Version} ({BuildKind}, {AppPaths.Default.KindText} data folder) on {Diagnostics.WindowsVersion()}");
 #if DEVTOOLS
         if (DevUninstallTest(cli))
