@@ -32,9 +32,9 @@ public sealed record Focus(IReadOnlySet<string> Quests, string? Item = null, str
 /// <summary>
 /// Linked highlighting (brushing and linking): rows say what they show with attached properties, and pointing at
 /// one highlights every other row, card and map marker that shows the same quest, item or marker. Nothing to
-/// click; the highlight goes when the pointer leaves. Linked elements may lie inside one another (an objective's
-/// line in its quest's block, a need cell in its quest's row): the innermost one around the pointer is the one
-/// pointed at, and leaving it returns to the one around it (<see cref="PointerNest{T}"/>).
+/// click; the highlight goes a moment after the pointer leaves (<see cref="LinkGrace"/>). Linked elements may lie
+/// inside one another (an objective's line in its quest's block, a need cell in its quest's row): the innermost one
+/// around the pointer is the one pointed at, and leaving it returns to the one around it (<see cref="PointerNest{T}"/>).
 /// </summary>
 public static class Linked
 {
@@ -136,6 +136,13 @@ public static class Linked
     // The linked elements the pointer is in; the innermost is the one pointed at (_source).
     private static readonly PointerNest<FrameworkElement> Nest = new(IsWithin);
     private static FrameworkElement? _source;
+
+    // The element whose focus is lit (Current): the one pointed at or, while a lost focus waits (Rules.LinkGrace), the one the
+    // pointer left; null for a focus set from outside the rows (the map's places).
+    private static FrameworkElement? _shown;
+
+    // The wait of a lost focus before the highlight follows the pointer (Rules.LinkGrace); made at the first.
+    private static Microsoft.UI.Dispatching.DispatcherQueueTimer? _grace;
 
     // The element the cards were last told about (Hovered), until they are told it was left.
     private static FrameworkElement? _cardSource;
@@ -266,7 +273,7 @@ public static class Linked
         Nest.Clear();
         if (element is not null)
             Nest.Enter(element);
-        Refocus();
+        Refocus(entered: element is not null);
     }
 
     /// <summary>The quest's block in a window's lists (the tallest loaded element showing just that quest), or null.</summary>
@@ -278,12 +285,21 @@ public static class Linked
     /// <summary>
     /// Sets the focus from outside the rows, e.g. a map marker under the pointer. With <paramref name="bringIntoView"/> (the
     /// pointer on the map) a list a lit row stands in out of view, the rail or a card that scrolls inside, scrolls just far
-    /// enough to show it, and so does a card that opens while this focus holds (<see cref="ShowLitOn"/>).
+    /// enough to show it, and so does a card that opens while this focus holds (<see cref="ShowLitOn"/>). Null (the pointer
+    /// off the map's places) lets go after the wait a row's leave takes (<see cref="LinkGrace"/>), so moving from one place
+    /// to the next lights the next straight across.
     /// </summary>
     public static void Set(Focus? focus, bool bringIntoView = false)
     {
         Nest.Clear();
         _source = null;
+        if (LinkGrace.Waits(entered: focus is not null, lit: Current is not null))
+        {
+            _fromMap = false;
+            WaitThenFollow();
+            return;
+        }
+        _shown = null;
         Apply(focus);
         _fromMap = bringIntoView && focus is not null;
         if (_fromMap)
@@ -318,13 +334,17 @@ public static class Linked
     public static void LetGo()
     {
         Nest.Clear();
-        Refocus();
+        Refocus(entered: false);
         _fromMap = false;
+        // At once: nobody is looking, there is no next row to switch to (Rules.LinkGrace).
+        _shown = null;
         Apply(null);
     }
 
     private static void Apply(Focus? focus)
     {
+        // Whatever lights now ends the wait of a lost focus.
+        _grace?.Stop();
         if (focus == Current)
             return;
         Current = focus;
@@ -668,7 +688,7 @@ public static class Linked
                 if (Nest.Leave(element) || ReferenceEquals(_cardSource, element))
                 {
                     Nest.Clear();
-                    Refocus();
+                    Refocus(entered: false);
                 }
             };
             // Rows need a fill to be hit anywhere, not just on their text.
@@ -711,13 +731,13 @@ public static class Linked
     private static void Enter(FrameworkElement element)
     {
         Nest.Enter(element);
-        Refocus();
+        Refocus(entered: true);
     }
 
     private static void Exit(FrameworkElement element)
     {
         Nest.Leave(element);
-        Refocus();
+        Refocus(entered: false);
     }
 
 #if DEVTOOLS
@@ -751,14 +771,16 @@ public static class Linked
 #endif
 
     // The pointer entered or left a linked element: what it points at now is the innermost one it is in.
-    private static void Refocus()
+    private static void Refocus(bool entered)
     {
         var top = Nest.Top;
         if (!ReferenceEquals(top, _source))
         {
-            // Resting on something is the closest the study log gets to "looked at it"; passing over it is not.
+            // Resting on something is the closest the study log gets to "looked at it"; passing over it is not. Written once,
+            // as the pointer leaves it: a lost focus's wait writes nothing, and a counted rest outlasts it (LinkGrace.Rested),
+            // so what is lit then is what was rested on.
             var dwell = DateTime.Now - _enteredAt;
-            if (_source is { } left && dwell >= TimeSpan.FromMilliseconds(400) && Current is { } focus)
+            if (_source is { } left && dwell >= LinkGrace.Rested && Current is { } focus)
             {
                 Study.Ui("hover", ("quests", focus.Quests.ToList()), ("item", focus.Item), ("marker", focus.Marker), ("objective", focus.Objective), ("s", dwell),
                     ("where", CardStack.For(left.XamlRoot)?.Contains(left) == true ? "card" : "list"));
@@ -768,11 +790,20 @@ public static class Linked
             // The pointer in a list or on a card: no list moves for it (a list never moves under the pointer, and one
             // beside it moved while skimming would lose the reader's place).
             _fromMap = false;
-            Apply(top is null ? null : FocusOf(top));
+            // A leave, out of a row into the one around it (a card's body, a quest's block) or into nothing, keeps what was lit
+            // a moment, and a row entered in it lights at once: moving from one objective's row to the next across the few
+            // DIP between them used to put out the row and the map's places and light them again a few milliseconds later
+            // (owner, 2026-11-01: "the highlight gets briefly interrupted, making the view seem so "flicker""; LinkGrace).
+            if (LinkGrace.Waits(entered, lit: Current is not null))
+                WaitThenFollow();
+            else
+                Follow();
         }
         // For the cards the pointer is on the innermost element that opens one: an objective's line opens none, and
         // on it the cards stay with its quest's block. With no such element around, the one pointed at counts (a
-        // row that only highlights lets hover cards go, as before).
+        // row that only highlights lets hover cards go, as before). The cards keep their own times and wait for nothing
+        // here: a gap crossed only stops a card about to open and starts their settling again (CardStack), which the next
+        // row does anyway.
         var holder = Nest.Outward().FirstOrDefault(e => KeyOf(e) is not null) ?? top;
         if (ReferenceEquals(holder, _cardSource))
             return;
@@ -782,6 +813,63 @@ public static class Linked
         if (holder is not null)
             Hovered?.Invoke(holder, KeyOf(holder));
     }
+
+    // What the pointer is in now lights: its innermost linked element's focus, or nothing.
+    private static void Follow()
+    {
+        _shown = _source;
+        Apply(_source is null ? null : FocusOf(_source));
+    }
+
+    // A lost focus stays lit for LinkGrace.Wait, then the highlight follows the pointer to wherever it is then; anything lit
+    // in the meantime (a row entered, a place on the map, a let-go) ends the wait (Apply). The wait runs from the focus lost:
+    // a further leave in it (off the card's body too) doesn't lengthen it.
+    private static void WaitThenFollow()
+    {
+        if (_stopped)
+            return;
+        if (_grace is null && Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread() is { } queue)
+        {
+            _grace = queue.CreateTimer();
+            _grace.Interval = LinkGrace.Wait;
+            _grace.IsRepeating = false;
+            _grace.Tick += (_, _) =>
+            {
+                if (!_stopped)
+                    Follow();
+            };
+        }
+        if (_grace is null)
+            Follow();
+        else if (!_grace.IsRunning)
+            _grace.Start();
+    }
+
+    // The app is ending (Stop).
+    private static bool _stopped;
+
+    /// <summary>The app is ending (MainWindow.StopForExit): the wait of a lost focus stops and none starts, so nothing is lit
+    /// or put out after the window's XAML has been taken down.</summary>
+    public static void Stop()
+    {
+        _stopped = true;
+        _grace?.Stop();
+    }
+
+#if DEVTOOLS
+    /// <summary>What is lit, and whether a lost focus is waiting (Rules.LinkGrace), for a script's "lit" step: a snapshot takes
+    /// longer than the wait.</summary>
+    internal static string DevLit() =>
+        (Current is not { } focus ? "nothing"
+            : string.Join(", ", new[]
+            {
+                focus.Quests.Count > 0 ? "quests " + string.Join(' ', focus.Quests) : null,
+                focus.Objective is { } objective ? "objective " + objective : null,
+                focus.Item is { } item ? "item " + item : null,
+                focus.Marker is { } marker ? "marker " + marker : null,
+            }.Where(part => part is not null)))
+        + (_grace?.IsRunning == true ? "; a lost focus waiting" : "");
+#endif
 
     private static Focus FocusOf(FrameworkElement element)
     {
@@ -830,7 +918,7 @@ public static class Linked
         // A row a linked set lights, not the thing pointed at itself (a portrait, a name, a cell): its glyph breathes with
         // the map's halos, and once the breath stops a bar stands at its left (Look). Small things among others take no
         // bar.
-        var lit = level == Rules.LinkLevel.Same && Current is { IsSet: true } && !ReferenceEquals(element, _source);
+        var lit = level == Rules.LinkLevel.Same && Current is { IsSet: true } && !ReferenceEquals(element, _shown);
         if (lit)
             LitRows[element] = GlyphsOf(element);
         else if (LitRows.Remove(element, out var glyphs))

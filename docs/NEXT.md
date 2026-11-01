@@ -59,6 +59,20 @@ three ticked objectives with the 2nd lit in ink and amber, and Scout's hover car
 - Not checked: German, 1600×900, the effects off, the real mouse on the map (the script's `point` goes through the same
   focus and card code, not the map's hit test), a UI QA pass.
 
+**The highlight across a row's gap.** **Asked** (owner): "When you move the mouse between the objectives, since the mouse
+briefly goes over through this only a few pixels high "border", the highlight gets briefly interrupted, making the view
+seem so "flicker"" (the gap itself: "which I think is good"). **Found:** the map already waited 0.25 s before following
+a lost focus (`MainWindow._focusClear`, DESIGN.md's "waits 0.25 s"), the rows didn't: in the 2 DIP between two objective
+rows the pointer is on the card's body (linked to the quest), so the row's tint went and the map's pulse spread from the
+objective's place to all the quest's places, a change the map's wait never covered, since the focus wasn't empty.
+**Built** (DESIGN.md *Motion*, "Visual language", linked highlight, "Quest cards"; `Rules.LinkGrace`, `LinkGraceTests`):
+one wait, in `Linked`: a leave (into the row around, into nothing, off a map place) keeps what was lit 0.25 s, an
+entered row lights at once, and the map follows the focus at once (its own wait gone). Cards unchanged. A developer
+step, `lit`, writes what is lit and whether a lost focus waits to the app log, since a snapshot takes longer than the
+wait. **Checked** headless at 900×560 in English on Break the Deal's held card in a Customs raid. **Open:** the real
+mouse on a hover card's rows (the script points through the raid card's lines, the same code); the map now drops its
+pulse at once when the window loses the focus (it waited 0.25 s there too).
+
 ## 2026-10-31: Halloween
 
 **Asked** (owner, 2026-10-31): "I want to ship a Halloween update today. I want to have cute little deco that is not too

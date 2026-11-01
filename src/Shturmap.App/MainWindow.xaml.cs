@@ -110,9 +110,6 @@ public sealed partial class MainWindow : Window
                 Linked.BreathChanged();
             }
         }), handledEventsToo: true);
-        _focusClear = WindowTimer(ApplyMapFocus);
-        _focusClear.Interval = TimeSpan.FromMilliseconds(250);
-        _focusClear.IsRepeating = false;
         Map.MarkerHovered += OnMarkerHovered;
         Map.MarkerClicked += OnMarkerClicked;
         ObserveActivation(this);
@@ -226,7 +223,7 @@ public sealed partial class MainWindow : Window
         _stopped = true;
         _clock.Stop();
         _noticeTimer.Stop();
-        _focusClear.Stop();
+        Linked.Stop();
         _updateTimer?.Stop();
         _cueTimer?.Stop();
         _glanceHide?.Stop();
@@ -1671,16 +1668,13 @@ public sealed partial class MainWindow : Window
     private bool HoldsFocus(SessionSnapshot? s, IReadOnlySet<string> focus) =>
         s is not null && HeldOnMap(s) is { Count: > 0 } held && held.SetEquals(focus);
 
-    private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _focusClear;
-
-    // Moving from one row to the next passes through "nothing in focus" for a moment; showing that moment would
-    // make every marker on the map blink. So a new focus applies at once, but losing it waits a little.
+    // The map follows the focus at once. Moving from one row to the next passes through "nothing in focus" for a moment;
+    // the focus itself waits a little before it lets go (Rules.LinkGrace), for the rows and the map alike: until
+    // 2026-11-01 the map waited here on its own, 0.25 s, and the rows went dark in that moment (owner: "flicker"). After
+    // the app's end has begun a late wait draws nothing (StopForExit).
     private void OnFocusChanged()
     {
-        _focusClear.Stop();
-        if (Linked.Current is null)
-            _focusClear.Start();
-        else
+        if (!_stopped)
             ApplyMapFocus();
     }
 

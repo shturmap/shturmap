@@ -528,6 +528,7 @@ public sealed class DevToolsTests : IDisposable
     [InlineData("pointer 0.4 0.5", true)]
     [InlineData("pointer leave", true)]
     [InlineData("cards", true)]
+    [InlineData("lit", true)]
     [InlineData("wait 0.4", true)]
     [InlineData("whatsnew", false)]
     [InlineData("whatsnew 2", false)]

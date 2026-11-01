@@ -699,6 +699,13 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 Say("cards: " + open);
                 AppLog.Info("Developer view: cards: " + open);
                 break;
+            case "lit":
+                // What the linked highlight lights, and whether a lost focus still waits (Rules.LinkGrace), written to the
+                // app log with its time: the wait is a quarter of a second, a snapshot takes longer.
+                var lit = Controls.Linked.DevLit();
+                Say("lit: " + lit);
+                AppLog.Info("Developer view: lit: " + lit);
+                break;
             case "wait":
                 await Task.Delay(TimeSpan.FromSeconds(step.Number(0, 1)));
                 break;

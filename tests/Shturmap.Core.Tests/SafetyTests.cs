@@ -102,6 +102,7 @@ public class SafetyTests
     {
         [Path.Combine("Shturmap.App", "MainWindow.xaml.cs")] = 1, // WindowTimer itself
         [Path.Combine("Shturmap.App", "Controls", "CardStack.cs")] = 2, // Stop, from StopForExit
+        [Path.Combine("Shturmap.App", "Controls", "Linked.cs")] = 1, // a lost focus's wait (LinkGrace): Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "MapView.cs")] = 4, // StopDrawing, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "DeskBoard.cs")] = 1, // the totals' count-up: Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "TextScale.cs")] = 1, // stopped as the window closes
