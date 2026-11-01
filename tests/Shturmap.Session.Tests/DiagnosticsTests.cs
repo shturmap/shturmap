@@ -75,6 +75,14 @@ public class DiagnosticsTests
         Assert.DoesNotContain("aaaa0001", text);
     }
 
+    // Whether the log at the end has its DEBUG lines (owner, 2026-11-01: the Detailed log setting).
+    [Fact]
+    public void It_says_whether_the_detailed_log_is_on()
+    {
+        Assert.Contains("Detailed log: off" + Environment.NewLine, Build(Snapshot()));
+        Assert.Contains("Detailed log: on" + Environment.NewLine, Build(Snapshot() with { DetailedLog = true }));
+    }
+
     [Fact]
     public void Only_the_last_lines_of_the_log_come_along()
     {

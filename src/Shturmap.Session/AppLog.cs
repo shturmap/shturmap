@@ -14,16 +14,27 @@ public enum LogLevel
 
 /// <summary>
 /// A small diagnostic log in %LOCALAPPDATA%\Shturmap\logs, one file per day, kept for 7 days: a short support trail
-/// (start, the game found, data loaded or why not, mode and raid changes, errors). DEBUG lines only with
-/// <c>--verbose</c>. The user's profile path is written as %USERPROFILE%; never game file contents, never profile or
-/// account ids (owner, 2026-10-03; docs/DESIGN.md §8, "App log").
+/// (start, the game found, data loaded or why not, mode and raid changes, errors). DEBUG lines only with the Detailed
+/// log setting or <c>--verbose</c>. The user's profile path is written as %USERPROFILE%; never game file contents, never
+/// profile or account ids, never a position, DEBUG lines included (owner, 2026-10-03; 2026-11-01; docs/DESIGN.md §8,
+/// "App log").
 /// </summary>
 public static class AppLog
 {
     private static LogFile? _file;
 
-    /// <summary>Writes DEBUG lines too (<c>--verbose</c>, and the website demo, which times itself by them).</summary>
-    public static bool Verbose { get; set; }
+    /// <summary>DEBUG lines whatever the setting: <c>--verbose</c>, and the website demo (<c>--demo</c>), which times its
+    /// clip by them.</summary>
+    public static bool VerboseForced { get; set; }
+
+    /// <summary>The "Detailed log" setting (owner, 2026-11-01: "an option to include the extensive logging even in the
+    /// release version"): DEBUG lines in any build while it is ticked. The session sets it as it opens and as the tick
+    /// changes (<see cref="GameSession.SetDetailedLogAsync"/>).</summary>
+    public static bool Detailed { get; set; }
+
+    /// <summary>Whether DEBUG lines are written: the Detailed log setting, or <c>--verbose</c> or <c>--demo</c>, which win
+    /// over it.</summary>
+    public static bool Verbose => VerboseForced || Detailed;
 
     public static string? Folder => _file?.Folder;
 

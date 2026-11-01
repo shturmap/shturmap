@@ -831,8 +831,9 @@ called a "radar", and pressing the screenshot key automatically a "bot". Hence t
 2026-10-03):
 
 - **Never share a position.** Shturmap shows the player's position to that player only: no squad map, no syncing
-  between players, no live sending of positions anywhere. The app log records no positions (only demo runs do, at
-  DEBUG), so a report doesn't carry them either.
+  between players, no live sending of positions anywhere. The app log records no positions, its DEBUG lines included
+  (until 2026-11-01 demo runs wrote their made-up ones at DEBUG; the Detailed log setting brings DEBUG lines to any
+  player's log, §8, "App log"), so a report doesn't carry them either.
   One thing comes close, and PRIVACY.md says it: The Lab, Labyrinth and Icebreaker are drawn from tile renders
   (§3), fetched for the part of the map on screen, and in a raid that part is usually where the player is. So
   tarkov.dev's image service can tell roughly where on such a map the player looks. It gets no position, no
@@ -2977,7 +2978,8 @@ through the same timer and player, at its real volume.
     went with it; a desk file it left with a page of no region is read as before (*A region never read*), the next
     reading the mode's first. The new page after a raid stays, and so does its UNDO: it is the one page change the
     player didn't ask for, so it is the one that is undone without a question (principle 7), and it costs nothing more:
-    the notice's link, two texts and the session's held page, all built and tested.
+    the notice's link, two texts and the session's held page, all built and tested. A reset for a page gone wrong came
+    back on 2026-11-01 in settings, not on the desk (*Clearing the page in settings*, below).
     - **The new page**: the first desk reading after a raid (the game's logs: a raid of the mode that started
       after the page's last reading and ended before the screenshot was taken; a load cancelled before its start is no
       raid; a PvP raid is the PvP page's) starts from an empty page: nothing of the page before is kept, stepped back or
@@ -2993,6 +2995,23 @@ through the same timer and player, at its real volume.
       A reading with no raid between keeps the page as before.
     Everything else stays: the readings log (each screenshot's entry as before), the in-raid glance (never on the desk's
     page), the prices.
+  - **Clearing the page in settings** (owner, 2026-11-01, after a player reported through the app that the desk no
+    longer updated on their screenshots, release 0.7.4: "add a button to reset the desk"; the report's
+    cause, hideout screenshots routed to the raid's path, is fixed on its own, §2; `GameSession.ClearDeskAsync`,
+    `DeskLedger.Forget`). CLEAR THE DESK („DESK LEEREN“) stands in settings beside FORGET ALL MARKS, under the tick
+    that reads menu screenshots, in the same small amber capitals, muted and dead while the mode has no page; its tooltip:
+    "Forgets the desk's page: the next screenshot of your stash or gear starts it anew. Your stash marks, notes and
+    settings stay." A click forgets the page of the mode in hand at once, as before its first reading, kept so in
+    `desk.json`: the desk shows its line for no page ("Screenshot your stash in the game's menus."), its pins and card
+    gone, and the next stash or gear screenshot is the mode's first reading, every region coming in. The other mode's
+    page, the stash marks, the notes, the readings log and every setting stay. No question (principle 7): its notice
+    "Desk cleared." („Desk geleert.“) offers the new page after a raid's UNDO, by the same rule and the same 8 s, which
+    puts the very page back (its regions, cells, picks and reading times; the pins don't come back) while no reading
+    came; it cost one text and a held page, everything else was built. The app log says "Desk cleared by the player
+    (Pve): 2 regions forgotten". It is not 0.7.0's CLEAR come back (*A new page after a raid*, above): that was a
+    control on the desk for a page grown messy, taken out when the newest look came to stand in front; this is a reset
+    for a page gone wrong, out of the way in settings, where the desk's own view stays as it is. A desk file 0.7.0's CLEAR
+    left (a page of no region) shows as a page and can be cleared the same way.
   - **The cell** (B1): the game's layout, with the price where the game prints the short name. Built (step B,
     2026-10-19, part 2: the view; what gives way where a cell is narrow, *As built*).
     - **Top right**, the cell's figure: where the flea is the better sale (its net at the last low after the fee at
@@ -3569,7 +3588,11 @@ through the same timer and player, at its real volume.
   drawing", *The grid*), "Delete
   screenshots after reading" (a tick, off unless ticked, with what goes and what stays; §2), "Read the extract list from
   screenshots" (a tick, on unless unticked, with what is looked at and that nothing of the picture is kept or sent;
-  §2), "Flea price to copy" (the stash desk's list price: the last low matched, or 1–20 % under or over it, 3 % under
+  §2), "Read your stash, gear and tasks from menu screenshots, and loot in a raid" (a tick, on unless unticked, with its
+  note; §2) and under it, side by side in its small capitals (wrapping under each other where the panel is too narrow),
+  FORGET ALL MARKS (*What you have*) and CLEAR THE DESK („DESK LEEREN“; owner, 2026-11-01: "add a button to reset the
+  desk"; *The stash desk*, *Clearing the page in settings*), each with its tooltip, amber while there is something to
+  take (marks; a desk page in this mode) and muted and dead while there is none, "Flea price to copy" (the stash desk's list price: the last low matched, or 1–20 % under or over it, 3 % under
   unless changed; owner, 2026-10-19, from a panel: D2; built in step C, 2026-10-19, as the desk card's control, − and +
   around the rule in amber, "3% UNDER", one state with the card's (owner, 2026-10-19: "UI elements for setting what is
   copied clearly visible"), with the note "Match, or 1–20% under or over the last low. The desk's card has the same
@@ -3577,7 +3600,10 @@ through the same timer and player, at its real volume.
   CRASH · ALWAYS SEND · NEVER) with what a crash report holds, "Updates" (AUTOMATIC · TELL ME ONLY · OFF, or "not
   available in this build"; an installed Shturmap whose updater couldn't start says that instead, with where the
   reason is and that the Setup repairs it, `Distribution.NoUpdatesText`); a row's choices wrap under each other beside
-  its name where the panel is too narrow for them, and a tick's name wraps; then APP AND DATA: LOG FOLDER, PRIVACY and LICENCES, in an installed build a muted
+  its name where the panel is too narrow for them, and a tick's name wraps; then APP AND DATA: LOG FOLDER, PRIVACY and
+  LICENCES, under them the tick "Detailed log" („Ausführliches Log“; owner, 2026-11-01: "an option to include the
+  extensive logging even in the release version"; off unless ticked, `log.detailed` in shturmap.db, applying at once,
+  what it writes said in its tooltip, not in a note, so the panel stays short; §8, "App log"), in an installed build a muted
   UNINSTALL SHTURMAP… with its question; at the foot the version and the kind of build (§8, "Study log",
   "Reports", "Distribution"). It never opens by itself; closing it drops an unanswered uninstall question.
   Split from help on 2026-10-03 (see "Status bar"); the blocks moved as they were.
@@ -4729,7 +4755,9 @@ Shturmap, and a full pass over the stash is the reset for those. The surface:
 - **One setting** (§2) and a line in tour chapter 1's "reads" list; under the setting, **FORGET ALL MARKS** (owner,
   2026-10-11: "a reset"): one click, no question, as NOT ANY MORE (a stash pass brings the marks back); every mark
   goes, and what the log said up to then stays forgotten at every later start (`StashLedger.ForgetAll`, the file's
-  `forgottenAt`); a notice counts what went. Muted and dead while there is nothing to forget.
+  `forgottenAt`); a notice counts what went. Muted and dead while there is nothing to forget. Beside it since
+  2026-11-01 CLEAR THE DESK, which forgets the stash desk's page and leaves the marks (*The stash desk*, *Clearing the
+  page in settings*); FORGET ALL MARKS leaves the desk's page.
 
 Cards behave like the nested tooltips in Crusader Kings III:
 
@@ -5293,7 +5321,7 @@ Rules:
   without taking the focus, so it can run while the owner plays ("Developer aids", *Quiet runs*). A change to what
   the player sees, and every release, is then reviewed by a UI QA pass that runs these checks and judges their pictures
   against this document (owner, 2026-10-15; docs/QA.md).
-  `--verbose` adds the app log's DEBUG lines; `--study` (developer builds) keeps a study log for one session; `--show-report` opens
+  `--verbose` adds the app log's DEBUG lines whatever the Detailed log setting says (§8, "App log"); `--study` (developer builds) keeps a study log for one session; `--show-report` opens
   the Report dialog with an example and what's sent, `--show-crash` the question after a crash (for snapshots;
   snapshots send nothing); `--send-report <text> <folder>` is a release's delivery check (§8 "Reports"; with
   `--fake-game <folder>` it leaves the player's data and study log alone; its lines still go to the app log): a
@@ -5622,7 +5650,8 @@ for unread), a slot's `slot`, `count` when more than one, `print` ("46/50"), `fi
 "?" cell's `pick` (a candidate clicked on its card, step C, 2026-10-19; carried over every reading in which the item
 picked is still among the cell's candidates, gone with one in which it isn't; until 2026-10-25 only over one that showed
 the cell as it was). A mode's `regions` may be empty (the desk's CLEAR left it so, 2026-10-26 to 27), and it is read
-back so, the next reading the mode's first. Item ids and the containers' names only: no pixel,
+back so, the next reading the mode's first. Settings' CLEAR THE DESK (2026-11-01) takes the mode out of `modes`, as
+before its first reading; the other mode stays. Item ids and the containers' names only: no pixel,
 no path, no other word. Read back, a window with
 no cell read whose title names no container (or that has none; until the owner's second test of 2026-10-25 only one of
 no cell and no title), and one attached to nothing that `missed` three readings, are left out (§4, *What it mirrors*); a
@@ -6285,14 +6314,30 @@ from the saved copy, English instead of the game's language, a folder not found,
 artwork not loaded). ERROR: what failed, with the exception. A step of the session's background work that fails (a
 line of the game's log, one log session's quest history, a look for the game, a position) is one ERROR line per kind
 of failure, and the work carries on (review of 2026-10-04: one database or file error used to end log following or
-the quest history for the rest of the session, with no line and the LOGS light still "live"). DEBUG only with `--verbose` (and the website demo,
-which times its clip by its lines): notices, the map surface, snapshots, fake games, the demo. Every line is
+the quest history for the rest of the session, with no line and the LOGS light still "live"). DEBUG only with the
+**Detailed log** setting or `--verbose` (owner, 2026-11-01, after a player's report that the stash desk no longer
+updated: "add an option to include the extensive logging even in the release version"; until then `--verbose` alone):
+the setting is a tick in settings' APP AND DATA (§4, "Settings"), off unless ticked, in any build, saved as
+`log.detailed` and read as the settings file opens, so the lines start with the session; ticking or unticking it
+applies at once and writes one INFO line, "Detailed log: on" or "off", and a start with it ticked says "Detailed log:
+on" (`GameSession.SetDetailedLogAsync`, `AppLog.Detailed`). `--verbose`, and the website demo, which times its clip by
+its lines, write them whatever the setting says (`AppLog.VerboseForced`). DEBUG says: notices, the desk's prices and keep
+levels, the desk's slot names and stems as drawn, the cues' and the roll call's sizes and hand-off points, What's New's
+plate, Halloween's sounds and bats, the map surface, snapshots, fake games, the developer view, the demo. Every line, DEBUG
+lines included (they can be in any player's log since 2026-11-01), is
 written with the profile folder as `%USERPROFILE%` (any case, either slash; that covers Documents, OneDrive and
 AppData under it); any other folder directly under a `Users` folder (another account's, or the profile's short
 "8.3" name) as `<user>`, the user's name as a folder elsewhere (Documents moved to another drive) as `<user>`, and
 the host of a network path as `<host>` (`PathMask`; review of 2026-10-04: only the exact profile folder was masked);
-no profile or account ids, no game file contents. At most 1 MB a day: a last WARN line says so
-and nothing more is written until the next day. Seven days kept; the old `spotter-*.log` files are removed.
+no profile or account ids, no game file contents, no position and no screenshot's name with its position (the check of
+every DEBUG line on 2026-11-01: the demo's fix line lost its made-up position, the developer view's screenshot and path
+lines theirs and the screenshot's name in the log, its own list keeping them; none of the others writes any of these).
+At most 1 MB a day: a last WARN line says so
+and nothing more is written until the next day. A detailed log can reach that in a long session (the desk's stems and the
+cues write a line each time they are drawn); that is accepted (2026-11-01): the cap and the seven days stay as they
+were, the folder stays small, and what comes past the cap that day is lost, as the WARN line says. A report's
+diagnostics take the log's last 200 lines either way (*Diagnostics*), which with DEBUG lines among them cover fewer
+minutes. Seven days kept; the old `spotter-*.log` files are removed.
 
 **Error messages** (owner, 2026-10-03). What the player sees says what failed in plain words, with the status where
 there is one, and what to do; the exception goes to the app log only. Data (`LoadProblem`): "Couldn't reach tarkov.dev,
@@ -6330,8 +6375,11 @@ tarkov.dev's as loaded (with "extract names also in de" when the game's own name
 state (loaded, offline copy
 or failed with the kind, status and plain reason, and when it was checked); the active quest count; whether "Delete
 screenshots after reading", "Read the extract list from screenshots" and "Read your stash, gear and tasks from menu
-screenshots" are on (§2; the two readings with the recognition's language); the study log
-on or off (developer builds); and today's last 200 app-log lines. Paths are masked, every 24-digit id (profiles, accounts, quests) is
+screenshots" are on (§2; the two readings with the recognition's language); whether the Detailed log is on ("Detailed
+log: on", so a reader knows whether the lines below have their DEBUG ones; 2026-11-01, *App log*); the study log
+on or off (developer builds); and today's last 200 app-log lines (a detailed log's DEBUG lines among them, under the
+same rules as every line, so they carry nothing a report must not; checked 2026-11-01: `AppLog.Tail` and the crash
+records' 50 lines go through the same masking and `Redact`). Paths are masked, every 24-digit id (profiles, accounts, quests) is
 cut to `<id>`, and no quest names or lists go along (`Redact`), nor anything of the stash file, the operational tasks
 file, the notes file or the readings log (the app log's lines on the operational readings, a table's and since
 2026-10-25 a trader's task view's, count rows, entries and refreshes and never name a task).

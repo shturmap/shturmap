@@ -450,11 +450,11 @@
   </data>
   <data name="NoticeUndo" xml:space="preserve">
     <value>UNDO</value>
-    <comment>A notice at the top of the map or the stash desk: the amber link beside "A new desk page after the raid." (owner, 2026-10-26), standing while the notice does (about 8 s) and no screenshot is read meanwhile; it puts the desk's page from before the raid back. Capitals, as the notice's REPORT link; about 35 DIP at 11 px.</comment>
+    <comment>A notice at the top of the map or the stash desk: the amber link beside "A new desk page after the raid." (owner, 2026-10-26) and "Desk cleared." (settings' CLEAR THE DESK, 2026-11-01), standing while the notice does (about 8 s) and no screenshot is read meanwhile; it puts the desk's page from before the raid, or from before the clear, back. Capitals, as the notice's REPORT link; about 35 DIP at 11 px.</comment>
   </data>
   <data name="NoticeUndoTip" xml:space="preserve">
     <value>Put the desk's page back</value>
-    <comment>Tooltip and screen reader name of the notice's UNDO link (NoticeUndo): the desk's page as it was before the first screenshot after a raid started a new one.</comment>
+    <comment>Tooltip and screen reader name of the notice's UNDO link (NoticeUndo): the desk's page as it was before the first screenshot after a raid started a new one, or before CLEAR THE DESK in settings forgot it.</comment>
   </data>
   <data name="NoticeDismissName" xml:space="preserve">
     <value>Dismiss the notice</value>
@@ -767,5 +767,21 @@
   <data name="HelpDesk" xml:space="preserve">
     <value>The desk (DESK, at the top of the left column): your last stash or gear screenshot, each item priced; point at an item for its card, click it to copy its flea price (the card sets how), right-click it to pin its card.</value>
     <comment>Help: paragraph on the stash desk, the view beside Plan that mirrors a stash or GEAR screenshot with each item's price: its card, the click that copies a list price, the right-click that pins the card. One sentence.</comment>
+  </data>
+  <data name="SettingsClearDesk" xml:space="preserve">
+    <value>CLEAR THE DESK</value>
+    <comment>Settings: link under the stash tick box, beside FORGET ALL MARKS (owner, 2026-11-01: "add a button to reset the desk"), that forgets the stash desk's page for this game mode, so the next stash or gear screenshot starts it anew; a notice "Desk cleared." with UNDO follows. "Desk" is the stash desk, the view beside Plan (PLAN | DESK). Upper case, small, as FORGET ALL MARKS; keep it short, it stands beside that link in a 480 px panel.</comment>
+  </data>
+  <data name="SettingsClearDeskTip" xml:space="preserve">
+    <value>Forgets the desk's page: the next screenshot of your stash or gear starts it anew. Your stash marks, notes and settings stay.</value>
+    <comment>Settings: tooltip of CLEAR THE DESK. "Stash marks" are what FORGET ALL MARKS takes back (what Shturmap learned of the stash for the quests); "notes" the player's own notes on quest cards.</comment>
+  </data>
+  <data name="SettingsDetailedLog" xml:space="preserve">
+    <value>Detailed log</value>
+    <comment>Settings, under APP AND DATA: a tick box's words, and its name for screen readers (owner, 2026-11-01: "an option to include the extensive logging even in the release version"): the app log (LOG FOLDER) also writes its detail lines, to look into a problem a player reports. Off unless ticked.</comment>
+  </data>
+  <data name="SettingsDetailedLogTip" xml:space="preserve">
+    <value>Writes more to the app log: what each reading, cue and timer did, line by line, to look into a problem. The log stays on this PC and keeps its rules (no positions, no ids, your user folder masked); a report's diagnostics carry its last lines. Off unless you tick it.</value>
+    <comment>Settings: tooltip of the Detailed log tick. "Reading" is a screenshot read (the extract list, the stash, the desk); a "cue" the big words over the map (RAID LOADING, the extract list's roll call); "ids" the game's profile and account ids; "diagnostics" what a report includes (Include diagnostics).</comment>
   </data>
 </root>

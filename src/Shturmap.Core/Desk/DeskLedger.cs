@@ -73,8 +73,21 @@ public sealed class DeskLedger
         return new DeskChange(merge.Page, merge.Changed, old is null) { Refused = merge.Refused, Kept = merge.Kept, Dropped = merge.Dropped };
     }
 
-    /// <summary>Puts a page back as the mode's, exactly as it was (the UNDO of a new page after a raid's notice): its
-    /// regions, cells, picks and reading times.</summary>
+    /// <summary>
+    /// Forgets the mode's page (owner, 2026-11-01: "add a button to reset the desk"; settings' CLEAR THE DESK): the mode
+    /// has no page, as before its first reading, and the next reading is its first. The other mode's page stays. The page
+    /// it had, for the notice's UNDO (<see cref="Restore"/>); null when there was none.
+    /// </summary>
+    public DeskPage? Forget(GameMode mode)
+    {
+        if (!_pages.Remove(mode, out var had))
+            return null;
+        Dirty = true;
+        return had;
+    }
+
+    /// <summary>Puts a page back as the mode's, exactly as it was (the UNDO of a new page after a raid's notice, and of
+    /// settings' CLEAR THE DESK): its regions, cells, picks and reading times.</summary>
     public void Restore(GameMode mode, DeskPage page)
     {
         _pages[mode] = page;

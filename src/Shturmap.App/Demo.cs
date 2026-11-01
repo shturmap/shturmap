@@ -100,7 +100,9 @@ public sealed partial class MainWindow
             return;
         _demoLastFix = fix;
         _demoFixes++;
-        AppLog.Debug($"Demo: fix {_demoFixes} at {fix.Position}");
+        // The app log never writes a position, DEBUG lines included (owner, 2026-11-01, the Detailed log setting; the demo's
+        // positions are made up, but the rule has no exceptions): the count is what tools\fake-raid.ps1 -Demo times by.
+        AppLog.Debug($"Demo: fix {_demoFixes}");
         ViewModel.NoticeOpen = false;
         if (_demoFixes == 1)
             PlayDemo();

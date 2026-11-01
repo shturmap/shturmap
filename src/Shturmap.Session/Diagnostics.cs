@@ -72,6 +72,8 @@ public static class Diagnostics
         Line("Read your stash, gear and tasks from menu screenshots", !s.ReadStash ? "off"
             : s.StashReaderMissing ? "on, but Windows has no text recognition language"
             : s.StashReaderLanguage is { } stashLanguage ? $"on ({stashLanguage})" : "on");
+        // And whether the log below has its DEBUG lines (owner, 2026-11-01: the Detailed log setting).
+        Line("Detailed log", s.DetailedLog ? "on" : "off");
 #if DEVTOOLS
         // Developer builds only: a release has no study log (owner, 2026-10-03).
         Line("Study log", s.StudyLogOn ? "on" : "off");

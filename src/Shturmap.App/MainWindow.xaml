@@ -622,12 +622,23 @@
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind ReadStashNote}" />
                 <!-- FORGET ALL MARKS (owner, 2026-10-11: "a reset"): every mark goes at once, as NOT ANY MORE on an item's
-                     card takes one; live only while there are marks (docs/DESIGN.md §4, "What you have"). -->
-                <HyperlinkButton Padding="0" Margin="22,2,0,0" Click="OnForgetMarksClick" IsEnabled="{x:Bind ViewModel.HasMarks, Mode=OneWay}"
-                                 ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsForgetMarksTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsForgetMarks}">
-                  <TextBlock Text="{x:Bind local:ViewTexts.SettingsForgetMarks}" Style="{StaticResource StatusText}" FontSize="11"
-                             Foreground="{x:Bind MarksLinkBrush(ViewModel.HasMarks), Mode=OneWay}" />
-                </HyperlinkButton>
+                     card takes one; live only while there are marks (docs/DESIGN.md §4, "What you have"). Beside it CLEAR
+                     THE DESK (owner, 2026-11-01: "add a button to reset the desk"): the desk's page in this mode goes, the
+                     next stash or gear screenshot starts it anew, its notice offers UNDO; live only while there is a page
+                     (docs/DESIGN.md §4, *The stash desk*, *Clearing the page in settings*). They wrap under each other where
+                     the panel is too narrow. -->
+                <controls:WrapRow Margin="22,2,0,0" HorizontalSpacing="18" VerticalSpacing="4">
+                  <HyperlinkButton Padding="0" Click="OnForgetMarksClick" IsEnabled="{x:Bind ViewModel.HasMarks, Mode=OneWay}"
+                                   ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsForgetMarksTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsForgetMarks}">
+                    <TextBlock Text="{x:Bind local:ViewTexts.SettingsForgetMarks}" Style="{StaticResource StatusText}" FontSize="11"
+                               Foreground="{x:Bind MarksLinkBrush(ViewModel.HasMarks), Mode=OneWay}" />
+                  </HyperlinkButton>
+                  <HyperlinkButton Padding="0" Click="OnClearDeskClick" IsEnabled="{x:Bind ViewModel.HasDeskPage, Mode=OneWay}"
+                                   ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsClearDeskTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsClearDesk}">
+                    <TextBlock Text="{x:Bind local:ViewTexts.SettingsClearDesk}" Style="{StaticResource StatusText}" FontSize="11"
+                               Foreground="{x:Bind MarksLinkBrush(ViewModel.HasDeskPage), Mode=OneWay}" />
+                  </HyperlinkButton>
+                </controls:WrapRow>
                 <!-- The stash desk's copy rule (owner, 2026-10-19, from a panel: D2; owner, 2026-10-19: "UI elements for setting
                      what is copied clearly visible"; docs/DESIGN.md §4, *The stash desk*, *The click*): the last low matched,
                      or 1–20 % under or over it, 3 % under unless changed; the same − and + as on the desk's card, one
@@ -749,6 +760,25 @@
                     <TextBlock Text="{x:Bind local:ViewTexts.SettingsLicences}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
                   </HyperlinkButton>
                 </StackPanel>
+                <!-- The app log's DEBUG lines in any build (owner, 2026-11-01: "an option to include the extensive logging
+                     even in the release version"): off unless ticked, saved with the settings, applying at once; the log
+                     keeps its rules and its daily cap (docs/DESIGN.md §8, "App log"). What it writes is in its tooltip. -->
+                <ToggleButton IsChecked="{x:Bind ViewModel.DetailedLog, Mode=OneWay}" Click="OnDetailedLogClick" Margin="0,2,0,0"
+                              Style="{StaticResource TickToggle}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsDetailedLog}"
+                              ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsDetailedLogTip}">
+                  <Grid ColumnSpacing="9">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                            Background="{x:Bind StudyBoxBrush(ViewModel.DetailedLog), Mode=OneWay}">
+                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
+                                Visibility="{x:Bind ShownIfTrue(ViewModel.DetailedLog), Mode=OneWay}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsDetailedLog}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </Grid>
+                </ToggleButton>
                 <!-- Removing Shturmap from here as well as from Windows' Settings, with the data only on a tick
                      (owner, 2026-10-03; docs/DESIGN.md §8, "Distribution"). Installed builds only. -->
                 <HyperlinkButton Padding="0" Margin="0,2,0,0" Click="OnUninstallClick" Visibility="{x:Bind UninstallVisibility}"
@@ -1770,8 +1800,9 @@
                                Visibility="{x:Bind ShownIfTrue(ViewModel.NoticeOffersReport), Mode=OneWay}">
                 <TextBlock Text="{x:Bind ReportOfferText}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
               </HyperlinkButton>
-              <!-- A notice that took the desk's page away (a new page after a raid) offers it back while it stands and no
-                   reading came since (owner, 2026-10-26; docs/DESIGN.md §4, *The stash desk*, *A new page after a raid*). -->
+              <!-- A notice that took the desk's page away (a new page after a raid, CLEAR THE DESK in settings) offers it
+                   back while it stands and no reading came since (owner, 2026-10-26, 2026-11-01; docs/DESIGN.md §4, *The
+                   stash desk*, *A new page after a raid*, *Clearing the page in settings*). -->
               <HyperlinkButton x:Name="NoticeUndo" Padding="6,0" Click="OnNoticeUndoClick" VerticalAlignment="Center"
                                Visibility="{x:Bind ShownIfTrue(ViewModel.NoticeOffersUndo), Mode=OneWay}"
                                ToolTipService.ToolTip="{x:Bind local:ViewTexts.NoticeUndoTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.NoticeUndoTip}">

@@ -41,7 +41,9 @@ When you press Send in "Report a problem or idea" (the feedback button at the to
   game, its logs and its screenshots folder were found, the game mode and language, the state of tarkov.dev's data,
   how many quests are active, whether "Delete screenshots after reading", "Read the extract list from screenshots" and
   "Read your stash, gear and tasks from menu screenshots, and loot in a raid" are ticked (and the language Windows
-  reads in), and the last 200 lines of Shturmap's own log. Never what it saw in your screenshots or logs.
+  reads in), whether "Detailed log" is ticked, and the last 200 lines of Shturmap's own log (with "Detailed log" ticked
+  they say more of what Shturmap did, under the same rules: no positions, no ids, your user folder masked). Never what
+  it saw in your screenshots or logs.
 
 2. A crash report, if you allow it
 ----------------------------------

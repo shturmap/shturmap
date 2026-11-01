@@ -237,6 +237,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         (_store, _storeNotice) = SettingsFile.Open(paths.Database, DateTime.Now);
         _picks = new QuestPicks(_store.GetSetting, _store.SetSetting);
         _ticks = new ObjectiveTicks(_store.GetSetting, _store.SetSetting);
+        OpenDetailedLog();
         Study.Context = StudyContext;
 #if DEVTOOLS
         // Developer builds only (owner, 2026-10-03); a release leaves the study log off and any old days alone.
@@ -2258,6 +2259,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             GameLanguage = _settings.Language,
             Language = ShownLanguage(),
             StudyLogOn = Study.Enabled,
+            DetailedLog = _detailedLog,
             DeleteScreenshots = _deleteScreenshots,
             ScreenshotKeys = _settings.ScreenshotKeys,
             Plan = _plan,

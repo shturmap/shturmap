@@ -63,10 +63,12 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
     public DevMap? MapNamed(string normalizedName) =>
         Maps().FirstOrDefault(m => string.Equals(m.NormalizedName, normalizedName, StringComparison.OrdinalIgnoreCase));
 
-    private void Say(string line)
+    // The line in the view's history and to a script; the app log gets <paramref name="logged"/> where given: it never
+    // writes a position or a screenshot's name, DEBUG lines included (owner, 2026-11-01, the Detailed log setting).
+    private void Say(string line, string? logged = null)
     {
         _history.Add($"{DateTime.Now:HH:mm:ss}  {line}");
-        AppLog.Debug("Developer view: " + line);
+        AppLog.Debug("Developer view: " + (logged ?? line));
         Done?.Invoke(line);
     }
 
@@ -242,7 +244,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
         if (RecordingPath)
         {
             Path.Add(place);
-            Say($"path point {Path.Count} at {place}");
+            Say($"path point {Path.Count} at {place}", logged: $"path point {Path.Count}");
             return;
         }
         Shoot(place, Yaw);
@@ -277,7 +279,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
             return;
         Yaw = yaw;
         var file = game!.Screenshot(p, yaw);
-        Say($"screenshot at {p}, facing {yaw:0}° ({System.IO.Path.GetFileName(file)})");
+        Say($"screenshot at {p}, facing {yaw:0}° ({System.IO.Path.GetFileName(file)})", logged: "screenshot taken");
     }
 
     /// <summary>The last position again (F9), as a second screenshot from the same spot.</summary>
