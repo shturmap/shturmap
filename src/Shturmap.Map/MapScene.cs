@@ -89,7 +89,14 @@ public sealed record MapMarker(string Id, MarkerKind Kind, WorldPoint Position, 
 /// <summary>An area drawn as an outline, e.g. a quest zone or an extract's footprint.</summary>
 public sealed record MapZone(string Id, MarkerKind Kind, IReadOnlyList<WorldPoint> Outline, string? Group = null);
 
-public sealed record PlayerFix(WorldPoint Position, double? YawDegrees, DateTime At);
+public sealed record PlayerFix(WorldPoint Position, double? YawDegrees, DateTime At)
+{
+    /// <summary>
+    /// A screenshot tap's position (the second or a later screenshot of a quick run; docs/DESIGN.md §4, "Screen anatomy",
+    /// *Screenshot taps*): it moves the marker silently, without a ping, and the view goes where the taps' code takes it.
+    /// </summary>
+    public bool Quiet { get; init; }
+}
 
 /// <summary>Everything the renderer draws for one map.</summary>
 public sealed class MapScene

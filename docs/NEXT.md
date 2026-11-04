@@ -6,6 +6,29 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-04: screenshot taps
+
+**Asked** (the owner: "We do not want to work with global macros in the app. What we can do, however, is to check if
+the user tapped the screenshot button in short succession and assign function to that … two-tapping the screenshot
+button toggles the map-zoom between close and 2/3 and three-taps zooms fully out"; from the decision page of
+2026-11-04, D2 A, named "Screenshot taps"). **Built** (DESIGN.md §2, principle 8, "Screen anatomy", *Screenshot taps*,
+"Keyboard"): in a raid a screenshot within 0.7 s of the one before, by the files' times, is a tap of the same run
+(`ScreenshotTaps`); the first is an ordinary screenshot, the later ones move the position silently (`PlayerFix.Quiet`:
+no trail point, no ping, no replay fix) and their pictures aren't read; two taps toggle near (the zoom last set by hand,
+per map) and the area (1.7 times the whole map's zoom, around the player), three show the whole map, a later tap
+overriding the code before (`TapViews`, `MapView.ScreenshotTapped`); the view moves over 0.6 s, at once with the
+animation effects off; following stays on and the taps' whole map stays whole until the player changes the view
+(`FollowState.HoldsWhole`); a plate in the notices' place says each code, naming the other one for the first three runs
+(`MainWindow.Taps`); help's KEYS and the whole-map button's tooltip name it; the study log's `map.taps`. The timing
+was checked in the game the same day (owner: a quick double's files 0.195 s apart, a triple's 0.175 s and 0.180 s,
+single presses 1.5 s and 2.0 s), so the window is 0.7 s and the panel's 0.63 s "floor" is gone. A developer step
+`taps [<n>] [<seconds>]` and the replay `tools\qa\screenshot-taps.devscript`. **Open:** the What's New line at the
+release; the UI QA pass (a new feature); the 0 key's and the button's whole map still give way to the next position while
+following (DESIGN.md's keyboard table), where three taps' stays whole: the same view, two rules, for the owner to settle;
+near is remembered for the app's run, not kept between runs; a mid-move still of the 0.6 s move (no `shturmap-cli
+frames` scene for it) and a run with Windows' animation effects off (no switch for it in a developer run: the jump is
+the code's `scene.Pulse` branch, as the roll call's) were not taken.
+
 ## 2026-11-04: the stash at its very top read as a window
 
 **Asked** (the owner, after playing on 2026-11-03 with the dev build: "when you scroll to the very top of the stash the

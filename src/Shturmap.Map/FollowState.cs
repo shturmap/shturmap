@@ -21,20 +21,49 @@ public sealed class FollowState
     /// </summary>
     public bool Away { get; private set; }
 
+    /// <summary>
+    /// Three screenshot taps showed the whole map (docs/DESIGN.md §4, "Screen anatomy", *Screenshot taps*): following,
+    /// a new position leaves it whole, until the player changes the view (a drag, a zoom, F, two taps, 0 or the button).
+    /// </summary>
+    public bool HoldsWhole { get; private set; }
+
     public void Set(bool on)
     {
         On = on;
         Away = false;
+        HoldsWhole = false;
     }
 
     /// <summary>The map was dragged: the view is the player's until the next position. Following stays on.</summary>
-    public void Dragged() => Away = On;
+    public void Dragged()
+    {
+        Away = On;
+        HoldsWhole = false;
+    }
 
     /// <summary>The whole map was shown: as a drag, the view is the player's until the next position.</summary>
-    public void Fitted() => Away = On;
+    public void Fitted()
+    {
+        Away = On;
+        HoldsWhole = false;
+    }
+
+    /// <summary>Three screenshot taps showed the whole map: it stays whole, following or not, until the player changes it.</summary>
+    public void TappedWhole()
+    {
+        Away = On;
+        HoldsWhole = On;
+    }
+
+    /// <summary>The player zoomed by hand: the whole map the taps showed is theirs now, and the next position brings the view back.</summary>
+    public void ZoomedByHand() => HoldsWhole = false;
 
     /// <summary>The view was centred on the position (a new position arrived, or the player asked to see it).</summary>
-    public void Centred() => Away = false;
+    public void Centred()
+    {
+        Away = false;
+        HoldsWhole = false;
+    }
 
     /// <summary>The map was zoomed. True when the view should centre on the player again: following, and not away.</summary>
     public bool Zoomed() => On && !Away;
@@ -56,7 +85,11 @@ public sealed class FollowState
     /// (<see cref="Shturmap.Core.Navigation.Facing.Fresh"/>): an old position is put in the middle, since nothing
     /// says any more which way the player looks.
     /// </summary>
-    public static MapPoint? Target(MapScene scene, Camera camera, DateTime now)
+    public static MapPoint? Target(MapScene scene, Camera camera, DateTime now) => Target(scene, camera.Viewport, camera.Zoom, now);
+
+    /// <summary>Where the view's centre goes to show the player in a view of <paramref name="viewport"/> pixels at
+    /// <paramref name="zoom"/> (a view about to be moved to, as screenshot taps' are).</summary>
+    public static MapPoint? Target(MapScene scene, SkiaSharp.SKSize viewport, double zoom, DateTime now)
     {
         if (scene.Player is not { } fix)
             return null;
@@ -66,7 +99,7 @@ public sealed class FollowState
         // Clockwise from "up" on the screen; map units grow to the right and downward, a pixel is 1 / zoom of them.
         var heading = scene.Projection.ScreenHeadingDegrees(fix.Position, yaw) * Math.PI / 180;
         return new MapPoint(
-            at.X + Math.Sin(heading) * camera.Viewport.Width * Lead / camera.Zoom,
-            at.Y - Math.Cos(heading) * camera.Viewport.Height * Lead / camera.Zoom);
+            at.X + Math.Sin(heading) * viewport.Width * Lead / zoom,
+            at.Y - Math.Cos(heading) * viewport.Height * Lead / zoom);
     }
 }

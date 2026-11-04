@@ -63,6 +63,7 @@ public static class DevScript
         ["pos"] = "<x> <y> <z> [yaw]: a screenshot at that world position",
         ["exits"] = "<name> [<name> ...] | all: the game's extract list as a screenshot taken now shows it, read from where text recognition hands it over (\"quoted\" names with spaces; a name ending in ? is marked ??:??:??); all: every extract of the raid's map for the side",
         ["repeat"] = "a screenshot at the last position again",
+        ["taps"] = "[<n>] [<seconds>]: screenshot taps, n screenshots at the last position (2), seconds apart (0.2, quick presses' pace), each written then: the first an ordinary screenshot, the second and third a code the map answers",
         ["age"] = "<minutes>: the last position becomes older",
         ["walk"] = "<seconds between>: a screenshot at each place picked for the path",
         ["trigger"] = "report | crash | update | offline | 404 | 503 | nogame | reload (nogame: as if no game were on this PC)",

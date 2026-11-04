@@ -144,6 +144,10 @@ public sealed class Camera
 
     private bool HasRoom(float padding) => Inner.Width > 2 * padding && Inner.Height > 2 * padding;
 
+    /// <summary>The view that shows a rectangle whole as <see cref="Fit"/> shows it, without moving to it (screenshot taps'
+    /// whole map, which the view moves to over a moment).</summary>
+    public (MapPoint Center, double Zoom) WholeView(MapRect rect, float padding, float labelRoom = 0) => Whole(rect, padding, labelRoom);
+
     /// <summary>The zoom that shows a rectangle whole, with the padding around it (inside the <see cref="Inset"/>) and the
     /// label room on its right.</summary>
     public double Overview(MapRect rect, float padding, float labelRoom = 0) => Whole(rect, padding, labelRoom).Zoom;

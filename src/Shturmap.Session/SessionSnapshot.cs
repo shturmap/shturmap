@@ -433,6 +433,13 @@ public sealed record SessionSnapshot
     /// </summary>
     public Shturmap.Core.Desk.RaidGlance? Glance { get; init; }
 
+    /// <summary>
+    /// The last code of screenshot taps this raid (two taps or three; owner, 2026-11-04, decision page: D2 A, "Screenshot
+    /// taps"; docs/DESIGN.md §4, "Screen anatomy", *Screenshot taps*), for the map's view and its plate: a new one each
+    /// code, the same run's third overriding its second. Null out of a raid.
+    /// </summary>
+    public ScreenshotTapCode? TapCode { get; init; }
+
     /// <summary>The plan for the raid's map in a raid, else for the map on screen (ranked or not): the raid view is this plan, live.</summary>
     public MapPlanView? MapPlan { get; init; }
 

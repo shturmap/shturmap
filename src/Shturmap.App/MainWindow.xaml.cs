@@ -332,6 +332,8 @@ public sealed partial class MainWindow : Window
         new(AppTexts.HelpKeyFollow, AppTexts.HelpKeyFollowAction),
         new(AppTexts.HelpKeyZoom, AppTexts.HelpKeyZoomAction),
         new(AppTexts.HelpKeyFit, AppTexts.HelpKeyFitAction),
+        // Screenshot taps: the game's screenshot key, two or three times in a raid (docs/DESIGN.md, *Screenshot taps*).
+        new(AppTexts.HelpKeyTaps, AppTexts.HelpKeyTapsAction),
         new(AppTexts.HelpKeyFloor, AppTexts.HelpKeyFloorAction),
         new(AppTexts.HelpKeyClose, AppTexts.HelpKeyCloseAction),
         new(AppTexts.HelpKeyHelp, AppTexts.HelpKeyHelpAction),
@@ -1250,6 +1252,9 @@ public sealed partial class MainWindow : Window
         scene.Held = HeldOnMap(latest);
         // A replay playing on this map: a scene made anew (the map came back after a preview) takes it up.
         ApplyReplay();
+        // A code of screenshot taps moves the view first, so the tap's quiet position neither pings nor glides off it
+        // (MainWindow.Taps).
+        ApplyTaps(latest);
         // The position first (it pings, and with Follow my position on its glide begins), then the list's roll call.
         Map.Refresh();
         // A held focus that shows on this scene, or no longer does (a new scene, its quests' places come or go): the

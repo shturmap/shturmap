@@ -1,0 +1,137 @@
+using Shturmap.Core;
+using Shturmap.Core.Maps;
+using static Shturmap.Map.Tests.TestView;
+
+namespace Shturmap.Map.Tests;
+
+// Screenshot taps' views (owner, 2026-11-04, decision page: D2 A, "Screenshot taps"; docs/DESIGN.md §4, *Screenshot taps*):
+// two taps go back and forth between the player's own zoom (near) and the area around them, three show the whole map, and
+// two taps from there go back to the view before it; a later tap of a run overrides the code before.
+public class TapViewsTests
+{
+    [Fact]
+    public void Two_taps_go_back_and_forth_between_the_area_and_near()
+    {
+        var taps = new TapViews();
+        Assert.Equal(TapView.Area, taps.Code(2, run: 1));
+        Assert.Equal(TapView.Near, taps.Code(2, run: 2));
+        Assert.Equal(TapView.Area, taps.Code(2, run: 3));
+    }
+
+    [Fact]
+    public void The_third_tap_overrides_the_second_and_two_taps_go_back_to_the_view_before_the_run()
+    {
+        var taps = new TapViews();
+        // Near (the player's own view): tap 2 starts toward the area, tap 3 turns it to the whole map.
+        Assert.Equal(TapView.Area, taps.Code(2, run: 1));
+        Assert.Equal(TapView.Whole, taps.Code(3, run: 1));
+        // "2 taps: back": to the view before the run (near), not to the area tap 2 set off for.
+        Assert.Equal(TapView.Near, taps.Code(2, run: 2));
+        Assert.Equal(TapView.Area, taps.Code(2, run: 3));
+        Assert.Equal(TapView.Whole, taps.Code(3, run: 4));
+        // Before that run the area stood: back to it.
+        Assert.Equal(TapView.Whole, taps.Shown);
+        Assert.Equal(TapView.Area, taps.Code(2, run: 5));
+    }
+
+    [Fact]
+    public void From_the_area_the_overridden_code_counts_from_the_area_too()
+    {
+        var taps = new TapViews();
+        taps.Code(2, run: 1); // area
+        // A run of three from the area: its second tap would go near, its third shows the whole map.
+        Assert.Equal(TapView.Near, taps.Code(2, run: 2));
+        Assert.Equal(TapView.Whole, taps.Code(3, run: 2));
+        Assert.Equal(TapView.Area, taps.Code(2, run: 3));
+    }
+
+    [Fact]
+    public void Near_is_the_zoom_last_set_by_hand_on_that_map_and_area_and_whole_follow_the_whole_maps_zoom()
+    {
+        var taps = new TapViews();
+        // Before any zoom by hand: three times the area's.
+        Assert.Equal(0.5 * TapViews.AreaFactor * TapViews.NearOfArea, taps.Zoom(TapView.Near, "customs", 0.5), 9);
+        taps.ZoomedByHand("customs", 4.2);
+        taps.ZoomedByHand("customs", 3.1);
+        Assert.Equal(3.1, taps.Zoom(TapView.Near, "customs", 0.5));
+        // Each map keeps its own.
+        Assert.Equal(0.8 * TapViews.AreaFactor * TapViews.NearOfArea, taps.Zoom(TapView.Near, "woods", 0.8), 9);
+        Assert.Equal(0.5 * 1.7, taps.Zoom(TapView.Area, "customs", 0.5), 9);
+        Assert.Equal(0.5, taps.Zoom(TapView.Whole, "customs", 0.5));
+    }
+
+    [Fact]
+    public void A_zoom_by_hand_makes_the_view_the_players_own_again()
+    {
+        var taps = new TapViews();
+        taps.Code(2, run: 1); // area
+        taps.ZoomedByHand("customs", 3);
+        Assert.Equal(TapView.Own, taps.Shown);
+        Assert.Equal(TapView.Area, taps.Code(2, run: 2));
+    }
+
+    [Fact]
+    public void Two_taps_after_the_whole_map_button_go_back_to_the_view_before_it()
+    {
+        var taps = new TapViews();
+        taps.Fitted();
+        Assert.Equal(TapView.Near, taps.Code(2, run: 1));
+        taps.Code(2, run: 2); // area
+        taps.Fitted();
+        Assert.Equal(TapView.Area, taps.Code(2, run: 3));
+        // A new map, fitted, is nobody's tap view: two taps show its area.
+        taps.NewMap();
+        Assert.Equal(TapView.Area, taps.Code(2, run: 4));
+    }
+
+    // Follow my position stays on: near and area put the view on the player, and the whole map the taps showed stays whole
+    // until the player changes the view.
+    [Fact]
+    public void Following_the_taps_whole_map_holds_until_the_player_changes_the_view()
+    {
+        var follow = new FollowState();
+        follow.Set(true);
+        follow.TappedWhole();
+        Assert.True(follow.HoldsWhole);
+        Assert.False(follow.Zoomed());
+        foreach (var change in new Action[] { follow.Dragged, follow.ZoomedByHand, follow.Centred, follow.Fitted, () => follow.Set(true) })
+        {
+            follow.TappedWhole();
+            change();
+            Assert.False(follow.HoldsWhole);
+        }
+        // Not following, nothing moves the view by itself anyway.
+        follow.Set(false);
+        follow.TappedWhole();
+        Assert.False(follow.HoldsWhole);
+    }
+
+    [Fact]
+    public void A_tap_view_puts_the_player_where_following_puts_them_at_its_own_zoom()
+    {
+        var (camera, scene) = Of([]);
+        var now = new DateTime(2026, 1, 1, 12, 0, 0);
+        camera.Restore(new MapPoint(0, 0), 1.0);
+        scene.Player = new PlayerFix(new WorldPoint(120, 0, -80), 90, now.AddSeconds(-1)) { Quiet = true };
+        var zoom = 2.5;
+        var at = FollowState.Target(scene, camera.Viewport, zoom, now)!.Value;
+        camera.Restore(at, zoom);
+        var p = camera.ToScreen(scene.Projection.ToMap(scene.Player.Position));
+        var heading = scene.Projection.ScreenHeadingDegrees(scene.Player.Position, 90) * Math.PI / 180;
+        Assert.Equal(camera.Viewport.Width / 2 - Math.Sin(heading) * camera.Viewport.Width / 6, p.X, 2);
+        Assert.Equal(camera.Viewport.Height / 2 + Math.Cos(heading) * camera.Viewport.Height / 6, p.Y, 2);
+    }
+
+    [Fact]
+    public void The_taps_whole_map_is_the_view_a_fit_gives()
+    {
+        var (camera, scene) = Of([]);
+        var rect = scene.Projection.WorldRect;
+        var whole = camera.WholeView(rect, 24, Camera.LabelRoom);
+        camera.Restore(new MapPoint(5, 5), 7);
+        camera.Fit(rect, 24, Camera.LabelRoom);
+        Assert.Equal(camera.Zoom, whole.Zoom, 9);
+        Assert.Equal(camera.Center.X, whole.Center.X, 6);
+        Assert.Equal(camera.Center.Y, whole.Center.Y, 6);
+    }
+}
