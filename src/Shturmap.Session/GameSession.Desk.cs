@@ -482,6 +482,9 @@ public sealed partial class GameSession
     // keep levels or the last change did.
     private DeskView? DeskViewNow()
     {
+        // A reading under way: the page as far as it has come (owner, 2026-11-04, D1 C + D).
+        if (DeskUnderwayView() is { } underway)
+            return underway;
         if (_desk.Page(_mode) is not { } page)
             return null;
         var keep = DeskKeepNow();

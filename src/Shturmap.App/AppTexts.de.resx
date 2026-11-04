@@ -792,4 +792,12 @@
     <value>Screenshot-Taste im Raid: dein Zoom ↔ Umgebung / ganze Map</value>
     <comment>en: Your screenshot key in a raid: your zoom ↔ area / whole map</comment>
   </data>
+  <data name="StatusScreenshotsReading" xml:space="preserve">
+    <value>· wird gelesen</value>
+    <comment>en: · Reading</comment>
+  </data>
+  <data name="NoticeReadingScreenshot" xml:space="preserve">
+    <value>Lese deinen Screenshot…</value>
+    <comment>en: Reading your screenshot…</comment>
+  </data>
 </root>

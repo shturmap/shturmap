@@ -40,4 +40,9 @@ public sealed record DeskView(GameMode Mode, DeskSheet Sheet, IReadOnlySet<strin
     /// <summary>tarkov.dev was reached at the desk's last ask for prices (and the file in hand isn't a saved copy had
     /// offline); false makes the head line's age amber and say so (owner, 2026-10-27, D2 C).</summary>
     public bool PricesReached { get; init; } = true;
+
+    /// <summary>A screenshot is being read for the desk (owner, 2026-11-04, D1 C + D): the page is the reading's as far as it
+    /// has come (<see cref="DeskUnderway.Compose"/>), <see cref="Changed"/> the regions read so far that changed; null for
+    /// the page in hand.</summary>
+    public DeskUnderway? Underway { get; init; }
 }

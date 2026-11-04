@@ -46,7 +46,7 @@ internal sealed record DeskLook(int Width, int Height, int Pitch, DeskLayoutFoun
 /// found-in-raid mark are read as the stash reader reads them, by Windows' recognition alone. What a window or a toast
 /// covers isn't read. Nothing of the picture is kept: the page holds item ids.
 /// </summary>
-public sealed class DeskReader
+public sealed partial class DeskReader
 {
     private const int LeastWidth = 1280;
     private const int LeastHeight = 720;
@@ -109,7 +109,10 @@ public sealed class DeskReader
 
     /// <param name="raid">True: the raid's inventory screen only (the in-raid glance); false: the menus' screens only (the
     /// desk); null: whichever the picture shows (the CLI).</param>
-    internal async Task<DeskLook> LookAsync(SKBitmap bitmap, DeskCatalogue catalogue, DateTimeOffset at, CancellationToken ct, bool? raid = null)
+    /// <param name="step">What the reading hands over as it goes (owner, 2026-11-04, D1 C + D; <see cref="DeskStep"/>): the
+    /// outline once the layout pass is done, then each region as it is read; only for the menus' GEAR tab and stash.</param>
+    internal async Task<DeskLook> LookAsync(SKBitmap bitmap, DeskCatalogue catalogue, DateTimeOffset at, CancellationToken ct, bool? raid = null,
+        Func<DeskStep, Task>? step = null)
     {
         var sw = Stopwatch.StartNew();
         int w = bitmap.Width, h = bitmap.Height;
@@ -142,6 +145,11 @@ public sealed class DeskReader
         var looks = new List<DeskCellLook>();
         var regions = new List<DeskRegion>();
         var odd = 0;
+        // The desk's own screens only, not the raid's (the glance has no outline to show).
+        if (layout.Screen is not (DeskScreen.Gear or DeskScreen.Stash))
+            step = null;
+        if (step is not null)
+            await step(new DeskOutlined(layout.Screen, Outline(bitmap, layout, pitch, lines, highPassed, at)));
 
         // The loadout's slots.
         if (layout.Slots.Count > 0)
@@ -164,6 +172,8 @@ public sealed class DeskReader
             }
             // A strip of slot cells, no grid (QA pass of 2026-10-19, F2: an eleven by one grid drew empty cells under the strip).
             regions.Add(new DeskRegion("loadout", DeskRegionKind.Loadout, 0, 0, cells.OrderBy(c => c.I).ToList()) { CoveredSlots = covered });
+            if (step is not null)
+                await step(new DeskRegionRead(regions[^1]));
         }
 
         // The middle column's regions, the windows.
@@ -215,6 +225,8 @@ public sealed class DeskReader
                     region = region with { Cut = true };
             }
             regions.Add(region);
+            if (step is not null)
+                await step(new DeskRegionRead(region));
         }
 
         // The LOOT pane of a raid's inventory screen (the in-raid glance): a body's slots and parts, or a container's grid.
@@ -237,6 +249,8 @@ public sealed class DeskReader
                 DeskSlotKind.Any, false, layout.Over, ct, openTop: true, openBottom: true);
             odd += gridOdd;
             regions.Add(new DeskRegion("stash", DeskRegionKind.Stash, stash.Cols, stash.Rows, grid) { Covered = covered, Unread = unread });
+            if (step is not null)
+                await step(new DeskRegionRead(regions[^1]));
         }
 
         var page = new DeskPage(at, regions);

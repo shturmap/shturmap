@@ -426,6 +426,10 @@ public sealed record SessionSnapshot
     /// </summary>
     public Shturmap.Core.Desk.DeskView? Desk { get; init; }
 
+    /// <summary>A menu screenshot is being read (owner, 2026-11-04, decision page: D1 C + D): the status bar's SCREENSHOTS says
+    /// READING from the moment the file is seen until its readings are taken, whatever it turns out to show.</summary>
+    public bool ScreenshotReading { get; init; }
+
     /// <summary>
     /// The in-raid glance's reading: the last raid screenshot of an inventory screen this raid, its page with its values
     /// and totals (ON YOU, LOOT; <see cref="Shturmap.Core.Desk.RaidGlance"/>), for the plate; null out of a raid and

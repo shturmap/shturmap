@@ -2312,6 +2312,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             OperationalEnded = _operational.Ended(_mode),
             OperationalPlans = OperationalPlans(operational),
             Desk = DeskViewNow(),
+            ScreenshotReading = _screenshotReading,
             Glance = _glance,
             TapCode = _tapCode,
             Locations = _locations,

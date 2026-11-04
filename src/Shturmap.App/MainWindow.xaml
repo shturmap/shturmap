@@ -315,6 +315,11 @@
             <Rectangle Width="6" Height="6" Fill="{x:Bind OkBrush(ViewModel.ScreenshotsOk), Mode=OneWay}" VerticalAlignment="Center" />
             <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.ScreenshotsText), Mode=OneWay}" Style="{StaticResource StatusBarText}" Foreground="{StaticResource MutedBrush}"
                        Visibility="{x:Bind ShownIfTrue(ViewModel.LightWords), Mode=OneWay}" />
+            <!-- While a menu screenshot is read (owner, 2026-11-04, decision page: D1 C + D): "· READING" in amber after the
+                 word, from the moment the file is seen until it is read; the light's tooltip says it too. -->
+            <TextBlock x:Name="ScreenshotsReadingWord" Style="{StaticResource StatusBarText}"
+                       Foreground="{StaticResource AmberBrush}" Margin="-2,0,0,0"
+                       Visibility="{x:Bind ShownIfTrue(ViewModel.ScreenshotReading), Mode=OneWay}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Background="Transparent" Padding="0,10"
                       ToolTipService.ToolTip="{x:Bind LightTip(ViewModel.DataText, ViewModel.DataDetail, ViewModel.LightWords), Mode=OneWay}">

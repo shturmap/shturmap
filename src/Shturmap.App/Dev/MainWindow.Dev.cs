@@ -577,6 +577,10 @@ public sealed partial class MainWindow
                     return "desk: no data yet";
                 ShowDeskExample(step.Reading, s);
                 return $"desk: reading {step.Reading}" + (_deskChosen ? "" : " (not shown: " + State + ")");
+            case DevScript.DeskAct.Read:
+                if (s.Data is null)
+                    return "desk: no data yet";
+                return StageDeskReading(step.Reading, step.N, s);
             case DevScript.DeskAct.Plan:
                 LeaveDesk("dev");
                 return "desk: plan";
