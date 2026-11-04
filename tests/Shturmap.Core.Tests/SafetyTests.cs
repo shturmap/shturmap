@@ -47,6 +47,15 @@ public class SafetyTests
         "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
     ];
 
+    // Pages named for the developer to open by hand, never downloaded (CachedHttp.Hosts refuses them), each only in the
+    // one file that names it: tarkov-changes.com's changes, at the end of the developer build's data-drift report
+    // (owner, 2026-11-04, decision page: D5; docs/DESIGN.md §3 and §8, "Developer aids").
+    private static readonly (string Host, string File)[] NamedOnly =
+    [
+        ("pve.tarkov-changes.com", Path.Combine("Shturmap.Data", "TarkovDev", "DataDrift.cs")),
+        ("changes.tarkov-changes.com", Path.Combine("Shturmap.Data", "TarkovDev", "DataDrift.cs")),
+    ];
+
     [Fact]
     public void Shipped_code_names_no_other_address()
     {
@@ -55,6 +64,7 @@ public class SafetyTests
             .SelectMany(l => System.Text.RegularExpressions.Regex.Matches(l.Text, @"https?://([A-Za-z0-9.\-]+)")
                 .Select(m => (l.File, l.Line, Host: m.Groups[1].Value)))
             .Where(m => !Hosts.Contains(m.Host, StringComparer.OrdinalIgnoreCase))
+            .Where(m => !NamedOnly.Contains((m.Host.ToLowerInvariant(), Path.GetRelativePath(src, m.File))))
             .Select(m => $"{Path.GetRelativePath(src, m.File)}:{m.Line} names {m.Host}")
             .ToList();
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
@@ -104,7 +114,7 @@ public class SafetyTests
         [Path.Combine("Shturmap.App", "Controls", "CardStack.cs")] = 2, // Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "Linked.cs")] = 1, // a lost focus's wait (LinkGrace): Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "MapView.cs")] = 4, // StopDrawing, from StopForExit
-        [Path.Combine("Shturmap.App", "Controls", "DeskBoard.cs")] = 1, // the totals' count-up: Stop, from StopForExit
+        [Path.Combine("Shturmap.App", "Controls", "DeskBoard.cs")] = 2, // the totals' count-up and the sweep while a screenshot is read: Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "TextScale.cs")] = 1, // stopped as the window closes
         [Path.Combine("Shturmap.App", "Dev", "DevView.cs")] = 1, // stopped as the developer view closes, before the app exits
     };

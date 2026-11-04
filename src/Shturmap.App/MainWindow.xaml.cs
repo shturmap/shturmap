@@ -332,6 +332,8 @@ public sealed partial class MainWindow : Window
         new(AppTexts.HelpKeyFollow, AppTexts.HelpKeyFollowAction),
         new(AppTexts.HelpKeyZoom, AppTexts.HelpKeyZoomAction),
         new(AppTexts.HelpKeyFit, AppTexts.HelpKeyFitAction),
+        // Screenshot taps: the game's screenshot key, two or three times in a raid (docs/DESIGN.md, *Screenshot taps*).
+        new(AppTexts.HelpKeyTaps, AppTexts.HelpKeyTapsAction),
         new(AppTexts.HelpKeyFloor, AppTexts.HelpKeyFloorAction),
         new(AppTexts.HelpKeyClose, AppTexts.HelpKeyCloseAction),
         new(AppTexts.HelpKeyHelp, AppTexts.HelpKeyHelpAction),
@@ -620,6 +622,7 @@ public sealed partial class MainWindow : Window
         vm.LogsOk = s.Logs.Ok;
         vm.ScreenshotsText = s.Screenshots.Text;
         vm.ScreenshotsOk = s.Screenshots.Ok;
+        ShowScreenshotReading(s.ScreenshotReading || _deskStaging);
         vm.DataText = s.DataHealth.Text;
         vm.DataOk = s.DataHealth.Ok;
         vm.DataDetail = s switch
@@ -772,7 +775,8 @@ public sealed partial class MainWindow : Window
         var left = raidAt + StatusWidth(ViewModel.RaidText);
         var fix = StatusWidth(ViewModel.FixText);
         var lights = new[] { ViewModel.LogsText, ViewModel.ScreenshotsText, ViewModel.DataText }
-            .Sum(word => LightSquare + (StatusWidth(word) is > 0 and var width ? LightGap + width : 0)) + 2 * StatusSpacing;
+            .Sum(word => LightSquare + (StatusWidth(word) is > 0 and var width ? LightGap + width : 0)) + 2 * StatusSpacing
+            + (ViewModel.ScreenshotReading ? LightGap + StatusWidth(AppTexts.StatusScreenshotsReading) : 0);
         var buttons = Math.Max(0, StatusRight.ActualWidth - StatusLights.ActualWidth - LanternTaken);
         var needed = left + (fix > 0 ? StatusSpacing + fix : 0) + StatusSpacing + lights + buttons + StatusEnd;
         FitLantern(needed);
@@ -1250,6 +1254,9 @@ public sealed partial class MainWindow : Window
         scene.Held = HeldOnMap(latest);
         // A replay playing on this map: a scene made anew (the map came back after a preview) takes it up.
         ApplyReplay();
+        // A code of screenshot taps moves the view first, so the tap's quiet position neither pings nor glides off it
+        // (MainWindow.Taps).
+        ApplyTaps(latest);
         // The position first (it pings, and with Follow my position on its glide begins), then the list's roll call.
         Map.Refresh();
         // A held focus that shows on this scene, or no longer does (a new scene, its quests' places come or go): the

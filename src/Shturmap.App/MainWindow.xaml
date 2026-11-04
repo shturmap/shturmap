@@ -315,6 +315,11 @@
             <Rectangle Width="6" Height="6" Fill="{x:Bind OkBrush(ViewModel.ScreenshotsOk), Mode=OneWay}" VerticalAlignment="Center" />
             <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.ScreenshotsText), Mode=OneWay}" Style="{StaticResource StatusBarText}" Foreground="{StaticResource MutedBrush}"
                        Visibility="{x:Bind ShownIfTrue(ViewModel.LightWords), Mode=OneWay}" />
+            <!-- While a menu screenshot is read (owner, 2026-11-04, decision page: D1 C + D): "· READING" in amber after the
+                 word, from the moment the file is seen until it is read; the light's tooltip says it too. -->
+            <TextBlock x:Name="ScreenshotsReadingWord" Style="{StaticResource StatusBarText}"
+                       Foreground="{StaticResource AmberBrush}" Margin="-2,0,0,0"
+                       Visibility="{x:Bind ShownIfTrue(ViewModel.ScreenshotReading), Mode=OneWay}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center" Background="Transparent" Padding="0,10"
                       ToolTipService.ToolTip="{x:Bind LightTip(ViewModel.DataText, ViewModel.DataDetail, ViewModel.LightWords), Mode=OneWay}">
@@ -1783,6 +1788,24 @@
 
         <!-- One-line notices, top centre; they go by themselves. -->
         <StackPanel x:Name="MapNotes" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="16" Spacing="8">
+        <!-- Screenshot taps' plate (owner, 2026-11-04, decision page: D2 A; docs/DESIGN.md §4, "Screen anatomy", *Screenshot
+             taps*): each code of the screenshot key pressed two or three times in a raid confirmed in the notices' place,
+             the taps as pips, the view in amber, the other code under it the first few times (MainWindow.Taps). Nothing on it
+             takes a click. -->
+        <Border x:Name="TapPlate" HorizontalAlignment="Center" Padding="12,8" Visibility="Collapsed" IsHitTestVisible="False"
+                Background="#F0151614" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1">
+          <StackPanel Orientation="Horizontal" Spacing="10">
+            <StackPanel x:Name="TapPips" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
+              <Rectangle Width="8" Height="8" StrokeThickness="1" />
+              <Rectangle Width="8" Height="8" StrokeThickness="1" />
+              <Rectangle Width="8" Height="8" StrokeThickness="1" />
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Style="{StaticResource StatusText}"><Run x:Name="TapPlateName" /><Run x:Name="TapPlateView" Foreground="{StaticResource AmberBrush}" /></TextBlock>
+              <TextBlock x:Name="TapPlateNote" FontSize="12" Foreground="{StaticResource MutedBrush}" Margin="0,1,0,0" />
+            </StackPanel>
+          </StackPanel>
+        </Border>
         <Border HorizontalAlignment="Center" MaxWidth="900" Padding="14,8,6,8"
                 Background="{StaticResource CardBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
                 Visibility="{x:Bind ShownIfTrue(ViewModel.NoticeOpen), Mode=OneWay}">

@@ -6,6 +6,53 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-04: screenshot taps
+
+**Asked** (the owner: "We do not want to work with global macros in the app. What we can do, however, is to check if
+the user tapped the screenshot button in short succession and assign function to that … two-tapping the screenshot
+button toggles the map-zoom between close and 2/3 and three-taps zooms fully out"; from the decision page of
+2026-11-04, D2 A, named "Screenshot taps"). **Built** (DESIGN.md §2, principle 8, "Screen anatomy", *Screenshot taps*,
+"Keyboard"): in a raid a screenshot within 0.7 s of the one before, by the files' times, is a tap of the same run
+(`ScreenshotTaps`); the first is an ordinary screenshot, the later ones move the position silently (`PlayerFix.Quiet`:
+no trail point, no ping, no replay fix) and their pictures aren't read; two taps toggle near (the zoom last set by hand,
+per map) and the area (1.7 times the whole map's zoom, around the player), three show the whole map, a later tap
+overriding the code before (`TapViews`, `MapView.ScreenshotTapped`); the view moves over 0.6 s, at once with the
+animation effects off; following stays on and the taps' whole map stays whole until the player changes the view
+(`FollowState.HoldsWhole`); a plate in the notices' place says each code, naming the other one for the first three runs
+(`MainWindow.Taps`); help's KEYS and the whole-map button's tooltip name it; the study log's `map.taps`. The timing
+was checked in the game the same day (owner: a quick double's files 0.195 s apart, a triple's 0.175 s and 0.180 s,
+single presses 1.5 s and 2.0 s), so the window is 0.7 s and the panel's 0.63 s "floor" is gone. A developer step
+`taps [<n>] [<seconds>]` and the replay `tools\qa\screenshot-taps.devscript`. **Open:** the What's New line at the
+release; the UI QA pass (a new feature); the 0 key's and the button's whole map still give way to the next position while
+following (DESIGN.md's keyboard table), where three taps' stays whole: the same view, two rules, for the owner to settle;
+near is remembered for the app's run, not kept between runs; a mid-move still of the 0.6 s move (no `shturmap-cli
+frames` scene for it) and a run with Windows' animation effects off (no switch for it in a developer run: the jump is
+the code's `scene.Pulse` branch, as the roll call's) were not taken.
+
+## 2026-11-04: feedback while a screenshot is read
+
+**Asked** (the owner, from the decision page of 2026-11-04, D1: C + D, "Also maybe the sweep animation in the
+outlines?"): feedback while a stash or GEAR screenshot is read, "like Spotify's placeholder albums". **Measured** on the
+owner's PC (2026-11-03, GEAR at 2560×1440): reading starts 8 ms after the file is written and took 2.25 to 3.71 s, the
+desk's part 1.65 to 2.83 s of it, its layout pass about 0.3 s; nothing changed on screen until the end. **Built**
+(DESIGN.md §2, *The desk's layout looks first*; §4, *While a screenshot is read*; "Design system", *Motion*, the desk's
+fourth motion): the status bar's "SCREENSHOTS · READING" at once; the desk's layout pass first, its outline (every item's
+frame from the lines, cells of no item) handed over about 0.3 s in and the desk up with it, each region handed over as
+it is read and filled in, the whole reading taken before the Tasks check and the stash marks (`DeskStep`,
+`DeskReader.Outline`, `MenuScreenshotReader`, `GameSession.DeskReading`, `DeskUnderway.Compose`); over a page up, the page
+stays, READING at its head line's right end and on the regions being read, a new item's outline among the page's
+items; a one-line notice only after half a second with no desk on screen; the sweep over the outlines of a region being
+read, behind `DeskReadingRules.Sweep`. A developer step stages it headless (`desk read <n> [<ms>]`;
+`tools\qa\reading-feedback.devscript` and `.md`). Tests: `DeskUnderwayTests`, `DeskReadingRulesTests`,
+`DeskReadingSessionTests` (the outline, then the region, then the page taken while the reading is still under way; a
+Tasks screen asks the desk nothing and publishes no outline), `DeskReaderTests` (the drawn GEAR tab hands over its
+outline first, then each region, the frames where the cells read stand; the menus' reader hands the desk over whole, a
+dark picture nothing). **Left open:** the in-raid glance has no feedback (its plate isn't a page; the hand-over is the
+menus' only); a slot box outlined looks like an empty one (both the cell's ground in its frame); the outline's frames can
+differ from the cells read where a label later joins or splits them (the reading's end puts the read ones in); the
+notice's 0.5 s and the sweep's pace are guesses for the owner to judge on the dev build; the layout pass now comes before
+the Tasks check, so a Tasks screen's reading starts about 0.3 s later than before.
+
 ## 2026-11-04: the stash at its very top read as a window
 
 **Asked** (the owner, after playing on 2026-11-03 with the dev build: "when you scroll to the very top of the stash the
@@ -73,6 +120,69 @@ said; 0 wrong to be measured anew before it ships. The owner leaned between A an
   which is read rarely; not built.
 - A screen that is none of the desk's still has its high-pass made beside the layout pass (tens of ms of one core).
 - `StashReader`'s own reading (What You Have) reads through the same pool but one band after another, as before.
+
+## 2026-11-04: tarkov.dev's data changed (D5), and items later quests need (D4, deferred)
+
+**D5, built: developer side only** (owner, decision page: "I think we need to have this in mind on the developer side
+and get a notification when things change substantially that means we need to adapt the app. I don't think the
+changes in tarkov-changes should be user-facing through shturmap."). A developer build compares each load of
+tarkov.dev's data with the snapshot it kept last (`DriftSnapshot`, `DataDrift`; the data folder's `data-drift`) on what
+docs/UPDATES.md lists as the rules' assumptions, never prices, and says once in a line what changed past the
+thresholds, beside the game build's notice, with the whole list in a report that ends with tarkov-changes.com's page to
+read by hand (nothing fetched from it). `shturmap-cli drift` runs it by hand (docs/UPDATES.md, step 1). DESIGN.md §8,
+"Developer aids", *tarkov.dev's data changed*, and §3, "tarkov-changes.com stays out of the app for players". Checked
+on the real cache (local only): a PvE snapshot of 1.4 MB in about 2 s with the load; a copy changed by hand (an extract
+12 m off, a boss 20 points down, a quest gone, one objective's wording, a keycard more on a hand-in, an item more)
+reported exactly those six, and an extract 2 m off and a spawn point 2 m off not at all.
+
+**Open (D5):** the thresholds are first guesses (5 m, 10 points; any change of a field): the first real notices will
+show whether spawn points or bosses' zones move by noise; tune them in `DataDrift` then. A language switch between two
+loads leaves the wording uncompared once. The objectives' places are compared by map and count, not by position.
+
+**D4, items later quests need (TarkovTracker or not): deferred** (owner: "Keep this idea for later and properly put
+that for future next steps including the research results so we can make proper decisions on that."). The question:
+should Shturmap tell, per item, which quests still to come need it, and should it take the player's progress from
+TarkovTracker to do so? What the research of 2026-11-04 found (ideas only, nothing copied: RatScanner and RatEye are
+source-available under a licence based on the Elastic License 2.0, TarkovTracker and TarkovMonitor are GPL-3.0;
+DESIGN.md §3):
+
+- **What RatScanner shows.** For the one item it scans by hotkey (a capture of the screen around the mouse, against §2
+  on both counts), the quest need still left, split into active now, available now, later (with the level it unlocks
+  at) and conditional, with how much of it must be found in raid and how much counts towards Kappa; the hideout's need
+  less the modules built and the parts already handed in; and teammates' needs. Its progress comes from the game's logs
+  by default (the notifications log's task started, failed and finished messages, kept in TarkovTracker's backup
+  format); TarkovTracker is optional.
+- **TarkovTracker today.** The site is tarkovtracker.org, run from a community fork (`tarkovtracker-org/TarkovTracker`,
+  Nuxt and Supabase, active in November 2026); the original tarkovtracker.io's repository stopped in February 2025, and
+  the old `tarkovtracker.org/api/v2` answers 410 Gone. Its API (`https://api.tarkovtracker.org`) takes a token, one per
+  game mode (PvP, PvE, seasonal), at most three an account: `GET /token` (the token's permissions), `GET /progress`,
+  `GET /team/progress`, `POST /progress/task/{id}`, `POST /progress/task/objective/{id}`. Progress holds the level,
+  faction, trader levels and standing, each task's state, objective counts, hideout modules built and hideout parts
+  handed in. Free accounts get 1,000 reads and 100 writes a day (paid up to 5,000 and 600), reset at 00:00 UTC;
+  `/progress` sends an ETag and may be cached for 15 s. TarkovMonitor (GPL-3.0) reads the game's logs and pushes task
+  states to the same API. Its full API was not verified.
+- **What Shturmap has already.** From json.tarkov.dev: every quest's prerequisites, minimum level and trader
+  requirements, its hand-in items with count and found-in-raid, its needed keys, and each hideout level's item needs
+  (loaded for the desk). From the game's logs: every quest's state over all the sessions on disk (not quests finished
+  before the oldest log; the prerequisites of a quest seen active or done imply part of them). And the desk's keep
+  mark already works out NOW (an active quest needs it), NEXT (a quest the active ones unlock) and LATER (further down
+  the tree) from that tree, plus a hideout module's need regardless of the hideout's level (DESIGN.md §2, the stash
+  desk; §4, *The stash desk*). So most of the feature is showing what the keep mark already knows in more places
+  (the item card, BRING, a KEEP list), with no new source.
+- **What TarkovTracker would add, and cost.** It would add the hideout levels built (so a module's need could drop
+  once built), partial hand-ins, trader standing, quests finished before the oldest log on disk, and a squad's needs.
+  It would cost an account and a token the player pastes in, a second service besides tarkov.dev, traffic tied to the
+  player's account, about one read every 90 s to stay inside the free tier's day, and two conflicts with DESIGN.md:
+  hideout tracking is a not-goal (§1), and quest states come from the game's logs alone (§4, principle 7) would have to
+  change. Squads' needs touch the not-goal of sharing between players (§1).
+- **The options as the panel had them.** A: build it from what Shturmap has (the quest tree and the logs' states, the
+  hideout's need shown regardless of level, as the keep mark does); no account, no new service, no change to §1 or §4.
+  B: A plus TarkovTracker read-only, for players who have an account (built levels, quests before the logs); needs the
+  §1 and principle 7 decisions first. C: not now. **Recommended: A**, as the panel did: it answers the question with
+  the data already loaded and keeps Shturmap's rules; B can follow on its own decision if players miss the built
+  levels.
+- **Not verified** (the research's own list): the app's order of the desk's marks and the Tasks view (only the CLI's
+  was read), and TarkovTracker's API past the endpoints above.
 
 ## 2026-11-01: design review of 0.7.5's additions
 

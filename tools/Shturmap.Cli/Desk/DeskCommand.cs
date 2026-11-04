@@ -134,6 +134,10 @@ internal static class DeskCommand
         var ledger = new DeskLedger();
         foreach (var file in files)
         {
+            // From the file's read to the desk's outline and to its whole reading, as the app's menu reader hands them over
+            // (owner, 2026-11-04, D1 C + D).
+            var fromFile = System.Diagnostics.Stopwatch.StartNew();
+            long? outlineMs = null;
             using var picture = StashPicture.Decode(await File.ReadAllBytesAsync(file));
             if (picture is null)
             {
@@ -144,7 +148,15 @@ internal static class DeskCommand
             var readsBefore = reader.OcrReads;
             var look = raid == true && !await reader.ShowsTabsAsync(picture, CancellationToken.None)
                 ? new DeskLook(picture.Width, picture.Height, 0, new DeskLayoutFound(DeskScreen.None, [], [], null, [], 0, []), [], null, 0, 0, 0)
-                : await reader.LookAsync(picture, catalogue, at, CancellationToken.None, raid);
+                : await reader.LookAsync(picture, catalogue, at, CancellationToken.None, raid, raid == false || raid is null
+                    ? s =>
+                    {
+                        if (s is DeskOutlined)
+                            outlineMs = fromFile.ElapsedMilliseconds;
+                        return Task.CompletedTask;
+                    }
+                    : null);
+            var deskMs = fromFile.ElapsedMilliseconds;
             totalMs += look.TotalMs;
             if (Lattice && look.Layout.Stash is { } latticeGrid)
                 PrintLattice(picture, latticeGrid, look.Pitch);
@@ -157,6 +169,8 @@ internal static class DeskCommand
             Console.WriteLine($"== {Path.GetFileName(file)}: {look.Layout.Screen}, {look.Page?.Regions.Count ?? 0} regions ({string.Join(", ", look.Page?.Regions.Select(r => r.Key) ?? [])}); " +
                               $"{look.Cells.Count} cells: named {named}, one of N {unsure}, nothing said {silent} ({look.Cells.Count(c => c.Contradicted)} by the footprint), odd {look.Odd}; " +
                               $"windows {windows.Count} ({windows.Count(x => x.AttachedTo is not null)} attached); frames unplaced {look.Layout.Unplaced}; layout {look.LayoutMs} ms, all {look.TotalMs} ms; {reader.OcrReads - readsBefore} recognitions");
+            if (outlineMs is { } outlined)
+                Console.WriteLine($"   from the file: outline {outlined} ms, desk {deskMs} ms");
             // A raid's reading is published for the glance and let go: never the page in hand.
             if (look.Page is { } read && look.Layout.Screen != DeskScreen.Raid)
             {

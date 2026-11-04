@@ -31,10 +31,13 @@ public sealed partial class GameSession
     /// </summary>
     public Func<string, IReadOnlyList<StashCandidate>, CancellationToken, Task<StashReading?>>? StashReader { get; init; }
 
-    // The menus' reader, made at the first menu screenshot: the tasks' table first, then the item grids (What You Have's,
-    // then the stash desk's), the picture opened once (MenuScreenshotReader). Null when this Windows has no text
-    // recognition at all.
-    private Func<string, IReadOnlyList<StashCandidate>, DeskCatalogue?, DateTimeOffset, CancellationToken, Task<MenuReading?>>? _menuReader;
+    // The menus' reader, made at the first menu screenshot: the stash desk's layout pass first, then the tasks' table and the
+    // item grids (MenuScreenshotReader), the picture opened once; what the desk's reading hands over as it goes, to the step
+    // given. Null when this Windows has no text recognition at all.
+    private delegate Task<MenuReading?> MenuRead(string path, IReadOnlyList<StashCandidate> candidates, DeskCatalogue? catalogue, DateTimeOffset at,
+        Func<DeskStep, Task>? step, CancellationToken ct);
+
+    private MenuRead? _menuReader;
     private bool _stashReaderLooked;
     private bool _stashReaderMissing;
     private string? _stashReaderLanguage;
@@ -120,21 +123,31 @@ public sealed partial class GameSession
     }
 
     // Under the gate. Made at the first menu screenshot, not at start: most runs never need it. A test gives its own
-    // readers (StashReader, TasksReader, DeskReader): a picture that shows the Tasks screen goes to the tasks' reader
-    // alone, as the app's own does; without one of them, that reading has nothing to say.
-    private Func<string, IReadOnlyList<StashCandidate>, DeskCatalogue?, DateTimeOffset, CancellationToken, Task<MenuReading?>>? ReaderForMenu()
+    // readers (StashReader, TasksReader, DeskReader or DeskStepReader): a picture that shows the Tasks screen goes to the
+    // tasks' reader alone, as the app's own does; without one of them, that reading has nothing to say. A test's desk reader
+    // can't tell a Tasks screen, so its tasks' check stays first; the desk's reading is handed over whole before the stash
+    // marks are read, as the app's own (owner, 2026-11-04, D1 C + D).
+    private MenuRead? ReaderForMenu()
     {
-        if (StashReader is not null || TasksReader is not null || DeskReader is not null)
+        if (StashReader is not null || TasksReader is not null || DeskReader is not null || DeskStepReader is not null)
         {
             var stash = StashReader;
             var tasks = TasksReader;
             var desk = DeskReader;
-            return async (path, candidates, catalogue, at, ct) =>
+            var deskSteps = DeskStepReader;
+            return async (path, candidates, catalogue, at, step, ct) =>
             {
                 if (tasks is not null && await tasks(path, ct) is { Screen: not TaskScreen.None } page)
                     return new MenuReading(page, null);
+                DeskReading? deskReading = null;
+                if (catalogue is not null)
+                {
+                    deskReading = deskSteps is not null ? await deskSteps(path, catalogue, at, step ?? (_ => Task.CompletedTask), ct)
+                        : desk is not null ? await desk(path, catalogue, at, ct) : null;
+                    if (deskReading?.Page is not null && step is not null)
+                        await step(new DeskRead(deskReading));
+                }
                 var reading = stash is not null && candidates.Count > 0 ? await stash(path, candidates, ct) : null;
-                var deskReading = desk is not null && catalogue is not null && reading?.IsTradingScreen != true ? await desk(path, catalogue, at, ct) : null;
                 return reading is null && deskReading is null ? null : new MenuReading(null, reading, deskReading);
             };
         }
@@ -161,7 +174,7 @@ public sealed partial class GameSession
         if (stashReader is null && tasksReader is null)
             return null;
         var menu = new MenuScreenshotReader(tasksReader, stashReader, deskReader);
-        _menuReader = menu.ReadAsync;
+        _menuReader = (path, candidates, catalogue, at, step, ct) => menu.ReadAsync(path, candidates, catalogue, at, ct, step);
         return _menuReader;
     }
 
@@ -238,9 +251,10 @@ public sealed partial class GameSession
     // the gate. What the readers gave; null when the picture wasn't read.
     private async Task<MenuReading?> ReadStashAsync(ScreenshotSeen seen)
     {
-        Func<string, IReadOnlyList<StashCandidate>, DeskCatalogue?, DateTimeOffset, CancellationToken, Task<MenuReading?>>? read;
+        MenuRead? read;
         IReadOnlyList<StashCandidate> candidates;
         DeskCatalogue? catalogue;
+        MenuRun run;
         await _gate.WaitAsync();
         try
         {
@@ -251,26 +265,40 @@ public sealed partial class GameSession
             read = ReaderForMenu();
             candidates = StashCandidates();
             catalogue = DeskCatalogueNow();
+            if (read is null)
+                return null;
+            // The status bar's SCREENSHOTS says READING from now until the readings are taken (owner, 2026-11-04, D1 C + D).
+            run = new MenuRun(++_menuRuns);
+            _screenshotsReading++;
+            Publish();
         }
         finally
         {
             _gate.Release();
         }
-        if (read is null)
-            return null;
-        var started = Stopwatch.GetTimestamp();
-        var menu = await read(seen.Path, candidates, catalogue, new DateTimeOffset(seen.CreatedAt), _stop.Token);
+        MenuReading? menu = null;
         ReadingLogEntry? log;
-        await _gate.WaitAsync();
         try
         {
-            log = TakeMenu(seen, menu, Stopwatch.GetElapsedTime(started).TotalMilliseconds);
-            // A new desk page after a raid says so last, its UNDO in the notice that stands (owner, 2026-10-26).
-            SayDeskFresh();
+            menu = await read(seen.Path, candidates, catalogue, new DateTimeOffset(seen.CreatedAt), step => DeskStepAsync(run, step), _stop.Token);
         }
         finally
         {
-            _gate.Release();
+            await _gate.WaitAsync();
+            try
+            {
+                _screenshotsReading--;
+                if (_deskUnderway?.Run == run.Id)
+                    _deskUnderway = null;
+                log = TakeMenu(seen, menu, Stopwatch.GetElapsedTime(run.Started).TotalMilliseconds, run);
+                // A new desk page after a raid says so last, its UNDO in the notice that stands (owner, 2026-10-26).
+                SayDeskFresh();
+                Publish();
+            }
+            finally
+            {
+                _gate.Release();
+            }
         }
         if (log is not null)
             WriteReadingLog(log);
@@ -278,17 +306,21 @@ public sealed partial class GameSession
     }
 
     // Under the gate: what a menu screenshot's readings showed, taken into the operational tasks, the desk's page and What
-    // You Have's marks; the readings log's entry of it all (null when the reading was turned off meanwhile).
-    private ReadingLogEntry? TakeMenu(ScreenshotSeen seen, MenuReading? menu, double ms)
+    // You Have's marks; the readings log's entry of it all (null when the reading was turned off meanwhile). The desk's page
+    // taken already, as soon as it was read (DeskStepAsync), isn't taken again.
+    private ReadingLogEntry? TakeMenu(ScreenshotSeen seen, MenuReading? menu, double ms, MenuRun? run = null)
     {
         if (!_readStash || _data is null)
             return null;
         var log = ReadingLogOf(seen, menu, ms);
         if (menu is null)
             return log;
+        var takenEarly = run?.Desk is { } taken && ReferenceEquals(taken, menu.Desk);
+        if (takenEarly)
+            log = log with { Desk = run!.Change };
         if (menu.Tasks is { } page)
             return log with { Tasks = TakeTasks(page, seen.CreatedAt, ms) };
-        if (menu.Desk is { } desk)
+        if (menu.Desk is { } desk && !takenEarly)
         {
             log = log with { Desk = TakeDesk(desk, desk.Ms) };
             if (menu.Stash is null)

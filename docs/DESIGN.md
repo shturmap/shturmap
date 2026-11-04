@@ -209,6 +209,15 @@ operational task, added to the set or updating it, and the list's countdowns ref
   lower left, a countdown beside it (owner, 2026-10-25; until then the tab was told and left); a tab with a story or
   side quest selected gives no task, and its list's entries still refresh countdowns. A Tasks table without any
   countdown (STORY or SIDE, presumably) is told and not read.
+- **The desk's layout looks first** (owner, 2026-11-04, decision page: D1 C + D, "speed in the order"): where the stash
+  desk's reading is asked for (the data and the item file in hand), its layout pass (the whole picture's words, the
+  frames; about 0.3 s) looks before the tasks reader. A picture it finds to be the GEAR tab or the stash is read for the
+  desk at once, its outline and regions handed over as they come (§4, *While a screenshot is read*) and its whole reading
+  taken into the page before the Tasks check and the stash marks run (the desk 0.6 to 0.9 s sooner on the owner's five
+  GEAR pictures of 2026-11-03, measured); any other picture (a Tasks screen, the trading screen, a picture of nothing the
+  app reads) goes to the tasks reader and then the stash's as above, the layout pass's 0.3 s before them. A Tasks screen
+  never opens the desk: the layout pass hands nothing over for it. (A picture the tasks reader takes for a Tasks screen
+  after the desk read it keeps both readings; not seen.)
 - **How much of it:** the picture's left two thirds (0.665 of its width: the right third carries the player's name
   and money on a trader's tab and the game's toasts with the screenshot's path), read with Windows' text recognition
   in English (the table's words are the English game's; the German game's aren't known; a countdown no way reads, with
@@ -896,6 +905,13 @@ called a "radar", and pressing the screenshot key automatically a "bot". Hence t
   like to avoid that").
 - **Never take a screenshot for the player.** A position comes only from a screenshot the player took with their
   own key press; no timer, no synthesised key, no "auto" mode (on top of "never sends input" above).
+- **Screenshot taps are the player's own presses** (owner, 2026-11-04, decision page: D2 A, "Screenshot taps": "We do
+  not want to work with global macros in the app. What we can do, however, is to check if the user tapped the
+  screenshot button in short succession and assign function to that."). The game's screenshot key pressed two or
+  three times in quick succession in a raid moves the map's view (§4, "Screen anatomy", *Screenshot taps*). Shturmap
+  only reads the screenshots the game wrote, by their names and their files' times: no hotkey, no keyboard hook, no
+  input of any kind, nothing listens to a key. The taps after the first are placed silently and their pictures aren't
+  read at all.
 
 And one for every text about Shturmap (README, website, release notes): say what it reads and what it never does;
 never use the vocabulary cheat sellers use for their tools ("radar", "minimap", "GPS", "tracker", "undetected",
@@ -1103,6 +1119,15 @@ quoting it anywhere new.
   TarkovTracker and MAYAK (GPL-3.0), Tarkov Pilot (no licence), RatScanner (source-available, based on the Elastic
   License). Facts learned from them (log formats, file paths) are reimplemented. The idea comes from TarkovEyes
   (MelGP, MIT); Shturmap is a from-scratch rebuild and takes no code from it.
+- **tarkov-changes.com stays out of the app for players** (owner, 2026-11-04, decision page: D5 "developer side only":
+  "I think we need to have this in mind on the developer side and get a notification when things change substantially
+  that means we need to adapt the app. I don't think the changes in tarkov-changes should be user-facing through
+  shturmap."). Its build-by-build diff of the game client's files (an event's infection rates, boss chances, enemy
+  lists) is not shown to players and not fetched: the site refuses automated fetches, and its API needs a developer
+  key whose terms couldn't be read. tarkov.dev's data, which Shturmap downloads anyway, carries no event, patch or game
+  version fields, so what changed in it is found by comparing loads: a developer build does that and tells the
+  developer, with a pointer to tarkov-changes.com's page to read by hand (§8, "Developer aids", *tarkov.dev's data
+  changed*). Nothing of it reaches a release.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.
@@ -1225,6 +1250,12 @@ quoting it anywhere new.
    ("POSITION 7 MIN OLD · PRESS PRTSC OR HOME FOR A NEW ONE", and "NO POSITION YET" a minute into a raid without
    one); the owner had it removed: "Put it next to the marker". No position yet is said by the status bar and the
    raid card.
+   **Screenshot taps** (owner, 2026-11-04, decision page: D2 A; "Screen anatomy", *Screenshot taps*): the screenshot
+   key pressed again within 0.7 s of the press before is a tap of the same run. The first screenshot is an ordinary
+   one, never delayed (its position, trail point, ping, glance and extract list as above); the second and third move
+   the position silently (no trail point, no ping, the run leaving one trail point as one screenshot would), their
+   pictures aren't read, and each is a code that moves the view at once: two taps the player's own zoom and the area
+   around them, back and forth, three the whole map.
 9. **Say it before it matters.** When a raid starts loading, Shturmap shows what to bring for that map, while there
    is still time to back out of matching. **The kit reminder** (owner, 2026-10-03: the one-line "Loading … · bring:
    …" notice came too late to read and as a list of words; "it could still be a good reminder what to bring … with
@@ -1564,6 +1595,17 @@ place*; UI QA pass of step 2, F3) shows and goes at once, without motion. A stil
 developer script's `snapshot`) draws the entering cells whole: the storyboard's opacity runs on the compositor, which
 that render doesn't take, though the window's thread reads it as it goes (measured 2026-10-25, UI QA pass of step 2,
 F2), so the cells' entry is checked by eye on the dev build, not headless.
+**The desk's fourth motion: the sweep while a screenshot is read** (owner, 2026-11-04, decision page: D1 C + D, the
+owner's note "Also maybe the sweep animation in the outlines?", made after the panel had called a sweep a fourth desk
+motion; the owner's decision, so the desk now moves four ways): over the outlines of a region still being read
+(*While a screenshot is read*), a soft band of the ink's light, 7 % at its middle and fading to nothing at its edges, two
+and a half cells wide (100 DIP at the least), crosses the page from left to right at 700 DIP a second, then rests 0.8 s
+past its right edge and crosses again (`Rules.DeskReadingRules`): about 2.6 s over a 1600-DIP page, one band for the
+whole page from the reading's start, so the regions being read shimmer together and a page built again as a region is
+read keeps its phase. Only cells of no item in a region being read take it: an item already on the page, a region read,
+a slot box with nothing outlined in it never shimmer. It is driven by the window's own timer (33 ms), so a still catches
+it where it is. With the effects off, and in a `--snapshot` run, there is no sweep: the outlines stand still. One switch
+takes it out (`DeskReadingRules.Sweep`), should the owner not like it after trying it.
 **The linked set breathes** (owner, 2026-10-17: the linked highlight "really helps pre-attentively highlight elements …
 However, the pre-attentiveness goes away directly after the highlight was done … the highlights are a bit too faint").
 While the pointer lights a linked set (a trader's portrait, a boss's name or marker, an item; "Visual language", the
@@ -2791,6 +2833,64 @@ through the same timer and player, at its real volume.
     point on the glide as it is drawn. Only while it glides, a frame timer asks for frames at the system timer's pace
     (about 64 a second): the map's 16 ms animation timer and the Rendering event each gave only about 30 a second
     (measured with the dev view, 2026-10-03).
+- **Screenshot taps** (owner, 2026-11-04, decision page: D2 A, named "Screenshot taps"; the ask: "We do not want to work
+  with global macros in the app. What we can do, however, is to check if the user tapped the screenshot button in short
+  succession and assign function to that. … you often need to zoom up close if you need to find the location of a
+  specific quest marker and then you want to zoom back out … rarely fully zoomed out. It happens though that I want the
+  map to be fully zoomed out, for example when I look for the exit. … two-tapping the screenshot button toggles the
+  map-zoom between close and 2/3 and three-taps zooms fully out"). In a raid the app sits on the second monitor and the
+  game has the focus, so the app's keys don't reach it and every change of the map's view was a mouse trip (308 times
+  the window got the focus in the owner's study log, 79 raids). From a panel of four (A near ↔ area with three taps for
+  the whole map; B purpose views, you and your objective or your way out; C one code, whole map and back; D one code
+  stepping through three views) the owner picked A: the same three views every time, on a monitor glanced at mid-raid.
+  - **The views.** Two taps go back and forth between *near* and *area*; three taps show *the whole map*, and two taps
+    from there go back to the view before it (near or area). Near is the zoom the player last set by hand on that map
+    (the wheel, + / −, the buttons, a double-click), remembered for the run of the app, not a preset; before any, three
+    times the area's (a guess from the panel). The area is 1.7 times the zoom that shows the whole map, about two thirds
+    of the map, around the player: in the owner's study log 41 of 85 zoom-outs ended within twice the whole map's zoom
+    and 7 at the whole map, so the area is the frequent one. The whole map is the view 0 and the button show
+    (`Camera.WholeView`, the fit's). Near and area put the player where following does, a sixth of the view behind its
+    middle (`FollowState.Target`), within the zoom limits ("Map drawing", *How far the view zooms*); with no position
+    yet they zoom about the view's middle. `TapViews` holds the rules. After the whole map from 0 or the button, two
+    taps go back to the view before it too; a new map, fitted, is none of the taps' views, so two taps show its area.
+  - **Raid only.** In the menus quick screenshots are stash pages, read as before (§2, "Which pictures"); with no game
+    logs, where nothing says a raid runs, they are ordinary screenshots too.
+  - **Each tap acts at once; a later tap overrides.** The first screenshot of a run is an ordinary one, never delayed
+    (principle 8). The second is a code at once; the third, if it comes, overrides it, worked out from the view before
+    the run (near: tap 2 sets off for the area, tap 3 turns it to the whole map). Taps past the third change nothing
+    more. Taps after the first move the position silently: no trail point (the run leaves one), no ping
+    (`PlayerFix.Quiet`), nothing in the replay or the study log's fixes, and their pictures aren't read (no extract
+    list, no glance). With "Delete screenshots after reading" on they are deleted as other screenshots are; with it
+    off, the extra files stay in the game's folder.
+  - **Timing** (`ScreenshotTaps.Window`, 0.7 s): a screenshot counts as a tap when its file's creation time is within
+    0.7 s of the one before (the time the game wrote it, not the time the app saw it). **Checked in the game** (owner,
+    2026-11-04): two quick presses write two screenshots and three write three, their files 0.195 s apart for a double
+    and 0.175 s and 0.180 s for a triple; slower single presses came 1.5 s and 2.0 s apart. So the game neither drops
+    nor merges quick presses, and quick taps land about 0.2 s apart: 0.7 s is over three times that and still takes a
+    relaxed tap. The 0.63 s the panel took for the game's floor was only the owner's own pace in the study log. Of the
+    log's 704 gaps between raid screenshots 1 was under 1 s, so an accidental code comes less than once in 79 raids.
+  - **The view moves** over 0.6 s, eased in and out, the zoom on a log scale (`MapView.AnimateView`; the tour's pace,
+    to try), and jumps there at once with Windows' animation effects off. A code during the move of another sets off
+    from where the view is. **Follow my position stays on:** near and area leave the view on the player, so the next
+    position glides at the zoom the taps set; the whole map stays whole, the next positions pinging where they are,
+    until the player changes the view (a drag, a zoom, F, two taps, 0, the button: `FollowState.HoldsWhole`).
+    Following off, nothing moves the view between codes, as before. The tour or a What's New preview holding following
+    (`MapView.FollowHeld`) holds the taps' moves too.
+  - **The plate** confirms each code in the one-line notices' place, at the top centre of the map, above any notice
+    (`TapPlate`, `MainWindow.Taps`), as the panel drew it: three 8 DIP pips, as many amber as there were taps, the
+    rest outlined; SCREENSHOT TAPS · and the view in amber (YOUR ZOOM, AREA, WHOLE MAP); for the first three runs of
+    taps (`screenshotTaps.notes` in the app's settings) a line under it naming the other code ("Again: your zoom · 3
+    taps: whole map", "Again: area · 3 taps: whole map", "2 taps: back"). It stands 3 s after the last code and fades
+    over 0.3 s (at once with the animation effects off); a code during it replaces its words at once; the raid's end
+    takes it. Nothing on it takes a click.
+  - **How it's learned:** the plate's first lines; help's KEYS ("2 / 3 TAPS · Your screenshot key in a raid: your zoom
+    ↔ area / whole map"); the whole-map button's tooltip, "Show the whole map (0 · 3 screenshot taps)"; a What's New
+    line at the release. The tour's YOUR SCREENSHOT KEY chapter stays as it is: it shows the key's one press, and its
+    two lines are full.
+  - **The study log** gets one event per code, `map.taps` with the taps and the view chosen (`near`, `area`, `whole`).
+  - **Headless:** the developer script's `taps [<n>] [<seconds>]` writes n screenshots at the last position, that far
+    apart (2 and 0.2 s without them); the replay `tools\qa\screenshot-taps.devscript` plays two taps, two again, three,
+    a new position under the whole map, two taps back and a slow double (`tools\qa\screenshot-taps.md`).
 - **The stash desk** (owner, 2026-10-19: "Stash Desk Panel: A, but keep in mind that the stash also has the player
   loadout in view and when a raid ends the player might want just take a screenshot of the items they have and get an
   overview of what to do with that. Also keep in mind of stackable things, like a bag stashed in a bag that contains
@@ -3274,6 +3374,30 @@ through the same timer and player, at its real volume.
     a pick, a language) draws each cell's picture from the bitmap the page already has (`DeskBoard.ArtOf`, the last two
     builds' kept), in its first frame; until 2026-10-26 a new bitmap was blank until its file was decoded again (measured
     with `tools\qa\desk-prices.devscript`: 3 of 52 pictures drawn in the first frame after new prices, 52 of 52 since). Colours keep their meanings ("Visual language"): no red or green for down and up, only arrows and signs.
+  - **While a screenshot is read** (owner, 2026-11-04, decision page: D1 C + D, with the owner's note "Also maybe the
+    sweep animation in the outlines?"; the owner asked for "a visual feedback that we detect that the user wants to get the
+    value of the items … like … Spotify … placeholder albums": on the owner's PC a GEAR picture took 2.25 to 3.71 s to read,
+    nothing on screen changing until all of it was done). From the moment the file is seen, the status bar says
+    "SCREENSHOTS · READING", "· READING" in amber, until every reading of it is taken. About 0.3 s in, where the layout pass
+    finds the GEAR tab or the stash, the desk comes up as a reading brings it (in the map's place, the GEAR tab's fixed
+    layout), the screenshot's own item frames standing as empty outlines in their cells (`DeskReader.Outline`: the
+    rectangles the grids' lines give, a slot whose box shows a label's ink; honest placeholders, the shapes the
+    screenshot's), each region it shows headed "BACKPACK · READING" until it is read; then each region fills in as it is
+    read, its cells coming in as a reading's do; the totals count up at the end, as ever (C). Over no page the head line
+    says "READING YOUR SCREENSHOT" until then, its right end empty. With the page up (D: the owner took five screenshots in
+    30 s), the page stays: the head line keeps its totals and says READING in amber at its right end, in the prices'
+    age's place, from the moment the file is seen; the regions being read are headed "· READING"; an item new to the page
+    (a frame where the page has nothing) stands as its outline until its region is read; a region read unchanged moves
+    nothing and its word goes; a changed one comes in where it stands, as a reading's changed region does; at the end the
+    totals count up. The page under way is the page in hand with the regions read so far merged in as the reading's end
+    merges them and the outline where nothing is read yet (`DeskUnderway.Compose`); its time stays the page's, so nothing
+    steps back before the reading is taken. A one-line notice, "Reading your screenshot…", only where half a second
+    passes with no desk on screen for the reading (a Tasks screen, a picture of nothing the app reads, a slow first
+    reading; 0.5 s is the panel's guess, a notice shown for the layout pass's 0.3 s would flash); it goes when the reading
+    is done or the desk comes up with it. The outlines of a region still being read sweep ("Design system", *Motion*). Not
+    in a raid: the in-raid glance keeps its plate as it was (its reading is the raid's inventory, a plate, not a page; the
+    hand-over is the menus' only). `tools\qa\reading-feedback.devscript` stages the states headless (the developer
+    script's `desk read <n> [<ms>]`).
   - **As built** (step B, 2026-10-19, part 2: the view; the coordinator's rules where the panels left a choice, for the
     owner to judge with the dev build):
     - *The switch*, a primary control (owner, 2026-10-19: "The Plan/Desk switch is way to small, needs much bigger.";
@@ -5214,6 +5338,7 @@ underscores, not anywhere in it: Customs' "Sniper Roadblock" is an ordinary exit
 | Shift+F | Follow my position on / off |
 | + / − | zoom in / out (following, about the player); "+" with or without Shift, and the number pad's keys |
 | 0 | show the whole map (following stays on: the next position centres on you at that zoom) |
+| the game's screenshot key, 2 or 3 times | in a raid, screenshot taps (*Screenshot taps*): 2 your zoom ↔ area, 3 the whole map. The game's key, not Shturmap's: it works while the game has the focus |
 | PgUp / PgDn | show the floor above / below |
 | Esc | close the cards (it never drops picks); with no card open, the stash desk back to Plan, its pinned cards kept (*The stash desk*); then let go of a trader's held focus (*The trader strip*) |
 | F1 or ? | help |
@@ -5245,6 +5370,11 @@ zoom in, point at anything to see what belongs to
 it (with the grid, the square under the pointer lights and the readout at the map's top left says it: "Map drawing",
 *The grid*, *Under the pointer*), click a quest (in the list or on the map) to keep its card open, click its pen to pick it for the coming raid,
 click the edge badge to show your position.
+
+**Screenshot taps** (owner, 2026-11-04, decision page: D2 A): the one way to change the map's view without the window's
+focus is the game's own screenshot key, pressed two or three times in quick succession in a raid ("Screen anatomy",
+*Screenshot taps*). Shturmap registers no key for it (§2): it reads the screenshots the game wrote. Help's KEYS has a
+row for it ("2 / 3 TAPS"), and the whole-map button's tooltip names it.
 
 ## 5. Quest taxonomy
 
@@ -5843,6 +5973,35 @@ committing app changes (CLAUDE.md).
   `game.build` in the study log (`GameBuild`, `GameSession.NoticeGameBuilds`). The first build ever seen is only kept;
   an older one (a test server's install) is no news; snapshot and fake-game runs leave it alone. A release has none
   of it: the checks are the developer's.
+- **tarkov.dev's data changed** (owner, 2026-11-04, decision page: D5 "developer side only": "I think we need to have
+  this in mind on the developer side and get a notification when things change substantially that means we need to
+  adapt the app. I don't think the changes in tarkov-changes should be user-facing through shturmap."). Beside the game
+  build's notice: a developer build makes a snapshot of each load of tarkov.dev's data, of what docs/UPDATES.md lists as
+  the rules' assumptions (`DriftSnapshot`: by id, so it compares across the data's languages), and compares it with the
+  one it kept last in the data folder's `data-drift` (`<mode>-kept.json`; `DataDrift.See`); the item sources' load adds
+  the hideout levels' needs. What counts (`DataDrift`, the thresholds in the report): a map, extract, transit, lock,
+  switch, boss, quest, objective, mob, trader, item or hideout level added or removed; an extract, transit, lock or
+  switch moved 5 m or more, and a spawn point or hazard (they carry no ids) with none of its kind within 5 m on the
+  other side; a boss's highest chance changed by 10 points or more, or the zone of its likeliest spawn; any change of
+  a field the rules read (an extract's faction, internal name, switches or transfer item, a transit's target, a lock's
+  key, a switch's activations, the raid time, the access keys; a quest's trader, map, level, faction, Kappa and
+  Lightkeeper marks, prerequisites and needed keys; an objective's type, count, maps, zones, places by map, items, keys,
+  found-in-raid, gear and weapon conditions, kill targets, exit statuses and exit; a hideout level's needs); an
+  objective's wording (a hash) only between snapshots of one language. Prices and offers are never compared (they
+  change by the minute), nor loot spawns and containers, nor an objective's places' exact positions. When something
+  counts it says once, for 20 s, "tarkov.dev's PvE data changed: Customs 2 extracts, 1 boss's chance; 5 quests'
+  objectives (data-drift report, docs/UPDATES.md)" (at most four groups, then "N more"), with a line in the app log and
+  `data.drift` in the study log, and writes the whole list to `data-drift\<mode>-<time>.txt` (the newest 20 a mode
+  kept), item, quest and trader ids said by their names, ending with the thresholds and tarkov-changes.com's page of
+  the game's own changes (`https://pve.tarkov-changes.com/latest` for PvE, `https://changes.tarkov-changes.com/latest`
+  otherwise) for the developer to read by hand: Shturmap fetches nothing from it (its site refuses automated fetches,
+  and its API's terms couldn't be read). The new snapshot is then the kept one, so a change is said once; the first
+  ever is only kept. Snapshot, fake-game and demo runs (and so the developer view and the layout check) leave it alone
+  (`GameSession.NoticeDataDrift`), as they would take the news before the developer's own session. Its text is English
+  in code, as the game build's notice is: developer texts aren't translated (the logs, the CLI and the dev aids are
+  read by whoever fixes Shturmap). `shturmap-cli drift [mode]` prints the same report for the cache against the kept
+  snapshot by hand (docs/UPDATES.md, step 1; `--keep`, `--save <file>`, or two snapshot files against each other). A
+  release has none of it (`#if DEVTOOLS`; the comparison itself is a plain class of the data layer, as `GameBuild` is).
 - **The icon.** `brand\build.cs` makes `Shturmap-dev.ico`: the same mark, only recoloured, on the app's "kept" cyan
   (#3FD2E0) plate with the Ш in the plate's dark. `Logo.Dev` picks the variant; `.\eng\dotnet.ps1 run brand\build.cs
   -- dev-panel <png>` draws all three candidates beside the release icon (a cyan plate, a cyan band across the foot,
@@ -5911,7 +6070,7 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   `hosting server|local`, `group` (the group's leader picks the current map), `load`, `steps`,
   `start`, `end`, `cancel` (matching cancelled), `transit <normalized name>`, `quest start|complete|fail <id or name>`,
   `quest here [<n>]` (starts the first n, 8 without one, of the shown map's quests by level), `pick <id or name>` (picks or unpicks a quest, as its pen does), `trader [<name or id>]` (holds that trader's focus, as a click on its portrait in the strip under the MAP list does, and as `--trader-focus <name>` does for a snapshot, `tools\fake-raid.ps1 -TraderFocus`; alone, lets go of it; owner, 2026-10-17), `tick <id or name> <n>` (ticks or unticks its n-th objective as done, for the session only), `show <name> [at row]` (its card held, for a snapshot; with `at row`, held at the quest's own row in the rail as a click on the row holds it, the row scrolled into view first, so a card from a row near the window's foot can be pictured; owner, 2026-10-15, D10), `focus help|feedback|settings|map|rail|<x:Name>` (the keyboard focus on that control, or on the first control inside it that takes it, as Tab moves it there, so a `snapshot` after it shows the focus ring; QA pass, 2026-10-15), `point [<id or name> [<n>] [card] | item <id or name>]` (points at the quest, at its n-th objective or at an item as the pointer on one of its places on the map would, and holds it for a snapshot: its rows lit, and a list one of them stands in out of view scrolled to it; with `card`, the quest's hover card opens too, beside the map's middle, as a rest on the place opens it, so a snapshot shows the card opened at the lit row; owner, 2026-11-01; alone, at nothing again, as the pointer leaving the map's places does: in a raid the rail goes back where it stood, a UI check of 2026-11-01), `hover [<id or name> [<n> | cell | key]]` (the pointer on the quest's block in the lists and, inside it, on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's own events call; alone, it leaves the innermost of them, so a script can check what a mouse does with things that lie inside one another), `place <fx> <fy>
-  [<fx> <fy>]`, `pointer <fx> <fy> | leave` (the mouse moved onto the map at those fractions of its size, through the code its own moves call, so a `snapshot` after it shows the grid's square under it lit and its reference in the readout, and the app log names the square; `leave`, off the map, as leaving does; 2026-10-26, "Map drawing", *The grid*, *Under the pointer*; the replay `tools\qa\grid-pointer.devscript`), `trail <x> <y> [<x> <y> ...]` (where the pointer has been in the main window, for the cards to tell where it is heading), `cards` (the open cards' titles into the app log, with its time), `lit` (what the linked highlight lights into the app log, with its time, and whether a lost focus is still waiting: the wait is 0.25 s, a `snapshot` takes longer; 2026-11-01, "Quest cards", `Rules.LinkGrace`), `deco spider|stone [<n>]|cross [<n>]|pumpkin hover|click | hits` (Halloween's figure under the pointer or clicked, through the code the pointer's own events call, the n-th tombstone or cross standing from the left, 1 without a number, what it did into the app log with its time: the reaction, or why nothing, and a still taken about 0.1 s after the step; `hits`, what the window's own hit test finds at places of the decoration, the map or a figure, on the web, the thread, the spider, the tape, the mound, the fog, the tree, the glow and each figure; owner, 2026-11-01, "Halloween", *The reactions*; the replay `tools\qa\deco-reactions.devscript`), `pos <x> <y> <z> [yaw]`, `exits <name> [<name> ...] | all` (the game's extract list as a screenshot taken now shows it, taken by the session from where text recognition hands its reading over, so the window calls it out as a real one; names with spaces "quoted", a name ending in `?` marked "??:??:??", `all` every extract of the raid's map for the side; 2026-10-15, for the roll call's replay), `repeat`, `age <min>`, `walk <s>`, `trigger report|crash|update|offline|404|503|nogame|reload`, `choose <folder> | game | auto` ("Choose game folder…" with that folder, with the view's fake game, or FIND AUTOMATICALLY), `whatsnew [<version>] [<n>]` (the newest version's What's New card, as help's link shows it, or with a version, `0.4.0`, that version's card alone, so a script reaches an older version's lines, 0.4.0's `extracts` preview among them; owner, 2026-10-15, D10; with n, the pointer on its n-th line, so its preview starts; alone, off it), `whatsnew [<version>] click <n>` (the pointer onto its n-th line and a tap there, through the code the pointer's own events call, so a line about the tour opens it there), `whatsnew leave` (the pointer off the line it is on, as leaving the card does, or the tour's layer coming over it), `replay` (the made-up raid of What's New's preview replayed on Customs, as at a raid's end), `stash` (the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it), `tasks [<n>] [ended]` (the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, from where the reading hands its rows over on: n made-up tasks, 3 without a number and at most 9, a survival on Streets of Tarkov ending in 25 minutes, a kill with its condition on Customs, a weekly's two hand-overs on any map, a kill without a countdown on Shoreline, a line of no known kind on Woods, then a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve (seven to nine reach the cue's "+N"; QA pass of 2026-10-19, F3) and a kill on Ground Zero at 0 % with no single count, the rail's "0%" (UI QA re-check of 94591a5, F3); with `ended` one more that runs out 3 s later; the operational tasks' file isn't written that run; owner, 2026-10-19, B; it calls the cue of the tasks read as a real reading does, and a second `tasks` in the run counts its countdowns down from the first, so the same table again is the same tasks and calls none), `desk [<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> | rule match|under:<n>|over:<n> | plan | show [<n>] | prices | probe <n> | clear` (`clear` settings opened as the gear opens it and its CLEAR THE DESK clicked through the code the click calls, which closes settings: the mode's page forgotten, or the made-up desk let go, which counts as a page for the link and comes back with the notice's UNDO, and the notice "Desk cleared." with UNDO for 8 s; the app log says where the notice and its UNDO stand in the window and whether settings, a popup no still of the window shows, still stands over them; design review of 0.7.5, 2026-11-01, when it found settings over the notice; until 2026-10-27 `desk clear` and `desk undo` were the desk's own CLEAR and its UNDO, which went; `prices` the made-up desk's flea prices a tenth up, the same reading, as the session's new prices bring them when tarkov.dev's next file comes in, and `probe <n>` its reading n, each saying in its line how many of the page's pictures the frame before and the first frame after drew, of how many in view, a cell coming in counted apart: `DeskBoard.PicturesDrawnAsync`, 2026-10-26, the replay `tools\qa\desk-prices.devscript`; step C, 2026-10-19: `pin` a cell right-clicked, its card pinned in the rail or unpinned; `copy` a cell clicked, its flash, decode and notice, the clipboard left alone in a script, the app log saying what would have been copied; `unpin` a pinned card's pin clicked, `all` or nothing named every pin; `pick` a "?" cell's n-th candidate, from 1, clicked on its card; `rule` the copy's rule as the card's − and + set it, saved in the session's settings; a slot by its key, "desk pin loadout headwear"; the made-up stash desk of `-Desk`, its reading n as a reading in the menus brings it, 1 to 4 (`open <region>`, a folded region's name clicked, went with the fold, 2026-10-25); `point` the pointer on a region's cell at that grid place, or its first cell, as the pointer's events do, so a still shows a window's light and the rail's card; `plan` and `show` PLAN and DESK at the rail's head, `show <n>` the n-th pinned line in the rail's foot clicked, from the top (UI QA pass of the desk's second round, F3, 2026-10-19); step B, 2026-10-19; the replay `tools\qa\desk.devscript`), `glance [<n>]` (the made-up in-raid glance's reading n, 1 a drawer, 2 a body, as a raid screenshot of an inventory screen brings it, in a raid only: its plate at the top of the map's column for 6 s, or waiting while a cue is up; 2026-10-19; the replay `tools\qa\glance.devscript`), `tour end` (ends the tour as Esc does), `textsize normal|larger|largest` (settings' Text size chosen as its row chooses it and saved in the session's settings; the window's text, the map and the smallest window follow at once, so a `snapshot` before and after pictures the change while Shturmap runs; under `--text-scale` the run's factor stands whatever the step; UI QA pass of 2026-10-19, F4), `language <culture>` (settings' Language for the run, chosen as its row chooses it and not saved: `en-US`, `de-DE`, `qps-ploc`; the window's texts, the desk's page and cards among them, follow at once and the game data in the new language a moment later, so a `snapshot` before and after pictures a switch with the desk's cards up, which the layout check's `-SwitchCheck` can't; release QA pass of 2026-10-19, F1), `wait <s>`,
+  [<fx> <fy>]`, `pointer <fx> <fy> | leave` (the mouse moved onto the map at those fractions of its size, through the code its own moves call, so a `snapshot` after it shows the grid's square under it lit and its reference in the readout, and the app log names the square; `leave`, off the map, as leaving does; 2026-10-26, "Map drawing", *The grid*, *Under the pointer*; the replay `tools\qa\grid-pointer.devscript`), `trail <x> <y> [<x> <y> ...]` (where the pointer has been in the main window, for the cards to tell where it is heading), `cards` (the open cards' titles into the app log, with its time), `lit` (what the linked highlight lights into the app log, with its time, and whether a lost focus is still waiting: the wait is 0.25 s, a `snapshot` takes longer; 2026-11-01, "Quest cards", `Rules.LinkGrace`), `deco spider|stone [<n>]|cross [<n>]|pumpkin hover|click | hits` (Halloween's figure under the pointer or clicked, through the code the pointer's own events call, the n-th tombstone or cross standing from the left, 1 without a number, what it did into the app log with its time: the reaction, or why nothing, and a still taken about 0.1 s after the step; `hits`, what the window's own hit test finds at places of the decoration, the map or a figure, on the web, the thread, the spider, the tape, the mound, the fog, the tree, the glow and each figure; owner, 2026-11-01, "Halloween", *The reactions*; the replay `tools\qa\deco-reactions.devscript`), `pos <x> <y> <z> [yaw]`, `exits <name> [<name> ...] | all` (the game's extract list as a screenshot taken now shows it, taken by the session from where text recognition hands its reading over, so the window calls it out as a real one; names with spaces "quoted", a name ending in `?` marked "??:??:??", `all` every extract of the raid's map for the side; 2026-10-15, for the roll call's replay), `repeat`, `taps [<n>] [<seconds>]` (screenshot taps: n screenshots at the last position, that far apart, 2 and 0.2 s without them, each written then; 2026-11-04, "Screen anatomy", *Screenshot taps*; the replay `tools\qa\screenshot-taps.devscript`), `age <min>`, `walk <s>`, `trigger report|crash|update|offline|404|503|nogame|reload`, `choose <folder> | game | auto` ("Choose game folder…" with that folder, with the view's fake game, or FIND AUTOMATICALLY), `whatsnew [<version>] [<n>]` (the newest version's What's New card, as help's link shows it, or with a version, `0.4.0`, that version's card alone, so a script reaches an older version's lines, 0.4.0's `extracts` preview among them; owner, 2026-10-15, D10; with n, the pointer on its n-th line, so its preview starts; alone, off it), `whatsnew [<version>] click <n>` (the pointer onto its n-th line and a tap there, through the code the pointer's own events call, so a line about the tour opens it there), `whatsnew leave` (the pointer off the line it is on, as leaving the card does, or the tour's layer coming over it), `replay` (the made-up raid of What's New's preview replayed on Customs, as at a raid's end), `stash` (the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it), `tasks [<n>] [ended]` (the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, from where the reading hands its rows over on: n made-up tasks, 3 without a number and at most 9, a survival on Streets of Tarkov ending in 25 minutes, a kill with its condition on Customs, a weekly's two hand-overs on any map, a kill without a countdown on Shoreline, a line of no known kind on Woods, then a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve (seven to nine reach the cue's "+N"; QA pass of 2026-10-19, F3) and a kill on Ground Zero at 0 % with no single count, the rail's "0%" (UI QA re-check of 94591a5, F3); with `ended` one more that runs out 3 s later; the operational tasks' file isn't written that run; owner, 2026-10-19, B; it calls the cue of the tasks read as a real reading does, and a second `tasks` in the run counts its countdowns down from the first, so the same table again is the same tasks and calls none), `desk [<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> | rule match|under:<n>|over:<n> | plan | show [<n>] | prices | probe <n> | clear` (`clear` settings opened as the gear opens it and its CLEAR THE DESK clicked through the code the click calls, which closes settings: the mode's page forgotten, or the made-up desk let go, which counts as a page for the link and comes back with the notice's UNDO, and the notice "Desk cleared." with UNDO for 8 s; the app log says where the notice and its UNDO stand in the window and whether settings, a popup no still of the window shows, still stands over them; design review of 0.7.5, 2026-11-01, when it found settings over the notice; until 2026-10-27 `desk clear` and `desk undo` were the desk's own CLEAR and its UNDO, which went; `prices` the made-up desk's flea prices a tenth up, the same reading, as the session's new prices bring them when tarkov.dev's next file comes in, and `probe <n>` its reading n, each saying in its line how many of the page's pictures the frame before and the first frame after drew, of how many in view, a cell coming in counted apart: `DeskBoard.PicturesDrawnAsync`, 2026-10-26, the replay `tools\qa\desk-prices.devscript`; step C, 2026-10-19: `pin` a cell right-clicked, its card pinned in the rail or unpinned; `copy` a cell clicked, its flash, decode and notice, the clipboard left alone in a script, the app log saying what would have been copied; `unpin` a pinned card's pin clicked, `all` or nothing named every pin; `pick` a "?" cell's n-th candidate, from 1, clicked on its card; `rule` the copy's rule as the card's − and + set it, saved in the session's settings; a slot by its key, "desk pin loadout headwear"; the made-up stash desk of `-Desk`, its reading n as a reading in the menus brings it, 1 to 4 (`open <region>`, a folded region's name clicked, went with the fold, 2026-10-25); `point` the pointer on a region's cell at that grid place, or its first cell, as the pointer's events do, so a still shows a window's light and the rail's card; `plan` and `show` PLAN and DESK at the rail's head, `show <n>` the n-th pinned line in the rail's foot clicked, from the top (UI QA pass of the desk's second round, F3, 2026-10-19); step B, 2026-10-19; the replay `tools\qa\desk.devscript`), `glance [<n>]` (the made-up in-raid glance's reading n, 1 a drawer, 2 a body, as a raid screenshot of an inventory screen brings it, in a raid only: its plate at the top of the map's column for 6 s, or waiting while a cue is up; 2026-10-19; the replay `tools\qa\glance.devscript`), `tour end` (ends the tour as Esc does), `textsize normal|larger|largest` (settings' Text size chosen as its row chooses it and saved in the session's settings; the window's text, the map and the smallest window follow at once, so a `snapshot` before and after pictures the change while Shturmap runs; under `--text-scale` the run's factor stands whatever the step; UI QA pass of 2026-10-19, F4), `language <culture>` (settings' Language for the run, chosen as its row chooses it and not saved: `en-US`, `de-DE`, `qps-ploc`; the window's texts, the desk's page and cards among them, follow at once and the game data in the new language a moment later, so a `snapshot` before and after pictures a switch with the desk's cards up, which the layout check's `-SwitchCheck` can't; release QA pass of 2026-10-19, F1), `wait <s>`,
   `snapshot <folder>`, `exit`, `note <id or name> <text>` (adds a note to the quest as the field on its card does, for
   the session only; the quest one word or quoted, `\n` in the text a line break)), for checks without clicking.
   `DevScript.Verbs` is the one source of truth for the verbs and what each takes (the parser knows no other); this list

@@ -63,6 +63,7 @@ public static class DevScript
         ["pos"] = "<x> <y> <z> [yaw]: a screenshot at that world position",
         ["exits"] = "<name> [<name> ...] | all: the game's extract list as a screenshot taken now shows it, read from where text recognition hands it over (\"quoted\" names with spaces; a name ending in ? is marked ??:??:??); all: every extract of the raid's map for the side",
         ["repeat"] = "a screenshot at the last position again",
+        ["taps"] = "[<n>] [<seconds>]: screenshot taps, n screenshots at the last position (2), seconds apart (0.2, quick presses' pace), each written then: the first an ordinary screenshot, the second and third a code the map answers",
         ["age"] = "<minutes>: the last position becomes older",
         ["walk"] = "<seconds between>: a screenshot at each place picked for the path",
         ["trigger"] = "report | crash | update | offline | 404 | 503 | nogame | reload (nogame: as if no game were on this PC)",
@@ -160,6 +161,7 @@ public static class DevScript
         Rule,
         Prices,
         Clear,
+        Read,
     }
 
     /// <summary>A "desk" step's parts: the act; the reading; the region and the cell's grid place (−1, −1 for its first
@@ -192,7 +194,9 @@ public static class DevScript
     /// 2026-10-27 "desk clear" and "desk undo" were CLEAR in the desk's head and its UNDO, which went with them). A region
     /// is its key (loadout, rig,
     /// pockets, special, backpack, pouch, stash) or a window's title (zhuk); a slot its key (headwear, armband). Null for
-    /// anything else.
+    /// anything else. "desk read &lt;n&gt; [&lt;ms&gt;]" stages the made-up desk's reading n as a screenshot's reading under way
+    /// brings it (owner, 2026-11-04, D1 C + D): the status bar's READING at once, the outline 0.3 s in, then a region every
+    /// &lt;ms&gt; (600 without), then the page in hand; over no page (C) or over the page up (D).
     /// </summary>
     public static DeskStep? DeskOf(DevStep step)
     {
@@ -207,6 +211,9 @@ public static class DevScript
             [var probe, var n] when Is(probe, "probe") && Number(n, out var reading) && reading is >= 1 and <= 3 => new DeskStep(DeskAct.Reading, reading) { Probe = true },
             [var prices] when Is(prices, "prices") => new DeskStep(DeskAct.Prices) { Probe = true },
             [var clear] when Is(clear, "clear") => new DeskStep(DeskAct.Clear),
+            [var read, var n] when Is(read, "read") && Number(n, out var reading) && reading is >= 1 and <= 4 => new DeskStep(DeskAct.Read, reading) { N = 600 },
+            [var read, var n, var ms] when Is(read, "read") && Number(n, out var reading) && reading is >= 1 and <= 4 && Number(ms, out var each) && each is >= 50 and <= 10000
+                => new DeskStep(DeskAct.Read, reading) { N = each },
             [var plan] when Is(plan, "plan") => new DeskStep(DeskAct.Plan),
             [var show] when Is(show, "show") => new DeskStep(DeskAct.Show),
             [var show, var n] when Is(show, "show") && Number(n, out var line) && line >= 1 => new DeskStep(DeskAct.ShowPin) { N = line },

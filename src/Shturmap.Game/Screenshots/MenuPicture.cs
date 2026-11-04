@@ -80,10 +80,13 @@ public sealed record MenuSeen(int Width, int Height)
 }
 
 /// <summary>
-/// The menus' readings of one screenshot, its picture opened once (owner, 2026-10-19: from a panel of four, B): the
-/// tasks reader looks first (the picture's left two thirds, about 110 ms), and a picture that shows the Tasks screen
-/// (the operational table, another Tasks table, a trader's tasks) goes to it alone; the stash reader never sees it, and
-/// sees every other picture as before. Either may be missing (this Windows has no recognition for it).
+/// The menus' readings of one screenshot, its picture opened once (owner, 2026-10-19: from a panel of four, B): a picture
+/// that shows the Tasks screen (the operational table, another Tasks table, a trader's tasks) goes to the tasks reader alone;
+/// the stash reader never sees it, and sees every other picture as before. Either may be missing (this Windows has no
+/// recognition for it). With the desk's reading (owner, 2026-11-04, decision page: D1 C + D, "speed in the order"), the
+/// desk's layout pass looks first: a picture of the GEAR tab or the stash is read for the desk at once, its outline and
+/// regions handed over as they come and its whole reading before the Tasks check and the stash marks run (the desk 0.6 to
+/// 0.9 s sooner, measured 2026-11-03); any other picture goes to the Tasks check, then the stash marks, as before.
 /// </summary>
 public sealed class MenuScreenshotReader(TasksReader? tasks, StashReader? stash, DeskReader? desk = null)
 {
@@ -102,36 +105,43 @@ public sealed class MenuScreenshotReader(TasksReader? tasks, StashReader? stash,
 
     /// <summary>
     /// The same, and the stash desk's reading of the picture against <paramref name="catalogue"/> (owner, 2026-10-19;
-    /// docs/DESIGN.md §2, "For the stash desk") when one is given: the picture opened once, the stash reader's look (the
-    /// items the quests need, for What You Have) and the desk's (the whole catalogue) one after the other; each reads its
-    /// cells' labels itself, the desk at its own fit. What the readings saw on the way goes along for the readings log
-    /// (<see cref="MenuReading.Seen"/>): the bands' votes, the desk's look.
+    /// docs/DESIGN.md §2, "For the stash desk") when one is given: the picture opened once, the desk's look (the whole
+    /// catalogue) first where the layout pass finds the GEAR tab or the stash, then the Tasks check and the stash reader's
+    /// look (the items the quests need, for What You Have); each reads its cells' labels itself, the desk at its own fit.
+    /// What the readings saw on the way goes along for the readings log (<see cref="MenuReading.Seen"/>): the bands' votes,
+    /// the desk's look.
     /// </summary>
     /// <param name="at">The screenshot's time, the desk page's.</param>
+    /// <param name="step">What the desk's reading hands over as it goes (<see cref="DeskStep"/>): its outline, each region,
+    /// and its whole reading before the Tasks check and the stash marks.</param>
     public async Task<MenuReading?> ReadAsync(string path, IReadOnlyList<StashCandidate> candidates, DeskCatalogue? catalogue, DateTimeOffset at,
-        CancellationToken ct = default)
+        CancellationToken ct = default, Func<DeskStep, Task>? step = null)
     {
         using var picture = await MenuPicture.OpenAsync(path, ct: ct);
         if (picture is null)
             return null;
         var bands = new List<string>();
         var seen = new MenuSeen(picture.Width, picture.Height) { Bands = bands };
+        DeskReading? deskReading = null;
+        if (desk is not null && catalogue is not null)
+        {
+            // The desk's reading as DeskReader.ReadAsync makes it, its look kept for the readings log. A screen of none of the
+            // desk's (a Tasks screen, the trading screen, anything else) is told by the layout pass alone, and hands nothing over.
+            var look = await desk.LookAsync(picture, catalogue, at, ct, raid: false, step);
+            deskReading = new DeskReading(look.Layout.Screen, look.Page, look.TotalMs);
+            seen = seen with { Desk = look };
+            if (deskReading.Page is not null && step is not null)
+                await step(new DeskRead(deskReading));
+        }
         if (tasks is not null)
         {
             var page = await tasks.ReadPageAsync(picture, note: bands.Add, ct: ct);
             seen = seen with { TasksScreen = page.Screen };
             if (page.Screen != TaskScreen.None)
-                return new MenuReading(page, null) { Seen = seen };
+                return new MenuReading(page, null, deskReading?.Page is null ? null : deskReading) { Seen = seen };
         }
+        // (The trading screen, whose cells say prices, not names, the desk's layout tells by itself: no page.)
         var stashReading = stash is not null && candidates.Count > 0 ? await stash.ReadAsync(picture, candidates, ct) : null;
-        DeskReading? deskReading = null;
-        if (desk is not null && catalogue is not null && stashReading?.IsTradingScreen != true)
-        {
-            // The desk's reading as DeskReader.ReadAsync makes it, its look kept for the readings log.
-            var look = await desk.LookAsync(picture, catalogue, at, ct, raid: false);
-            deskReading = new DeskReading(look.Layout.Screen, look.Page, look.TotalMs);
-            seen = seen with { Desk = look };
-        }
         return new MenuReading(null, stashReading, deskReading) { Seen = seen };
     }
 }

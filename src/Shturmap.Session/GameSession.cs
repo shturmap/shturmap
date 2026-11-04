@@ -307,7 +307,11 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         _watcher = new ScreenshotWatcher(_locations.ScreenshotsFolder);
         _watcher.ScreenshotTaken += s =>
         {
-            var read = Task.Run(() => ReadScreenshotAsync(s));
+            // Where it stands in a run of quick ones (screenshot taps), by the files' times, in the order they came.
+            ScreenshotTap tap;
+            lock (_taps)
+                tap = _taps.Tap(s.CreatedAt);
+            var read = Task.Run(() => ReadScreenshotAsync(s, tap));
             // "Delete screenshots after reading" (settings, off unless ticked): once this reading is done.
             _cleaner?.Seen(s, read);
         };
@@ -332,7 +336,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     // A new screenshot, read a raid's way or the menus' (docs/DESIGN.md §2, "Which pictures"): by the game's state as its
     // logs tell it, not by the name alone (a player's report of 2026-11-01: the desk's screenshots, taken with no raid
     // running and named with a position, the hideout's, went the raid's way and were never read).
-    private async Task ReadScreenshotAsync(ScreenshotSeen s)
+    private async Task ReadScreenshotAsync(ScreenshotSeen s, ScreenshotTap tap)
     {
         bool menus;
         await _gate.WaitAsync();
@@ -348,8 +352,41 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         }
         if (menus)
             await ReadMenuScreenshotAsync(s);
-        else
+        else if (!(tap.Taps > 1 && await TappedAsync(s, tap)))
             await ReadRaidScreenshotAsync(s);
+    }
+
+    // ---- screenshot taps (owner, 2026-11-04, decision page: D2 A, "Screenshot taps"; docs/DESIGN.md §4, "Screen
+    // anatomy", *Screenshot taps*) ----
+
+    private readonly ScreenshotTaps _taps = new();
+
+    // The last code of taps this raid, for the window; null out of a raid.
+    private ScreenshotTapCode? _tapCode;
+
+    /// <summary>
+    /// A raid screenshot that is the second, third or a later tap of a run (<see cref="ScreenshotTaps"/>): its position
+    /// placed silently (no trail point, no ping: <see cref="PlayerFix.Quiet"/>), its picture not read (no extract list,
+    /// no glance), and the second and third a code for the window (<see cref="SessionSnapshot.TapCode"/>). In a raid only:
+    /// false otherwise (a screenshot with no game logs to say a raid runs), and it is read as any other.
+    /// </summary>
+    private async Task<bool> TappedAsync(ScreenshotSeen s, ScreenshotTap tap)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            if (_tracker.State.Phase == RaidPhase.Menu)
+                return false;
+            Place(s, tap);
+            if (tap.IsCode)
+                _tapCode = new ScreenshotTapCode(tap.Taps, tap.Run, s.CreatedAt);
+            Publish();
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     // A raid's: its name's position; then the picture's top right corner, the game's extract list, if it shows there
@@ -969,6 +1006,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 Study.Game("data.loaded", ("mode", mode), ("activeQuests", _quests.Values.Count(q => q.State == QuestState.Active)),
                     ("planTop", _plan.FirstOrDefault()?.NormalizedName));
                 StartSources(mode, data.Language);
+#if DEVTOOLS
+                // The data against the snapshot kept last: the developer is told when it changed substantially.
+                SeeDataDrift(() => DriftSnapshot.Of(data, DateTimeOffset.Now));
+#endif
             }
             finally
             {
@@ -1235,6 +1276,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     _sources = sources;
                     _sourcesFailures = 0;
                     Publish();
+#if DEVTOOLS
+                    // The hideout's needs against the snapshot kept last (never the prices).
+                    SeeDataDrift(() => DriftSnapshot.Of(mode, language, sources, DateTimeOffset.Now));
+#endif
                 }
                 finally
                 {
@@ -1493,6 +1538,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 ForgetReplay();
                 _lastReplay = null;
                 _fix = null;
+                _tapCode = null;
                 _fixMapId = null;
                 // A transit loads another map: the raid's map is worked out anew, never carried over.
                 _raidMap = null;
@@ -1557,6 +1603,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             : null;
         // Out of the raid there is no "you" on the map (owner, 2026-10-01).
         _fix = null;
+        _tapCode = null;
         _fixMapId = null;
         _trail.Clear();
         ForgetExits();
@@ -1825,42 +1872,62 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     // goes the menus' way instead (ReadScreenshotAsync), unless it was taken just before the raid's end line came.
     private async Task OnScreenshotAsync(ScreenshotSeen seen)
     {
-        if (seen.Info.Position is not { } position)
+        if (seen.Info.Position is null)
             return;
         await _gate.WaitAsync();
         try
         {
-            var place = PlaceFix(_tracker.State.Phase, _raidMap, _locations?.LogsFolder is not null, _map,
-                onShownMap: _map is not null && _data?.DefinitionFor(_map.NormalizedName) is { } shown && shown.Bounds.Contains(position.X, position.Z),
-                fromEndedRaid: FromEndedRaid(seen.CreatedAt));
-            if (place.Map is not { } map)
-            {
-                Study.Game("screenshot.unplaced", ("phase", _tracker.State.Phase), ("said", place.Why is not null));
-                if (place.Why is not null)
-                    Say(place.Why);
-                return;
-            }
-            // A position is on the raid's map: it brings that map back on screen when another was being looked at.
-            if (map.Id != _map?.Id)
-                _map = map;
-            if (_fix is not null && _fixMapId == map.Id)
-                _trail.Add(_fix.Position);
-            _fix = new PlayerFix(seen.Info.Position!.Value, seen.Info.YawDegrees, seen.CreatedAt);
-            _lastClock = seen.Info.RaidClockHours;
-            _fixMapId = map.Id;
-            // For the replay at the raid's end: a position on the raid's own map, with its minute.
-            if (map.Id == _raidMap?.Id && RaidMinute(seen.CreatedAt) is { } minute)
-                _raidFixes.Add(new ReplayFix(minute, _fix.Position));
-            Publish();
-            var p = _fix.Position;
-            // The raid clock, with group.pick's time variant, settles which of the two raid times "CURR" and "PAST" are.
-            Study.Game("fix", ("x", p.X), ("y", p.Y), ("z", p.Z), ("floor", Snapshot.Floor?.Name), ("fixMap", map.NormalizedName),
-                ("clock", seen.Info.RaidClockHours));
+            Place(seen, tap: null);
         }
         finally
         {
             _gate.Release();
         }
+    }
+
+    // Under the gate: a screenshot's position placed. A tap after the first of its run (screenshot taps) is placed
+    // silently: it replaces the run's position without a trail point (the run leaves one, as one screenshot would), its
+    // fix is quiet (no ping), and it adds nothing to the replay or the study log's fixes; nothing is said where it goes
+    // nowhere, the run's first said it.
+    private void Place(ScreenshotSeen seen, ScreenshotTap? tap)
+    {
+        if (seen.Info.Position is not { } position)
+            return;
+        var quiet = tap is not null;
+        var place = PlaceFix(_tracker.State.Phase, _raidMap, _locations?.LogsFolder is not null, _map,
+            onShownMap: _map is not null && _data?.DefinitionFor(_map.NormalizedName) is { } shown && shown.Bounds.Contains(position.X, position.Z),
+            fromEndedRaid: FromEndedRaid(seen.CreatedAt));
+        if (place.Map is not { } map)
+        {
+            if (quiet)
+                return;
+            Study.Game("screenshot.unplaced", ("phase", _tracker.State.Phase), ("said", place.Why is not null));
+            if (place.Why is not null)
+                Say(place.Why);
+            return;
+        }
+        // A position is on the raid's map: it brings that map back on screen when another was being looked at.
+        if (map.Id != _map?.Id)
+            _map = map;
+        // A run's first screenshot placed after a later tap of it (each is read on its own): the later position stands.
+        if (!quiet && _fix is { Quiet: true } later && _fixMapId == map.Id && later.At > seen.CreatedAt)
+            return;
+        // A tap's run leaves one trail point: the position before the run, not the run's own first one.
+        if (_fix is not null && _fixMapId == map.Id && !(quiet && _fix.At >= tap!.RunStarted))
+            _trail.Add(_fix.Position);
+        _fix = new PlayerFix(position, seen.Info.YawDegrees, seen.CreatedAt) { Quiet = quiet };
+        _lastClock = seen.Info.RaidClockHours;
+        _fixMapId = map.Id;
+        if (quiet)
+            return;
+        // For the replay at the raid's end: a position on the raid's own map, with its minute.
+        if (map.Id == _raidMap?.Id && RaidMinute(seen.CreatedAt) is { } minute)
+            _raidFixes.Add(new ReplayFix(minute, _fix.Position));
+        Publish();
+        var p = _fix.Position;
+        // The raid clock, with group.pick's time variant, settles which of the two raid times "CURR" and "PAST" are.
+        Study.Game("fix", ("x", p.X), ("y", p.Y), ("z", p.Z), ("floor", Snapshot.Floor?.Name), ("fixMap", map.NormalizedName),
+            ("clock", seen.Info.RaidClockHours));
     }
 
     /// <summary>Where a position from a screenshot goes.</summary>
@@ -2245,7 +2312,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             OperationalEnded = _operational.Ended(_mode),
             OperationalPlans = OperationalPlans(operational),
             Desk = DeskViewNow(),
+            ScreenshotReading = _screenshotReading,
             Glance = _glance,
+            TapCode = _tapCode,
             Locations = _locations,
             CanChooseGameFolder = _locate is not null,
             ChosenGameFolder = _chosenFolder,

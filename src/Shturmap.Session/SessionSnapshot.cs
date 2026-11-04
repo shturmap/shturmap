@@ -426,12 +426,23 @@ public sealed record SessionSnapshot
     /// </summary>
     public Shturmap.Core.Desk.DeskView? Desk { get; init; }
 
+    /// <summary>A menu screenshot is being read (owner, 2026-11-04, decision page: D1 C + D): the status bar's SCREENSHOTS says
+    /// READING from the moment the file is seen until its readings are taken, whatever it turns out to show.</summary>
+    public bool ScreenshotReading { get; init; }
+
     /// <summary>
     /// The in-raid glance's reading: the last raid screenshot of an inventory screen this raid, its page with its values
     /// and totals (ON YOU, LOOT; <see cref="Shturmap.Core.Desk.RaidGlance"/>), for the plate; null out of a raid and
     /// before one was read. Never kept: it goes with the raid.
     /// </summary>
     public Shturmap.Core.Desk.RaidGlance? Glance { get; init; }
+
+    /// <summary>
+    /// The last code of screenshot taps this raid (two taps or three; owner, 2026-11-04, decision page: D2 A, "Screenshot
+    /// taps"; docs/DESIGN.md §4, "Screen anatomy", *Screenshot taps*), for the map's view and its plate: a new one each
+    /// code, the same run's third overriding its second. Null out of a raid.
+    /// </summary>
+    public ScreenshotTapCode? TapCode { get; init; }
 
     /// <summary>The plan for the raid's map in a raid, else for the map on screen (ranked or not): the raid view is this plan, live.</summary>
     public MapPlanView? MapPlan { get; init; }

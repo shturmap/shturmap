@@ -286,6 +286,38 @@ public static class DeskExample
     /// <param name="priced">The flea's prices against the made-up ones (the developer script's "desk prices": new prices,
     /// 1.1 a tenth up), the traders' as they are.</param>
     /// <param name="first">When reading 1's screenshot was taken (<see cref="Page"/>).</param>
+    /// <summary>
+    /// A made-up reading under way (the developer script's "desk read"; owner, 2026-11-04, D1 C + D): the page in hand
+    /// <paramref name="before"/> (null for none) with reading <paramref name="reading"/>'s screenshot's regions (those it
+    /// dated anew) standing as their outline, the first <paramref name="read"/> of them read, composed as the session composes
+    /// a reading under way (<see cref="DeskUnderway.Compose"/>), with the made-up prices.
+    /// </summary>
+    public static DeskView Underway(int reading, DeskPage? before, int read, GameMode mode, int counter, Func<string, string>? traderName, DateTimeOffset now)
+    {
+        var page = Page(Math.Clamp(reading, 1, Readings), before is null ? null : FirstOf(before));
+        var shown = page.Regions.Where(r => r.ReadAt == page.ReadAt).ToList();
+        var outline = new DeskPage(page.ReadAt, shown.Select(r => r with
+        {
+            AttachedTo = null,
+            Cells = r.Cells.Select(c => new DeskCell(c.I, c.J, c.W, c.H, []) { Slot = c.Slot }).ToList(),
+        }).ToList());
+        var (composed, reading2, changed) = DeskUnderway.Compose(before, outline, shown.Take(read).ToList());
+        DeskItemFacts? Priced(string id) => Facts.GetValueOrDefault(id) is { } f ? f with { Updated = now - TimeSpan.FromMinutes(id == Ledx ? 52 : 4) } : null;
+        var sheet = DeskSheet.Of(composed, Priced, DeskFleaRules.Default, Keep, default, traderName);
+        return new DeskView(mode, sheet, changed, false, counter, now)
+        {
+            FactsOf = Priced,
+            Underway = new DeskUnderway(reading2, before is { Regions.Count: > 0 }),
+        };
+    }
+
+    // When reading 1's screenshot of a made-up page in hand was taken: its oldest region's.
+    private static DateTimeOffset? FirstOf(DeskPage page) =>
+        page.Regions.Where(r => r.ReadAt != DateTimeOffset.MinValue).Select(r => (DateTimeOffset?)r.ReadAt).Min();
+
+    /// <summary>The regions reading <paramref name="reading"/>'s screenshot shows: those it dated anew.</summary>
+    public static int Shown(int reading) => Page(Math.Clamp(reading, 1, Readings)) is var page ? page.Regions.Count(r => r.ReadAt == page.ReadAt) : 0;
+
     public static DeskView View(int reading, GameMode mode, int counter, Func<string, string>? traderName, DateTimeOffset now,
         IReadOnlyDictionary<DeskCellKey, string>? picks = null, double priced = 1, DateTimeOffset? first = null)
     {

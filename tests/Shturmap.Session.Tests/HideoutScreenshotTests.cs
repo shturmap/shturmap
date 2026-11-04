@@ -181,6 +181,8 @@ public class HideoutScreenshotTests
         rig.Log("GameStarting:80.26(1.7) real:95.46(2.73) diff:15.19");
         rig.Log("GameStarted:90.6(10.33) real:107.49(12.02) diff:16.89");
         await rig.Until(s => s.Raid.Phase == RaidPhase.InRaid, "the raid running");
+        // Past the screenshot taps' window: a screenshot within it of the one before is a tap, its picture not read.
+        await Task.Delay(ScreenshotTaps.Window + TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
         rig.Screenshot(12, 1, 36);
         await rig.Until(() => asked.Counts.Glance == 1, "the glance's reading");
         await Settle();

@@ -140,6 +140,8 @@ public class ExitListSessionTests
             : List(("EXFILØI Trailer Park", false), ("EXFILØ3 Crossroads", false)));
         rig.Screenshot(0, 0, 0);
         await rig.Until(s => s.ExitsReadAt is not null, "the first list");
+        // Past the screenshot taps' window: a screenshot within it of the one before is a tap, its picture not read.
+        await Task.Delay(ScreenshotTaps.Window + TimeSpan.FromMilliseconds(100), TestContext.Current.CancellationToken);
         rig.Screenshot(5, 0, 0);
         var s = await rig.Until(s => StateOf(s, "Crossroads") == ExitState.Listed, "the second list");
         Assert.Equal(ExitState.Listed, StateOf(s, "Trailer Park")); // its "???" is gone in the later list

@@ -276,6 +276,8 @@ public sealed partial class MapView : Grid
         _fitPending = view is null;
         if (view is { } v)
             _camera.Restore(v.Center, v.Zoom);
+        else
+            _taps.NewMap();
         _seenFix = null;
         // Following, a new map opens on the player (after it is fitted, at its first paint).
         _centerAfterFit = Following;
@@ -415,14 +417,16 @@ public sealed partial class MapView : Grid
             // A move of the view under way (the roll call's zoom out to the extracts just read, owner, 2026-10-15) is let
             // finish: a glide started now would pull its centre one way while the move takes it another. The position
             // pings all the same, and the next one glides.
-            if (Following && _viewAnimation is null)
+            // Nor while three screenshot taps hold the whole map (FollowState.HoldsWhole).
+            if (Following && _viewAnimation is null && !_follow.HoldsWhole)
             {
                 // Before the first paint the view has no size: it starts on the position then. After it, it glides.
                 _centerAfterFit = _fitPending;
                 if (!_fitPending)
                     GlideToPlayer();
             }
-            if (Shturmap.Core.Logs.WallClock.Elapsed(fix.At, DateTime.Now) < JustTaken)
+            // A screenshot tap's position moves the marker silently (PlayerFix.Quiet): its code moves the view.
+            if (!fix.Quiet && Shturmap.Core.Logs.WallClock.Elapsed(fix.At, DateTime.Now) < JustTaken)
             {
                 scene.PingSince = DateTime.Now;
                 // Before the first paint the view isn't fitted yet; the whole map will be in view then. Following, the
@@ -504,6 +508,7 @@ public sealed partial class MapView : Grid
     public void FitMap()
     {
         _follow.Fitted();
+        _taps.Fitted();
         StopGlide();
         StopZoom();
         _centerAfterFit = false;
@@ -515,6 +520,51 @@ public sealed partial class MapView : Grid
     /// (<see cref="ZoomAt"/>).</summary>
     public void ZoomBy(double factor) =>
         ZoomAt(new SKPoint(_camera.Viewport.Width / 2, _camera.Viewport.Height / 2), factor, WheelZoom.Step);
+
+    // ---- screenshot taps (owner, 2026-11-04, decision page: D2 A, "Screenshot taps"; docs/DESIGN.md §4, "Screen anatomy",
+    // *Screenshot taps*) ----
+
+    private readonly TapViews _taps = new();
+
+    /// <summary>
+    /// A code of screenshot taps: <paramref name="taps"/> (2 or 3) of run <paramref name="run"/>. The view moves to near or
+    /// the area around the player (two taps, back and forth) or the whole map (three), over 0.6 s eased in and out
+    /// (<see cref="TapViews.Move"/>), at once with Windows' animation effects off; a code during the move of another sets
+    /// off from where the view is. Following stays on: near and area put the view on the player, so the next position
+    /// glides at their zoom; the whole map stays whole until the player changes the view (FollowState.HoldsWhole). The view
+    /// chosen, or null where none moves: no map, not fitted yet, or following held by the tour or a preview.
+    /// </summary>
+    public TapView? ScreenshotTapped(int taps, int run)
+    {
+        if (_scene is not { } scene || _fitPending || FollowHeld)
+            return null;
+        var camera = Sized();
+        var padding = 24 * PixelScale;
+        var whole = camera.WholeView(scene.Projection.WorldRect, padding, Camera.LabelRoom * UiScale);
+        var view = _taps.Code(taps, run);
+        (Shturmap.Core.Maps.MapPoint Center, double Zoom) to;
+        if (view == TapView.Whole)
+        {
+            to = whole;
+            _follow.TappedWhole();
+        }
+        else
+        {
+            var zoom = Math.Clamp(_taps.Zoom(view, scene.Definition.Key, whole.Zoom), camera.MinZoom, Math.Max(camera.MinZoom, camera.MaxZoom));
+            // Around the player, where following puts them; with no position yet, about the view's middle.
+            var player = FollowState.Target(scene, camera.Viewport, zoom, DateTime.Now);
+            to = (player ?? camera.Center, zoom);
+            if (player is not null)
+                _follow.Centred();
+        }
+        StopGlide();
+        _centerAfterFit = false;
+        if (scene.Pulse)
+            AnimateView(to, TapViews.Move);
+        else
+            Jump(to);
+        return view;
+    }
 
     // ---- the website demo's camera moves (players move the view themselves) ----
 
@@ -980,6 +1030,10 @@ public sealed partial class MapView : Grid
             return false;
         _zoomAt = at;
         _zoom.Turn(_camera.Zoom, factor, _camera.MinZoom, _camera.MaxZoom, DateTime.Now, _scene?.Pulse == true, over);
+        // A zoom by hand is the player's near for screenshot taps, and ends a whole map they held.
+        if (_scene is { } zoomed)
+            _taps.ZoomedByHand(zoomed.Definition.Key, _zoom.Target);
+        _follow.ZoomedByHand();
         ZoomStep();
         if (_zoom.Running)
         {

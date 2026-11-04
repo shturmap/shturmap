@@ -72,6 +72,9 @@ switch (command)
     case "desk":
         await Shturmap.Cli.Desk.DeskCommand.RunAsync(args.Skip(1).ToList());
         break;
+    case "drift":
+        await Shturmap.Cli.DriftCommand.RunAsync(args.Skip(1).ToList());
+        break;
     case "ocr-compare":
         await Shturmap.Cli.Ocr.OcrSpike.RunAsync(args.Skip(1).ToList());
         break;
@@ -157,6 +160,11 @@ switch (command)
                                             reads them, and on its crops enlarged otherwise) and by PaddleOCR's recognition models
                                             (--paddle <onnx> <dict>, built with -p:OcrSpike=true), scored against truth-<picture>.txt
                                             files (--truths <folder>) and the whole catalogue, with times and confusions
+            shturmap-cli drift [mode]        the cache's tarkov.dev data (in English, as the audits load it) against the snapshot the
+                                            dev build kept last (the data folder's data-drift\<mode>-kept.json): what changed past
+                                            the thresholds, as the dev build's notice reports it (docs/UPDATES.md); --keep makes
+                                            the cache's the kept one, --save <file> writes its snapshot to a file
+            shturmap-cli drift <old.json> <new.json>  two snapshot files against each other
             shturmap-cli study [on|off]      developer builds: show or set the "Keep a study log" switch (Shturmap closed)
 
             --data <folder>                  any command: that data folder instead of %LOCALAPPDATA%\Shturmap-dev;

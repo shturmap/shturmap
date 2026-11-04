@@ -1,3 +1,4 @@
+using Microsoft.UI.Dispatching;
 using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
@@ -25,6 +26,14 @@ public sealed partial class MainWindow
     private DeskView? _deskExample;
     private bool _deskBoardDue = true;
     private IReadOnlySet<string> _deskEntering = new HashSet<string>();
+    private bool _deskCountUp;
+
+    // A screenshot read for the desk (owner, 2026-11-04, D1 C + D): the reading counter of the views under way shown, the
+    // regions that came in while it was read, and whether the desk's reading of it is in (the stash marks and the Tasks check
+    // may still run: the status bar's READING stays, the desk's goes).
+    private int _deskUnderwayReading = -1;
+    private readonly HashSet<string> _deskCameIn = new(StringComparer.Ordinal);
+    private bool _deskReadingTaken;
 
     // The rail's cards: the cell pointed at; the pinned ones, newest first; the copy's rule; what each card was made of.
     private IReadOnlyList<DeskPin> _deskPins = [];
@@ -106,7 +115,30 @@ public sealed partial class MainWindow
         if (view is not null && (fresh || !ReferenceEquals(view, _deskShown)))
         {
             var keys = view.Sheet.Regions.Select(r => r.Region.Key).ToList();
-            _deskEntering = DeskPageRules.Entering(keys, view.Changed, view.First, fresh);
+            // While a screenshot is read, each region comes in as it is read; at the end the totals count up and what came in
+            // already doesn't come in again (Rules.DeskReadingRules).
+            var ends = view.Underway is null && _deskUnderwayReading >= 0 && view.Reading == _deskUnderwayReading;
+            if (view.Underway is not null && view.Reading != _deskUnderwayReading)
+            {
+                _deskUnderwayReading = view.Reading;
+                _deskCameIn.Clear();
+            }
+            _deskEntering = DeskReadingRules.Entering(keys, view, fresh, ends, _deskCameIn);
+            _deskCountUp = ends;
+            if (view.Underway is not null)
+            {
+                _deskCameIn.UnionWith(_deskEntering);
+                // The desk shows the reading now: the notice that said it is no longer needed.
+                HideReadingNotice();
+            }
+            else
+            {
+                if (ends)
+                    _deskReadingTaken = true;
+                _deskUnderwayReading = -1;
+                _deskCameIn.Clear();
+            }
+            StashDesk.ShowReading(ViewModel.ScreenshotReading && !_deskReadingTaken);
             if (view.Mode != _deskHistoriesMode)
             {
                 _deskHistories.Clear();
@@ -184,8 +216,10 @@ public sealed partial class MainWindow
     {
         _deskBoardDue = false;
         var entering = _deskEntering;
+        var countUp = _deskCountUp;
         _deskEntering = new HashSet<string>();
-        StashDesk.Show(_deskShown, entering, motion);
+        _deskCountUp = false;
+        StashDesk.Show(_deskShown, entering, motion, countUp);
         StashDesk.ShowPinned(_deskPins.Select(p => p.Key).ToHashSet());
     }
 
@@ -576,7 +610,124 @@ public sealed partial class MainWindow
         await _session.PickDeskAsync(key.Region, key.Slot, key.I, key.J, itemId);
     }
 
+    // ---- while a screenshot is read (owner, 2026-11-04, decision page: D1 C + D) ----
+
+    // The half second after a screenshot's reading starts, and whether the notice that says it stands.
+    private DispatcherQueueTimer? _readingNoticeTimer;
+    private bool _readingNoticeShown;
+
+    /// <summary>How long a reading goes on with no desk to show before the one-line notice says it is being read: a notice
+    /// shown for the 0.3 s the layout pass takes would flash (the panel's guess, 0.5 s).</summary>
+    internal static readonly TimeSpan ReadingNoticeAfter = TimeSpan.FromSeconds(0.5);
+
+    /// <summary>
+    /// A menu screenshot is being read, or no longer (the session's snapshot says so): "· READING" in amber after the status
+    /// bar's SCREENSHOTS from the moment the file is seen; over a desk page on screen, READING at its head line's right end
+    /// until the desk's reading is in. A one-line notice "Reading your screenshot…" only where half a second passes with no
+    /// desk on screen for it (a Tasks screen, a picture of nothing the app reads, a slow first reading); it goes when the
+    /// reading is done or the desk comes up with it.
+    /// </summary>
+    private void ShowScreenshotReading(bool reading)
+    {
+        if (reading == ViewModel.ScreenshotReading)
+            return;
+        ViewModel.ScreenshotReading = reading;
+        ScreenshotsReadingWord.Text = Caps.Of(AppTexts.StatusScreenshotsReading);
+        if (reading)
+            _deskReadingTaken = false;
+        StashDesk.ShowReading(reading && !_deskReadingTaken);
+        FitStatusBar();
+        _readingNoticeTimer ??= ReadingNoticeTimer();
+        _readingNoticeTimer.Stop();
+        if (reading)
+            _readingNoticeTimer.Start();
+        else
+            HideReadingNotice();
+    }
+
+    private DispatcherQueueTimer ReadingNoticeTimer()
+    {
+        var timer = WindowTimer(() =>
+        {
+            if (!ViewModel.ScreenshotReading || (_deskChosen && _deskShown is not null))
+                return;
+            // It stands until the reading is done (at most the notice's half minute).
+            ShowNotice(AppTexts.NoticeReadingScreenshot, TimeSpan.FromSeconds(30));
+            _readingNoticeShown = true;
+        });
+        timer.Interval = ReadingNoticeAfter;
+        timer.IsRepeating = false;
+        return timer;
+    }
+
+    // The reading's notice goes, where it is still the one standing.
+    private void HideReadingNotice()
+    {
+        if (!_readingNoticeShown)
+            return;
+        _readingNoticeShown = false;
+        if (ViewModel.NoticeOpen && ViewModel.NoticeText == AppTexts.NoticeReadingScreenshot)
+        {
+            ViewModel.NoticeOpen = false;
+            _noticeTimer.Stop();
+        }
+    }
+
     // ---- the made-up desk ----
+
+    // The developer script's "desk read": the reading staged, its timer, and the steps done.
+    private DispatcherQueueTimer? _deskStage;
+    private bool _deskStaging;
+
+    /// <summary>
+    /// The developer script's "desk read &lt;n&gt; [&lt;ms&gt;]" (owner, 2026-11-04, D1 C + D): the made-up desk's reading n
+    /// staged as a screenshot's reading under way brings it, slowed so its states can be pictured headless: the status bar's
+    /// READING at once (and over the page up, its head line's), the outline 0.3 s in, then a region read every
+    /// <paramref name="each"/> ms, then the page in hand (its totals counting up). Over no made-up page (a fresh run, or after
+    /// "desk clear") it is C; over the page up, D.
+    /// </summary>
+    private string StageDeskReading(int reading, int each, SessionSnapshot s)
+    {
+        _deskStage?.Stop();
+        var before = _deskExample?.Sheet.Page;
+        var counter = _deskReadingSeen + 1;
+        var regions = DeskExample.Shown(reading);
+        var step = -1;
+        _deskStaging = true;
+        ShowScreenshotReading(true);
+        _deskStage = WindowTimer(timer =>
+        {
+            if (Volatile.Read(ref _snapshot) is not { } now)
+                return;
+            step++;
+            if (step <= regions)
+            {
+                _deskExample = DeskExample.Underway(reading, before, step, now.Mode, counter,
+                    now.Data is { } data ? id => data.TraderName(id) is { Length: > 0 } name ? name : id : null, DateTimeOffset.Now);
+                AppLog.Info($"Example desk: reading {reading} under way, {step} of {regions} regions read");
+                UpdateDesk(now);
+                if (step == 0)
+                {
+                    // A new interval takes only from the next start.
+                    timer.Stop();
+                    timer.Interval = TimeSpan.FromMilliseconds(each);
+                    timer.Start();
+                }
+                return;
+            }
+            timer.Stop();
+            _deskStaging = false;
+            _deskExampleReading = Math.Clamp(reading, 1, DeskExample.Readings);
+            _deskExample = MadeUpDesk(now, counter);
+            AppLog.Info($"Example desk: reading {reading} in");
+            UpdateDesk(now);
+            ShowScreenshotReading(false);
+        });
+        _deskStage.Interval = TimeSpan.FromMilliseconds(300);
+        _deskStage.IsRepeating = true;
+        _deskStage.Start();
+        return $"desk: reading {reading} staged, {regions} regions, a region every {each} ms" + (before is null ? " (over no page: C)" : " (over the page up: D)");
+    }
 
     // "--desk [<n>]": the made-up page once the data and the mode are known.
     private void ShowDeskExampleOnStart(SessionSnapshot s)

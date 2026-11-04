@@ -39,6 +39,8 @@ public class DeleteScreenshotsTests
         await rig.Session.SetDeleteScreenshotsAsync(true);
         Assert.True(rig.Snapshot.DeleteScreenshots);
         Assert.Equal("on", rig.Session.GetSetting(GameSession.DeleteScreenshotsSetting));
+        // Past the screenshot taps' window, so this is an ordinary screenshot (a tap is deleted as well).
+        await Task.Delay(ScreenshotTaps.Window, TestContext.Current.CancellationToken);
         rig.Screenshot(56, 1, 78);
         await rig.Until(s => s.RaidFix?.Position.X == 56, "the second position");
         await rig.Until(() => rig.Screenshots.Count == 1, "the second screenshot deleted");

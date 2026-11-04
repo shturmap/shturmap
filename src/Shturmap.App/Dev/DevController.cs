@@ -293,6 +293,27 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
         Shoot(fix.Position, fix.YawDegrees ?? Yaw);
     }
 
+    /// <summary>
+    /// Screenshot taps: <paramref name="taps"/> screenshots at the last position, <paramref name="seconds"/> apart, each
+    /// written now, as quick presses of the screenshot key write them (the owner's check in the game, 2026-11-04: about 0.2 s
+    /// apart); the first is an ordinary screenshot.
+    /// </summary>
+    public async Task TapsAsync(int taps, double seconds)
+    {
+        if (session.DevLastFix is not { } fix)
+        {
+            Say("No position yet to tap at.");
+            return;
+        }
+        for (var i = 0; i < taps; i++)
+        {
+            if (i > 0)
+                await Task.Delay(TimeSpan.FromSeconds(seconds));
+            Shoot(fix.Position, fix.YawDegrees ?? Yaw);
+        }
+        Say($"{taps} screenshot taps, {seconds:0.00} s apart");
+    }
+
     public async Task AgeAsync(double minutes)
     {
         await session.DevAgeFixAsync(TimeSpan.FromMinutes(minutes));
@@ -602,6 +623,9 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 break;
             case "repeat":
                 Repeat();
+                break;
+            case "taps":
+                await TapsAsync((int)step.Number(0, 2), step.Number(1, 0.2));
                 break;
             case "age":
                 await AgeAsync(step.Number(0, 5));
