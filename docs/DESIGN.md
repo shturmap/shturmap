@@ -826,13 +826,15 @@ a picture's 200 to 420 recognitions were awaited one after another, each band en
   readings.
 - **The layout pass:** the whole picture's recognition runs while its pixel work goes on (the picture in grey, its
   lines, the high-pass, which is made whatever the screen and let go on one that is none of the desk's).
-- **Measured** (`shturmap-cli desk --why`, Release, before = a29ca18, two interleaved rounds on a machine shared with
-  other builds; whole read / the cells' reading, ms a picture, the mean of the rounds' means): the desk five of
-  2026-10-27 2316 / 1950 → 1601 / 1298; its raid three 1538 / 1161 → 1318 / 892; raid-1440 of 2026-10-28 1156 / 855 →
-  878 / 594; its raid-1080 1163 / 963 → 856 / 631; the layout round's 18 1455 / 1148 → 1186 / 922; 2026-11-03's five
-  1541 / 1250 → 1251 / 984; 201 to 413 recognitions a picture. Every set's output the same, line by line (each
-  cell's label as read, fit, icons, count as read): every tally the same. The CLI prints each picture's recognitions
-  (a measuring aid; never a player's).
+- **Measured** (`shturmap-cli desk --why`, Release, before = main c96e0a8, with the desk's hand-overs, after = it with
+  this round, three interleaved rounds on a machine shared with other builds; whole read / the cells' reading, ms a
+  picture, the median of the rounds' means): the desk five of 2026-10-27 1858 / 1558 → 1482 / 1186; its raid three
+  1479 / 1116 → 1088 / 747; raid-1440 of 2026-10-28 1127 / 841 → 881 / 565; its raid-1080 1157 / 965 → 829 / 606; the
+  layout round's 18 1233 / 977 → 948 / 719; 2026-11-03's five 1521 / 1248 → 1129 / 874 (the cells a quarter to a third
+  faster); 201 to 413 recognitions a picture. From the file to the desk's outline and to its whole reading on 2026-11-03's
+  five: 477, 346, 359, 282, 276 → 430, 317, 335, 258, 227 ms and 1990, 1702, 1611, 1257, 1258 → 1514, 1122, 1360, 948,
+  863 ms. Every set's output the same, line by line (each cell's label as read, fit, icons, count as read): every tally
+  the same. The CLI prints each picture's recognitions (a measuring aid; never a player's).
 
 Nothing else of a picture may be read without the owner deciding it anew: not the raid timer beside the list
 (Windows' recognition doesn't read the game's digits, and a reader of Shturmap's own was not built), not the Tasks

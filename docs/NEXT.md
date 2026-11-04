@@ -106,7 +106,9 @@ lean between B and A, I really like the idea of having it much faster though"). 
 speed*; `OcrPool`, `DeskReader`, `StashReader`, `DeskWords`): the research's ideas 1 to 3, a pool of Windows' engines
 with the cells' readings started side by side, the count bands with no print not read, the layout pass's recognition
 beside its pixel work. Same readings, same decisions: every real set's `--why` output the same line by line. The pool
-is two engines: the recognitions slow each other almost in proportion, so more engines win nothing (figures in DESIGN.md).
+is two engines: the recognitions slow each other almost in proportion, so more engines win nothing. The cells' reading
+came out a quarter to a third faster on every real set (on top of the desk's hand-overs, main c96e0a8; figures in
+DESIGN.md), not the research's guessed two to three times, which had counted on the recognition scaling with engines.
 
 **Kept for later: D3 B, the art check for half-read labels** (the research's idea 4). Where no reading of a label fits
 but one comes near (0.5 to 0.9, "MS2ØÜi" for the MS2000 in a special slot of 2026-11-03), compare the cell's picture with
