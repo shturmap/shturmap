@@ -32,6 +32,14 @@ public enum FeatureGlyph
 
     /// <summary>Halloween (0.7.3): a bat carrying an extract's triangle, as the roll call flies it in the season.</summary>
     Halloween,
+
+    /// <summary>Screenshot taps (0.8.0): the taps' plate's pips, two amber and one outlined, beside a view inside a larger
+    /// one, the player's dot in both.</summary>
+    Taps,
+
+    /// <summary>Feedback while a screenshot is read (0.8.0): the desk's cells, two read with their figures, two still the
+    /// screenshot's outlines under the sweep's band.</summary>
+    Reading,
 }
 
 /// <summary>
@@ -286,6 +294,57 @@ public static partial class MapRenderer
                 using var rim = StrokeOf(Palette.Sk(Palette.Ground), 1.2f);
                 canvas.DrawPath(triangle, rim);
                 Bat.Draw(canvas, new SKPoint(28, 12.5f), 19, 0.3f, 0, 1, 1);
+                break;
+            }
+            case FeatureGlyph.Taps:
+            {
+                // The taps' plate's pips (MainWindow.xaml, TapPlate): two taps lit in amber, the third outlined; beside them
+                // the view a code moves to, a frame inside a larger one in amber, the player's dot in the middle of both.
+                using var lit = FillOf(Amber);
+                using var unlit = StrokeOf(lineStrong, 1);
+                canvas.DrawRect(SKRect.Create(5, 14, 6, 6), lit);
+                canvas.DrawRect(SKRect.Create(13, 14, 6, 6), lit);
+                canvas.DrawRect(SKRect.Create(21.5f, 14.5f, 5, 5), unlit);
+                using var outer = StrokeOf(lineStrong, 1);
+                canvas.DrawRect(SKRect.Create(31.5f, 4.5f, 20, 25), outer);
+                using var inner = StrokeOf(Amber, 1.4f);
+                canvas.DrawRect(SKRect.Create(36.5f, 11, 10, 12), inner);
+                using var rim = FillOf(Palette.Sk(Palette.Ground));
+                using var body = FillOf(Player);
+                canvas.DrawCircle(41.5f, 17, 3.2f, rim);
+                canvas.DrawCircle(41.5f, 17, 2.1f, body);
+                break;
+            }
+            case FeatureGlyph.Reading:
+            {
+                // Four of the desk's cells: two read, the cell's own look with the figures' amber bands, and two still the
+                // screenshot's outlines, Raised in a Muted frame (DeskReadingRules.OutlineFill, OutlineFrame), with the
+                // sweep's soft band of the ink's light over them.
+                using var fill = FillOf(cell);
+                using var edge = StrokeOf(lineStrong, 1);
+                foreach (var r in new[] { SKRect.Create(6.5f, 5.5f, 11, 11), SKRect.Create(6.5f, 17.5f, 22, 11) })
+                {
+                    canvas.DrawRect(r, fill);
+                    canvas.DrawRect(r, edge);
+                }
+                using var figure = StrokeOf(Amber, 1.6f);
+                canvas.DrawLine(10, 8.5f, 15, 8.5f, figure);
+                canvas.DrawLine(20, 20.5f, 26, 20.5f, figure);
+                using var outlineFill = FillOf(Palette.Sk(Palette.Raised));
+                using var outlineEdge = StrokeOf(Muted, 1);
+                SKRect[] outlines = [SKRect.Create(18.5f, 5.5f, 11, 11), SKRect.Create(30.5f, 5.5f, 11, 23), SKRect.Create(42.5f, 5.5f, 8, 11)];
+                foreach (var r in outlines)
+                    canvas.DrawRect(r, outlineFill);
+                using var band = new SKPaint
+                {
+                    IsAntialias = true,
+                    Shader = SKShader.CreateLinearGradient(new SKPoint(29, 0), new SKPoint(47, 0),
+                        [Ink.WithAlpha(0), Ink.WithAlpha(60), Ink.WithAlpha(0)], [0, 0.5f, 1], SKShaderTileMode.Clamp),
+                };
+                foreach (var r in outlines)
+                    canvas.DrawRect(r, band);
+                foreach (var r in outlines)
+                    canvas.DrawRect(r, outlineEdge);
                 break;
             }
         }

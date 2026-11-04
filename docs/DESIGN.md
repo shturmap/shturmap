@@ -2308,7 +2308,9 @@ through the same timer and player, at its real volume.
     amber hairlines, the grid's lines with the player's dot; for 0.7.1's, the desk's cells with an earlier look's faint
     beside the newest's full ones, a cell's amber price figure beside a small clock, the grid's lines with a square lit,
     its ninth more, and the pointer's arrow on it; for 0.7.3's Halloween a bat with an extract's triangle in its claws, and an
-    extract's symbol for the infected maps), or, on an older version's line about the tour (`tour`,
+    extract's symbol for the infected maps; for 0.8.0's screenshot taps the taps' plate's pips, two amber and one outlined,
+    beside an amber view inside a larger one around the player's dot, and for the reading two of the desk's cells read
+    beside three outlines under the sweep's band), or, on an older version's line about the tour (`tour`,
     `tour:5`), the tour's drawn pointer as the tour draws it, white on a dark rim at 1.2 times, in the middle of the
     picture's place (owner, 2026-10-15: until then a tour line had none, the one gap in the column;
     `MainWindow.TourPointerShape`). **Each feature its own picture and preview, never the tour** (owner, 2026-10-27, from
@@ -2331,7 +2333,7 @@ through the same timer and player, at its real volume.
     German; YOUR EXTRACTS THIS RAID keeps clear of the label too, principle 11), and leaving puts the map back as it
     was: a preview that staged a map of its own gives the player's back made anew, at the view it had; one that showed only a
     cue or a plate over it (`stash`, `stash-card`, `stash-given`, `clock`, `notes`, `desk`, `tasks`, `textsize`,
-    `glance`, `desk-look`, `prices`; `grid`, `grid-pointer` and `halloween` stage Customs, `infected` Infected Factory) leaves the map's scene alone, so
+    `glance`, `desk-look`, `prices`, `reading`; `grid`, `grid-pointer`, `halloween` and `taps` stage Customs, `infected` Infected Factory) leaves the map's scene alone, so
     the last position doesn't ping again nor, with Follow my position on, glide (found 2026-10-15, looking into the owner's report
     on the `tour:5` line below; `SceneGate.MakeAnew`). Each preview starts from the map put back: pointing from a line
     that staged a map of its own straight to one that shows only a cue or a plate gives the player's map back first, made
@@ -2398,8 +2400,21 @@ through the same timer and player, at its real volume.
     effects off and for the line held coming back, the list as it ends, nothing flying; the decoration isn't staged, so it
     shows here only in the season, when it lies over every map; and `infected`, Infected Factory as a PMC raid's map with
     nothing staged, so what the data, `EventMaps` and `ExitFacts.EventExits` give it: Factory's artwork, Gate 0 and Gate 3
-    (where a later data has no such map, nothing but the label). The desk, the
-    glance, the grid and 0.7.1's three move: each plays once in about 4.5 s and holds its end (`Rules.WhatsNew.Moves`, the app's own
+    (where a later data has no such map, nothing but the label); and for 0.8.0's (2026-11-04, the release documents of 0.8.0
+    "Forseti"; each feature its own key, as D4 B has it) `taps`, Customs as a PMC raid's map with a made-up position (the
+    grid's preview's D5-8) at near's default zoom, then 0.8 s on two taps: the taps' own plate in the notices' place above
+    the preview label, SCREENSHOT TAPS · AREA with two pips lit and "Again: your zoom · 3 taps: whole map" under it, the
+    view moving to the area around the position over 0.6 s; then 2.6 s on three taps: WHOLE MAP, three pips, "2 taps:
+    back", the view moving to the whole map, which it holds. The views are worked out as the taps' are, near at its
+    default, for the preview's map alone (`MapView.TapViewOf`): the player's taps, their near, following and the count of
+    runs whose plate names the other code (`screenshotTaps.notes`) are left as they were. And `reading`, the made-up desk
+    on the plate as `desk` stands, read anew over no page (*While a screenshot is read*, C): at once the screenshot's item
+    frames as outlines (`Rules.DeskExample.Underway`), the head line READING YOUR SCREENSHOT and the sweep crossing them,
+    the page scrolled to the rig as `desk-look`'s is so the parts under it are in view at 900×560; 1.4 s on the first part
+    read and filled in, its cells coming in, then one every 0.4 s, the loadout, the rig, the pockets, the special slots,
+    the stash and the wallets' window, until the backpack and its Zhuk's window are left, which stay under way, their
+    outlines swept: the line is about the reading, not its end, which `desk` shows. The desk, the
+    glance, the grid, 0.7.1's three and 0.8.0's two move: each plays once in about 4.5 s and holds its end (`Rules.WhatsNew.Moves`, the app's own
     motion, *Motion*: "slow enough to read, never for show"); with Windows' animation effects off, in a snapshot, and for
     the line held coming back, each shows its end at once. Nothing of
     the player's is shown or changed, and nothing is bundled: every picture and preview is drawn when it shows, from the
@@ -2898,8 +2913,8 @@ through the same timer and player, at its real volume.
     SCREENSHOT KEY", over two rows, "2 TAPS · Your zoom ↔ the area around you" and "3 TAPS · Whole map · 2 taps: back"
     (UI QA pass, 2026-11-04: one row "2 / 3 TAPS" stood under "KEYS · WHEN THIS WINDOW HAS FOCUS", yet it is the one
     key that works while the game has the focus, and its second line held one word); the whole-map button's tooltip,
-    "Show the whole map (0 · 3 screenshot taps)"; a What's New
-    line at the release. The tour's YOUR SCREENSHOT KEY chapter stays as it is: it shows the key's one press, and its
+    "Show the whole map (0 · 3 screenshot taps)"; 0.8.0's What's New
+    line, `taps`, with its preview (*What's New*). The tour's YOUR SCREENSHOT KEY chapter stays as it is: it shows the key's one press, and its
     two lines are full.
   - **The study log** gets one event per code, `map.taps` with the taps and the view chosen (`near`, `area`, `whole`).
   - **Headless:** the developer script's `taps [<n>] [<seconds>]` writes n screenshots at the last position, that far

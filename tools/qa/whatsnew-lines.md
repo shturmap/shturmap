@@ -107,6 +107,18 @@ preview, name and words.
     `whatsnew-halloween.md`. Hint AN EXAMPLE, NOT YOUR RAID.
   - `infected` (0.7.3's line 2): Factory's artwork under PREVIEW · NEW IN 0.7.3 · INFECTED FACTORY AND LAB, with Gate 0
     and Gate 3 alone among its exits, nothing moving. Hint AN EXAMPLE, NOT YOUR RAID.
+  - `taps` (0.8.0's line 1, "Screenshot taps"): Customs, the whole map in view, the player's marker in D5's top middle
+    (the tag D5-8; YOU D5-8 at the top left where the grid is on); at the map's top the taps' plate above the preview
+    label, three amber pips, SCREENSHOT TAPS · WHOLE MAP (SCREENSHOT-TAPS · GANZE MAP), "2 taps: back" ("2 Taps:
+    zurück") under it, both whole, neither over the other. Hint AN EXAMPLE, NOT YOUR RAID. In `line-n-early` the area
+    around the marker, about two thirds of the map, the plate's two pips lit, AREA (UMGEBUNG), "Again: your zoom · 3
+    taps: whole map" ("Nochmal: dein Zoom · 3 Taps: ganze Map"), or the view still on its way there.
+  - `reading` (0.8.0's line 2, "The desk, while it reads"): the made-up desk on the plate as for `desk`, its head line
+    READING YOUR SCREENSHOT (DEIN SCREENSHOT WIRD GELESEN), no totals; every part read, its items and figures in, but the
+    BACKPACK and the ZHUK window, whose item frames stand as outlines (Raised in a Muted frame, no picture, no figure);
+    at 900×560 the page scrolled to the TACTICAL RIG, the backpack's outlines in view below it. Hint AN EXAMPLE, NOT
+    YOUR STASH. In `line-n-early` every part's frames as outlines, or the first one or two filled in; with the effects
+    on, a faint band crossing the outlines (a still may catch it anywhere, or past the page's edge).
   - an older line (`replay`, `extracts`, `stash`, …): its example as before; a `tour:N` line: nothing staged, no label.
   The line tinted as the one pointed at.
 - **line-n-held** (clicked, the pointer off the card): the same as **line-n**, the preview held at its end (not played

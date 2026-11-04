@@ -144,6 +144,8 @@ public class WhatsNewTests
     [InlineData("grid-pointer", true)]
     [InlineData("halloween", true)]
     [InlineData("infected", true)]
+    [InlineData("taps", true)]
+    [InlineData("reading", true)]
     [InlineData("tour", false)]
     [InlineData("tour:1", false)]
     [InlineData("tour:5", false)]
@@ -164,15 +166,15 @@ public class WhatsNewTests
     // stood over the extract list's Customs): only these stage a map of their own; the others lay a plate or a cue over it.
     [Fact]
     public void Only_the_map_previews_stage_a_map_of_their_own() =>
-        Assert.Equal(["extracts", "grid", "grid-pointer", "halloween", "infected", "joined", "leaders", "replay"], WhatsNew.Previews.Where(WhatsNew.StagesMap).Order(StringComparer.Ordinal));
+        Assert.Equal(["extracts", "grid", "grid-pointer", "halloween", "infected", "joined", "leaders", "replay", "taps"], WhatsNew.Previews.Where(WhatsNew.StagesMap).Order(StringComparer.Ordinal));
 
     // The features that move play a short sequence and hold its end (owner, 2026-10-27, D4 B): the desk, the glance and
-    // the grid, and 0.7.1's newest look, prices' age and grid under the pointer, in 4 to 6 s; text size and the dailies are
-    // stills.
+    // the grid, 0.7.1's newest look, prices' age and grid under the pointer, and 0.8.0's screenshot taps and reading, in 4
+    // to 6 s; text size and the dailies are stills.
     [Fact]
     public void Only_the_features_that_move_play_a_sequence_of_four_to_six_seconds()
     {
-        Assert.Equal(["desk", "desk-look", "glance", "grid", "grid-pointer", "prices"], WhatsNew.Previews.Where(WhatsNew.Moves).Order(StringComparer.Ordinal));
+        Assert.Equal(["desk", "desk-look", "glance", "grid", "grid-pointer", "prices", "reading", "taps"], WhatsNew.Previews.Where(WhatsNew.Moves).Order(StringComparer.Ordinal));
         Assert.InRange(WhatsNew.Plays.TotalSeconds, 4, 6);
     }
 
@@ -201,6 +203,8 @@ public class WhatsNewTests
         // desk and grid, whose previews show none of the newest look, the prices' age or the grid under the pointer).
         Assert.Equal(["desk-look", "prices", "grid-pointer"], sections.Single(s => s.Label == "0.7.1").Items.Select(i => i.Preview));
         Assert.Equal(["halloween", "infected"], sections.Single(s => s.Label == "0.7.3").Items.Select(i => i.Preview));
+        // 0.8.0's two features, each its own key: the screenshot taps and the reading of a screenshot.
+        Assert.Equal(["taps", "reading"], sections.Single(s => s.Label == "0.8.0").Items.Select(i => i.Preview));
         Assert.All(sections.Where(s => s.Version >= new Version(0, 7, 0)).SelectMany(s => s.Items), item =>
         {
             Assert.True(WhatsNew.Previews.Contains(item.Preview), $"'{item.Preview}' ({item.Name}) isn't a preview of its own");

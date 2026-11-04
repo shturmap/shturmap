@@ -16,7 +16,10 @@ second screenshot stepping its first back, faint, dated and folded, and the poin
 (the made-up desk with PRICES 3 MIN OLD in its head, then a copy and its notice with the price's age in amber) or
 `grid-pointer` (Customs with the grid, a pointer moving over it, its square and ninth lit, POINTER D4-2 under YOU), and
 from 0.7.3 `halloween` (Customs: bats bursting out of an example RAID LOADING, then an example list carried to its places
-by bats, whatever the date) or `infected` (Infected Factory as the data and the app draw it). A click on a line holds its preview; What's New
+by bats, whatever the date) or `infected` (Infected Factory as the data and the app draw it), and from 0.8.0 `taps`
+(Customs with an example position: two screenshot taps' plate and the area around it, then three taps' and the whole map)
+or `reading` (the made-up desk read anew: its item frames as outlines under the sweep, its parts filled in one by one, the
+last two left being read). A click on a line holds its preview; What's New
 opens no tour. A new feature gets a key of its own with its picture and preview (`Rules.WhatsNew.Previews`, the
 app's `MainWindow.WhatsNewPreviews`), never the tour. An older version's line about the tour (`tour`, `tour:5`)
 previews nothing and stays as it was written (until 0.7.0 a click on one opened the tour at that chapter). Only what is new for the player has a
@@ -31,6 +34,11 @@ A translation is `docs/whats-new.<code>.md` beside this file (`whats-new.de.md`)
 that language (docs/DESIGN.md §8, "Texts"): a section per version this file has, from the release the language came
 with on, each with this section's lines in the same order and their previews as they are, the names and words
 translated. A version the translation lacks, or whose lines aren't this section's, shows from this file.
+
+## 0.8.0 · Forseti
+
+- taps · Screenshot taps · In a raid, tap the screenshot key twice: your zoom or the area around you; three times: whole map.
+- reading · The desk, while it reads · Screenshot your stash: the desk comes up with its item frames and fills each part in as it's read.
 
 ## 0.7.5 · Kaomoji
 

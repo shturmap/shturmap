@@ -24,7 +24,8 @@ namespace Shturmap.App;
 // pictures those the app downloaded. And of 0.7.1's (the release UI QA pass of 0.7.1, 2026-10-27: its lines had taken
 // 0.7.0's desk and grid, which show none of what they name): the newest look in front, the prices' age and the grid under
 // the pointer, each a short sequence too, a drawn pointer (the tour's) where the feature answers the mouse. And of 0.7.3's:
-// Halloween's bats on Customs, whatever the date.
+// Halloween's bats on Customs, whatever the date. And of 0.8.0's: the screenshot taps' views and plate on Customs, and the
+// made-up desk read anew, its outlines swept and its regions filled in.
 public sealed partial class MainWindow
 {
     // The plate's box at its width as written (MainWindow.xaml): the desk's and the glance's previews widen it.
@@ -647,6 +648,99 @@ public sealed partial class MainWindow
         if (_halloweenColony is { } colony && ReferenceEquals(_colony, colony))
             EndColony();
         _halloweenColony = null;
+    }
+
+    // ---- 0.8.0: screenshot taps ----
+
+    // Customs with an example position (the grid's preview's D5-8, a PMC raid's map), the view at near, the zoom two taps go
+    // back to (its default: none set by hand here); 0.8 s on, two taps: the plate in the notices' place says SCREENSHOT TAPS ·
+    // AREA, two pips lit, "Again: your zoom · 3 taps: whole map" under it, and the view moves to the area around the position
+    // over 0.6 s; 2.6 s on, three taps: WHOLE MAP, three pips, "2 taps: back", and the view moves to the whole map, which it
+    // holds. The plate names the other code, as the first runs' plates do. Nothing of the player's taps, near, following or
+    // settings is touched: the views are worked out for the preview's map (MapView.TapViewOf), the plate's count of runs with
+    // the note stays as it was (MainWindow.Taps). With the effects off, in a snapshot and for the line held coming back, the
+    // whole map and its plate at once.
+    private async Task PreviewTapsAsync(string wanted, Shturmap.Data.TarkovDev.GameData data, bool motion)
+    {
+        if (data.DefinitionFor("customs") is not { } definition)
+            return;
+        var grid = SquadGrid.For(definition);
+        var at = grid.World(grid.OriginU + 3 * SquadGrid.Square + 50, grid.OriginV + 4 * SquadGrid.Square + 15);
+        var taken = DateTime.Now;
+        double y = 0;
+        WorldPoint Position() => new(at.X, y, at.Z);
+        await PreviewSceneAsync(wanted, data, "customs", [], (scene, content) =>
+        {
+            y = content.Markers.FirstOrDefault(m => m.Kind is MarkerKind.ExtractPmc or MarkerKind.ExtractShared)?.Position.Y ?? 0;
+            scene.Player = new PlayerFix(Position(), null, taken);
+        }, _ => [Position()], 320, pmc: true);
+        if (_previewing != wanted || Map.Scene is not { } staged)
+            return;
+        void Code(int taps, TapView view, bool move)
+        {
+            if (_previewing != wanted || !ReferenceEquals(Map.Scene, staged) || Map.TapViewOf(view) is not { } to)
+                return;
+            ShowTapPlateExample(taps, view);
+            if (move)
+                Map.AnimateView(to, TapViews.Move);
+            else
+                Map.Jump(to);
+        }
+        if (!motion)
+        {
+            Code(3, TapView.Whole, move: false);
+            return;
+        }
+        if (Map.TapViewOf(TapView.Near) is { } near)
+            Map.Jump(near);
+        WhatsNewAfter(wanted, 0.8, () => Code(2, TapView.Area, move: true));
+        WhatsNewAfter(wanted, 2.6, () => Code(3, TapView.Whole, move: true));
+    }
+
+    // ---- 0.8.0: feedback while a screenshot is read ----
+
+    // The order the made-up reading takes its regions in: the loadout, the rig, the pockets, the special slots, the stash and
+    // the wallets' window first, the backpack and its Zhuk's window last, held under way (DeskExample.Underway).
+    private static readonly string[] ReadingOrder =
+        ["loadout", "rig", "pockets", "special", "stash", Core.Desk.DeskRegion.WindowKey("WZ"), "backpack", Core.Desk.DeskRegion.WindowKey("Zhuk")];
+
+    // How many regions the preview leaves under way at its end.
+    private const int ReadingLeft = 2;
+
+    // The made-up desk's first reading on the plate as a screenshot's reading brings it over no page (owner, 2026-11-04, D1 C;
+    // docs/DESIGN.md §4, *While a screenshot is read*): at once the screenshot's item frames as outlines, the head line
+    // READING YOUR SCREENSHOT, the sweep's band crossing the outlines; 1.4 s on the first region read and filled in, its cells
+    // coming in, then one every 0.4 s, until two are left, the backpack and its Zhuk's window, which stay under way, their
+    // outlines swept, as the line is about the reading, not its end (`desk` shows the page in hand). With the effects off, in
+    // a snapshot and for the line held coming back, that end at once, the outlines still.
+    private void PreviewReading(string wanted, Shturmap.Data.TarkovDev.GameData data, bool motion)
+    {
+        if (_snapshot is not { } s || PreviewDeskPage() is not { } desk)
+            return;
+        var last = Math.Max(0, DeskExample.Shown(1) - ReadingLeft);
+        var cameIn = new HashSet<string>(StringComparer.Ordinal);
+        void Step(int read)
+        {
+            var view = DeskExample.Underway(1, null, read, s.Mode, 1, TraderNameIn(data), DateTimeOffset.Now, ReadingOrder);
+            var entering = DeskReadingRules.Entering(view.Sheet.Regions.Select(r => r.Region.Key).ToList(), view, true, false, cameIn);
+            cameIn.UnionWith(entering);
+            desk.Show(view, entering, motion);
+        }
+        // The page scrolled to the rig, as desk-look's is, so where it is one column (900×560) the parts under it, the
+        // backpack among them, are in view; where the whole page shows, nothing moves.
+        if (!motion)
+        {
+            Step(last);
+            desk.Point(desk.FirstCellOf("rig"));
+            return;
+        }
+        Step(0);
+        desk.Point(desk.FirstCellOf("rig"));
+        for (var k = 1; k <= last; k++)
+        {
+            var read = k;
+            WhatsNewAfter(wanted, 1.4 + (k - 1) * 0.4, () => Step(read));
+        }
     }
 
     // ---- dailies and weeklies ----

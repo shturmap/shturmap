@@ -567,6 +567,23 @@ public sealed partial class MapView : Grid
         return view;
     }
 
+    /// <summary>
+    /// Where a code of screenshot taps would take the view of the scene up, worked out as <see cref="ScreenshotTapped"/> does
+    /// it, with near at its default (none set by hand), for What's New's example on its own map: the player's taps, near and
+    /// following untouched, and nothing moved. Null without a scene or before it is fitted.
+    /// </summary>
+    public (Shturmap.Core.Maps.MapPoint Center, double Zoom)? TapViewOf(TapView view)
+    {
+        if (_scene is not { } scene || _fitPending)
+            return null;
+        var camera = Sized();
+        var whole = camera.WholeView(scene.Projection.WorldRect, 24 * PixelScale, Camera.LabelRoom * UiScale);
+        if (view == TapView.Whole)
+            return whole;
+        var zoom = Math.Clamp(new TapViews().Zoom(view, scene.Definition.Key, whole.Zoom), camera.MinZoom, Math.Max(camera.MinZoom, camera.MaxZoom));
+        return (FollowState.Target(scene, camera.Viewport, zoom, DateTime.Now) ?? camera.Center, zoom);
+    }
+
     // ---- the website demo's camera moves (players move the view themselves) ----
 
     private EventHandler<object>? _viewAnimation;

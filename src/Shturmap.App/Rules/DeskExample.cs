@@ -292,16 +292,22 @@ public static class DeskExample
     /// dated anew) standing as their outline, the first <paramref name="read"/> of them read, composed as the session composes
     /// a reading under way (<see cref="DeskUnderway.Compose"/>), with the made-up prices.
     /// </summary>
-    public static DeskView Underway(int reading, DeskPage? before, int read, GameMode mode, int counter, Func<string, string>? traderName, DateTimeOffset now)
+    /// <param name="order">The regions' keys in the order they are read (What's New's preview, which leaves the backpack and
+    /// its Zhuk's window for last); the page's order where none is given, and for the regions it doesn't name, after those it
+    /// does.</param>
+    public static DeskView Underway(int reading, DeskPage? before, int read, GameMode mode, int counter, Func<string, string>? traderName, DateTimeOffset now,
+        IReadOnlyList<string>? order = null)
     {
         var page = Page(Math.Clamp(reading, 1, Readings), before is null ? null : FirstOf(before));
         var shown = page.Regions.Where(r => r.ReadAt == page.ReadAt).ToList();
+        var rank = (order ?? []).Select((key, i) => (key, i)).ToDictionary(p => p.key, p => p.i, StringComparer.Ordinal);
+        var readFirst = shown.OrderBy(r => rank.GetValueOrDefault(r.Key, rank.Count)).ToList();
         var outline = new DeskPage(page.ReadAt, shown.Select(r => r with
         {
             AttachedTo = null,
             Cells = r.Cells.Select(c => new DeskCell(c.I, c.J, c.W, c.H, []) { Slot = c.Slot }).ToList(),
         }).ToList());
-        var (composed, reading2, changed) = DeskUnderway.Compose(before, outline, shown.Take(read).ToList());
+        var (composed, reading2, changed) = DeskUnderway.Compose(before, outline, readFirst.Take(read).ToList());
         DeskItemFacts? Priced(string id) => Facts.GetValueOrDefault(id) is { } f ? f with { Updated = now - TimeSpan.FromMinutes(id == Ledx ? 52 : 4) } : null;
         var sheet = DeskSheet.Of(composed, Priced, DeskFleaRules.Default, Keep, default, traderName);
         return new DeskView(mode, sheet, changed, false, counter, now)

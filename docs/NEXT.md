@@ -22,8 +22,8 @@ animation effects off; following stays on and the taps' whole map stays whole un
 (`MainWindow.Taps`); help's KEYS and the whole-map button's tooltip name it; the study log's `map.taps`. The timing
 was checked in the game the same day (owner: a quick double's files 0.195 s apart, a triple's 0.175 s and 0.180 s,
 single presses 1.5 s and 2.0 s), so the window is 0.7 s and the panel's 0.63 s "floor" is gone. A developer step
-`taps [<n>] [<seconds>]` and the replay `tools\qa\screenshot-taps.devscript`. **Open:** the What's New line at the
-release. **Settled** (owner, 2026-11-04: "Yes, like the taps"): the 0 key's and the button's whole map, which gave way
+`taps [<n>] [<seconds>]` and the replay `tools\qa\screenshot-taps.devscript`. The What's New line: 0.8.0's `taps`, and
+the reading's `reading`, each with a preview of its own (0.8.0's release documents, 2026-11-04). **Settled** (owner, 2026-11-04: "Yes, like the taps"): the 0 key's and the button's whole map, which gave way
 to the next position while following where three taps' stayed whole, now holds through new positions as the taps'
 does, one rule (`FollowState.Fitted`,
 `FollowState.Glides`; DESIGN.md "Follow my position", the keyboard table's 0 row, *Screenshot taps*; `FollowTests`,

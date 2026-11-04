@@ -136,6 +136,8 @@ public sealed partial class MainWindow
             "prices" => FeatureGlyph.Prices,
             "grid-pointer" => FeatureGlyph.GridPointer,
             "halloween" => FeatureGlyph.Halloween,
+            "taps" => FeatureGlyph.Taps,
+            "reading" => FeatureGlyph.Reading,
             _ => null,
         };
         if (feature is { } f)
@@ -296,7 +298,7 @@ public sealed partial class MainWindow
         ViewModel.PreviewHint = item.Preview switch
         {
             "notes" => AppTexts.PreviewExampleNotes,
-            "desk" or "desk-look" or "prices" => AppTexts.PreviewExampleStash,
+            "desk" or "desk-look" or "prices" or "reading" => AppTexts.PreviewExampleStash,
             "tasks" => AppTexts.PreviewExampleTasks,
             "textsize" => AppTexts.PreviewExampleSetting,
             _ when item.Preview.StartsWith("stash", StringComparison.Ordinal) => AppTexts.PreviewExampleStash,
@@ -341,6 +343,12 @@ public sealed partial class MainWindow
                 break;
             case "halloween":
                 await PreviewHalloweenAsync(wanted, data, motion);
+                break;
+            case "taps":
+                await PreviewTapsAsync(wanted, data, motion);
+                break;
+            case "reading":
+                PreviewReading(wanted, data, motion);
                 break;
             case "infected":
                 // Infected Factory as a PMC raid's map shows it: nothing staged on it, so what shows is what the data and the
@@ -595,6 +603,9 @@ public sealed partial class MainWindow
         PutGridBack();
         EndWhatsNewPointer();
         EndHalloweenExample();
+        EndTapsExample();
+        // The reading's sweep stops with its page off the plate.
+        _whatsNewDesk?.Stop();
         WhatsNewPlate.Visibility = Visibility.Collapsed;
         WhatsNewPlateBox.Child = null;
         WhatsNewPlateBox.Width = PlateWidth;

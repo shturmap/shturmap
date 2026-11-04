@@ -47,12 +47,14 @@ public class PreviewOwnerTests
     [InlineData(false, "leaders", true)]
     [InlineData(false, "halloween", true)]
     [InlineData(false, "infected", true)]
+    [InlineData(false, "taps", true)]
     // A plate or a cue over the player's own map leaves following to the player.
     [InlineData(false, "clock", false)]
     [InlineData(false, "glance", false)]
     [InlineData(false, "desk", false)]
     [InlineData(false, "desk-look", false)]
     [InlineData(false, "prices", false)]
+    [InlineData(false, "reading", false)]
     [InlineData(false, "notes", false)]
     public void Following_holds_while_the_tour_or_a_staged_preview_shows(bool tour, string? whatsNewPreview, bool held) =>
         Assert.Equal(held, PreviewOwner.HoldsFollow(tour, whatsNewPreview));

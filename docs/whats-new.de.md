@@ -4,6 +4,11 @@ The German lines of the What's New card, a translation of docs/whats-new.md, whi
 written and read. Each section is a version of that file, with its lines in the same order and their previews as they
 are; the release's name stays as it is. Words: docs/glossary-de.md.
 
+## 0.8.0 · Forseti
+
+- taps · Screenshot-Taps · Im Raid zweimal schnell die Screenshot-Taste: dein Zoom oder deine Umgebung; dreimal: ganze Map.
+- reading · Der Desk, während er liest · Stash-Screenshot: Der Desk kommt mit den Item-Rahmen und füllt jeden Bereich, sobald er gelesen ist.
+
 ## 0.7.5 · Kaomoji
 
 - halloween · Spinne und Friedhof reagieren · Zeig zwischen Raids auf Spinne, Grabstein, Kreuz oder Kürbis oder klick sie an. Bis 2. November.

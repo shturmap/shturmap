@@ -40,26 +40,28 @@ public static class WhatsNew
     /// </summary>
     public static readonly IReadOnlySet<string> Previews = new HashSet<string>(StringComparer.Ordinal)
         { "replay", "extracts", "clock", "joined", "leaders", "stash", "stash-card", "stash-given", "notes", "desk", "tasks", "textsize", "glance", "grid",
-          "desk-look", "prices", "grid-pointer", "halloween", "infected" };
+          "desk-look", "prices", "grid-pointer", "halloween", "infected", "taps", "reading" };
 
     /// <summary>
     /// Whether a line's preview stages a map of its own (the replay, the extract list, the objectives on one spot, the
-    /// crowded spot, the grid on Customs, the pointer over it, Halloween's bats on Customs, Infected Factory). The others lay
+    /// crowded spot, the grid on Customs, the pointer over it, Halloween's bats on Customs, Infected Factory, the screenshot
+    /// taps' views on Customs). The others lay
     /// only a plate or a cue over the player's map, which comes back first, made anew, where the line pointed at before
     /// staged one (UI QA re-check of the grid's fixes, 2026-10-26, R3: the clock stood over the extract list's Customs until
     /// the pointer left the card).
     /// </summary>
-    public static bool StagesMap(string preview) => preview is "replay" or "extracts" or "joined" or "leaders" or "grid" or "grid-pointer" or "halloween" or "infected";
+    public static bool StagesMap(string preview) => preview is "replay" or "extracts" or "joined" or "leaders" or "grid" or "grid-pointer" or "halloween" or "infected" or "taps";
 
     /// <summary>
     /// Whether a line's preview is a short sequence (owner, 2026-10-27, D4 B): the features that move, the desk (a reading
     /// arriving, its cells coming in, its totals counting, a copy), the glance (its plate rising), the grid (YOU moving
     /// into the next square), the newest look (a second reading stepping the first back, a region pointed at), the prices'
-    /// age (a copy and its notice) and the grid under the pointer (a pointer moving over it). It plays once in <see cref="Plays"/> and holds its end; with Windows' animation
+    /// age (a copy and its notice) and the grid under the pointer (a pointer moving over it); 0.8.0's screenshot taps (two
+    /// taps' view, then three's) and the reading (outlines, then regions filled in). It plays once in <see cref="Plays"/> and holds its end; with Windows' animation
     /// effects off, and in a snapshot, its end shows at once. The others are stills, or the cue's own entrance and the roll
     /// call's own times ("extracts", "halloween").
     /// </summary>
-    public static bool Moves(string preview) => preview is "desk" or "glance" or "grid" or "desk-look" or "prices" or "grid-pointer";
+    public static bool Moves(string preview) => preview is "desk" or "glance" or "grid" or "desk-look" or "prices" or "grid-pointer" or "taps" or "reading";
 
     /// <summary>How long a moving preview plays before it holds its end (<see cref="Moves"/>): 4 to 6 s.</summary>
     public static readonly TimeSpan Plays = TimeSpan.FromSeconds(4.5);

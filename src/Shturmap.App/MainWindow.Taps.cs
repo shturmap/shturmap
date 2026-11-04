@@ -42,7 +42,8 @@ public sealed partial class MainWindow
         if (!ViewModel.InRaid)
         {
             _tapSeen = null;
-            if (TapPlate.Visibility == Visibility.Visible)
+            // What's New's example plate stands over its own Customs, out of a raid; its preview's end takes it.
+            if (TapPlate.Visibility == Visibility.Visible && !_tapExample)
                 EndTapPlate();
             return;
         }
@@ -73,6 +74,31 @@ public sealed partial class MainWindow
 
     private void ShowTapPlate(int taps, int run, TapView view)
     {
+        _tapExample = false;
+        SayTapPlate(taps, view, TapNoteFor(run), stands: !SnapshotMode);
+    }
+
+    // What's New's preview of the taps (MainWindow.WhatsNewPreviews): the plate as a code puts it up, with its note, standing
+    // until the preview ends; the count of runs with the note in the player's settings untouched.
+    private bool _tapExample;
+
+    private void ShowTapPlateExample(int taps, TapView view)
+    {
+        _tapExample = true;
+        SayTapPlate(taps, view, note: true, stands: false);
+    }
+
+    private void EndTapsExample()
+    {
+        if (!_tapExample)
+            return;
+        _tapExample = false;
+        EndTapPlate();
+    }
+
+    // The plate's words and pips; with <paramref name="stands"/>, it fades out after TapPlateStands.
+    private void SayTapPlate(int taps, TapView view, bool note, bool stands)
+    {
         TapPlateName.Text = AppTexts.TapPlateName + " · ";
         TapPlateView.Text = view switch
         {
@@ -80,7 +106,6 @@ public sealed partial class MainWindow
             TapView.Area => AppTexts.TapViewArea,
             _ => AppTexts.TapViewNear,
         };
-        var note = TapNoteFor(run);
         TapPlateNote.Text = !note ? "" : view switch
         {
             TapView.Whole => AppTexts.TapNoteWhole,
@@ -101,7 +126,7 @@ public sealed partial class MainWindow
         TapPlate.Opacity = 1;
         TapPlate.Visibility = Visibility.Visible;
         _tapHide?.Stop();
-        if (SnapshotMode)
+        if (!stands)
             return;
         if (_tapHide is null)
         {
