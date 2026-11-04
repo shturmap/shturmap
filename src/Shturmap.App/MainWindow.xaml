@@ -573,6 +573,43 @@
                   </Grid>
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind MapGridNote}" />
+                <!-- The screenshot taps' close-up (owner, 2026-11-04: "Near should be a fixed close up value that should be able
+                     to set in the settings. But it should be really close per default"; docs/DESIGN.md §4, *Screenshot taps*):
+                     three steps, the closest by default; the next code takes a choice (MainWindow.Taps). -->
+                <Grid ColumnSpacing="14" Margin="0,6,0,0">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="{x:Bind local:ViewTexts.SettingsCloseUp}" FontWeight="SemiBold" VerticalAlignment="Center" />
+                  <controls:WrapRow Grid.Column="1" HorizontalSpacing="14" VerticalSpacing="4" VerticalAlignment="Center">
+                    <HyperlinkButton Padding="0" Tag="Close" Click="OnCloseUpClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsCloseUpTip}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Rectangle Width="6" Height="6" Fill="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                                   Visibility="{x:Bind ShownIfMode(ViewModel.CloseUpStep, 'Close'), Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind local:ViewTexts.SettingsCloseUpClose}" Style="{StaticResource StatusText}" FontSize="11"
+                                   Foreground="{x:Bind ChosenBrush(ViewModel.CloseUpStep, 'Close'), Mode=OneWay}" />
+                      </StackPanel>
+                    </HyperlinkButton>
+                    <HyperlinkButton Padding="0" Tag="Closer" Click="OnCloseUpClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsCloseUpTip}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Rectangle Width="6" Height="6" Fill="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                                   Visibility="{x:Bind ShownIfMode(ViewModel.CloseUpStep, 'Closer'), Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind local:ViewTexts.SettingsCloseUpCloser}" Style="{StaticResource StatusText}" FontSize="11"
+                                   Foreground="{x:Bind ChosenBrush(ViewModel.CloseUpStep, 'Closer'), Mode=OneWay}" />
+                      </StackPanel>
+                    </HyperlinkButton>
+                    <HyperlinkButton Padding="0" Tag="Closest" Click="OnCloseUpClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsCloseUpTip}">
+                      <StackPanel Orientation="Horizontal" Spacing="6">
+                        <Rectangle Width="6" Height="6" Fill="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                                   Visibility="{x:Bind ShownIfMode(ViewModel.CloseUpStep, 'Closest'), Mode=OneWay}" />
+                        <TextBlock Text="{x:Bind local:ViewTexts.SettingsCloseUpClosest}" Style="{StaticResource StatusText}" FontSize="11"
+                                   Foreground="{x:Bind ChosenBrush(ViewModel.CloseUpStep, 'Closest'), Mode=OneWay}" />
+                      </StackPanel>
+                    </HyperlinkButton>
+                  </controls:WrapRow>
+                </Grid>
+                <TextBlock Style="{StaticResource NoteText}" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsCloseUpNote}" />
                 <!-- Screenshots deleted once read (owner, 2026-10-04: "a mode that auto-deletes screenshots after a couple
                      of seconds grace period"; menu screenshots too since 2026-10-14). Off unless ticked: it is the one
                      thing Shturmap changes outside its own folders (docs/DESIGN.md §2). -->

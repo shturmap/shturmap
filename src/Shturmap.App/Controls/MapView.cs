@@ -527,6 +527,14 @@ public sealed partial class MapView : Grid
 
     private readonly TapViews _taps = new();
 
+    /// <summary>How close the taps' close-up is: settings' step (owner, 2026-11-04), taken by the next code.</summary>
+    public CloseUp TapCloseUp { get; set; } = Shturmap.Map.TapCloseUp.Default;
+
+    // The zoom of a taps' view on the scene up, the camera sized, its whole map at whole: within the view's limits.
+    private double TapZoom(TapView view, MapScene scene, Camera camera, double whole) =>
+        Math.Clamp(TapViews.Zoom(view, whole, TapViews.CloseUpZoom(TapCloseUp, scene.Projection.UnitsPerMetre, PixelScale)),
+            camera.MinZoom, Math.Max(camera.MinZoom, camera.MaxZoom));
+
     /// <summary>
     /// A code of screenshot taps: <paramref name="taps"/> (2 or 3) of run <paramref name="run"/>. The view moves to near or
     /// the area around the player (two taps, back and forth) or the whole map (three), over 0.6 s eased in and out
@@ -551,7 +559,7 @@ public sealed partial class MapView : Grid
         }
         else
         {
-            var zoom = Math.Clamp(_taps.Zoom(view, scene.Definition.Key, whole.Zoom), camera.MinZoom, Math.Max(camera.MinZoom, camera.MaxZoom));
+            var zoom = TapZoom(view, scene, camera, whole.Zoom);
             // Around the player, where following puts them; with no position yet, about the view's middle.
             var player = FollowState.Target(scene, camera.Viewport, zoom, DateTime.Now);
             to = (player ?? camera.Center, zoom);
@@ -569,8 +577,8 @@ public sealed partial class MapView : Grid
 
     /// <summary>
     /// Where a code of screenshot taps would take the view of the scene up, worked out as <see cref="ScreenshotTapped"/> does
-    /// it, with near at its default (none set by hand), for What's New's example on its own map: the player's taps, near and
-    /// following untouched, and nothing moved. Null without a scene or before it is fitted.
+    /// it, the close-up as settings have it, for What's New's example on its own map: the player's taps and following
+    /// untouched, and nothing moved. Null without a scene or before it is fitted.
     /// </summary>
     public (Shturmap.Core.Maps.MapPoint Center, double Zoom)? TapViewOf(TapView view)
     {
@@ -580,7 +588,7 @@ public sealed partial class MapView : Grid
         var whole = camera.WholeView(scene.Projection.WorldRect, 24 * PixelScale, Camera.LabelRoom * UiScale);
         if (view == TapView.Whole)
             return whole;
-        var zoom = Math.Clamp(new TapViews().Zoom(view, scene.Definition.Key, whole.Zoom), camera.MinZoom, Math.Max(camera.MinZoom, camera.MaxZoom));
+        var zoom = TapZoom(view, scene, camera, whole.Zoom);
         return (FollowState.Target(scene, camera.Viewport, zoom, DateTime.Now) ?? camera.Center, zoom);
     }
 
@@ -1048,9 +1056,8 @@ public sealed partial class MapView : Grid
             return false;
         _zoomAt = at;
         _zoom.Turn(_camera.Zoom, factor, _camera.MinZoom, _camera.MaxZoom, DateTime.Now, _scene?.Pulse == true, over);
-        // A zoom by hand is the player's near for screenshot taps, and ends a whole map they held.
-        if (_scene is { } zoomed)
-            _taps.ZoomedByHand(zoomed.Definition.Key, _zoom.Target);
+        // A zoom by hand leaves the screenshot taps' views (their close-up stays settings'), and ends a whole map held.
+        _taps.ZoomedByHand();
         _follow.ZoomedByHand();
         ZoomStep();
         if (_zoom.Running)

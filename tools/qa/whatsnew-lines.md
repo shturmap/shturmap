@@ -111,8 +111,8 @@ preview, name and words.
     (the tag D5-8; YOU D5-8 at the top left where the grid is on); at the map's top the taps' plate above the preview
     label, three amber pips, SCREENSHOT TAPS · WHOLE MAP (SCREENSHOT-TAPS · GANZE MAP), "2 taps: back" ("2 Taps:
     zurück") under it, both whole, neither over the other. Hint AN EXAMPLE, NOT YOUR RAID. In `line-n-early` the area
-    around the marker, about two thirds of the map, the plate's two pips lit, AREA (UMGEBUNG), "Again: your zoom · 3
-    taps: whole map" ("Nochmal: dein Zoom · 3 Taps: ganze Map"), or the view still on its way there.
+    around the marker, about two thirds of the map, the plate's two pips lit, AREA (UMGEBUNG), "Again: close-up · 3
+    taps: whole map" ("Nochmal: Nahansicht · 3 Taps: ganze Map"), or the view still on its way there.
   - `reading` (0.8.0's line 2, "The desk, while it reads"): the made-up desk on the plate as for `desk`, its head line
     READING YOUR SCREENSHOT (DEIN SCREENSHOT WIRD GELESEN), no totals; every part read, its items and figures in, but the
     BACKPACK and the ZHUK window, whose item frames stand as outlines (Raised in a Muted frame, no picture, no figure);

@@ -6,7 +6,7 @@ screenshot button toggles the map-zoom between close and 2/3 and three-taps zoom
 2026-11-04 the owner chose D2 A, named "Screenshot taps" (docs/DESIGN.md §4, "Screen anatomy", *Screenshot taps*). In a
 raid a screenshot within 0.7 s of the one before, by the files' times, is a tap of the same run: the first is an
 ordinary screenshot (it pings), the second and third move the position silently and are a code each. Two taps go back
-and forth between near (the zoom last set by hand; before any, three times the area's) and the area (1.7 times the whole
+and forth between near (the close-up, settings' Close-up: CLOSEST by default, 12 DIPs a metre) and the area (1.7 times the whole
 map's zoom, around the player); three show the whole map, and two from there go back to the view before it. The view
 moves over 0.6 s; a plate at the top centre of the map says the code, naming the other one for the first three runs.
 
@@ -49,7 +49,7 @@ so each plate is gone before the next.
   behind its middle, the way they face; tap 1's ping still ringing (it is an ordinary screenshot). `window.png` the plate
   at the top centre of the map: two amber pips and one outlined, SCREENSHOT TAPS · AREA (AREA in amber), "Again: your
   zoom · 3 taps: whole map" under it. Must not: a second ping, a trail point at the player.
-- **t2-near**: three times the area's zoom (no zoom set by hand), on the player. The plate: SCREENSHOT TAPS · YOUR ZOOM,
+- **t2-near**: the close-up (CLOSEST: on Customs about 50 px a map unit, the buildings around the player large), on the player. The plate: SCREENSHOT TAPS · CLOSE-UP,
   "Again: area · 3 taps: whole map".
 - **t3-whole**: the whole map, as the button shows it. The plate: three amber pips, SCREENSHOT TAPS · WHOLE MAP,
   "2 taps: back". The app log has an `area` line just before the `whole` one: the second tap set off, the third
@@ -57,11 +57,11 @@ so each plate is gone before the next.
 - **t4-whole-held**: a new position (J3-3) pinged on the whole map; following on, the view is still the whole map, not
   centred on it. No plate.
 - **t5-back-later**: two taps from the whole map went back to near (the view before the three taps). The plate:
-  SCREENSHOT TAPS · YOUR ZOOM, and no line under it (the fourth run).
+  SCREENSHOT TAPS · CLOSE-UP, and no line under it (the fourth run).
 - **t6-slow-double**: two screenshots 1.5 s apart: no plate, no `Screenshot taps:` line in the log; the second pings.
 
 At 900×560 the plate stands between the map's left edge and the floor list, whole, in both languages (German:
-SCREENSHOT-TAPS · UMGEBUNG, "Nochmal: dein Zoom · 3 Taps: ganze Map"); the player's reference at the map's top left
+SCREENSHOT-TAPS · UMGEBUNG, "Nochmal: Nahansicht · 3 Taps: ganze Map"); the player's reference at the map's top left
 isn't drawn under it. With `--no-follow` the views are the same; at t4 the view stays as it is, as it would without taps.
 
 ## More moments

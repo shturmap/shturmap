@@ -11,7 +11,7 @@ namespace Shturmap.App;
 
 // Screenshot taps (owner, 2026-11-04, decision page: D2 A, named "Screenshot taps"; docs/DESIGN.md §4, "Screen anatomy",
 // *Screenshot taps*): the game's screenshot key pressed two or three times in quick succession in a raid moves the map's
-// view (two taps: the player's own zoom and the area around them, back and forth; three: the whole map), and a plate in
+// view (two taps: a close-up, settings' Close-up, and the area around them, back and forth; three: the whole map), and a plate in
 // the one-line notices' place says which, the first few times naming the other code too. The session tells the taps
 // (SessionSnapshot.TapCode); the map moves its view (MapView.ScreenshotTapped).
 public sealed partial class MainWindow
@@ -34,6 +34,34 @@ public sealed partial class MainWindow
     private (int Run, bool Note)? _tapRunNote;
     private DispatcherQueueTimer? _tapHide;
     private Storyboard? _tapFade;
+
+    // The close-up two taps show (owner, 2026-11-04: "Near should be a fixed close up value that should be able to set in
+    // the settings. But it should be really close per default"): settings' row, the closest until the player chooses.
+    private bool _closeUpLoaded;
+
+    private void LoadCloseUpOnce()
+    {
+        if (_closeUpLoaded)
+            return;
+        _closeUpLoaded = true;
+        ShowCloseUp(TapCloseUp.Parse(_session.GetSetting(TapCloseUp.Setting)));
+    }
+
+    private void OnCloseUpClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { Tag: string tag } || !Enum.TryParse<CloseUp>(tag, out var step) || step == Map.TapCloseUp)
+            return;
+        _session.SetSetting(TapCloseUp.Setting, TapCloseUp.Format(step));
+        Study.Ui("settings.closeUp", ("step", TapCloseUp.Format(step)));
+        ShowCloseUp(step);
+    }
+
+    // The next code takes it; a close-up on screen stays until then.
+    private void ShowCloseUp(CloseUp step)
+    {
+        ViewModel.CloseUpStep = step.ToString();
+        Map.TapCloseUp = step;
+    }
 
     // Each snapshot, before the map's Refresh: a new code moves the view, so its quiet position neither pings nor glides
     // off where the code takes it. Out of a raid the plate goes.

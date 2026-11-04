@@ -20,6 +20,16 @@ dispatching*), with `WindowThreadContextTests`, the developer script's `trigger 
 demand; the replay shows the wait dispatching queued work inside XAML's frame before the fix and not after. Worth a
 look in the owner's next raids with the dev build: no "closed unexpectedly" record.
 
+## 2026-11-04: the screenshot taps' close-up
+
+**Asked** (the owner, after the crash's raid: "The zoomed in zoom needs to be much closer"; then "Near should be a fixed
+close up value that should be able to set in the settings. But it should be really close per default"). **Built**:
+near is a fixed scale, settings' Close-up (CLOSE, CLOSER, CLOSEST: 5, 8, 12 DIPs a metre; CLOSEST by default), never
+the hand's zoom, at least twice the area's zoom and at most the view's limit (`TapViews`, `TapCloseUp`; DESIGN.md
+*Screenshot taps*, "The close-up", and the settings list). YOUR ZOOM is CLOSE-UP on the plate, in help, What's New
+0.8.0's line, the notes, the README and the glossary (German NAHANSICHT; NAH, NÄHER, GANZ NAH). **Open**: the senior
+translator's review of the new and changed German; the owner's look at CLOSEST in a raid.
+
 ## After 0.8.0: What's New as proper cards (first thing of the next release)
 
 **Asked** (the owner, 2026-11-04, evening, with 0.8.0's documents written: "Actually make proper What's New cards, the

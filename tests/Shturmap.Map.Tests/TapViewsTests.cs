@@ -5,7 +5,7 @@ using static Shturmap.Map.Tests.TestView;
 namespace Shturmap.Map.Tests;
 
 // Screenshot taps' views (owner, 2026-11-04, decision page: D2 A, "Screenshot taps"; docs/DESIGN.md §4, *Screenshot taps*):
-// two taps go back and forth between the player's own zoom (near) and the area around them, three show the whole map, and
+// two taps go back and forth between the close-up (near) and the area around them, three show the whole map, and
 // two taps from there go back to the view before it; a later tap of a run overrides the code before.
 public class TapViewsTests
 {
@@ -45,31 +45,57 @@ public class TapViewsTests
         Assert.Equal(TapView.Area, taps.Code(2, run: 3));
     }
 
+    // The close-up is a fixed scale settings choose (owner, 2026-11-04: "The zoomed in zoom needs to be much closer"; "Near
+    // should be a fixed close up value that should be able to set in the settings. But it should be really close per
+    // default"), never the zoom last set by hand, and always clearly closer than the area.
     [Fact]
-    public void Near_is_the_zoom_last_set_by_hand_on_that_map_and_area_and_whole_follow_the_whole_maps_zoom()
+    public void The_close_up_is_settings_scale_and_area_and_whole_follow_the_whole_maps_zoom()
     {
-        var taps = new TapViews();
-        // Before any zoom by hand: three times the area's.
-        Assert.Equal(0.5 * TapViews.AreaFactor * TapViews.NearOfArea, taps.Zoom(TapView.Near, "customs", 0.5), 9);
-        taps.ZoomedByHand("customs", 4.2);
-        taps.ZoomedByHand("customs", 3.1);
-        Assert.Equal(3.1, taps.Zoom(TapView.Near, "customs", 0.5));
-        // Each map keeps its own.
-        Assert.Equal(0.8 * TapViews.AreaFactor * TapViews.NearOfArea, taps.Zoom(TapView.Near, "woods", 0.8), 9);
-        Assert.Equal(0.5 * 1.7, taps.Zoom(TapView.Area, "customs", 0.5), 9);
-        Assert.Equal(0.5, taps.Zoom(TapView.Whole, "customs", 0.5));
+        // Customs: 0.239 map units a metre; at the owner's display scale (1) the closest is 12 DIPs a metre, about 50 px a unit.
+        var closest = TapViews.CloseUpZoom(CloseUp.Closest, 0.239, 1);
+        Assert.Equal(12 / 0.239, closest, 6);
+        Assert.InRange(closest, 46, 64);
+        Assert.True(TapViews.CloseUpZoom(CloseUp.Closer, 0.239, 1) < closest);
+        Assert.True(TapViews.CloseUpZoom(CloseUp.Close, 0.239, 1) < TapViews.CloseUpZoom(CloseUp.Closer, 0.239, 1));
+        // The display's scale counts: the same buildings at the same size at 150 %.
+        Assert.Equal(closest * 1.5, TapViews.CloseUpZoom(CloseUp.Closest, 0.239, 1.5), 6);
+        Assert.Equal(closest, TapViews.Zoom(TapView.Near, 3, closest), 9);
+        Assert.Equal(3 * 1.7, TapViews.Zoom(TapView.Area, 3, closest), 9);
+        Assert.Equal(3, TapViews.Zoom(TapView.Whole, 3, closest));
     }
 
     [Fact]
-    public void A_zoom_by_hand_makes_the_view_the_players_own_again()
+    public void The_close_up_is_at_least_twice_the_areas_zoom()
+    {
+        // Factory, 1.629 map units a metre, in a large window: its whole map at 9 px a unit, the area at 15.3; 12 DIPs a
+        // metre alone would be 7.4, wider than the area.
+        var scale = TapViews.CloseUpZoom(CloseUp.Closest, 1.629, 1);
+        Assert.True(scale < 9 * TapViews.AreaFactor);
+        Assert.Equal(9 * TapViews.AreaFactor * TapViews.NearOverArea, TapViews.Zoom(TapView.Near, 9, scale), 9);
+    }
+
+    [Fact]
+    public void The_close_up_is_the_closest_unless_the_player_chose_another()
+    {
+        Assert.Equal(CloseUp.Closest, TapCloseUp.Default);
+        Assert.Equal(CloseUp.Closest, TapCloseUp.Parse(null));
+        Assert.Equal(CloseUp.Closest, TapCloseUp.Parse("something else"));
+        foreach (var step in Enum.GetValues<CloseUp>())
+            Assert.Equal(step, TapCloseUp.Parse(TapCloseUp.Format(step)));
+    }
+
+    [Fact]
+    public void A_zoom_by_hand_makes_the_view_the_players_own_again_and_leaves_the_close_up_as_it_is()
     {
         var taps = new TapViews();
         taps.Code(2, run: 1); // area
-        taps.ZoomedByHand("customs", 3);
+        taps.ZoomedByHand();
         Assert.Equal(TapView.Own, taps.Shown);
         Assert.Equal(TapView.Area, taps.Code(2, run: 2));
+        Assert.Equal(TapView.Near, taps.Code(2, run: 3));
+        // A zoom by hand took nothing from the close-up: it is settings' scale, whatever the hand did.
+        Assert.Equal(50.0, TapViews.Zoom(TapView.Near, 2, 50.0), 9);
     }
-
     [Fact]
     public void Two_taps_after_the_whole_map_button_go_back_to_the_view_before_it()
     {

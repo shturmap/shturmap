@@ -788,4 +788,28 @@
     <value>Schreibt mehr in Shturmaps Log: was bei jedem gelesenen Screenshot, jeder Einblendung und jedem Timer geschah, um einem Problem nachzugehen. Das Log bleibt auf diesem PC und hält seine Regeln ein (keine Positionen, keine IDs, Benutzerordner maskiert); die Diagnosedaten eines Berichts enthalten seine letzten Zeilen.</value>
     <comment>en: Writes more to the app log: what each reading, cue and timer did, to look into a problem. The log stays on this PC and keeps its rules (no positions, no ids, your user folder masked); a report's diagnostics carry its last lines.</comment>
   </data>
+  <data name="SettingsCloseUp" xml:space="preserve">
+    <value>Nahansicht</value>
+    <comment>en: Close-up</comment>
+  </data>
+  <data name="SettingsCloseUpClose" xml:space="preserve">
+    <value>NAH</value>
+    <comment>en: CLOSE</comment>
+  </data>
+  <data name="SettingsCloseUpCloser" xml:space="preserve">
+    <value>NÄHER</value>
+    <comment>en: CLOSER</comment>
+  </data>
+  <data name="SettingsCloseUpClosest" xml:space="preserve">
+    <value>GANZ NAH</value>
+    <comment>en: CLOSEST</comment>
+  </data>
+  <data name="SettingsCloseUpTip" xml:space="preserve">
+    <value>Wie nah die Map bei zwei Screenshot-Taps um dich herankommt</value>
+    <comment>en: How close the map comes around you on two screenshot taps</comment>
+  </data>
+  <data name="SettingsCloseUpNote" xml:space="preserve">
+    <value>Im Raid zeigt die Screenshot-Taste des Spiels, zweimal schnell gedrückt, die Map so nah um dich; noch mal zweimal deine Umgebung.</value>
+    <comment>en: In a raid, the game's screenshot key pressed twice in quick succession shows the map this close around you; twice again, the area around you.</comment>
+  </data>
 </root>

@@ -21,8 +21,8 @@ public sealed record ScreenshotTapCode(int Taps, int Run, DateTime At);
 /// Screenshot taps (owner, 2026-11-04, decision page: D2 A, named "Screenshot taps"; docs/DESIGN.md §4, "Screen anatomy",
 /// *Screenshot taps*): the player's screenshot key pressed again within <see cref="Window"/> of the press before, measured
 /// by the files' creation times (when the game wrote them), not by when the app saw them. The first screenshot of a run
-/// is an ordinary one; the second and third are a code each, the map's view answering at once (two taps: the player's
-/// own zoom and an area of the map, back and forth; three: the whole map). Not thread-safe: the watcher's events feed it
+/// is an ordinary one; the second and third are a code each, the map's view answering at once (two taps: a close-up
+/// and an area of the map, back and forth; three: the whole map). Not thread-safe: the watcher's events feed it
 /// one at a time (GameSession).
 /// </summary>
 public sealed class ScreenshotTaps
