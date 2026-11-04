@@ -1,0 +1,59 @@
+# QA replay of screenshot taps (owner, 2026-11-04, decision page: D2 A, "Screenshot taps"): the screenshot key pressed two
+# or three times in quick succession in a raid moves the map's view, and a plate in the notices' place says which. A
+# developer build plays it with --dev-view --dev-script; how to run it, and what each still must show: screenshot-taps.md
+# beside this file. Times are in seconds. The `taps <n> <s>` step writes n screenshots at the last position, s apart, as
+# quick presses write them (the owner's check in the game: about 0.2 s apart).
+#
+# The view moves over 0.6 s; a snapshot step takes about 0.15 to 1.4 s, so each still is taken 0.8 s after the code, the
+# move done and the plate (3 s) still up. Between codes 3.5 s: the plate gone.
+
+# A --dev-view session starts on settings of its own, as at a first start: the tour opens by itself, and the plate names
+# the other code for the first three runs of taps.
+tour end
+# A PMC raid on Customs, the position at a PMC spawn west of the middle; its first-fix notice goes in 6 s.
+map customs
+wait 3
+load
+steps
+start
+wait 3
+pos -220.21 1.07 -141.94 90
+wait 7
+snapshot %TEMP%\shturmap-qa\screenshot-taps\t0-start
+
+# Two taps: the area around the player. The plate: two pips, SCREENSHOT TAPS · AREA, "Again: your zoom · 3 taps: whole map".
+taps 2 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps\t1-area
+wait 3.5
+
+# Two taps again: back to near (no zoom set by hand yet: three times the area's). The plate: YOUR ZOOM, "Again: area · …".
+taps 2 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps\t2-near
+wait 3.5
+
+# Three taps: the second sets off for the area, the third turns it to the whole map. The plate: three pips, WHOLE MAP,
+# "2 taps: back".
+taps 3 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps\t3-whole
+wait 3.5
+
+# A new position while the whole map stands: it pings and, following, the view stays whole.
+pos -180.5 1.07 -120.3 45
+wait 3
+snapshot %TEMP%\shturmap-qa\screenshot-taps\t4-whole-held
+wait 3
+
+# Two taps from the whole map: back to the view before it (near). The fourth run: the plate without its note now.
+taps 2 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps\t5-back-later
+wait 3.5
+
+# A slow double, 1.5 s apart: two ordinary screenshots, no code, no plate; each pings.
+taps 2 1.5
+wait 0.5
+snapshot %TEMP%\shturmap-qa\screenshot-taps\t6-slow-double
+exit

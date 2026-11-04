@@ -756,4 +756,40 @@
     <value>Mach in den Menüs des Spiels einen Screenshot von deinem Stash.</value>
     <comment>en: Screenshot your stash in the game's menus.</comment>
   </data>
+  <data name="TapPlateName" xml:space="preserve">
+    <value>SCREENSHOT-TAPS</value>
+    <comment>en: SCREENSHOT TAPS</comment>
+  </data>
+  <data name="TapViewNear" xml:space="preserve">
+    <value>DEIN ZOOM</value>
+    <comment>en: YOUR ZOOM</comment>
+  </data>
+  <data name="TapViewArea" xml:space="preserve">
+    <value>UMGEBUNG</value>
+    <comment>en: AREA</comment>
+  </data>
+  <data name="TapViewWhole" xml:space="preserve">
+    <value>GANZE MAP</value>
+    <comment>en: WHOLE MAP</comment>
+  </data>
+  <data name="TapNoteNear" xml:space="preserve">
+    <value>Nochmal: Umgebung · 3 Taps: ganze Map</value>
+    <comment>en: Again: area · 3 taps: whole map</comment>
+  </data>
+  <data name="TapNoteArea" xml:space="preserve">
+    <value>Nochmal: dein Zoom · 3 Taps: ganze Map</value>
+    <comment>en: Again: your zoom · 3 taps: whole map</comment>
+  </data>
+  <data name="TapNoteWhole" xml:space="preserve">
+    <value>2 Taps: zurück</value>
+    <comment>en: 2 taps: back</comment>
+  </data>
+  <data name="HelpKeyTaps" xml:space="preserve">
+    <value>2 / 3 TAPS</value>
+    <comment>en: 2 / 3 TAPS</comment>
+  </data>
+  <data name="HelpKeyTapsAction" xml:space="preserve">
+    <value>Screenshot-Taste im Raid: dein Zoom ↔ Umgebung / ganze Map</value>
+    <comment>en: Your screenshot key in a raid: your zoom ↔ area / whole map</comment>
+  </data>
 </root>

@@ -756,4 +756,40 @@
     <value>Screenshot your stash in the game's menus.</value>
     <comment>The stash desk with nothing read yet: one muted line where the page would be.</comment>
   </data>
+  <data name="TapPlateName" xml:space="preserve">
+    <value>SCREENSHOT TAPS</value>
+    <comment>Screenshot taps' plate at the top of the map, before the view it shows (" · AREA"): the feature's name. The screenshot key pressed two or three times in quick succession in a raid moves the map's view. Capitals.</comment>
+  </data>
+  <data name="TapViewNear" xml:space="preserve">
+    <value>YOUR ZOOM</value>
+    <comment>Screenshot taps' plate: the view two taps went back to, the zoom the player last set on the map by hand. Capitals, short.</comment>
+  </data>
+  <data name="TapViewArea" xml:space="preserve">
+    <value>AREA</value>
+    <comment>Screenshot taps' plate: the view two taps show, about two thirds of the map around the player. Capitals, short.</comment>
+  </data>
+  <data name="TapViewWhole" xml:space="preserve">
+    <value>WHOLE MAP</value>
+    <comment>Screenshot taps' plate: the view three taps show, the whole map. Capitals, short.</comment>
+  </data>
+  <data name="TapNoteNear" xml:space="preserve">
+    <value>Again: area · 3 taps: whole map</value>
+    <comment>Screenshot taps' plate, the first few times, under YOUR ZOOM: two taps again show the area around you, three taps the whole map. Short.</comment>
+  </data>
+  <data name="TapNoteArea" xml:space="preserve">
+    <value>Again: your zoom · 3 taps: whole map</value>
+    <comment>Screenshot taps' plate, the first few times, under AREA: two taps again go back to your own zoom, three taps show the whole map. Short.</comment>
+  </data>
+  <data name="TapNoteWhole" xml:space="preserve">
+    <value>2 taps: back</value>
+    <comment>Screenshot taps' plate, the first few times, under WHOLE MAP: two taps go back to the view before. Short.</comment>
+  </data>
+  <data name="HelpKeyTaps" xml:space="preserve">
+    <value>2 / 3 TAPS</value>
+    <comment>Help, KEYS: the screenshot key pressed twice or three times in quick succession, in the keys' column (capitals, short).</comment>
+  </data>
+  <data name="HelpKeyTapsAction" xml:space="preserve">
+    <value>Your screenshot key in a raid: your zoom ↔ area / whole map</value>
+    <comment>Help, KEYS: what two and three quick presses of the game's screenshot key do to the map in a raid: two go back and forth between your own zoom and the area around you, three show the whole map.</comment>
+  </data>
 </root>

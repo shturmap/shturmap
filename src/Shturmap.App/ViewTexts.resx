@@ -517,8 +517,8 @@
     <comment>Map, bottom right: the screen reader's name of the button that centres the map on the player.</comment>
   </data>
   <data name="MapFitTip" xml:space="preserve">
-    <value>Show the whole map (0)</value>
-    <comment>Map, bottom right: tooltip of the button that shows the whole map. 0 (zero) is the key.</comment>
+    <value>Show the whole map (0 · 3 screenshot taps)</value>
+    <comment>Map, bottom right: tooltip of the button that shows the whole map. 0 (zero) is the key; three quick presses of the game's screenshot key in a raid show it too (screenshot taps).</comment>
   </data>
   <data name="MapFitName" xml:space="preserve">
     <value>Show the whole map</value>

@@ -20,7 +20,7 @@ public static class Columns
 
     /// <summary>Help's keys, each a keycap (6 DIP either side of its word, a 1 DIP frame), before what it does.</summary>
     public static GridLength HelpKeys => new(Widest("StatusText",
-        [AppTexts.HelpKeyShowMe, AppTexts.HelpKeyFollow, AppTexts.HelpKeyZoom, AppTexts.HelpKeyFit, AppTexts.HelpKeyFloor, AppTexts.HelpKeyClose,
+        [AppTexts.HelpKeyShowMe, AppTexts.HelpKeyFollow, AppTexts.HelpKeyZoom, AppTexts.HelpKeyFit, AppTexts.HelpKeyTaps, AppTexts.HelpKeyFloor, AppTexts.HelpKeyClose,
          AppTexts.HelpKeyHelp, AppTexts.HelpKeySettings, AppTexts.HelpKeyMouse], 14, 96));
 
     /// <summary>

@@ -193,6 +193,7 @@ Microsoft's German terms; Windows says "Sie", Shturmap "du".
 | this PC; Documents; user folder | dieser PC; Dokumente; Benutzerordner | Explorer's names; the path stays `Documents` |
 | screenshot; screenshot key; internet address | Screenshot (der); Screenshot-Taste; IP-Adresse | einen Screenshot machen; with a key: „Screenshot mit {keys}“ (Keys) |
 | Zoom in; Zoom out; Show the whole map; status bar | Vergrößern; Verkleinern; Ganze Map zeigen; Statusleiste | also in running text: „Vergrößern trennt sie“, „beim Vergrößern“; not „reinzoomen“ |
+| screenshot taps (the screenshot key pressed two or three times in a raid); SCREENSHOT TAPS · YOUR ZOOM / AREA / WHOLE MAP; Again: …; 2 taps: back; 2 / 3 TAPS | Screenshot-Taps; SCREENSHOT-TAPS · DEIN ZOOM / UMGEBUNG / GANZE MAP; Nochmal: …; 2 Taps: zurück; 2 / 3 TAPS | 2026-11-04 (owner's D2 A, "Screenshot taps"): Tap as German players say it (Double-Tap), hyphenated as Screenshot-Taste; the area around you as UMGEBUNG, not BEREICH; to be reviewed by the senior translator |
 | pan (the map); as you pan or zoom | verschieben, by dragging: ziehen; beim Ziehen oder Zoomen | help: „Ziehen zum Verschieben“; zoomen only where both ways are meant (What's New 0.7.0: „bleiben beim Ziehen oder Zoomen ruhig“) |
 | email; (optional); (Required) | E-Mail; (optional); (Pflichtfeld) | |
 | Language: Automatic · English · Deutsch | Sprache: Automatisch · English · Deutsch | each language in its own name |

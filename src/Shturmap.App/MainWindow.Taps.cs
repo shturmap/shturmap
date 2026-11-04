@@ -1,0 +1,149 @@
+using System.Globalization;
+using Microsoft.UI.Dispatching;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Shapes;
+using Shturmap.Map;
+using Shturmap.Session;
+
+namespace Shturmap.App;
+
+// Screenshot taps (owner, 2026-11-04, decision page: D2 A, named "Screenshot taps"; docs/DESIGN.md §4, "Screen anatomy",
+// *Screenshot taps*): the game's screenshot key pressed two or three times in quick succession in a raid moves the map's
+// view (two taps: the player's own zoom and the area around them, back and forth; three: the whole map), and a plate in
+// the one-line notices' place says which, the first few times naming the other code too. The session tells the taps
+// (SessionSnapshot.TapCode); the map moves its view (MapView.ScreenshotTapped).
+public sealed partial class MainWindow
+{
+    /// <summary>The runs of taps whose plate names the other code too: the first few (a run of three taps is one).</summary>
+    public const int TapPlatesWithNote = 3;
+
+    /// <summary>How many runs of taps had their plate with the note, kept in the app's settings.</summary>
+    public const string TapPlatesSetting = "screenshotTaps.notes";
+
+    // A code older than this when the window gets it (the window was busy) moves nothing: the view would jump late.
+    private static readonly TimeSpan TapLate = TimeSpan.FromSeconds(5);
+
+    // How long the plate stands after the last code, and its fade.
+    private static readonly TimeSpan TapPlateStands = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan TapPlateFades = TimeSpan.FromMilliseconds(300);
+
+    // The last code the window acted on, and the run whose plates carry the note (or not).
+    private (int Run, int Taps)? _tapSeen;
+    private (int Run, bool Note)? _tapRunNote;
+    private DispatcherQueueTimer? _tapHide;
+    private Storyboard? _tapFade;
+
+    // Each snapshot, before the map's Refresh: a new code moves the view, so its quiet position neither pings nor glides
+    // off where the code takes it. Out of a raid the plate goes.
+    private void ApplyTaps(SessionSnapshot s)
+    {
+        if (!ViewModel.InRaid)
+        {
+            _tapSeen = null;
+            if (TapPlate.Visibility == Visibility.Visible)
+                EndTapPlate();
+            return;
+        }
+        if (s.TapCode is not { } code || _tapSeen == (code.Run, code.Taps))
+            return;
+        _tapSeen = (code.Run, code.Taps);
+        if (Shturmap.Core.Logs.WallClock.Elapsed(code.At, DateTime.Now) > TapLate)
+            return;
+        if (Map.ScreenshotTapped(code.Taps, code.Run) is not { } view)
+            return;
+        Study.Ui("map.taps", ("taps", code.Taps), ("view", TapViews.Name(view)));
+        AppLog.Info($"Screenshot taps: {code.Taps} taps, the view to {TapViews.Name(view)}");
+        ShowTapPlate(code.Taps, code.Run, view);
+    }
+
+    private void ShowTapPlate(int taps, int run, TapView view)
+    {
+        TapPlateName.Text = AppTexts.TapPlateName + " · ";
+        TapPlateView.Text = view switch
+        {
+            TapView.Whole => AppTexts.TapViewWhole,
+            TapView.Area => AppTexts.TapViewArea,
+            _ => AppTexts.TapViewNear,
+        };
+        var note = TapNoteFor(run);
+        TapPlateNote.Text = !note ? "" : view switch
+        {
+            TapView.Whole => AppTexts.TapNoteWhole,
+            TapView.Area => AppTexts.TapNoteArea,
+            _ => AppTexts.TapNoteNear,
+        };
+        TapPlateNote.Visibility = note ? Visibility.Visible : Visibility.Collapsed;
+        var lit = (Brush)Application.Current.Resources["AmberBrush"];
+        var unlit = (Brush)Application.Current.Resources["LineStrongBrush"];
+        var pips = TapPips.Children.OfType<Rectangle>().ToList();
+        for (var i = 0; i < pips.Count; i++)
+        {
+            pips[i].Fill = i < taps ? lit : null;
+            pips[i].Stroke = i < taps ? lit : unlit;
+        }
+        _tapFade?.Stop();
+        _tapFade = null;
+        TapPlate.Opacity = 1;
+        TapPlate.Visibility = Visibility.Visible;
+        _tapHide?.Stop();
+        if (SnapshotMode)
+            return;
+        if (_tapHide is null)
+        {
+            _tapHide = WindowTimer(FadeTapPlateOut);
+            _tapHide.IsRepeating = false;
+        }
+        _tapHide.Interval = TapPlateStands;
+        _tapHide.Start();
+    }
+
+    // Whether this run's plates name the other code: the first few runs' do, counted in the app's settings.
+    private bool TapNoteFor(int run)
+    {
+        if (_tapRunNote is { } known && known.Run == run)
+            return known.Note;
+        var shown = int.TryParse(_session.GetSetting(TapPlatesSetting), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? n : 0;
+        var note = shown < TapPlatesWithNote;
+        if (note)
+            _session.SetSetting(TapPlatesSetting, (shown + 1).ToString(CultureInfo.InvariantCulture));
+        _tapRunNote = (run, note);
+        return note;
+    }
+
+    // Its time gone: the plate fades out, or goes at once with the animation effects off.
+    private void FadeTapPlateOut()
+    {
+        _tapHide?.Stop();
+        if (TapPlate.Visibility != Visibility.Visible)
+            return;
+        if (!new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+        {
+            TapPlate.Visibility = Visibility.Collapsed;
+            return;
+        }
+        var fade = new DoubleAnimation { From = TapPlate.Opacity, To = 0, Duration = TapPlateFades };
+        Storyboard.SetTarget(fade, TapPlate);
+        Storyboard.SetTargetProperty(fade, "Opacity");
+        var story = new Storyboard { Children = { fade } };
+        story.Completed += (_, _) =>
+        {
+            if (ReferenceEquals(story, _tapFade))
+            {
+                TapPlate.Visibility = Visibility.Collapsed;
+                _tapFade = null;
+            }
+        };
+        _tapFade = story;
+        story.Begin();
+    }
+
+    private void EndTapPlate()
+    {
+        _tapHide?.Stop();
+        _tapFade?.Stop();
+        _tapFade = null;
+        TapPlate.Visibility = Visibility.Collapsed;
+    }
+}

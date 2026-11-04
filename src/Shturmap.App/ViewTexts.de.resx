@@ -517,8 +517,8 @@
     <comment>en: Show my position</comment>
   </data>
   <data name="MapFitTip" xml:space="preserve">
-    <value>Ganze Map zeigen (0)</value>
-    <comment>en: Show the whole map (0)</comment>
+    <value>Ganze Map zeigen (0 · 3 Screenshot-Taps)</value>
+    <comment>en: Show the whole map (0 · 3 screenshot taps)</comment>
   </data>
   <data name="MapFitName" xml:space="preserve">
     <value>Ganze Map zeigen</value>
