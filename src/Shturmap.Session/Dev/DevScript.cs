@@ -66,7 +66,7 @@ public static class DevScript
         ["taps"] = "[<n>] [<seconds>]: screenshot taps, n screenshots at the last position (2), seconds apart (0.2, quick presses' pace), each written then: the first an ordinary screenshot, the second and third a code the map answers",
         ["age"] = "<minutes>: the last position becomes older",
         ["walk"] = "<seconds between>: a screenshot at each place picked for the path",
-        ["trigger"] = "report | crash | update | offline | 404 | 503 | nogame | reload (nogame: as if no game were on this PC)",
+        ["trigger"] = "report | crash | update | offline | 404 | 503 | nogame | reload | contend (nogame: as if no game were on this PC; contend: the window's thread waits 0.4 s for a lock another thread holds, inside a frame XAML draws, as in the crash of 2026-11-04)",
         ["choose"] = "<folder> | game | auto: \"Choose game folder…\" with that folder; game is this view's fake game; auto is FIND AUTOMATICALLY",
         ["whatsnew"] = "[<version>] [<n>] | [<version>] click <n> | leave: What's New of the newest version, as help's link shows it, or of that version (0.4.0), its card alone; "
             + "with n, the pointer on its n-th line (its preview; a line about the tour previews nothing, as for the pointer); "

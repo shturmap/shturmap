@@ -53,6 +53,11 @@ public partial class App : Application
 
     public App()
     {
+        // The window's thread waits without dispatching window messages: the runtime's own wait for a contended lock let
+        // XAML in again in the middle of its layout, which ended the app (Rules.WindowThreadContext; the crash of
+        // 2026-11-04). WinUI's start has put its own context on the thread just before this.
+        if (SynchronizationContext.Current is { } windowContext and not Rules.WindowThreadContext)
+            SynchronizationContext.SetSynchronizationContext(new Rules.WindowThreadContext(windowContext));
         InitializeComponent();
         // The developer view's arguments come in here (DEVTOOLS); the app log starts below, in the chosen data folder.
         var cli = CommandLine();

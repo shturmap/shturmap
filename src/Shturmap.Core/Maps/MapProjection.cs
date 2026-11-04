@@ -59,6 +59,10 @@ public sealed class MapProjection
     /// <summary>The map's bounds as maps.json gives them (its extent, not a traced outline), in map units.</summary>
     public MapRect WorldRect { get; }
 
+    /// <summary>Map units a metre of the game's world: the mean of the transform's two scales (equal on most maps;
+    /// Icebreaker's render is stretched along one axis).</summary>
+    public double UnitsPerMetre => Math.Sqrt(Math.Abs(_a * _c));
+
     public MapPoint ToMap(double x, double z)
     {
         var rx = x * _cos - z * _sin;

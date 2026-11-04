@@ -21,13 +21,13 @@ pos -220.21 1.07 -141.94 90
 wait 7
 snapshot %TEMP%\shturmap-qa\screenshot-taps\t0-start
 
-# Two taps: the area around the player. The plate: two pips, SCREENSHOT TAPS · AREA, "Again: your zoom · 3 taps: whole map".
+# Two taps: the area around the player. The plate: two pips, SCREENSHOT TAPS · AREA, "Again: close-up · 3 taps: whole map".
 taps 2 0.2
 wait 0.8
 snapshot %TEMP%\shturmap-qa\screenshot-taps\t1-area
 wait 3.5
 
-# Two taps again: back to near (no zoom set by hand yet: three times the area's). The plate: YOUR ZOOM, "Again: area · …".
+# Two taps again: back to the close-up (settings' Close-up, the closest by default). The plate: CLOSE-UP, "Again: area · …".
 taps 2 0.2
 wait 0.8
 snapshot %TEMP%\shturmap-qa\screenshot-taps\t2-near

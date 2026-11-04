@@ -37,7 +37,7 @@ translated. A version the translation lacks, or whose lines aren't this section'
 
 ## 0.8.0 · Forseti
 
-- taps · Screenshot taps · In a raid, tap the screenshot key twice: your zoom or the area around you; three times: whole map.
+- taps · Screenshot taps · In a raid, tap the screenshot key twice: a close-up or the area around you; three times: whole map.
 - reading · The desk, while it reads · Screenshot your stash: the desk comes up with its item frames and fills each part in as it's read.
 
 ## 0.7.5 · Kaomoji

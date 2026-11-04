@@ -788,4 +788,28 @@
     <value>Writes more to the app log: what each reading, cue and timer did, to look into a problem. The log stays on this PC and keeps its rules (no positions, no ids, your user folder masked); a report's diagnostics carry its last lines.</value>
     <comment>Settings: tooltip of the Detailed log tick. "Reading" is a screenshot read (the extract list, the stash, the desk); a "cue" the big words over the map (RAID LOADING, the extract list's roll call); "ids" the game's profile and account ids; "diagnostics" what a report includes (Include diagnostics).</comment>
   </data>
+  <data name="SettingsCloseUp" xml:space="preserve">
+    <value>Close-up</value>
+    <comment>Settings: the name of the row with the screenshot taps' close-up and its three steps (CLOSE, CLOSER, CLOSEST): how close two quick presses of the game's screenshot key in a raid bring the map. Short: it stands beside them on one line.</comment>
+  </data>
+  <data name="SettingsCloseUpClose" xml:space="preserve">
+    <value>CLOSE</value>
+    <comment>Settings, close-up: a choice, the least close of the three. Upper case, small, like the other choices.</comment>
+  </data>
+  <data name="SettingsCloseUpCloser" xml:space="preserve">
+    <value>CLOSER</value>
+    <comment>Settings, close-up: a choice, the middle one. Upper case, small, like the other choices.</comment>
+  </data>
+  <data name="SettingsCloseUpClosest" xml:space="preserve">
+    <value>CLOSEST</value>
+    <comment>Settings, close-up: a choice, the closest, the default. Upper case, small, like the other choices.</comment>
+  </data>
+  <data name="SettingsCloseUpTip" xml:space="preserve">
+    <value>How close the map comes around you on two screenshot taps</value>
+    <comment>Settings: tooltip of each close-up step.</comment>
+  </data>
+  <data name="SettingsCloseUpNote" xml:space="preserve">
+    <value>In a raid, the game's screenshot key pressed twice in quick succession shows the map this close around you; twice again, the area around you.</value>
+    <comment>Settings, the note under the close-up row: what the close-up is for. The screenshot key is the game's own key; the area is the second view two taps go to.</comment>
+  </data>
 </root>

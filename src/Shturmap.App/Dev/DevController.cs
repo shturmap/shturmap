@@ -372,6 +372,9 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
             case "reload":
                 session.DevReloadData();
                 break;
+            case "contend":
+                Say(window.DevContend(TimeSpan.FromMilliseconds(400)));
+                break;
             default:
                 Say("Unknown trigger: " + what);
                 return;

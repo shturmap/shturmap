@@ -729,6 +729,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The "Text size" setting in settings: "Normal", "Larger" or "Largest" (Rules.TextStep).</summary>
     [ObservableProperty] public partial string TextSizeStep { get; set; } = "Normal";
 
+    /// <summary>The screenshot taps' "Close-up" in settings: "Close", "Closer" or "Closest" (Map.CloseUp).</summary>
+    [ObservableProperty] public partial string CloseUpStep { get; set; } = "Closest";
+
     /// <summary>What settings say under "Updates" when this run can't update, and why (Distribution.NoUpdatesText).</summary>
     [ObservableProperty] public partial string UpdatesNote { get; set; } = Shturmap.Session.Distribution.NoUpdatesText(false, false);
 

@@ -43,7 +43,7 @@ the map of the raid you're in: what you'd otherwise look up in the wiki, in one 
   until they are done.
 - **In the raid:** press your screenshot key and your marker drops; objectives and the nearest extract are sorted by
   distance and direction, with the time the raid still runs above them. Press it twice in quick succession and the map
-  goes between your own zoom and the area around you; three times, the whole map. No clicks.
+  goes between a close-up and the area around you; three times, the whole map. No clicks.
 - **Your extracts:** the game gives each raid its own extracts and shows them in a list at the top right, at the
   raid's start and when you ask for it (O twice by default). Take a screenshot while it shows and Shturmap reads it:
   the extracts on your list light up on the map and come first, the others turn hollow. Until then it says that

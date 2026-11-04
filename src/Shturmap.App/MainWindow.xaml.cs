@@ -698,6 +698,7 @@ public sealed partial class MainWindow : Window
         UpdateRaidLists(s);
         LoadFollowOnce();
         LoadGridOnce();
+        LoadCloseUpOnce();
         UpdateMap(s);
         LookAtHalloween();
         _cards.Refresh(UpdateCard);

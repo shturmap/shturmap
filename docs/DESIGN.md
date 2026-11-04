@@ -1256,8 +1256,8 @@ quoting it anywhere new.
    key pressed again within 0.7 s of the press before is a tap of the same run. The first screenshot is an ordinary
    one, never delayed (its position, trail point, ping, glance and extract list as above); the second and third move
    the position silently (no trail point, no ping, the run leaving one trail point as one screenshot would), their
-   pictures aren't read, and each is a code that moves the view at once: two taps the player's own zoom and the area
-   around them, back and forth, three the whole map.
+   pictures aren't read, and each is a code that moves the view at once: two taps a close-up (settings' Close-up) and the
+   area around them, back and forth, three the whole map.
 9. **Say it before it matters.** When a raid starts loading, Shturmap shows what to bring for that map, while there
    is still time to back out of matching. **The kit reminder** (owner, 2026-10-03: the one-line "Loading … · bring:
    …" notice came too late to read and as a list of words; "it could still be a good reminder what to bring … with
@@ -2403,7 +2403,7 @@ through the same timer and player, at its real volume.
     (where a later data has no such map, nothing but the label); and for 0.8.0's (2026-11-04, the release documents of 0.8.0
     "Forseti"; each feature its own key, as D4 B has it) `taps`, Customs as a PMC raid's map with a made-up position (the
     grid's preview's D5-8) at near's default zoom, then 0.8 s on two taps: the taps' own plate in the notices' place above
-    the preview label, SCREENSHOT TAPS · AREA with two pips lit and "Again: your zoom · 3 taps: whole map" under it, the
+    the preview label, SCREENSHOT TAPS · AREA with two pips lit and "Again: close-up · 3 taps: whole map" under it, the
     view moving to the area around the position over 0.6 s; then 2.6 s on three taps: WHOLE MAP, three pips, "2 taps:
     back", the view moving to the whole map, which it holds. The views are worked out as the taps' are, near at its
     default, for the preview's map alone (`MapView.TapViewOf`): the player's taps, their near, following and the count of
@@ -2867,16 +2867,31 @@ through the same timer and player, at its real volume.
   the window got the focus in the owner's study log, 79 raids). From a panel of four (A near ↔ area with three taps for
   the whole map; B purpose views, you and your objective or your way out; C one code, whole map and back; D one code
   stepping through three views) the owner picked A: the same three views every time, on a monitor glanced at mid-raid.
-  - **The views.** Two taps go back and forth between *near* and *area*; three taps show *the whole map*, and two taps
-    from there go back to the view before it (near or area). Near is the zoom the player last set by hand on that map
-    (the wheel, + / −, the buttons, a double-click), remembered for the run of the app, not a preset; before any, three
-    times the area's (a guess from the panel). The area is 1.7 times the zoom that shows the whole map, about two thirds
+  - **The views.** Two taps go back and forth between *near* (the close-up) and *area*; three taps show *the whole
+    map*, and two taps from there go back to the view before it (near or area). Near is the close-up, described next.
+    The area is 1.7 times the zoom that shows the whole map, about two thirds
     of the map, around the player: in the owner's study log 41 of 85 zoom-outs ended within twice the whole map's zoom
     and 7 at the whole map, so the area is the frequent one. The whole map is the view 0 and the button show
     (`Camera.WholeView`, the fit's). Near and area put the player where following does, a sixth of the view behind its
     middle (`FollowState.Target`), within the zoom limits ("Map drawing", *How far the view zooms*); with no position
     yet they zoom about the view's middle. `TapViews` holds the rules. After the whole map from 0 or the button, two
     taps go back to the view before it too; a new map, fitted, is none of the taps' views, so two taps show its area.
+  - **The close-up** (owner, 2026-11-04, after the crash's raid: "The zoomed in zoom needs to be much closer"; then
+    "Near should be a fixed close up value that should be able to set in the settings. But it should be really close
+    per default"). Near was the zoom the player last set by hand; the owner had zoomed out by hand to about the area's
+    zoom, so two taps went to a view as wide as the area. Now near is a fixed scale, the same every time, which a zoom
+    by hand doesn't change: settings' **Close-up**, three steps in the text size's style, CLOSE, CLOSER and CLOSEST, 5,
+    8 and 12 DIPs a metre of the game's world (`TapViews.DipsPerMetre`, `TapCloseUp`; `screenshotTaps.closeUp` in
+    shturmap.db, written only when the player chooses, so a changed default reaches every install that never chose),
+    CLOSEST by default, and the next code takes a choice. CLOSEST on Customs is about 50 px a map unit at a display
+    scale of 1, past the 20 to 45 of most of the owner's own zooms in raids and short of the view's limit of 64; it
+    shows about 110 m across the shorter side of the owner's 2576×1408 window and about 40 m at 900×560. Named steps of
+    a scale rather than metres across: the view's limit of 64 px a map unit would make a number untrue on the large maps
+    in a large window (Customs at the limit shows about 90 m across 1370 px, Shoreline about 135 m), and a scale shows
+    the same buildings at the same size on every map; the display's scale counts in (DIPs). The close-up is at least
+    twice the area's zoom (`TapViews.NearOverArea`), so on Factory's or the Labyrinth's small sheets in a large window it
+    is still clearly closer than the area, and at most the view's limit. The plate says CLOSE-UP (YOUR ZOOM before),
+    help "Close-up ↔ the area around you"; settings' note under the row says what it is for.
   - **Raid only.** In the menus quick screenshots are stash pages, read as before (§2, "Which pictures"); with no game
     logs, where nothing says a raid runs, they are ordinary screenshots too.
   - **Each tap acts at once; a later tap overrides.** The first screenshot of a run is an ordinary one, never delayed
@@ -2904,13 +2919,13 @@ through the same timer and player, at its real volume.
     (`MapView.FollowHeld`) holds the taps' moves too.
   - **The plate** confirms each code in the one-line notices' place, at the top centre of the map, above any notice
     (`TapPlate`, `MainWindow.Taps`), as the panel drew it: three 8 DIP pips, as many amber as there were taps, the
-    rest outlined; SCREENSHOT TAPS · and the view in amber (YOUR ZOOM, AREA, WHOLE MAP); for the first three runs of
-    taps (`screenshotTaps.notes` in the app's settings) a line under it naming the other code ("Again: your zoom · 3
+    rest outlined; SCREENSHOT TAPS · and the view in amber (CLOSE-UP, AREA, WHOLE MAP; YOUR ZOOM until 2026-11-04); for the first three runs of
+    taps (`screenshotTaps.notes` in the app's settings) a line under it naming the other code ("Again: close-up · 3
     taps: whole map", "Again: area · 3 taps: whole map", "2 taps: back"). It stands 3 s after the last code and fades
     over 0.3 s (at once with the animation effects off); a code during it replaces its words at once; the raid's end
     takes it. Nothing on it takes a click.
   - **How it's learned:** the plate's first lines; help, under KEYS, a heading of their own, "IN A RAID · THE GAME'S
-    SCREENSHOT KEY", over two rows, "2 TAPS · Your zoom ↔ the area around you" and "3 TAPS · Whole map · 2 taps: back"
+    SCREENSHOT KEY", over two rows, "2 TAPS · Close-up ↔ the area around you" and "3 TAPS · Whole map · 2 taps: back"
     (UI QA pass, 2026-11-04: one row "2 / 3 TAPS" stood under "KEYS · WHEN THIS WINDOW HAS FOCUS", yet it is the one
     key that works while the game has the focus, and its second line held one word); the whole-map button's tooltip,
     "Show the whole map (0 · 3 screenshot taps)"; 0.8.0's What's New
@@ -3878,7 +3893,9 @@ through the same timer and player, at its real volume.
   size* above), "Grid on the map" (the squad grid: a tick, on unless unticked, `map.grid` in shturmap.db, applying at
   once, with the note "100 m squares to tell your squad where you are, as D5-8; help says how to read one. Nothing is
   sent: teammates see the same grid in their own Shturmap."; owner, 2026-10-26: one setting, on by default; "Map
-  drawing", *The grid*), "Delete
+  drawing", *The grid*), "Close-up" (CLOSE · CLOSER · CLOSEST, how close two screenshot taps bring the map, CLOSEST
+  by default, screenshotTaps.closeUp in shturmap.db, the next code taking it, with a note under it; owner,
+  2026-11-04; *Screenshot taps*, "The close-up"), "Delete
   screenshots after reading" (a tick, off unless ticked, with what goes and what stays; §2), "Read the extract list from
   screenshots" (a tick, on unless unticked, with what is looked at and that nothing of the picture is kept or sent;
   §2), "Read your stash, gear and tasks from menu screenshots, and loot in a raid" (a tick, on unless unticked, with its
@@ -5391,7 +5408,7 @@ underscores, not anywhere in it: Customs' "Sniper Roadblock" is an ordinary exit
 | Shift+F | Follow my position on / off |
 | + / − | zoom in / out (following, about the player); "+" with or without Shift, and the number pad's keys |
 | 0 | show the whole map (following stays on, and the whole map stays whole through new positions until you change the view, as three screenshot taps' does; owner, 2026-11-04: "Yes, like the taps") |
-| the game's screenshot key, 2 or 3 times | in a raid, screenshot taps (*Screenshot taps*): 2 your zoom ↔ area, 3 the whole map. The game's key, not Shturmap's: it works while the game has the focus |
+| the game's screenshot key, 2 or 3 times | in a raid, screenshot taps (*Screenshot taps*): 2 the close-up (settings' Close-up) ↔ area, 3 the whole map. The game's key, not Shturmap's: it works while the game has the focus |
 | PgUp / PgDn | show the floor above / below |
 | Esc | close the cards (it never drops picks); with no card open, the stash desk back to Plan, its pinned cards kept (*The stash desk*); then let go of a trader's held focus (*The trader strip*) |
 | F1 or ? | help |
@@ -5428,7 +5445,8 @@ click the edge badge to show your position.
 focus is the game's own screenshot key, pressed two or three times in quick succession in a raid ("Screen anatomy",
 *Screenshot taps*). Shturmap registers no key for it (§2): it reads the screenshots the game wrote. Help has it under
 a heading of its own after KEYS, "IN A RAID · THE GAME'S SCREENSHOT KEY" (2 TAPS, 3 TAPS; not under "KEYS · WHEN THIS
-WINDOW HAS FOCUS", UI QA pass of 2026-11-04), and the whole-map button's tooltip names it.
+WINDOW HAS FOCUS", UI QA pass of 2026-11-04), and the whole-map button's tooltip names it. How close two taps come is
+settings' Close-up (*Screenshot taps*, "The close-up").
 
 ## 5. Quest taxonomy
 
@@ -6115,7 +6133,10 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   "Walk" take screenshots along clicked places.
 - Triggers for what no file reaches: the Report dialog, the question after a crash, the update-ready line (which,
   as designed, stays hidden in a raid), a failed data load (offline, 404, 503; data back with "Reload data") and
-  the "no game" notice.
+  the "no game" notice. A script's `trigger contend` (2026-11-04) has the window's thread wait 0.4 s for a lock
+  another thread holds, inside a frame XAML draws, with work queued for the thread before it, and the app log says
+  what the wait went through and whether the work ran inside it ("The window's thread waits without dispatching",
+  "Reports").
 - "What's in this build" shows `dev\changelog.json` beside the app (written by `eng\dev.ps1`: the build's commit
   and time, its commits newest first, with a filter: is a change in this build?), or "No changelog in this build"
   with the app's version and commit.
@@ -6772,6 +6793,25 @@ every issue goes through it, and the app's report is offered beside it.
   earlier Send too, at once and at the next start, and such a record stays on the PC (2026-10-04: approved records
   went out before the setting was read). A sent one is deleted; records are kept 30 days, twenty at most.
   Never sent: memory dumps, screenshots, game files, ids, quest lists, the readings log.
+- **The window's thread waits without dispatching** (the crash of 2026-11-04, in a raid with screenshot taps: the
+  owner's dev build 0.7.6-dev.261104184031 ended with Microsoft.UI.Xaml.dll's fail-fast 0xc000027b, E_UNEXPECTED, no
+  managed exception, so no record but the unexpected exit's). The user-mode dump Windows kept showed the window's thread
+  inside XAML's layout of a template (its generated `IComponentConnector.Connect`), waiting in `Monitor.Enter` under
+  ComWrappers' registration of a COM wrapper (one table and one Monitor lock for every thread), held at that moment by
+  another thread (the extract list's reader was decoding the new raid screenshot through WinRT). On a single-threaded
+  apartment the .NET runtime's wait for a contended lock dispatches window messages (COM's modal loop); one was XAML's
+  own, and XAML, entered again in the middle of its layout, ended the process. The taps' code wasn't on the stack. So
+  the window's thread has a SynchronizationContext of its own (`WindowThreadContext`, set in `App`'s constructor over
+  WinUI's): it asks for wait notification, the runtime hands it every alertable wait of the thread, a contended lock's
+  included, and it waits on the handles alone, dispatching nothing, as WPF's dispatcher waits while it lays out; posts
+  and sends go to WinUI's context as before. The window's thread waits only for work that runs elsewhere, never for
+  work that needs the thread itself. Held by `WindowThreadContextTests`; the replay
+  `tools\qa\screenshot-taps-crash.devscript` plays the owner's sequence and, with the developer script's `trigger
+  contend`, the dump's moment: a lock held by another thread waited for inside a frame XAML draws, with work queued for
+  the thread before it (with the runtime's own wait that work ran inside the wait; now it runs after). The fail-fast
+  itself is a race no headless step makes happen on demand. A native fail-fast can't be caught by managed code;
+  exceptions in the window's callbacks still reach `Application.UnhandledException` and become crash records, as
+  before.
 - **How it goes out.** Sentry (Functional Software, Inc.), EU data region. Only the SDK's event types and envelope
   format are used: `ReportEnvelopes` builds the envelope from what the player saw and `ReportSender` posts it, so
   nothing is added on the way (no machine name, installation id, IP, breadcrumbs, sessions or tracing) and the

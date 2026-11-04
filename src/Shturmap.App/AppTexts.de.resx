@@ -761,8 +761,8 @@
     <comment>en: SCREENSHOT TAPS</comment>
   </data>
   <data name="TapViewNear" xml:space="preserve">
-    <value>DEIN ZOOM</value>
-    <comment>en: YOUR ZOOM</comment>
+    <value>NAHANSICHT</value>
+    <comment>en: CLOSE-UP</comment>
   </data>
   <data name="TapViewArea" xml:space="preserve">
     <value>UMGEBUNG</value>
@@ -777,8 +777,8 @@
     <comment>en: Again: area · 3 taps: whole map</comment>
   </data>
   <data name="TapNoteArea" xml:space="preserve">
-    <value>Nochmal: dein Zoom · 3 Taps: ganze Map</value>
-    <comment>en: Again: your zoom · 3 taps: whole map</comment>
+    <value>Nochmal: Nahansicht · 3 Taps: ganze Map</value>
+    <comment>en: Again: close-up · 3 taps: whole map</comment>
   </data>
   <data name="TapNoteWhole" xml:space="preserve">
     <value>2 Taps: zurück</value>
@@ -789,8 +789,8 @@
     <comment>en: 2 TAPS</comment>
   </data>
   <data name="HelpKeyTapsAction" xml:space="preserve">
-    <value>Dein Zoom ↔ deine Umgebung</value>
-    <comment>en: Your zoom ↔ the area around you</comment>
+    <value>Nahansicht ↔ deine Umgebung</value>
+    <comment>en: Close-up ↔ the area around you</comment>
   </data>
   <data name="HelpKeyTapsWhole" xml:space="preserve">
     <value>3 TAPS</value>

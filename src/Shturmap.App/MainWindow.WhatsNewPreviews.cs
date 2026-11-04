@@ -652,9 +652,9 @@ public sealed partial class MainWindow
 
     // ---- 0.8.0: screenshot taps ----
 
-    // Customs with an example position (the grid's preview's D5-8, a PMC raid's map), the view at near, the zoom two taps go
-    // back to (its default: none set by hand here); 0.8 s on, two taps: the plate in the notices' place says SCREENSHOT TAPS ·
-    // AREA, two pips lit, "Again: your zoom · 3 taps: whole map" under it, and the view moves to the area around the position
+    // Customs with an example position (the grid's preview's D5-8, a PMC raid's map), the view at near, the close-up two taps go
+    // back to (settings' Close-up); 0.8 s on, two taps: the plate in the notices' place says SCREENSHOT TAPS ·
+    // AREA, two pips lit, "Again: close-up · 3 taps: whole map" under it, and the view moves to the area around the position
     // over 0.6 s; 2.6 s on, three taps: WHOLE MAP, three pips, "2 taps: back", and the view moves to the whole map, which it
     // holds. The plate names the other code, as the first runs' plates do. Nothing of the player's taps, near, following or
     // settings is touched: the views are worked out for the preview's map (MapView.TapViewOf), the plate's count of runs with
