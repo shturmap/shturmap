@@ -172,6 +172,21 @@
         <controls:WrapRow HorizontalSpacing="5" />
       </ItemsPanelTemplate>
 
+      <!-- A key in help: the key's plate, what it does. KEYS and the screenshot taps under them share it, so their
+           columns line up. -->
+      <DataTemplate x:Key="KeyHelpTemplate" x:DataType="local:KeyHelp">
+        <Grid ColumnSpacing="12" Margin="0,2">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="{x:Bind controls:Columns.HelpKeys}" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" Padding="6,1" HorizontalAlignment="Left" VerticalAlignment="Top">
+            <TextBlock Text="{x:Bind Key}" Style="{StaticResource StatusText}" />
+          </Border>
+          <TextBlock Grid.Column="1" Text="{x:Bind Action}" TextWrapping="Wrap" />
+        </Grid>
+      </DataTemplate>
+
       <!-- A map symbol in help. Its swatch is drawn by the map's own renderer (MapLegend). -->
       <DataTemplate x:Key="MapLegendRowTemplate" x:DataType="local:MapLegendRow">
         <Grid ColumnSpacing="10" Margin="0,1">
@@ -396,22 +411,11 @@
                 <TextBlock Style="{StaticResource NoteText}" Text="{x:Bind local:ViewTexts.HelpStoryChapters}" />
 
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.HelpKeysHeading}" />
-                <ItemsControl ItemsSource="{x:Bind Keys}">
-                  <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="local:KeyHelp">
-                      <Grid ColumnSpacing="12" Margin="0,2">
-                        <Grid.ColumnDefinitions>
-                          <ColumnDefinition Width="{x:Bind controls:Columns.HelpKeys}" />
-                          <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <Border BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" Padding="6,1" HorizontalAlignment="Left" VerticalAlignment="Top">
-                          <TextBlock Text="{x:Bind Key}" Style="{StaticResource StatusText}" />
-                        </Border>
-                        <TextBlock Grid.Column="1" Text="{x:Bind Action}" TextWrapping="Wrap" />
-                      </Grid>
-                    </DataTemplate>
-                  </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                <ItemsControl ItemsSource="{x:Bind Keys}" ItemTemplate="{StaticResource KeyHelpTemplate}" />
+                <!-- Screenshot taps (docs/DESIGN.md, *Screenshot taps*): the game's own key, which works while the game has the
+                     focus, so not under the window's KEYS (UI QA pass of the screenshot taps, 2026-11-04). -->
+                <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.HelpTapsHeading}" />
+                <ItemsControl ItemsSource="{x:Bind TapKeys}" ItemTemplate="{StaticResource KeyHelpTemplate}" />
 
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.HelpQuestTypesHeading}" />
                 <ItemsControl ItemsSource="{x:Bind ViewModel.Legend}">

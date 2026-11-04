@@ -1581,9 +1581,11 @@ moves*; owner, 2026-11-01); and its figures answer the pointer, one at a time: t
 clicked, a tombstone or a cross wobbles and, clicked, a bony hand waves out of the mound, the pumpkin flares and, clicked,
 puffs fog, none of it in a raid, with the tour open, with the effects off or in a snapshot ("Halloween", *The reactions*;
 owner, 2026-11-01). Of the decoration only those figures take the pointer; the rest of it lets it through to the map.
-**The stash desk** (owner, 2026-10-19, from a panel: A1 · B1 · C1 · D2; "Screen anatomy", *The stash desk*) moves three
-ways and no more: a page just read comes in cell by cell, 50 ms apart, as the kit's pictures do; its totals count up
-once; a copied cell's frame flashes gold once and its figure decodes, as a cue's title does. New prices move nothing:
+**The stash desk** (owner, 2026-10-19, from a panel: A1 · B1 · C1 · D2; "Screen anatomy", *The stash desk*) moves four
+ways and no more (three until the owner's decision of 2026-11-04 added the fourth, the sweep, below): a page just read
+comes in cell by cell, 50 ms apart, as the kit's pictures do; its totals count up
+once; a copied cell's frame flashes gold once and its figure decodes, as a cue's title does; while a screenshot is read,
+a band of light sweeps over the outlines of the regions still being read. New prices move nothing:
 the page is priced again where it stands (2026-10-26; *The stash desk*, *Fun*). With the effects off the
 page stands at once. The first two are built (step B, 2026-10-19, part 2: the view): each cell's opacity from 0 over
 0.2 s, eased out, 50 ms after the one before in reading order (a region's cells row by row), only the regions the
@@ -2821,8 +2823,13 @@ through the same timer and player, at its real volume.
   - **Only the toggle turns it off** (owner, 2026-10-04: "when you have the follow on you should be able to drag and
     zoom. When a position is updated, it should center back to the player but at the current zoom level"; until
     then a drag or showing the whole map switched following off, also for later raids and starts, so it could never
-    stay on). Dragging the map or showing the whole map (0, the button) takes the view for now; the next position
-    glides it back onto the player, at the zoom the view then has. Zooming (the wheel, double-click, + / −) keeps
+    stay on). Dragging the map takes the view for now; the next position glides it back onto the player, at the zoom
+    the view then has. **The whole map stays whole** (owner, 2026-11-04: "Yes, like the taps", asked whether the 0 key
+    and the button should work like the screenshot taps): shown by 0, the button or three screenshot taps, it holds
+    through new positions, which ping where they are, until the player changes the view (a drag, a zoom, F or the
+    show-my-position button, two taps, following switched off and on: `FollowState.HoldsWhole`, one rule however the
+    whole map was asked for). Until then the 0 key's and the button's whole map gave way to the next position, which
+    glided the view back onto the player, and only the taps' held. Zooming (the wheel, double-click, + / −) keeps
     the player in the middle while the view is on the player, and is free, at the cursor, once the view was dragged
     away (`FollowState.Away`). F and the show-my-position button centre at once, as before, and put the view back on
     the player. Pointing at a quest or holding a card never moves the view. While the view is away and the position
@@ -2875,7 +2882,9 @@ through the same timer and player, at its real volume.
     to try), and jumps there at once with Windows' animation effects off. A code during the move of another sets off
     from where the view is. **Follow my position stays on:** near and area leave the view on the player, so the next
     position glides at the zoom the taps set; the whole map stays whole, the next positions pinging where they are,
-    until the player changes the view (a drag, a zoom, F, two taps, 0, the button: `FollowState.HoldsWhole`).
+    until the player changes the view (a drag, a zoom, F, two taps: `FollowState.HoldsWhole`). The 0 key's and the
+    button's whole map holds the same way since the owner's "Yes, like the taps" of 2026-11-04 ("Follow my
+    position"): one rule, where until then those two gave way to the next position.
     Following off, nothing moves the view between codes, as before. The tour or a What's New preview holding following
     (`MapView.FollowHeld`) holds the taps' moves too.
   - **The plate** confirms each code in the one-line notices' place, at the top centre of the map, above any notice
@@ -2885,14 +2894,21 @@ through the same timer and player, at its real volume.
     taps: whole map", "Again: area · 3 taps: whole map", "2 taps: back"). It stands 3 s after the last code and fades
     over 0.3 s (at once with the animation effects off); a code during it replaces its words at once; the raid's end
     takes it. Nothing on it takes a click.
-  - **How it's learned:** the plate's first lines; help's KEYS ("2 / 3 TAPS · Your screenshot key in a raid: your zoom
-    ↔ area / whole map"); the whole-map button's tooltip, "Show the whole map (0 · 3 screenshot taps)"; a What's New
+  - **How it's learned:** the plate's first lines; help, under KEYS, a heading of their own, "IN A RAID · THE GAME'S
+    SCREENSHOT KEY", over two rows, "2 TAPS · Your zoom ↔ the area around you" and "3 TAPS · Whole map · 2 taps: back"
+    (UI QA pass, 2026-11-04: one row "2 / 3 TAPS" stood under "KEYS · WHEN THIS WINDOW HAS FOCUS", yet it is the one
+    key that works while the game has the focus, and its second line held one word); the whole-map button's tooltip,
+    "Show the whole map (0 · 3 screenshot taps)"; a What's New
     line at the release. The tour's YOUR SCREENSHOT KEY chapter stays as it is: it shows the key's one press, and its
     two lines are full.
   - **The study log** gets one event per code, `map.taps` with the taps and the view chosen (`near`, `area`, `whole`).
   - **Headless:** the developer script's `taps [<n>] [<seconds>]` writes n screenshots at the last position, that far
     apart (2 and 0.2 s without them); the replay `tools\qa\screenshot-taps.devscript` plays two taps, two again, three,
-    a new position under the whole map, two taps back and a slow double (`tools\qa\screenshot-taps.md`).
+    a new position under the whole map, two taps back and a slow double (`tools\qa\screenshot-taps.md`);
+    `screenshot-taps-extra.devscript` and `screenshot-taps-rollcall.devscript`, drafted by its UI QA pass, the moments
+    between (a code inside the move, the plate over a notice and the edge badge, taps during the roll call).
+    `tools\fake-raid.ps1` writes its walk's screenshots 1 s apart, so no raid snapshot shows a code (at 0.4 s every one
+    did; UI QA pass, 2026-11-04).
 - **The stash desk** (owner, 2026-10-19: "Stash Desk Panel: A, but keep in mind that the stash also has the player
   loadout in view and when a raid ends the player might want just take a screenshot of the items they have and get an
   overview of what to do with that. Also keep in mind of stackable things, like a bag stashed in a bag that contains
@@ -3060,7 +3076,7 @@ through the same timer and player, at its real volume.
       the windows' column, "▸" after its head ("ZHUK · IN THE BACKPACK · 14:02 ▸"), its "Not attached" line with the rest.
       **Pointing at one shows it whole** ("as the page drawing does"): the faint parts whole and the figures back while
       the pointer is anywhere on the region, a folded window unfolded in place with "▾", the windows under it moving down;
-      at once, without motion (the desk moves three ways and no more, *Fun*), and stepped back again when the pointer
+      at once, without motion (the desk moves four ways and no more, *Fun*), and stepped back again when the pointer
       leaves it. Its cards and clicks as ever, and the totals count it all along. **The fixed layout stays** (layout A,
       2026-10-25): nothing of LOADOUT, the middle column or the stash changes height or place when a region steps back or
       is pointed at; only the windows' tail gets shorter, and it stands at the page's foot. The decision page as first
@@ -3367,7 +3383,9 @@ through the same timer and player, at its real volume.
     *Motion*): a page just read comes in cell by cell, 50 ms apart, as the kit's pictures do (the regions it changed,
     where they stand: every one on the mode's first reading, none on a reading that changed nothing; until 2026-10-25
     the regions it opened from the fold); its totals count up once (both built, step B, 2026-10-19, part 2:
-    "Design system", *Motion*); a copy flashes and decodes (built, step C, 2026-10-19). Nothing else
+    "Design system", *Motion*); a copy flashes and decodes (built, step C, 2026-10-19); while a screenshot is read, a
+    band of light sweeps over the outlines of the regions still being read (the fourth, owner, 2026-11-04; *While a
+    screenshot is read*). Nothing else
     moves: new prices (when tarkov.dev's next item file is due while the desk is on screen, §3; 2026-10-27, every five
     minutes from 2026-10-26) price the page again where it
     stands, the cells' figures, the regions' totals, the head line and an open or pinned card, with no motion (nothing
@@ -3393,13 +3411,29 @@ through the same timer and player, at its real volume.
     nothing and its word goes; a changed one comes in where it stands, as a reading's changed region does; at the end the
     totals count up. The page under way is the page in hand with the regions read so far merged in as the reading's end
     merges them and the outline where nothing is read yet (`DeskUnderway.Compose`); its time stays the page's, so nothing
-    steps back before the reading is taken. A one-line notice, "Reading your screenshot…", only where half a second
-    passes with no desk on screen for the reading (a Tasks screen, a picture of nothing the app reads, a slow first
-    reading; 0.5 s is the panel's guess, a notice shown for the layout pass's 0.3 s would flash); it goes when the reading
-    is done or the desk comes up with it. The outlines of a region still being read sweep ("Design system", *Motion*). Not
+    steps back before the reading is taken. A one-line notice, "Reading your screenshot…", only where 1.5 s pass with no
+    desk on screen for the reading (a Tasks screen, a picture of nothing the app reads, a slow first reading); once up it
+    stands 2 s at the least, so it can be read, and goes when the reading is done or the desk comes up with it, or at
+    those 2 s where that came sooner (`DeskReadingRules.NoticeAfter`, `NoticeStands`). The status bar's READING is the
+    immediate word; the notice is for a reading that shows nothing else for a while. *The wait* (UI QA pass of the reading
+    feedback, 2026-11-04): the panel's 0.5 s flashed. In the app (Debug) the desk's outline came 798 ms into the
+    session's first real GEAR reading and took the notice about 0.3 s after it came; the CLI (Release, medians of three,
+    the five GEAR pictures of the git-ignored real set of 2026-11-03, from reading the file) measured the outline at 291
+    to 550 ms, where the notice would have stood 50 ms or come not at all. 1.5 s is about twice the slowest outline
+    measured, so a desk's reading shows its outline first. The outlines of a region still being read sweep ("Design
+    system", *Motion*). **The outline's look** (UI QA pass of the reading feedback, 2026-11-04: an outlined slot was pixel
+    for pixel an empty slot, `Cell` in a `LineStrong` frame, and an outlined grid frame an empty grid cell but for a few
+    levels, so only the sweep told them apart, and with the effects off nothing did): an item's outline, a frame of the
+    screenshot's with no item read in it yet (in C every frame of the regions being read, in D an item new to the page
+    among the page's items), stands on `Raised`, one step lighter, in a 1 DIP `Muted` frame, a step brighter than the
+    `LineStrong` frame of an item read or an empty slot and the `Line` hairlines of a grid's empty cells; still, so it
+    reads as "an item is coming here" with the effects off and in a still. Not dashed (a region never read), not amber
+    (on), not the ink's tint (a cell's value, *The cell*) (`DeskReadingRules.OutlineFill`, `OutlineFrame`, `IsOutline`;
+    the sweep goes over the same cells). Not
     in a raid: the in-raid glance keeps its plate as it was (its reading is the raid's inventory, a plate, not a page; the
     hand-over is the menus' only). `tools\qa\reading-feedback.devscript` stages the states headless (the developer
-    script's `desk read <n> [<ms>]`).
+    script's `desk read <n> [<ms>]`); `tools\qa\reading-sweep.devscript` catches the sweep's band in stills, and
+    `tools\qa\run-real.ps1` drops real pictures of the git-ignored set into the developer view's fake game.
   - **As built** (step B, 2026-10-19, part 2: the view; the coordinator's rules where the panels left a choice, for the
     owner to judge with the dev build):
     - *The switch*, a primary control (owner, 2026-10-19: "The Plan/Desk switch is way to small, needs much bigger.";
@@ -5339,7 +5373,7 @@ underscores, not anywhere in it: Customs' "Sniper Roadblock" is an ordinary exit
 | F | show my position, once |
 | Shift+F | Follow my position on / off |
 | + / − | zoom in / out (following, about the player); "+" with or without Shift, and the number pad's keys |
-| 0 | show the whole map (following stays on: the next position centres on you at that zoom) |
+| 0 | show the whole map (following stays on, and the whole map stays whole through new positions until you change the view, as three screenshot taps' does; owner, 2026-11-04: "Yes, like the taps") |
 | the game's screenshot key, 2 or 3 times | in a raid, screenshot taps (*Screenshot taps*): 2 your zoom ↔ area, 3 the whole map. The game's key, not Shturmap's: it works while the game has the focus |
 | PgUp / PgDn | show the floor above / below |
 | Esc | close the cards (it never drops picks); with no card open, the stash desk back to Plan, its pinned cards kept (*The stash desk*); then let go of a trader's held focus (*The trader strip*) |
@@ -5375,8 +5409,9 @@ click the edge badge to show your position.
 
 **Screenshot taps** (owner, 2026-11-04, decision page: D2 A): the one way to change the map's view without the window's
 focus is the game's own screenshot key, pressed two or three times in quick succession in a raid ("Screen anatomy",
-*Screenshot taps*). Shturmap registers no key for it (§2): it reads the screenshots the game wrote. Help's KEYS has a
-row for it ("2 / 3 TAPS"), and the whole-map button's tooltip names it.
+*Screenshot taps*). Shturmap registers no key for it (§2): it reads the screenshots the game wrote. Help has it under
+a heading of its own after KEYS, "IN A RAID · THE GAME'S SCREENSHOT KEY" (2 TAPS, 3 TAPS; not under "KEYS · WHEN THIS
+WINDOW HAS FOCUS", UI QA pass of 2026-11-04), and the whole-map button's tooltip names it.
 
 ## 5. Quest taxonomy
 

@@ -82,4 +82,48 @@ public class DeskReadingRulesTests
         Assert.True(DeskReadingRules.SweepAt(run + DeskReadingRules.SweepRest.TotalSeconds + 0.01, width) < 0);
         Assert.InRange(DeskReadingRules.SweepAlpha, 1, 25);
     }
+
+    // UI QA pass of the reading feedback, 2026-11-04: an outline stood pixel for pixel as an empty slot. Its own look goes to
+    // the cells of no item in the regions being read, and to no other cell.
+    [Fact]
+    public void An_outline_is_a_cell_of_no_item_in_a_region_being_read_and_looks_its_own()
+    {
+        // C: every frame of a region being read.
+        var outline = DeskExample.Underway(1, null, 0, GameMode.Pve, 1, null, At);
+        var reading = outline.Sheet.Regions.Where(r => outline.Underway!.Reading.Contains(r.Region.Key)).ToList();
+        Assert.NotEmpty(reading);
+        Assert.All(reading.SelectMany(r => r.Cells.Select(c => (r.Region, c))), x => Assert.True(DeskReadingRules.IsOutline(outline, x.Region, x.c)));
+
+        // The page in hand: none.
+        var page1 = DeskExample.View(1, GameMode.Pve, 1, null, At);
+        Assert.All(page1.Sheet.Regions.SelectMany(r => r.Cells.Select(c => (r.Region, c))), x => Assert.False(DeskReadingRules.IsOutline(page1, x.Region, x.c)));
+
+        // D: reading 2's screenshot over the page, its backpack with a LEDX more: the LEDX's new frame at 3,4 and the page's
+        // frame read as nothing at 3,3 (the cells of no item, as the sweep takes them), never an item of the page.
+        var d = DeskExample.Underway(2, page1.Sheet.Page, 0, GameMode.Pve, 2, null, At);
+        var backpack = d.Sheet.Regions.Single(r => r.Region.Key == "backpack");
+        var outlines = backpack.Cells.Where(c => DeskReadingRules.IsOutline(d, backpack.Region, c)).Select(c => (c.Cell.I, c.Cell.J)).Order().ToList();
+        Assert.Equal([(3, 3), (3, 4)], outlines);
+        Assert.All(backpack.Cells.Where(c => c.Cell.Ids.Count > 0), c => Assert.False(DeskReadingRules.IsOutline(d, backpack.Region, c)));
+        // Another region, not being read: none.
+        var stash = d.Sheet.Regions.First(r => !d.Underway!.Reading.Contains(r.Region.Key));
+        Assert.All(stash.Cells, c => Assert.False(DeskReadingRules.IsOutline(d, stash.Region, c)));
+
+        // Its look: the design system's tokens, neither the empty slot's (Cell in LineStrong), dashed nor amber.
+        Assert.Equal("RaisedBrush", DeskReadingRules.OutlineFill);
+        Assert.Equal("MutedBrush", DeskReadingRules.OutlineFrame);
+    }
+
+    // UI QA pass of the reading feedback, 2026-11-04: at 0.5 s the notice flashed (the desk's outline came 798 ms in and took
+    // it about 0.3 s later; at the CLI's 550 ms it would have stood 50 ms).
+    [Fact]
+    public void The_reading_notice_waits_past_the_slowest_outline_and_once_up_stands_long_enough_to_read()
+    {
+        Assert.True(DeskReadingRules.NoticeAfter >= TimeSpan.FromMilliseconds(2 * 700));
+        Assert.True(DeskReadingRules.NoticeStands >= TimeSpan.FromSeconds(1.5));
+        Assert.Equal(DeskReadingRules.NoticeStands, DeskReadingRules.NoticeLeft(TimeSpan.Zero));
+        Assert.Equal(DeskReadingRules.NoticeStands - TimeSpan.FromMilliseconds(300), DeskReadingRules.NoticeLeft(TimeSpan.FromMilliseconds(300)));
+        Assert.Equal(TimeSpan.Zero, DeskReadingRules.NoticeLeft(DeskReadingRules.NoticeStands));
+        Assert.Equal(TimeSpan.Zero, DeskReadingRules.NoticeLeft(TimeSpan.FromSeconds(10)));
+    }
 }

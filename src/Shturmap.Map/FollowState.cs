@@ -7,9 +7,11 @@ namespace Shturmap.Map;
 /// camera should smooth scroll to the updated player position"), and what the player's own moves of the view do to
 /// it. Only the toggle turns following on or off (owner, 2026-10-04: "when you have the follow on you should be able
 /// to drag and zoom. When a position is updated, it should center back to the player but at the current zoom
-/// level"; until then a drag or showing the whole map switched it off, for the next raids too). Dragging the map or
-/// showing the whole map takes the view away for the moment: the next position brings it back, at the zoom the view
-/// then has. Zooming keeps the player in the middle while the view is on the player, and is free once it is away.
+/// level"; until then a drag or showing the whole map switched it off, for the next raids too). Dragging the map takes the
+/// view away for the moment: the next position brings it back, at the zoom the view then has. The whole map, however it
+/// was asked for (0, the button, three screenshot taps), stays whole until the player changes the view (owner, 2026-11-04:
+/// "Yes, like the taps"; <see cref="HoldsWhole"/>). Zooming keeps the player in the middle while the view is on the
+/// player, and is free once it is away.
 /// </summary>
 public sealed class FollowState
 {
@@ -22,8 +24,10 @@ public sealed class FollowState
     public bool Away { get; private set; }
 
     /// <summary>
-    /// Three screenshot taps showed the whole map (docs/DESIGN.md §4, "Screen anatomy", *Screenshot taps*): following,
-    /// a new position leaves it whole, until the player changes the view (a drag, a zoom, F, two taps, 0 or the button).
+    /// The whole map is shown, by 0, the button or three screenshot taps (docs/DESIGN.md §4, "Follow my position" and
+    /// "Screen anatomy", *Screenshot taps*): following, a new position leaves it whole, until the player changes the view (a
+    /// drag, a zoom, F, two taps, following switched). One rule for all three (owner, 2026-11-04: "Yes, like the taps";
+    /// until then the 0 key's and the button's whole map gave way to the next position).
     /// </summary>
     public bool HoldsWhole { get; private set; }
 
@@ -41,21 +45,18 @@ public sealed class FollowState
         HoldsWhole = false;
     }
 
-    /// <summary>The whole map was shown: as a drag, the view is the player's until the next position.</summary>
+    /// <summary>The whole map was shown (0, the button, three screenshot taps): it stays whole, following or not, until the
+    /// player changes the view.</summary>
     public void Fitted()
-    {
-        Away = On;
-        HoldsWhole = false;
-    }
-
-    /// <summary>Three screenshot taps showed the whole map: it stays whole, following or not, until the player changes it.</summary>
-    public void TappedWhole()
     {
         Away = On;
         HoldsWhole = On;
     }
 
-    /// <summary>The player zoomed by hand: the whole map the taps showed is theirs now, and the next position brings the view back.</summary>
+    /// <summary>Whether a new position glides the view to the player: following, and the whole map not held.</summary>
+    public bool Glides => On && !HoldsWhole;
+
+    /// <summary>The player zoomed by hand: the whole map shown is theirs now, and the next position brings the view back.</summary>
     public void ZoomedByHand() => HoldsWhole = false;
 
     /// <summary>The view was centred on the position (a new position arrived, or the player asked to see it).</summary>

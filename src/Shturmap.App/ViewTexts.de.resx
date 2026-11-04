@@ -124,6 +124,10 @@
     <value>TASTEN · WENN DIESES FENSTER DEN FOKUS HAT</value>
     <comment>en: KEYS · WHEN THIS WINDOW HAS FOCUS</comment>
   </data>
+  <data name="HelpTapsHeading" xml:space="preserve">
+    <value>IM RAID · DIE SCREENSHOT-TASTE DES SPIELS</value>
+    <comment>en: IN A RAID · THE GAME'S SCREENSHOT KEY</comment>
+  </data>
   <data name="HelpQuestTypesHeading" xml:space="preserve">
     <value>QUEST-TYPEN</value>
     <comment>en: QUEST TYPES</comment>

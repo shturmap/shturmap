@@ -85,25 +85,34 @@ public class TapViewsTests
     }
 
     // Follow my position stays on: near and area put the view on the player, and the whole map the taps showed stays whole
-    // until the player changes the view.
+    // until the player changes the view (MapView.ScreenshotTapped: FollowState.Fitted, as 0 and the button since the owner's
+    // "Yes, like the taps" of 2026-11-04).
     [Fact]
     public void Following_the_taps_whole_map_holds_until_the_player_changes_the_view()
     {
         var follow = new FollowState();
         follow.Set(true);
-        follow.TappedWhole();
+        follow.Fitted();
         Assert.True(follow.HoldsWhole);
+        Assert.False(follow.Glides);
         Assert.False(follow.Zoomed());
-        foreach (var change in new Action[] { follow.Dragged, follow.ZoomedByHand, follow.Centred, follow.Fitted, () => follow.Set(true) })
+        // A drag, a zoom by hand, F or two taps (both centre on the player), following switched.
+        foreach (var change in new Action[] { follow.Dragged, follow.ZoomedByHand, follow.Centred, () => follow.Set(true) })
         {
-            follow.TappedWhole();
+            follow.Fitted();
             change();
             Assert.False(follow.HoldsWhole);
+            Assert.True(follow.Glides);
         }
+        // 0, the button or three taps again: the whole map, still held.
+        follow.Fitted();
+        follow.Fitted();
+        Assert.True(follow.HoldsWhole);
         // Not following, nothing moves the view by itself anyway.
         follow.Set(false);
-        follow.TappedWhole();
+        follow.Fitted();
         Assert.False(follow.HoldsWhole);
+        Assert.False(follow.Glides);
     }
 
     [Fact]

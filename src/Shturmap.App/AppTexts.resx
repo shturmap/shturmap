@@ -785,12 +785,20 @@
     <comment>Screenshot taps' plate, the first few times, under WHOLE MAP: two taps go back to the view before. Short.</comment>
   </data>
   <data name="HelpKeyTaps" xml:space="preserve">
-    <value>2 / 3 TAPS</value>
-    <comment>Help, KEYS: the screenshot key pressed twice or three times in quick succession, in the keys' column (capitals, short).</comment>
+    <value>2 TAPS</value>
+    <comment>Help, under "IN A RAID · THE GAME'S SCREENSHOT KEY": the game's screenshot key pressed twice in quick succession, in the keys' column (capitals, short).</comment>
   </data>
   <data name="HelpKeyTapsAction" xml:space="preserve">
-    <value>Your screenshot key in a raid: your zoom ↔ area / whole map</value>
-    <comment>Help, KEYS: what two and three quick presses of the game's screenshot key do to the map in a raid: two go back and forth between your own zoom and the area around you, three show the whole map.</comment>
+    <value>Your zoom ↔ the area around you</value>
+    <comment>Help, under "IN A RAID · THE GAME'S SCREENSHOT KEY": what two quick presses of the game's screenshot key do to the map in a raid: they go back and forth between your own zoom and the area around you.</comment>
+  </data>
+  <data name="HelpKeyTapsWhole" xml:space="preserve">
+    <value>3 TAPS</value>
+    <comment>Help, under "IN A RAID · THE GAME'S SCREENSHOT KEY": the game's screenshot key pressed three times in quick succession, in the keys' column (capitals, short).</comment>
+  </data>
+  <data name="HelpKeyTapsWholeAction" xml:space="preserve">
+    <value>Whole map · 2 taps: back</value>
+    <comment>Help, under "IN A RAID · THE GAME'S SCREENSHOT KEY": what three quick presses do (the whole map), and that two taps from there go back to the view before.</comment>
   </data>
   <data name="StatusScreenshotsReading" xml:space="preserve">
     <value>· Reading</value>

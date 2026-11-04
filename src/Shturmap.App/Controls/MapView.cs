@@ -417,8 +417,8 @@ public sealed partial class MapView : Grid
             // A move of the view under way (the roll call's zoom out to the extracts just read, owner, 2026-10-15) is let
             // finish: a glide started now would pull its centre one way while the move takes it another. The position
             // pings all the same, and the next one glides.
-            // Nor while three screenshot taps hold the whole map (FollowState.HoldsWhole).
-            if (Following && _viewAnimation is null && !_follow.HoldsWhole)
+            // Nor while the whole map is held (0, the button, three screenshot taps; FollowState.HoldsWhole).
+            if (Following && _viewAnimation is null && _follow.Glides)
             {
                 // Before the first paint the view has no size: it starts on the position then. After it, it glides.
                 _centerAfterFit = _fitPending;
@@ -504,7 +504,8 @@ public sealed partial class MapView : Grid
         Invalidate();
     }
 
-    /// <summary>Shows the whole map. Following stays on: the next position centres the view on the player, at this zoom.</summary>
+    /// <summary>Shows the whole map (0, the button). Following stays on, and the whole map stays whole until the player changes
+    /// the view, as three screenshot taps' does (owner, 2026-11-04: "Yes, like the taps"; FollowState.HoldsWhole).</summary>
     public void FitMap()
     {
         _follow.Fitted();
@@ -546,7 +547,7 @@ public sealed partial class MapView : Grid
         if (view == TapView.Whole)
         {
             to = whole;
-            _follow.TappedWhole();
+            _follow.Fitted();
         }
         else
         {

@@ -35,11 +35,15 @@ public sealed partial class DeskCellView : Grid
     /// <param name="box">A slot's box on the desk (owner, 2026-10-25: LOADOUT as the game's slot grid, a container's slot
     /// beside its grid): the cell drawn at the box's size, its art the item's grid image as the game shows it; without, a
     /// grid's cell at its footprint or a strip's slot (<see cref="DeskCells.Width"/>).</param>
-    public DeskCellView(DeskRegion region, DeskCellSheet sheet, double size, DeskBoard? board, Thickness inset = default, Windows.Foundation.Size? box = null)
+    /// <param name="outline">An item's outline while a screenshot is read (<see cref="DeskReadingRules.OutlineFill"/>): a
+    /// frame of the screenshot's with no item read in it yet, in its own still look.</param>
+    public DeskCellView(DeskRegion region, DeskCellSheet sheet, double size, DeskBoard? board, Thickness inset = default, Windows.Foundation.Size? box = null,
+        bool outline = false)
     {
         Region = region;
         Sheet = sheet;
         Size = size;
+        Outline = outline;
         _board = board;
         var cell = sheet.Cell;
         Width = (box?.Width ?? DeskCells.Width(cell, size)) - inset.Left - inset.Right;
@@ -48,7 +52,12 @@ public sealed partial class DeskCellView : Grid
         Marks = DeskCells.Of(sheet, size, TextScale.Drawn, inset.Left + inset.Right, box?.Width);
         Background = new SolidColorBrush(Colors.Transparent);
 
-        Children.Add(new Border { Background = DeskBoard.Brush("CellBrush"), BorderBrush = DeskBoard.Brush("LineStrongBrush"), BorderThickness = new Thickness(1) });
+        Children.Add(new Border
+        {
+            Background = DeskBoard.Brush(outline ? DeskReadingRules.OutlineFill : "CellBrush"),
+            BorderBrush = DeskBoard.Brush(outline ? DeskReadingRules.OutlineFrame : "LineStrongBrush"),
+            BorderThickness = new Thickness(1),
+        });
         var art = cell.ItemId ?? cell.Ids.FirstOrDefault();
         if (art is not null)
         {
@@ -110,6 +119,9 @@ public sealed partial class DeskCellView : Grid
 
     /// <summary>The pin's tab on the cell's top edge: its card is pinned in the rail.</summary>
     public Rectangle PinMark { get; }
+
+    /// <summary>An item's outline while a screenshot is read: no item read in it yet (its look, and the sweep over it).</summary>
+    public bool Outline { get; }
 
     /// <summary>The gold frame a copy flashes once.</summary>
     public Border FlashFrame { get; }

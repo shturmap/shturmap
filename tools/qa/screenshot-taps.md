@@ -63,3 +63,10 @@ so each plate is gone before the next.
 At 900×560 the plate stands between the map's left edge and the floor list, whole, in both languages (German:
 SCREENSHOT-TAPS · UMGEBUNG, "Nochmal: dein Zoom · 3 Taps: ganze Map"); the player's reference at the map's top left
 isn't drawn under it. With `--no-follow` the views are the same; at t4 the view stays as it is, as it would without taps.
+
+## More moments
+
+Drafted by the UI QA pass of 2026-11-04 and kept beside this file, each with its own `.md`:
+`screenshot-taps-extra.devscript` (with `--no-follow`: a code inside the move, the plate over a notice and with the edge
+badge, a code taking the off-view notice with it) and `screenshot-taps-rollcall.devscript` (two taps during the extract
+list's roll call).

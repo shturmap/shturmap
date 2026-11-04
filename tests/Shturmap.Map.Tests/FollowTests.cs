@@ -40,6 +40,34 @@ public class FollowTests
         Assert.True(follow.Away);
     }
 
+    // Owner, 2026-11-04: "Yes, like the taps" (asked: "Make the 0 key and the button work like the taps?"). Following, the
+    // whole map of 0 and the button stays whole through a new position, as three screenshot taps' does, until the player
+    // changes the view; until then the next position glided the view back to the player.
+    [Fact]
+    public void The_whole_map_of_0_or_the_button_holds_through_a_new_position_until_the_player_changes_the_view()
+    {
+        var follow = new FollowState();
+        follow.Set(true);
+        Assert.True(follow.Glides);
+        follow.Fitted();
+        // A new position: MapView.Refresh glides only where FollowState.Glides; nothing here centres the view.
+        Assert.True(follow.HoldsWhole);
+        Assert.False(follow.Glides);
+        Assert.True(follow.On);
+        // A zoom (+, the wheel) is the player's own then, free of the position, and lets the next position glide.
+        Assert.False(follow.Zoomed());
+        follow.ZoomedByHand();
+        Assert.True(follow.Glides);
+        // A drag does too; F (centred on the player) does too.
+        follow.Fitted();
+        follow.Dragged();
+        Assert.True(follow.Glides);
+        follow.Fitted();
+        follow.Centred();
+        Assert.True(follow.Glides);
+        Assert.False(follow.Away);
+    }
+
     [Fact]
     public void Not_following_a_drag_changes_nothing()
     {

@@ -1,0 +1,33 @@
+# QA replay of screenshot taps, the moments screenshot-taps.devscript doesn't take (drafted by the UI QA pass of
+# 2026-11-04): a code inside the 0.6 s move, the plate over the first fix's notice, the plate with the edge badge, and a
+# code with the position out of view. Run with --no-follow. How to run it, and what each still must show:
+# screenshot-taps-extra.md beside this file.
+tour end
+map customs
+wait 3
+load
+steps
+start
+wait 3
+pos -220.21 1.07 -141.94 90
+wait 1.2
+# Two taps while the first fix's notice (6 s) is up; a still at once, inside the 0.6 s move.
+taps 2 0.2
+snapshot %TEMP%\shturmap-qa\screenshot-taps-extra\m1-mid-move
+wait 0.6
+# The move done: the plate above the first fix's notice.
+snapshot %TEMP%\shturmap-qa\screenshot-taps-extra\m2-plate-notice
+wait 4.5
+# Near, then an ordinary screenshot far north, out of view (following off): the edge badge with the plate.
+taps 2 0.2
+wait 0.9
+pos -220.21 1.07 60 0
+wait 0.4
+snapshot %TEMP%\shturmap-qa\screenshot-taps-extra\m3-plate-edge
+wait 4.5
+# Three taps, a still at once: inside the move to the whole map.
+taps 3 0.2
+snapshot %TEMP%\shturmap-qa\screenshot-taps-extra\m4-mid-whole
+wait 1
+snapshot %TEMP%\shturmap-qa\screenshot-taps-extra\m5-whole-done
+exit

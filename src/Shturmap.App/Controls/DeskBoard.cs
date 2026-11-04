@@ -886,7 +886,7 @@ public sealed partial class DeskBoard : Grid
     {
         if (slot is null)
             return EmptyBox(width, height, dashed);
-        var cell = new DeskCellView(region, slot, size, this, default, new Size(width, height)) { VerticalAlignment = VerticalAlignment.Top };
+        var cell = new DeskCellView(region, slot, size, this, default, new Size(width, height), DeskReadingRules.IsOutline(_view, region, slot)) { VerticalAlignment = VerticalAlignment.Top };
         _cellViews.Add(cell);
         if (comes)
             entered.Add(cell);
@@ -995,7 +995,7 @@ public sealed partial class DeskBoard : Grid
         foreach (var item in sheet.Cells.Where(c => !c.Cell.IsSlot).OrderBy(c => c.Cell.J).ThenBy(c => c.Cell.I))
         {
             var inset = Thickness(DeskPageRules.Inset(region, item.Cell.Rect, size));
-            var cell = new DeskCellView(region, item, size, this, inset);
+            var cell = new DeskCellView(region, item, size, this, inset, outline: DeskReadingRules.IsOutline(_view, region, item));
             Canvas.SetLeft(cell, item.Cell.I * size + inset.Left);
             Canvas.SetTop(cell, item.Cell.J * size + inset.Top);
             grid.Children.Add(cell);
@@ -1057,12 +1057,12 @@ public sealed partial class DeskBoard : Grid
     // switch, DeskReadingRules.Sweep.
     private void StartSweep(DeskView view, double size)
     {
-        if (!DeskReadingRules.Sweep || !_motion || view.Underway is not { Reading.Count: > 0 } underway)
+        if (!DeskReadingRules.Sweep || !_motion || view.Underway is not { Reading.Count: > 0 })
             return;
         var ink = (Windows.UI.Color)Application.Current.Resources["InkColor"];
         foreach (var cell in _cellViews)
         {
-            if (!underway.Reading.Contains(cell.Region.Key) || cell.Sheet.Cell.Ids.Count > 0 || cell.Width <= 0 || cell.Height <= 0)
+            if (!cell.Outline || cell.Width <= 0 || cell.Height <= 0)
                 continue;
             var band = DeskReadingRules.SweepBand(size);
             var move = new TranslateTransform { X = -band };
