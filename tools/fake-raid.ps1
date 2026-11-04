@@ -332,7 +332,10 @@ if (-not $HoldLoading) {
     # The raid's first screenshot shows the extract list; then the walk, and the position the picture is taken at.
     ShotWithList $raidMap.A $streetsList
     Start-Sleep -Milliseconds 1500
-    foreach ($at in $streetsWalk) { Shot $at; Start-Sleep -Milliseconds 400 }
+    # A second apart by the files' times: screenshots within 0.7 s of the one before are screenshot taps (ScreenshotTaps.
+    # Window; DESIGN.md "Screen anatomy", *Screenshot taps*), and at 0.4 s the walk read as a code, the plate in every raid
+    # snapshot and the walk's later positions silent (UI QA pass of the screenshot taps, 2026-11-04).
+    foreach ($at in $streetsWalk) { Shot $at; Start-Sleep -Milliseconds 1000 }
     Shot $raidMap.B
   }
   elseif ($raidMap.List -and -not $Scav) {

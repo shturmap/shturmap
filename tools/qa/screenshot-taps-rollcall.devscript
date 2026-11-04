@@ -1,0 +1,21 @@
+# QA replay of screenshot taps during the extract list's roll call at a raid's start, following on (drafted by the UI QA
+# pass of 2026-11-04). How to run it, and what each still must show: screenshot-taps-rollcall.md beside this file.
+tour end
+map customs
+wait 3
+load
+steps
+start
+wait 3
+pos -220.21 1.07 -141.94 90
+wait 1
+exits all
+wait 1.5
+taps 2 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps-rollcall\r1-taps-in-rollcall
+wait 2.5
+snapshot %TEMP%\shturmap-qa\screenshot-taps-rollcall\r2-later
+wait 6
+snapshot %TEMP%\shturmap-qa\screenshot-taps-rollcall\r3-after
+exit

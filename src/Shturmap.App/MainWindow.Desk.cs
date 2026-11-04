@@ -612,20 +612,17 @@ public sealed partial class MainWindow
 
     // ---- while a screenshot is read (owner, 2026-11-04, decision page: D1 C + D) ----
 
-    // The half second after a screenshot's reading starts, and whether the notice that says it stands.
+    // The wait after a screenshot's reading starts, and when the notice that says it came up (null: none stands).
     private DispatcherQueueTimer? _readingNoticeTimer;
-    private bool _readingNoticeShown;
-
-    /// <summary>How long a reading goes on with no desk to show before the one-line notice says it is being read: a notice
-    /// shown for the 0.3 s the layout pass takes would flash (the panel's guess, 0.5 s).</summary>
-    internal static readonly TimeSpan ReadingNoticeAfter = TimeSpan.FromSeconds(0.5);
+    private DateTime? _readingNoticeShown;
 
     /// <summary>
     /// A menu screenshot is being read, or no longer (the session's snapshot says so): "· READING" in amber after the status
     /// bar's SCREENSHOTS from the moment the file is seen; over a desk page on screen, READING at its head line's right end
-    /// until the desk's reading is in. A one-line notice "Reading your screenshot…" only where half a second passes with no
-    /// desk on screen for it (a Tasks screen, a picture of nothing the app reads, a slow first reading); it goes when the
-    /// reading is done or the desk comes up with it.
+    /// until the desk's reading is in. A one-line notice "Reading your screenshot…" only where the reading goes on
+    /// <see cref="DeskReadingRules.NoticeAfter"/> with no desk on screen for it (a Tasks screen, a picture of nothing the app
+    /// reads, a slow first reading); it goes when the reading is done or the desk comes up with it, once it has stood
+    /// <see cref="DeskReadingRules.NoticeStands"/> (UI QA pass of the reading feedback, 2026-11-04: at 0.5 s it flashed).
     /// </summary>
     private void ShowScreenshotReading(bool reading)
     {
@@ -653,24 +650,31 @@ public sealed partial class MainWindow
                 return;
             // It stands until the reading is done (at most the notice's half minute).
             ShowNotice(AppTexts.NoticeReadingScreenshot, TimeSpan.FromSeconds(30));
-            _readingNoticeShown = true;
+            _readingNoticeShown = DateTime.Now;
         });
-        timer.Interval = ReadingNoticeAfter;
+        timer.Interval = DeskReadingRules.NoticeAfter;
         timer.IsRepeating = false;
         return timer;
     }
 
-    // The reading's notice goes, where it is still the one standing.
+    // The reading's notice goes, where it is still the one standing: at once once it has stood long enough to be read,
+    // otherwise when it has (the notices' own timer, so a notice that takes its place meanwhile keeps its time).
     private void HideReadingNotice()
     {
-        if (!_readingNoticeShown)
+        if (_readingNoticeShown is not { } shown)
             return;
-        _readingNoticeShown = false;
-        if (ViewModel.NoticeOpen && ViewModel.NoticeText == AppTexts.NoticeReadingScreenshot)
+        _readingNoticeShown = null;
+        if (!ViewModel.NoticeOpen || ViewModel.NoticeText != AppTexts.NoticeReadingScreenshot)
+            return;
+        _noticeTimer.Stop();
+        var left = DeskReadingRules.NoticeLeft(DateTime.Now - shown);
+        if (left <= TimeSpan.Zero)
         {
             ViewModel.NoticeOpen = false;
-            _noticeTimer.Stop();
+            return;
         }
+        _noticeTimer.Interval = left;
+        _noticeTimer.Start();
     }
 
     // ---- the made-up desk ----

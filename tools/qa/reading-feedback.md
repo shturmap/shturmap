@@ -40,15 +40,17 @@ $app.WaitForExit()
 
 - **c-0s, c-outline** (C, no page before): the status bar's "SCREENSHOTS · READING", "· READING" in amber ("SCREENSHOTS ·
   WIRD GELESEN" in German), fitting its bar at 900×560. The desk in the map's place, PLAN | DESK with DESK raised; the
-  head line "READING YOUR SCREENSHOT" („LESE DEINEN SCREENSHOT"), its right end empty (no prices' age). Every region the
-  screenshot shows headed "<NAME> · READING", the word in amber, no date; a head that wraps (SPECIAL SLOTS) wraps within
-  the room its head always keeps, nothing under it moved. In each region the cells as empty outlines at their real
-  shapes (the backpack's Zhuk two by two, the stash's case), the grid's hairlines between; POUCH the dashed frame (no
-  screenshot showed it). A region read already (the stash, the first the made-up page lists) full, its head without
-  READING. No notice at the top.
-- **c-sweep, c-sweep2** (0.6 and 0.9 s on): a soft light band, at most a faint brightening, over the outlines of the
-  regions still read, further right in c-sweep2 than in c-sweep (one band for the page, left to right); none over an
-  item, a read region or the dashed POUCH.
+  head line "READING YOUR SCREENSHOT" („DEIN SCREENSHOT WIRD GELESEN"), its right end empty (no prices' age). Every
+  region the screenshot shows headed "<NAME> · READING", the word in amber, no date; a head that wraps (SPECIAL SLOTS)
+  wraps within the room its head always keeps, nothing under it moved. In each region the cells as outlines at their
+  real shapes (the backpack's Zhuk two by two, the stash's case), each in the outline's still look, `Raised` in a 1 DIP
+  `Muted` frame: told apart at a glance from an empty slot (`Cell` in `LineStrong`) and a grid's empty cells (`Line`
+  hairlines), with the effects off too (UI QA pass of 2026-11-04: they were the same); never dashed, never amber; POUCH
+  the dashed frame (no screenshot showed it). A region read already (the stash, the first the made-up page lists) full,
+  its head without READING. No notice at the top.
+- **c-sweep, c-sweep2** (0.6 and 0.9 s on): the outlines as in c-outline. These stills can't show the sweep: a still
+  takes 0.5 to 0.9 s and the band moves on meanwhile (the UI QA pass of 2026-11-04 never caught it here);
+  `reading-sweep.devscript` beside this file, with the regions slowed to 8 s, catches it.
 - **c-mid**: more regions in (their art, figures and notches), their "· READING" gone; the rest still outlines with their
   word; the Zhuk's stem drawn once its cell is in. The head line still "READING YOUR SCREENSHOT".
 - **c-done**: the page as `desk.md`'s `first`: no READING anywhere, the head line's totals "ON YOU 3.70 M+ ₽ · STASH
@@ -61,6 +63,14 @@ $app.WaitForExit()
   the rest still "· READING".
 - **d-done**: as c-done; the totals as they were (the reading changed nothing).
 - **d-new** (reading 2's screenshot over the page: the backpack with a LEDX more at 3,4): the backpack "· READING", the
-  LEDX's place an empty outline among the backpack's items (amber nowhere on it), the rest as it stood.
+  LEDX's place an outline in the outline's look among the backpack's items (amber nowhere on it), and so the cell at
+  3,3 that the page read as nothing (a cell of no item in a region being read); the rest as it stood.
 - **d-new-done**: the LEDX in at 3,4 with its notch, the backpack's head undated; every other region stepped back
   (faint, dated "· 1 JAN 14:02" in UTC), as `desk.md`'s `kept`; "ON YOU 4.60 M+ ₽".
+
+## More replays
+
+Drafted by the UI QA pass of 2026-11-04 and kept beside this file, each with its own `.md`: `reading-sweep.devscript`
+(the sweep's band caught in stills, the regions slowed to 8 s) and `reading-real.devscript` with `run-real.ps1` (real
+pictures of the git-ignored set dropped into the developer view's fake game: the notice's wait and the outline's time on
+a real reading).

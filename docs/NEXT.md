@@ -23,11 +23,27 @@ animation effects off; following stays on and the taps' whole map stays whole un
 was checked in the game the same day (owner: a quick double's files 0.195 s apart, a triple's 0.175 s and 0.180 s,
 single presses 1.5 s and 2.0 s), so the window is 0.7 s and the panel's 0.63 s "floor" is gone. A developer step
 `taps [<n>] [<seconds>]` and the replay `tools\qa\screenshot-taps.devscript`. **Open:** the What's New line at the
-release; the UI QA pass (a new feature); the 0 key's and the button's whole map still give way to the next position while
-following (DESIGN.md's keyboard table), where three taps' stays whole: the same view, two rules, for the owner to settle;
-near is remembered for the app's run, not kept between runs; a mid-move still of the 0.6 s move (no `shturmap-cli
-frames` scene for it) and a run with Windows' animation effects off (no switch for it in a developer run: the jump is
-the code's `scene.Pulse` branch, as the roll call's) were not taken.
+release. **Settled** (owner, 2026-11-04: "Yes, like the taps"): the 0 key's and the button's whole map, which gave way
+to the next position while following where three taps' stayed whole, now holds through new positions as the taps'
+does, one rule (`FollowState.Fitted`,
+`FollowState.Glides`; DESIGN.md "Follow my position", the keyboard table's 0 row, *Screenshot taps*; `FollowTests`,
+`TapViewsTests`); near is remembered for the app's run, not kept between runs; a mid-move still of the 0.6 s move (no
+`shturmap-cli frames` scene for it) and a run with Windows' animation effects off (no switch for it in a developer run:
+the jump is the code's `scene.Pulse` branch, as the roll call's) were not taken.
+
+**UI QA pass, 2026-11-04, fixed:** with following off, a code that brings the position into view takes the off-view
+notice with the edge arrow (`MainWindow.DropOffViewNotice`: it stood its 5 s under the plate, its words false);
+`tools\fake-raid.ps1` writes the Streets walk's screenshots 1 s apart (at 0.4 s they were a code: the plate in every raid
+snapshot and the layout check's raid state, the walk's later positions silent; `simulate`, the demo and the dev
+scripts' `pos` steps were already 1 s or more apart, and the website's `make-media.ps1` plays its raids through
+`fake-raid.ps1`); help says the taps under a heading of their own, "IN A RAID · THE GAME'S SCREENSHOT KEY", two rows,
+"2 TAPS · Your zoom ↔ the area around you" and "3 TAPS · Whole map · 2 taps: back" (they stood under "KEYS · WHEN
+THIS WINDOW HAS FOCUS", and the row's second line held one word). The pass's drafted replays are kept:
+`tools\qa\screenshot-taps-extra.devscript` and `screenshot-taps-rollcall.devscript` (`screenshot-taps.md`, "More
+moments").
+
+**Open nits from that pass, for the owner:** the plate stands 0 to 1 px from the map's "YOU" readout; the plate pushes a
+notice onto the roll call's top hairline; Customs' floor list stays English in German.
 
 ## 2026-11-04: feedback while a screenshot is read
 
@@ -48,10 +64,23 @@ read, behind `DeskReadingRules.Sweep`. A developer step stages it headless (`des
 Tasks screen asks the desk nothing and publishes no outline), `DeskReaderTests` (the drawn GEAR tab hands over its
 outline first, then each region, the frames where the cells read stand; the menus' reader hands the desk over whole, a
 dark picture nothing). **Left open:** the in-raid glance has no feedback (its plate isn't a page; the hand-over is the
-menus' only); a slot box outlined looks like an empty one (both the cell's ground in its frame); the outline's frames can
+menus' only); the outline's frames can
 differ from the cells read where a label later joins or splits them (the reading's end puts the read ones in); the
-notice's 0.5 s and the sweep's pace are guesses for the owner to judge on the dev build; the layout pass now comes before
-the Tasks check, so a Tasks screen's reading starts about 0.3 s later than before.
+sweep's pace is a guess for the owner to judge on the dev build; the layout pass now comes before the Tasks check, so a
+Tasks screen's reading starts about 0.3 s later than before.
+
+**UI QA pass, 2026-11-04, fixed:** an item's outline has a still look of its own, `Raised` in a `Muted` frame
+(`DeskReadingRules.OutlineFill`, `OutlineFrame`, `IsOutline`; DESIGN.md *While a screenshot is read*, "The outline's
+look"): an outlined slot was pixel for pixel an empty one and an outlined grid frame an empty cell but for a few levels,
+so with the effects off nothing told them apart. The notice "Reading your screenshot…" comes after 1.5 s with no desk on
+screen, not 0.5 s, and once up stands 2 s at the least (`DeskReadingRules.NoticeAfter`, `NoticeStands`): with a real GEAR
+picture the outline came 798 ms in and the notice went about 0.3 s after it came, a flash. DESIGN.md's *Motion* said the
+desk "moves three ways" a paragraph above the fourth; it says four now (and so do *Fun* and the regions' pointing).
+The pass's drafted replays are kept: `tools\qa\reading-sweep.devscript` (the band caught in stills) and
+`reading-real.devscript` with `run-real.ps1` (real pictures of the git-ignored set; `reading-feedback.md`).
+
+**Open nits from that pass, for the owner:** at 900×560 the desk doesn't bring a region being read into view; a Tasks
+picture dropped into the developer view's fake game leaves no trace (a question of the tool, not the feature).
 
 ## 2026-11-04: the stash at its very top read as a window
 

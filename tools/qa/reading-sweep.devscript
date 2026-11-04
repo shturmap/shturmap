@@ -1,0 +1,15 @@
+# QA replay of the sweep while a screenshot is read (drafted by the UI QA pass of 2026-11-04): the made-up desk's reading
+# with each region slowed to 8 s, so the regions stand as outlines for seconds, and stills back to back (each takes
+# 0.5 to 0.9 s), which catch the band at several places. How to run it, and what each still must show:
+# reading-sweep.md beside this file.
+tour end
+map customs
+wait 7
+desk read 1 8000
+snapshot %TEMP%\shturmap-qa\reading-sweep\s1
+snapshot %TEMP%\shturmap-qa\reading-sweep\s2
+snapshot %TEMP%\shturmap-qa\reading-sweep\s3
+snapshot %TEMP%\shturmap-qa\reading-sweep\s4
+snapshot %TEMP%\shturmap-qa\reading-sweep\s5
+snapshot %TEMP%\shturmap-qa\reading-sweep\s6
+exit

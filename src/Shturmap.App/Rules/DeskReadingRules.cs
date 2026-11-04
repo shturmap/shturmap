@@ -35,6 +35,44 @@ public static class DeskReadingRules
     public static bool ReadingAtRight(DeskView view, bool reading) => view.Underway is { } underway ? underway.HadPage : reading;
 
     /// <summary>
+    /// How long a menu screenshot's reading goes on with no desk on screen for it before the one-line notice "Reading your
+    /// screenshot…" says it is being read (UI QA pass of the reading feedback, 2026-11-04). The status bar's READING says
+    /// so from the moment the file is seen; the notice is for a reading that shows nothing else for a while (a Tasks screen,
+    /// a picture of nothing the app reads, a slow first reading). At the panel's 0.5 s it flashed: the desk's outline came
+    /// 798 ms into the session's first real GEAR reading (the app, Debug) and took the notice about 0.3 s after it came, and
+    /// at 291 to 550 ms (the CLI, Release, medians of three of the five GEAR pictures of 2026-11-03) it would have stood
+    /// 50 ms or come not at all. 1.5 s is about twice the slowest outline measured, so a desk's reading shows its outline
+    /// first and the notice is left to the readings that show none.
+    /// </summary>
+    public static readonly TimeSpan NoticeAfter = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>How long the notice stands at the least once it is up, so it can be read: the desk coming up or the reading
+    /// done before then take it at this time, not at once.</summary>
+    public static readonly TimeSpan NoticeStands = TimeSpan.FromSeconds(2);
+
+    /// <summary>How much longer the notice stands, once the reading no longer needs it, after it stood <paramref name="stood"/>:
+    /// nothing where it has stood <see cref="NoticeStands"/>.</summary>
+    public static TimeSpan NoticeLeft(TimeSpan stood) => stood >= NoticeStands ? TimeSpan.Zero : NoticeStands - stood;
+
+    /// <summary>
+    /// An item's outline (a frame of the screenshot's with no item read in it yet: a cell of no item in a region being read)
+    /// stands on <c>Raised</c>, the design system's one step lighter, in a 1 DIP frame of <c>Muted</c>, a step brighter than
+    /// the <c>LineStrong</c> frame of an item read or an empty slot and the <c>Line</c> hairlines of a grid's empty cells
+    /// (UI QA pass of the reading feedback, 2026-11-04: an outlined slot was pixel for pixel an empty one, <c>Cell</c> in
+    /// <c>LineStrong</c>, and an outlined grid frame a grid's empty cell but for a few levels, so only the sweep told them
+    /// apart, and with the effects off nothing did). Still, so it reads as "an item is coming here" with the effects off too;
+    /// not dashed (a region never read), not amber (on), not the ink's tint (a cell's value).
+    /// </summary>
+    public const string OutlineFill = "RaisedBrush";
+
+    /// <summary>The outline's frame (<see cref="OutlineFill"/>).</summary>
+    public const string OutlineFrame = "MutedBrush";
+
+    /// <summary>Whether a cell stands as an item's outline: a cell of no item in a region still being read.</summary>
+    public static bool IsOutline(DeskView? view, DeskRegion region, DeskCellSheet cell) =>
+        view?.Underway?.Reading.Contains(region.Key) == true && cell.Cell.Ids.Count == 0;
+
+    /// <summary>
     /// The sweep over the outlines of a region still being read (owner, 2026-11-04: "Also maybe the sweep animation in the
     /// outlines?"), the desk's fourth motion. One switch: false takes it out, and the outlines stand still as they do with
     /// the effects off.

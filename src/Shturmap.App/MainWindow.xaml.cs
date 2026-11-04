@@ -332,13 +332,20 @@ public sealed partial class MainWindow : Window
         new(AppTexts.HelpKeyFollow, AppTexts.HelpKeyFollowAction),
         new(AppTexts.HelpKeyZoom, AppTexts.HelpKeyZoomAction),
         new(AppTexts.HelpKeyFit, AppTexts.HelpKeyFitAction),
-        // Screenshot taps: the game's screenshot key, two or three times in a raid (docs/DESIGN.md, *Screenshot taps*).
-        new(AppTexts.HelpKeyTaps, AppTexts.HelpKeyTapsAction),
         new(AppTexts.HelpKeyFloor, AppTexts.HelpKeyFloorAction),
         new(AppTexts.HelpKeyClose, AppTexts.HelpKeyCloseAction),
         new(AppTexts.HelpKeyHelp, AppTexts.HelpKeyHelpAction),
         new(AppTexts.HelpKeySettings, AppTexts.HelpKeySettingsAction),
         new(AppTexts.HelpKeyMouse, AppTexts.HelpKeyMouseAction),
+    ];
+
+    /// <summary>Screenshot taps in the help panel (docs/DESIGN.md, *Screenshot taps*): the game's screenshot key, two or
+    /// three times in a raid, under a heading of their own, since it works while the game has the focus, not the window
+    /// (UI QA pass of the screenshot taps, 2026-11-04: its row stood under "KEYS · WHEN THIS WINDOW HAS FOCUS").</summary>
+    public IReadOnlyList<KeyHelp> TapKeys =>
+    [
+        new(AppTexts.HelpKeyTaps, AppTexts.HelpKeyTapsAction),
+        new(AppTexts.HelpKeyTapsWhole, AppTexts.HelpKeyTapsWholeAction),
     ];
 
     /// <summary>

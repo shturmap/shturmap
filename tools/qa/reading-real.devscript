@@ -1,0 +1,20 @@
+# QA replay of the feedback while a real screenshot is read (drafted by the UI QA pass of 2026-11-04): run-real.ps1 beside
+# this file drops real pictures of the git-ignored set into the developer view's fake game's Screenshots folder, a Tasks
+# screen at the end of "wait 6" and a GEAR tab at the end of "wait 8". How to run it, and what each still must show:
+# reading-real.md beside this file.
+tour end
+map customs
+wait 7
+wait 6
+snapshot %TEMP%\shturmap-qa\reading-real\t1
+snapshot %TEMP%\shturmap-qa\reading-real\t2
+snapshot %TEMP%\shturmap-qa\reading-real\t3
+snapshot %TEMP%\shturmap-qa\reading-real\t4
+wait 8
+snapshot %TEMP%\shturmap-qa\reading-real\g1
+snapshot %TEMP%\shturmap-qa\reading-real\g2
+snapshot %TEMP%\shturmap-qa\reading-real\g3
+snapshot %TEMP%\shturmap-qa\reading-real\g4
+wait 3
+snapshot %TEMP%\shturmap-qa\reading-real\g5
+exit

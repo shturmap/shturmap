@@ -785,12 +785,20 @@
     <comment>en: 2 taps: back</comment>
   </data>
   <data name="HelpKeyTaps" xml:space="preserve">
-    <value>2 / 3 TAPS</value>
-    <comment>en: 2 / 3 TAPS</comment>
+    <value>2 TAPS</value>
+    <comment>en: 2 TAPS</comment>
   </data>
   <data name="HelpKeyTapsAction" xml:space="preserve">
-    <value>Screenshot-Taste im Raid: dein Zoom ↔ Umgebung / ganze Map</value>
-    <comment>en: Your screenshot key in a raid: your zoom ↔ area / whole map</comment>
+    <value>Dein Zoom ↔ deine Umgebung</value>
+    <comment>en: Your zoom ↔ the area around you</comment>
+  </data>
+  <data name="HelpKeyTapsWhole" xml:space="preserve">
+    <value>3 TAPS</value>
+    <comment>en: 3 TAPS</comment>
+  </data>
+  <data name="HelpKeyTapsWholeAction" xml:space="preserve">
+    <value>Ganze Map · 2 Taps: zurück</value>
+    <comment>en: Whole map · 2 taps: back</comment>
   </data>
   <data name="StatusScreenshotsReading" xml:space="preserve">
     <value>· wird gelesen</value>

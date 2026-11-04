@@ -55,7 +55,20 @@ public sealed partial class MainWindow
             return;
         Study.Ui("map.taps", ("taps", code.Taps), ("view", TapViews.Name(view)));
         AppLog.Info($"Screenshot taps: {code.Taps} taps, the view to {TapViews.Name(view)}");
+        DropOffViewNotice();
         ShowTapPlate(code.Taps, code.Run, view);
+    }
+
+    // Every code brings the position into view (near and the area centre on it, the whole map shows all of it), so the
+    // edge arrow goes, and with it the notice that pointed to it: its words would be false (UI QA pass of the screenshot
+    // taps, 2026-11-04: with following off, the run's first screenshot raised it, the code moved the view onto the
+    // player, and it stood its 5 s on under the plate).
+    private void DropOffViewNotice()
+    {
+        if (!ViewModel.NoticeOpen || ViewModel.NoticeText != AppTexts.NoticePositionOffScreen)
+            return;
+        _noticeTimer.Stop();
+        ViewModel.NoticeOpen = false;
     }
 
     private void ShowTapPlate(int taps, int run, TapView view)

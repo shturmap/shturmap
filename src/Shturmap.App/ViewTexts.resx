@@ -124,6 +124,10 @@
     <value>KEYS · WHEN THIS WINDOW HAS FOCUS</value>
     <comment>Help: heading over the list of keys. Upper case.</comment>
   </data>
+  <data name="HelpTapsHeading" xml:space="preserve">
+    <value>IN A RAID · THE GAME'S SCREENSHOT KEY</value>
+    <comment>Help: heading over the screenshot taps' two rows, under the keys: the one key that works while the game has the focus, the game's own screenshot key, pressed two or three times quickly in a raid. Upper case.</comment>
+  </data>
   <data name="HelpQuestTypesHeading" xml:space="preserve">
     <value>QUEST TYPES</value>
     <comment>Help: heading over the quest types' symbols and what each means. Upper case.</comment>
