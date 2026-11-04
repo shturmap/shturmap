@@ -701,6 +701,21 @@ day, for the in-raid glance: "Which pictures", below):
   picture. Open: a region whose heading the column scrolled away above (16 items whole in the set; reading it would
   place compartments by the column's order, the owner's call), the special slots' frames lost against the light world
   behind the column, a backpack unframed beside light items.
+
+  **The stash at its very top** (the owner, after playing on 2026-11-03: "when you scroll to the very top of the stash
+  the item identification does not work"; docs/NEXT.md; `StashGrids`): **a lattice of the stash's own phase within its
+  columns, and within its rows give or take the part-row the pane's head or foot cuts, is the stash's cells, never a
+  window.** The stash is its whole rows in view, but a cell of the row the pane's foot cuts can be framed by a line from
+  outside the grid: at the very top, the QUICK USE bar's slot right under the pane's foot along the cut fourteenth row's
+  first cell, which joined the lattice of the empty cells above it (lattices of one phase a few rows apart are one grid).
+  Eight columns wide (no cell of the two right ones framed) and fourteen rows high, one row past the stash's thirteen,
+  it was no part of the stash by the rule as it stood (a lattice inside it), so it became a window, the pane's own SEARCH
+  after its magnifier its title, and the stash's first eight columns were left unread under it (and the made-up window
+  stayed on the page, attached to nothing). The same grid finding serves the GEAR tab, the stash screen and the quest marks'
+  reader. Measured with `shturmap-cli desk` on the five pictures (three at the very top, one row and seven rows down) in
+  the git-ignored `tests\fixtures\ocr\real-2026-11-03`, answered by hand and a scored check (`DeskRealSetTests`): items
+  right 179 → 239 of 265, no cell 63 → 0, 0 wrong; regions 30 of 30, made up 3 → 0; marks right 186 → 246, 0 wrong.
+  The real sets of 2026-10-27 and 2026-10-28 and the layout round's set score as before, each tally unchanged.
 - **What is kept:** no pixel. The mirror is drawn from catalogue art (tarkov.dev's grid images, fetched at runtime as
   the item icons are, §3) at the positions read, never from the screenshot. A reading keeps the page in hand (each
   cell's item or candidates, position, footprint, count, condition and found-in-raid mark, and a "?" cell's pick) until

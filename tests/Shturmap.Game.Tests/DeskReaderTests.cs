@@ -367,8 +367,9 @@ public sealed class DeskReaderTests : IDisposable
 
     // The GEAR tab at 2560×1440 as the game lays it out (the screenshots of 2026-10-19): the loadout's slots under their
     // headings at the left, POCKETS and BACKPACK in the middle column, the stash at the right under SEARCH and SORT TABLE.
-    // Without the backpack's grid (scrolled out of view), and with its slot empty, for the region read in part.
-    private static StashReaderTests.Page Gear(bool backpackGrid = true, string? backpackItem = "Pindrake", bool earpieceMark = false)
+    // Without the backpack's grid (scrolled out of view), and with its slot empty, for the region read in part; without the
+    // stash, for a test that draws its own.
+    private static StashReaderTests.Page Gear(bool backpackGrid = true, string? backpackItem = "Pindrake", bool earpieceMark = false, bool stash = true)
     {
         var page = new StashReaderTests.Page(2560, 1440).Start();
         var p = page.Pitch;
@@ -410,6 +411,8 @@ public sealed class DeskReaderTests : IDisposable
             page.Grid(1051, 360, 5, 4, 1);
             page.Item(1051, 360, 1, 0, 0, 1, 2, "Tessaril");
         }
+        if (!stash)
+            return page;
         // The stash.
         var (x, y) = page.StashOrigin;
         Text(page, "SEARCH", x + 35, y - 24, 15);
@@ -531,6 +534,72 @@ public sealed class DeskReaderTests : IDisposable
         Assert.Equal(DeskScreen.Stash, reading.Screen);
         Assert.Equal(["stash"], reading.Page!.Regions.Select(r => r.Key));
         Assert.Equal([Id(5)], reading.Page.Region("stash")!.Cells.Single().Ids);
+    }
+
+    // The stash scrolled to its very top under the pane's head (its magnifier and SEARCH, SORT TABLE), as on the owner's
+    // GEAR pictures of 2026-11-03: thirteen whole rows, the pane's foot cutting a fourteenth, and the QUICK USE bar's slot
+    // right under the foot along that row's first cell. The two right columns hold items, so the empty cells' lattice is
+    // eight wide, and the cut row's first cell, framed by the slot's top, makes it fourteen rows high.
+    private static void StashAtItsTop(StashReaderTests.Page page)
+    {
+        var p = page.Pitch;
+        var (x, y) = page.StashOrigin;
+        // The magnifier: a ring and its handle, which the recognition reads as a glyph of its own.
+        using (var head = new SKCanvas(page.Bitmap))
+        using (var lens = new SKPaint { Color = new SKColor(214, 218, 220), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 })
+        {
+            head.DrawCircle(x + 16.5f, y - 18.5f, 4.5f, lens);
+            head.DrawLine(x + 20, y - 14, x + 25, y - 9, lens);
+        }
+        Text(page, "SEARCH", x + 35, y - 24, 15);
+        Text(page, "SORT TABLE", x + 200, y - 24, 15);
+        page.Grid(x, y, 10, 14, 1);
+        page.Item(x, y, 1, 2, 1, 1, 1, "Hollin");
+        page.Item(x, y, 1, 4, 2, 2, 1, "Drevak", "330");
+        page.Item(x, y, 1, 0, 5, 1, 1, "Ostrel");
+        page.Item(x, y, 1, 3, 9, 1, 1, "Quenvik", "250");
+        page.Item(x, y, 1, 8, 0, 2, 4, "Brask");
+        page.Item(x, y, 1, 8, 4, 2, 4, "Brask");
+        page.Item(x, y, 1, 8, 8, 2, 5, "Brask");
+        using var canvas = new SKCanvas(page.Bitmap);
+        // The pane's foot over the last quarter of the fourteenth row.
+        using (var foot = new SKPaint { Color = new SKColor(18, 20, 22) })
+            canvas.DrawRect(x - 4, y + 13 * p + 3 * p / 4, 10 * p + 8, p, foot);
+        // The quick slot's box under it, its top along the cut row's first cell.
+        using var slot = new SKPaint { Color = Line, Style = SKPaintStyle.Stroke, StrokeWidth = 1 };
+        canvas.DrawRect(SKRect.Create(x - 4.5f, y + 14 * p + 0.5f, p + 4, p - 10), slot);
+    }
+
+    // The owner's GEAR pictures of 2026-11-03 at the stash's very top (the real set of that day, tests\fixtures\ocr\
+    // real-2026-11-03): the lattice of its empty cells and the cut row's first cell, eight columns by fourteen rows, one row
+    // past the stash's thirteen, was taken for a window, the pane's own SEARCH after its magnifier for its title, and the
+    // stash's first eight columns were left unread under it. A lattice of the stash's phase within its columns and its rows,
+    // give or take the row the pane's head or foot cuts, is the stash's cells: the GEAR tab and the stash screen alike.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_stash_at_its_very_top_under_its_search_bar_is_read_as_the_stash_with_no_window(bool gearTab)
+    {
+        var page = gearTab ? Gear(stash: false) : new StashReaderTests.Page(2560, 1440).Start();
+        StashAtItsTop(page);
+        Dump(page, gearTab ? "gear-stash-top.png" : "stash-top.png");
+        var gray = StashGray.Of(page.Bitmap);
+        var grids = StashGrids.Find(new StashLines(gray), gray, page.Width, page.Height, page.Pitch);
+        Assert.Equal((10, 13), grids.Where(g => g.Place == StashGridPlace.Stash).Select(g => (g.Cols, g.Rows)).Single());
+        Assert.DoesNotContain(grids, g => g.Place == StashGridPlace.Window && g.X0 > page.Width / 2);
+
+        using var picture = page.Bitmap.Copy();
+        var reading = await Reader().ReadAsync(picture, new DeskCatalogue(Catalogue), DateTimeOffset.MinValue, Ct);
+        Assert.Equal(gearTab ? DeskScreen.Gear : DeskScreen.Stash, reading.Screen);
+        Assert.DoesNotContain(reading.Page!.Regions, r => r.Kind == DeskRegionKind.ContainerWindow);
+        var stash = reading.Page.Region("stash")!;
+        Assert.Equal((10, 13), (stash.Cols, stash.Rows));
+        Assert.Empty(stash.Covered);
+        Assert.Equal((2, 1), (In(reading.Page, "stash", c => c.Ids.Contains(Id(5))).I, In(reading.Page, "stash", c => c.Ids.Contains(Id(5))).J));
+        var drevak = In(reading.Page, "stash", c => c.Ids.Contains(Id(6)));
+        Assert.Equal((4, 2, 2, 1), (drevak.I, drevak.J, drevak.W, drevak.H));
+        Assert.Equal((0, 5), (In(reading.Page, "stash", c => c.Ids.Contains(Id(7))).I, In(reading.Page, "stash", c => c.Ids.Contains(Id(7))).J));
+        Assert.Equal((3, 9), (In(reading.Page, "stash", c => c.Ids.Contains(Id(2))).I, In(reading.Page, "stash", c => c.Ids.Contains(Id(2))).J));
     }
 
     // The owner's picture of 2026-10-27 at the stash's top (04 of the real set): a tomahawk one by three and a helmet two by

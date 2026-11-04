@@ -6,6 +6,52 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-04: the stash at its very top read as a window
+
+**Asked** (the owner, after playing on 2026-11-03 with the dev build: "when you scroll to the very top of the stash the
+item identification does not work"; five GEAR screenshots of that evening, 2560×1440, English, PvE). **Found:** on the
+three with the stash at its very top the desk made up a window "SEARCH", eight columns by fourteen rows, over the
+stash's first eight columns, which were left unread as covered (6 of the stash's 25 items read as the stash's);
+the window stayed on the page, attached to nothing, through the next two readings. The cause is in the grid finding
+(`StashGrids.Find`), not the stash pane's head: the stash's empty cells framed on all four sides made a lattice of its
+own phase, and one cell of the fourteenth row, the one the pane's foot cuts, was framed too, the QUICK USE bar's slot
+right under the foot standing in for its bottom line; lattices of one phase a few rows apart are one grid, so the
+lattice ran from the stash's top to that row. Eight wide (no cell of the two right columns was framed), it was no
+stash; fourteen rows high, one past the stash's thirteen whole rows, it wasn't "inside the stash" either (the rule that
+drops such lattices allowed two pixels past its end), so it stayed a window's grid. The layout then took the pane's own
+SEARCH, its magnifier read before it, for the window's title (its lines measured two pixels wide, as the stash's are on
+the GEAR tab, so with no title read it would likely have been a window of no name). One row down that cell (the SVDS's
+lower half there) was not framed, the lattice of the empty cells stayed inside the stash and the picture read right: the
+guess that the grid's top line meeting the SEARCH bar was the trigger was refuted; the bar only gave the made-up window
+its name. **Built** (DESIGN.md §2, *The stash at its very top*; `StashGrids`): a lattice of the stash's own phase within
+its columns, and within its rows give or take the part-row the pane's head or foot cuts, is the stash's cells, never a
+window; the GEAR tab, the stash screen and the quest marks' reader share it. Tests:
+`DeskReaderTests` draws the stash at its very top under its magnifier, SEARCH and SORT TABLE with the foot cutting a
+fourteenth row and a quick slot's box under its first cell, on the GEAR tab and the stash screen; before the fix the
+grid finding gave the 8×14 window lattice and the reading (the CLI on the drawn pictures) a window "SEARCH"; now no
+window, the stash 10×13, its items named, none covered. The five pictures, renamed in their order without their time,
+are a new set in the git-ignored `tests\fixtures\ocr\real-2026-11-03\desk`, answered by hand from crops of the pictures
+(items, regions, counts and marks), and a scored check in `DeskRealSetTests` with floors a little under what was
+measured. **Measured** (`shturmap-cli desk --menus`; before = main afdd15d):
+- the new set: items right 179 → 239 of 265, 0 → 0 wrong, one of N 17 → 20, nothing said 6 → 6, no cell 63 → 0; regions
+  30 of 30, made up 3 → 0; counts right 65 → 89, wrong 1 → 7 (cells now read: the roubles' "950875" read 9999 and an
+  AUG magazine's "0/30" read 130 on each top picture; a key's "20/20" read "0/20" before and after); marks right 186 →
+  246, 0 wrong, no cell 60 → 0. The page in hand after the five: no window.
+- real-2026-10-27 (desk five, raid three), real-2026-10-28 (raid-1440, raid-1080) and the layout round's 18 in
+  `desk\session`: every tally the same before and after.
+
+**Open:**
+- Misreads seen on the new set, not touched: the roubles' "950875" counted 9999; the AUG magazine at the top's "0/30"
+  read as a count of 130 (a guess: its loaded mark read as a "1", the slash lost); the Rus Post key's "20/20" read
+  "0/20"; the MS2000 in a
+  special slot read "MS2ØÜi", nothing said; 05's AUG lower half at 8,0, its label out of view above, a cell of nothing
+  said (no item of the answers); counts unread on the AK-74M's and the P226R's big prints, a 6L31's "60/60", the PS
+  round's "80", the Surv12's "9/9".
+- A 10-wide framed lattice (the stash's own, found by its cells) that ran into the cut row would make the stash itself a
+  row too tall: the stash from its cells and from its lines take the rows of either. Not seen on any picture; not
+  touched.
+- The M4A1's found-in-raid check is gold where the others are grey: the answers leave it unjudged ("fir ?").
+
 ## 2026-11-01: design review of 0.7.5's additions
 
 **Asked** (the coordinator, after 0.7.5's release): a design lead's review, with the frontend-design skill's lens and

@@ -149,4 +149,24 @@ public class DeskRealSetTests
             Assert.True(reading.Page is null || reading.Page.Regions.Count == 0, $"{Path.GetFileName(picture)}: {reading.Screen}, {reading.Page?.Regions.Count} regions");
         }
     }
+
+    // The owner's GEAR screenshots of 2026-11-03, in the git-ignored tests\fixtures\ocr\real-2026-11-03\desk, answered by
+    // hand from the pictures: the stash at its very top three times (01, 02, 04), seven rows down (03) and one row down
+    // (05), 2560×1440, English, PvE. At its very top the stash's empty cells and its cut fourteenth row's first cell made a
+    // lattice one row past its thirteen, taken for a window "SEARCH" over its first eight columns. Measured on main afdd15d,
+    // before the fix: 265 items 179 right, 0 wrong, 17 one of N, 6 nothing said, 63 no cell (the three top pictures' 21
+    // under the window each); regions 30 of 30 and 3 made up (the window); counts 65 right, 1 wrong; marks 186 right, 0
+    // wrong, 60 no cell. After: 239 right, 0 wrong, 20 one of N, 6 nothing said, 0 no cell; regions 30 of 30, none made up;
+    // counts 89 right, 7 wrong (the roubles' "950875" read 9999 and an AUG magazine's "0/30" read 130 on each top picture,
+    // a key's "20/20" read "0/20"); marks 246 right, 0 wrong.
+    [Fact]
+    public async Task The_desk_reads_the_stash_at_its_very_top_with_no_window()
+    {
+        var s = await ScoreAsync("desk", raid: false, "real-2026-11-03");
+        Assert.True(s.ScreensWrong == 0 && s.RegionsMadeUp == 0 && s.RegionsMissing == 0 && s.RegionsRight == 30, Said(s));
+        Assert.True(s.Wrong == 0 && s.NoCell == 0, Said(s));
+        Assert.True(s.Right >= 233, Said(s));
+        Assert.True(s.CountsRight >= 85 && s.CountsWrong <= 7, Said(s));
+        Assert.True(s.MarksRight >= 240 && s.MarksWrong == 0, Said(s));
+    }
 }

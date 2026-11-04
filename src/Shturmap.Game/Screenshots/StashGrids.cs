@@ -76,12 +76,18 @@ internal static class StashGrids
             found.Remove(framed);
             found.Add(framed with { X0 = byLines.X0, Y0 = y0, Rows = (int)Math.Round((y1 - y0) / (double)pitch) });
         }
-        // A lattice of the stash's own phase inside it is some of its cells seen as a grid of their own, not a window.
+        // A lattice of the stash's own phase inside it is some of its cells seen as a grid of their own, not a window: within
+        // its columns, and within its rows give or take the part-row the pane's head or foot cuts. The stash is its whole rows
+        // in view, but a cell of the cut row may be framed by a line outside the grid (the owner's GEAR pictures of
+        // 2026-11-03 at the stash's very top: the cut row's first cell, the QUICK USE bar's slot under the pane's foot along
+        // its bottom, joined the lattice of the empty cells above; eight columns by fourteen rows, one row past the stash's
+        // thirteen, it was taken for a window, the pane's own SEARCH for its title, and the stash's first eight columns
+        // were left unread under it).
         if (found.FirstOrDefault(g => g.Place == StashGridPlace.Stash) is { } stash)
         {
             found.RemoveAll(g => g.Place == StashGridPlace.Window && SamePhase(g.X0 - stash.X0, g.Y0 - stash.Y0, pitch) &&
-                                 g.X0 >= stash.X0 - 2 && g.Y0 >= stash.Y0 - 2 && g.X0 + g.Cols * pitch <= stash.X0 + stash.Cols * pitch + 2 &&
-                                 g.Y0 + g.Rows * pitch <= stash.Y0 + stash.Rows * pitch + 2);
+                                 g.X0 >= stash.X0 - 2 && g.X0 + g.Cols * pitch <= stash.X0 + stash.Cols * pitch + 2 &&
+                                 g.Y0 >= stash.Y0 - pitch - 2 && g.Y0 + g.Rows * pitch <= stash.Y0 + (stash.Rows + 1) * pitch + 2);
         }
         // A window's lattice on its cells' lines, not on its outline.
         return found.Select(g => g.Place == StashGridPlace.Window ? Aligned(lines, g, pitch) : g).OrderByDescending(g => g.Area).ToList();
