@@ -1,5 +1,4 @@
 using SkiaSharp;
-using Windows.Media.Ocr;
 
 namespace Shturmap.Game.Screenshots;
 
@@ -18,10 +17,9 @@ internal static class DeskWords
     /// <summary>The words of the whole picture at its own size, read once: the screens' headings (the GEAR tab's slot
     /// names, the middle column's heads, the stash pane's SEARCH and SORT TABLE), a container window's title, a toast.
     /// The cells' labels are too small for this pass and are read cell by cell, enlarged.</summary>
-    public static async Task<List<DeskWord>> ReadAsync(OcrEngine engine, SKBitmap picture, CancellationToken ct)
+    public static async Task<List<DeskWord>> ReadAsync(OcrPool pool, SKBitmap picture, CancellationToken ct)
     {
-        using var soft = StashPicture.ToSoftwareBitmap(picture);
-        var result = await engine.RecognizeAsync(soft).AsTask(ct);
+        var result = await pool.RecognizeAsync(() => StashPicture.ToSoftwareBitmap(picture), ct);
         var words = new List<DeskWord>();
         var line = 0;
         foreach (var l in result.Lines)
@@ -51,7 +49,7 @@ internal static class DeskWords
     /// Else the words stay as they were. The container's kind at the right edge is left to the whole reading: read so, the
     /// kind's capitals half under the raid timer's black band came out a word of no kind ("BODY" as "DUUM").
     /// </summary>
-    public static async Task<List<DeskWord>> WithLootHeadAsync(OcrEngine engine, SKBitmap picture, List<DeskWord> words, int pitch, CancellationToken ct)
+    public static async Task<List<DeskWord>> WithLootHeadAsync(OcrPool pool, SKBitmap picture, List<DeskWord> words, int pitch, CancellationToken ct)
     {
         int w = picture.Width, h = picture.Height;
         var zoom = StashReader.ZoomFor(pitch);
@@ -61,7 +59,7 @@ internal static class DeskWords
         using var big = StashPicture.Block(picture, band, band.Width * zoom, band.Height * zoom);
         using var framed = StashPicture.Framed(big, HeadMargin, HeadMarginColour);
         var line0 = words.Count > 0 ? words.Max(x => x.Line) + 1 : 0;
-        var read = (await ReadAsync(engine, framed, ct)).Select(x => new DeskWord(x.Text, band.Left + (x.X - HeadMargin) / zoom,
+        var read = (await ReadAsync(pool, framed, ct)).Select(x => new DeskWord(x.Text, band.Left + (x.X - HeadMargin) / zoom,
             band.Top + (x.Y - HeadMargin) / zoom, x.W / zoom, x.H / zoom, line0 + x.Line)).ToList();
         if (DeskLoot.Head(read, w, h) is not { } head)
             return words;

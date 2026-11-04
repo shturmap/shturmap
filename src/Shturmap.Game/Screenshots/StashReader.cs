@@ -96,15 +96,16 @@ public sealed class StashReader
         public bool Fits(StashRect rect) => Art?.Size is not { } size || (size.W == rect.W && size.H == rect.H);
     }
 
-    private readonly OcrEngine _engine;
+    private readonly OcrPool _pool;
 
-    private StashReader(OcrEngine engine) => _engine = engine;
+    private StashReader(OcrPool pool) => _pool = pool;
 
-    /// <summary>The recognition the labels are read with, for the stash desk's reading of the same picture (its words).</summary>
-    internal OcrEngine Engine => _engine;
+    /// <summary>The recognition the labels are read with, a few engines side by side (<see cref="OcrPool"/>), for the stash
+    /// desk's reading of the same picture (its words, its cells).</summary>
+    internal OcrPool Pool => _pool;
 
     /// <summary>The language the labels are read in ("en-US").</summary>
-    public string LanguageTag => _engine.RecognizerLanguage.LanguageTag;
+    public string LanguageTag => _pool.First.RecognizerLanguage.LanguageTag;
 
     /// <summary>
     /// A reader for the game's language if Windows has that language's text recognition, else English (which reads
@@ -120,7 +121,7 @@ public sealed class StashReader
             var wanted = available.FirstOrDefault(l => tag is not null && l.LanguageTag.StartsWith(tag, StringComparison.OrdinalIgnoreCase))
                          ?? available.FirstOrDefault(l => l.LanguageTag.StartsWith("en", StringComparison.OrdinalIgnoreCase));
             var engine = wanted is not null ? OcrEngine.TryCreateFromLanguage(new Language(wanted.LanguageTag)) : OcrEngine.TryCreateFromUserProfileLanguages();
-            return engine is null ? null : new StashReader(engine);
+            return OcrPool.Of(engine) is { } pool ? new StashReader(pool) : null;
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
@@ -439,9 +440,11 @@ public sealed class StashReader
     private async Task<string> ReadLabelPartAsync(SKBitmap bitmap, SKRectI rect, int pitch, int gap, int zoom, SKSamplingOptions sampling, CancellationToken ct)
     {
         var part = SKRectI.Create(rect.Left + 1, rect.Top + gap, rect.Width - 2, (int)Math.Round(pitch * 0.42));
-        using var big = StashPicture.Block(bitmap, part, part.Width * zoom, part.Height * zoom, sampling);
-        using var soft = StashPicture.ToSoftwareBitmap(big);
-        var result = await _engine.RecognizeAsync(soft).AsTask(ct);
+        var result = await _pool.RecognizeAsync(() =>
+        {
+            using var big = StashPicture.Block(bitmap, part, part.Width * zoom, part.Height * zoom, sampling);
+            return StashPicture.ToSoftwareBitmap(big);
+        }, ct);
         // The label's top stands within the first sixth of the cell; words that start lower are the art's.
         var words = result.Lines.SelectMany(l => l.Words)
             .Where(w => w.BoundingRect.Y <= pitch * 0.14 * zoom)
@@ -479,24 +482,59 @@ public sealed class StashReader
     /// <param name="cells">How wide the band is, in cells (the stash desk reads a long condition once more, wider).</param>
     internal async Task<string?> ReadCountAsync(SKBitmap bitmap, SKRectI rect, int pitch, CancellationToken ct, double cells = 0.9, bool lit = false)
     {
-        // The number ends a pixel before the cell's line: the band goes up to the line.
-        var width = Math.Min(rect.Width - 3, (int)Math.Round(pitch * cells));
-        var height = (int)Math.Round(pitch * 0.215);
-        var band = SKRectI.Create(rect.Right - 1 - width, rect.Bottom - 2 - height, width, height);
-        var text = await ReadBandAsync(bitmap, band, ZoomFor(pitch), StashPicture.Sampling, ct, lit);
+        var text = await ReadBandAsync(bitmap, CountBand(rect, pitch, cells), ZoomFor(pitch), StashPicture.Sampling, ct, lit);
         return text.Length > 0 ? text : null;
     }
+
+    /// <summary>The band a count is read in (<see cref="ReadCountAsync"/>): the number ends a pixel before the cell's line,
+    /// so the band goes up to the line.</summary>
+    internal static SKRectI CountBand(SKRectI rect, int pitch, double cells = 0.9)
+    {
+        var width = Math.Min(rect.Width - 3, (int)Math.Round(pitch * cells));
+        var height = (int)Math.Round(pitch * 0.215);
+        return SKRectI.Create(rect.Right - 1 - width, rect.Bottom - 2 - height, width, height);
+    }
+
+    /// <summary>
+    /// The count band read as <see cref="ReadCountAsync"/> reads it, and where that reads nothing, once more by its brightest
+    /// channel (lit), from the same enlargement (the speed round, 2026-11-04: one enlargement for both ways). The text, null
+    /// where neither read one, and whether it is the lit reading's (then the plain one read nothing).
+    /// </summary>
+    internal Task<(string? Text, bool Lit)> ReadCountOrLitAsync(SKBitmap bitmap, SKRectI rect, int pitch, CancellationToken ct, double cells = 0.9)
+    {
+        var band = CountBand(rect, pitch, cells);
+        var zoom = ZoomFor(pitch);
+        return _pool.UseAsync<(string?, bool)>(async recognize =>
+        {
+            using var block = StashPicture.Block(bitmap, band, band.Width * zoom, band.Height * zoom, StashPicture.Sampling);
+            string plain;
+            using (var framed = StashPicture.Framed(block, Margin, MarginColour))
+            using (var soft = StashPicture.ToSoftwareBitmap(framed))
+                plain = Joined(await recognize(soft));
+            if (plain.Length > 0)
+                return (plain, false);
+            using var litBlock = StashPicture.Lit(block);
+            using var litFramed = StashPicture.Framed(litBlock, Margin, MarginColour);
+            using var litSoft = StashPicture.ToSoftwareBitmap(litFramed);
+            var lit = Joined(await recognize(litSoft));
+            return (lit.Length > 0 ? lit : null, true);
+        }, ct);
+    }
+
+    private static string Joined(OcrResult result) => string.Join(" ", result.Lines.Select(l => l.Text)).Trim();
 
     // A band of the picture, enlarged and set in a dark margin, as one line of text; lit, in grey by its brightest
     // channel (StashPicture.Lit).
     private async Task<string> ReadBandAsync(SKBitmap bitmap, SKRectI band, int zoom, SKSamplingOptions sampling, CancellationToken ct, bool lit = false)
     {
-        using var block = StashPicture.Block(bitmap, band, band.Width * zoom, band.Height * zoom, sampling);
-        using var litBlock = lit ? StashPicture.Lit(block) : null;
-        using var framed = StashPicture.Framed(litBlock ?? block, Margin, MarginColour);
-        using var soft = StashPicture.ToSoftwareBitmap(framed);
-        var result = await _engine.RecognizeAsync(soft).AsTask(ct);
-        return string.Join(" ", result.Lines.Select(l => l.Text)).Trim();
+        var result = await _pool.RecognizeAsync(() =>
+        {
+            using var block = StashPicture.Block(bitmap, band, band.Width * zoom, band.Height * zoom, sampling);
+            using var litBlock = lit ? StashPicture.Lit(block) : null;
+            using var framed = StashPicture.Framed(litBlock ?? block, Margin, MarginColour);
+            return StashPicture.ToSoftwareBitmap(framed);
+        }, ct);
+        return Joined(result);
     }
 }
 

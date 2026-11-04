@@ -787,6 +787,44 @@ hour. So a second recognition comes with the app, kept as narrow as the readings
 - Not taken: B (Windows' alone) and C (PaddleOCR first; it reads less alone: 345 of 444 against 361 on the spike's
   night).
 
+**Reading speed** (owner, 2026-11-04, decision page: D3 A, the speed round; the owner's note: "I'm honestly not sure here
+and lean between B and A, I really like the idea of having it much faster though"; B, the art check for half-read
+labels, is kept for later in docs/NEXT.md; `OcrPool`, `DeskReader`, `StashReader`, `DeskWords`). **The desk and the
+in-raid glance read the same bands in the same ways and decide the same; only when each band is read changed.** Before,
+a picture's 200 to 420 recognitions were awaited one after another, each band enlarged just before its own.
+- **Side by side:** Windows' recognition reads with a pool of engines (`OcrPool`; one engine refuses a second reading
+  while one runs), each band's preparation (cut, enlarged, framed, copied) on the same worker. A grid's labels are all
+  started up front, each in its ways as before (`StashReader.ReadLabelAsync`, steps in order, stopping where one fits),
+  and the step-by-step logic takes them in its own order (a rectangle's label, its pieces, the shapes read by their
+  labels, the footprints); what it reads beyond them (a piece, a cell of an odd shape) it reads in its turn, so no
+  decision depends on which reading finished first. The slots of a strip, a region's compartments and each cell's own
+  readings once its place is settled (PaddleOCR's where no reading fit, its grid images, its count and condition) run
+  side by side, taken in the page's order. PaddleOCR's rule stands (above): only on the bands Windows' left unread,
+  never first, never a count; its readings take a place of the pool, so two may run at once, each on one thread.
+- **Two engines** (`OcrPool.DefaultSize`): Windows' recognitions slow each other almost in proportion. Measured with
+  `shturmap-cli desk --ocr-engines` (Release, the layout round's 18 pictures, three interleaved rounds, Windows' alone):
+  one recognition took 2.4 to 2.8 ms with one engine, 3.6 to 4.3 with two, 5.4 to 6.8 with three, 6.9 to 7.9 with four;
+  the cells' reading, median of the rounds' means, 808, 716, 720 and 796 ms a picture. A second engine wins what is done
+  beside the recognition; a third or a fourth wins nothing and takes more of the CPU from the game, which runs on the
+  same PC while the app reads. (The research's guess of two to three times faster had counted on the recognition
+  scaling; it doesn't.)
+- **Less read:** a count's band that shows no print (`DeskReader.CountInk`: fewer than 3 pixels of 90 or more in their
+  brightest channel, the lit reading's measure, so red print counts) isn't read, plain or lit; it read nothing in all
+  of the 2,720 bands of the real sets measured (every band any reading read anything in has 53 such pixels or more; the
+  grid's lines stop at 96). The plain and the lit reading of a count's band share one enlargement, and the wider band's
+  plain reading is not made twice. The label's ways keep their own enlargements: its part and its band are different
+  cuts, and one enlarged for both would change the band's edge pixels under the sharp and soft samplings, and with them
+  readings.
+- **The layout pass:** the whole picture's recognition runs while its pixel work goes on (the picture in grey, its
+  lines, the high-pass, which is made whatever the screen and let go on one that is none of the desk's).
+- **Measured** (`shturmap-cli desk --why`, Release, before = a29ca18, two interleaved rounds on a machine shared with
+  other builds; whole read / the cells' reading, ms a picture, the mean of the rounds' means): the desk five of
+  2026-10-27 2316 / 1950 → 1601 / 1298; its raid three 1538 / 1161 → 1318 / 892; raid-1440 of 2026-10-28 1156 / 855 →
+  878 / 594; its raid-1080 1163 / 963 → 856 / 631; the layout round's 18 1455 / 1148 → 1186 / 922; 2026-11-03's five
+  1541 / 1250 → 1251 / 984; 201 to 413 recognitions a picture. Every set's output the same, line by line (each
+  cell's label as read, fit, icons, count as read): every tally the same. The CLI prints each picture's recognitions
+  (a measuring aid; never a player's).
+
 Nothing else of a picture may be read without the owner deciding it anew: not the raid timer beside the list
 (Windows' recognition doesn't read the game's digits, and a reader of Shturmap's own was not built), not the Tasks
 screen's other tabs, a trader's tasks or a task's rewards, not the hideout, not another player's inventory in a group

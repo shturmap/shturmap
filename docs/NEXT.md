@@ -52,6 +52,28 @@ measured. **Measured** (`shturmap-cli desk --menus`; before = main afdd15d):
   touched.
 - The M4A1's found-in-raid check is gold where the others are grey: the answers leave it unjudged ("fir ?").
 
+## 2026-11-04: reading speed (D3 A built; D3 B kept for later)
+
+**Decided** (owner, 2026-11-04, decision page: D3 A, the speed round; the owner's note: "I'm honestly not sure here and
+lean between B and A, I really like the idea of having it much faster though"). **Built** (DESIGN.md §2, *Reading
+speed*; `OcrPool`, `DeskReader`, `StashReader`, `DeskWords`): the research's ideas 1 to 3, a pool of Windows' engines
+with the cells' readings started side by side, the count bands with no print not read, the layout pass's recognition
+beside its pixel work. Same readings, same decisions: every real set's `--why` output the same line by line. The pool
+is two engines: the recognitions slow each other almost in proportion, so more engines win nothing (figures in DESIGN.md).
+
+**Kept for later: D3 B, the art check for half-read labels** (the research's idea 4). Where no reading of a label fits
+but one comes near (0.5 to 0.9, "MS2ØÜi" for the MS2000 in a special slot of 2026-11-03), compare the cell's picture with
+the 5 to 10 best-fitting names of the cell's footprint, against their grid images, under the existing thresholds
+(`DeskIcons`' Least and Margin), and fetch the grid images not yet cached for the next reading. Fewer cells of nothing
+said; 0 wrong to be measured anew before it ships. The owner leaned between A and B.
+
+**Open:**
+- The label's ways that share a sampling (its part and its band) keep their own enlargements: one enlargement for both
+  changes the band's edge pixels (Catmull-Rom, Mitchell) and could change readings. Exact only for the blocky pair,
+  which is read rarely; not built.
+- A screen that is none of the desk's still has its high-pass made beside the layout pass (tens of ms of one core).
+- `StashReader`'s own reading (What You Have) reads through the same pool but one band after another, as before.
+
 ## 2026-11-01: design review of 0.7.5's additions
 
 **Asked** (the coordinator, after 0.7.5's release): a design lead's review, with the frontend-design skill's lens and

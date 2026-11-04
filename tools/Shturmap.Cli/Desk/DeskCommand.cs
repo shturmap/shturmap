@@ -62,6 +62,10 @@ internal static class DeskCommand
                 case "--lattice": Lattice = true; break;
                 case "--no-icons": noIcons = true; break;
                 case "--audit": audit = true; break;
+                case "--ocr-engines" when i + 1 < args.Count && int.TryParse(args[i + 1], CultureInfo.InvariantCulture, out var engines) && engines > 0:
+                    OcrPool.Size = engines;
+                    i++;
+                    break;
                 case "--plate" when i + 1 < args.Count && args[i + 1].Split('x') is [var w, var h]
                                     && double.TryParse(w, CultureInfo.InvariantCulture, out var pw) && double.TryParse(h, CultureInfo.InvariantCulture, out var ph):
                     plate = (pw, ph);
@@ -74,7 +78,7 @@ internal static class DeskCommand
         }
         if (inputs.Count == 0 && !audit)
         {
-            Console.WriteLine("Use: shturmap-cli desk <png or folder>... [--quiet] [--online] [--mode pve|pvp] [--raid | --menus] [--plate <w>x<h>] [--why] [--lattice] [--no-icons] " + Ocr.PaddleUse.Usage);
+            Console.WriteLine("Use: shturmap-cli desk <png or folder>... [--quiet] [--online] [--mode pve|pvp] [--raid | --menus] [--plate <w>x<h>] [--why] [--lattice] [--no-icons] [--ocr-engines <n>] " + Ocr.PaddleUse.Usage);
             Console.WriteLine("  each picture's page: regions, cells (name or \"one of N\", count, condition, figure and source, marks), the head line;");
             Console.WriteLine("  with truth-<picture>.txt beside a picture, the tally against it (and footprints-<picture>.txt, the items' footprints).");
             Console.WriteLine("  A truth's line: \"A 3,0 <short name>\" (grid A, the biggest the stash's lines give, its cell), or by the page's");
@@ -85,6 +89,7 @@ internal static class DeskCommand
             Console.WriteLine("  With extra-<picture>.txt, each item's count and found-in-raid mark: \"stash 0,5 | 45/45 | fir yes\" (\"-\" nothing");
             Console.WriteLine("  printed; \"?/20\", \"~Full\" the game's, not scored; \"fir ?\" the mark out of view).");
             Console.WriteLine("  --no-icons: a \"one of N\" cell's picture not compared with its candidates' grid images (the label alone).");
+            Console.WriteLine("  --ocr-engines <n>: Windows' recognition with n engines side by side (the app's: " + OcrPool.DefaultSize + "); each picture's line says how many recognitions it took.");
             Console.WriteLine("  --quiet: the tallies only. A raid's inventory screen (by recognition, or --raid: as the in-raid glance reads it,");
             Console.WriteLine("  the world's pictures said none) prints its LOOT regions and is never taken into the page in hand.");
             Console.WriteLine("  --plate <w>x<h>: a raid's LOOT regions laid out as the in-raid glance's plate lays them out in a room that wide and");
@@ -116,6 +121,7 @@ internal static class DeskCommand
 
         var paddle = Ocr.PaddleUse.From(args);
         var reader = DeskReader.Create("en", paddle);
+        Console.WriteLine($"Windows' recognition: {OcrPool.Size} engine(s) side by side");
         if (reader is null)
         {
             Console.WriteLine("This Windows has no text recognition language: no reading.");
@@ -135,6 +141,7 @@ internal static class DeskCommand
                 continue;
             }
             var at = new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
+            var readsBefore = reader.OcrReads;
             var look = raid == true && !await reader.ShowsTabsAsync(picture, CancellationToken.None)
                 ? new DeskLook(picture.Width, picture.Height, 0, new DeskLayoutFound(DeskScreen.None, [], [], null, [], 0, []), [], null, 0, 0, 0)
                 : await reader.LookAsync(picture, catalogue, at, CancellationToken.None, raid);
@@ -149,7 +156,7 @@ internal static class DeskCommand
             var windows = look.Page?.Regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow).ToList() ?? [];
             Console.WriteLine($"== {Path.GetFileName(file)}: {look.Layout.Screen}, {look.Page?.Regions.Count ?? 0} regions ({string.Join(", ", look.Page?.Regions.Select(r => r.Key) ?? [])}); " +
                               $"{look.Cells.Count} cells: named {named}, one of N {unsure}, nothing said {silent} ({look.Cells.Count(c => c.Contradicted)} by the footprint), odd {look.Odd}; " +
-                              $"windows {windows.Count} ({windows.Count(x => x.AttachedTo is not null)} attached); frames unplaced {look.Layout.Unplaced}; layout {look.LayoutMs} ms, all {look.TotalMs} ms");
+                              $"windows {windows.Count} ({windows.Count(x => x.AttachedTo is not null)} attached); frames unplaced {look.Layout.Unplaced}; layout {look.LayoutMs} ms, all {look.TotalMs} ms; {reader.OcrReads - readsBefore} recognitions");
             // A raid's reading is published for the glance and let go: never the page in hand.
             if (look.Page is { } read && look.Layout.Screen != DeskScreen.Raid)
             {

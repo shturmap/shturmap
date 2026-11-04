@@ -68,6 +68,9 @@ public sealed class DeskReader
 
     public string LanguageTag => _labels.LanguageTag;
 
+    /// <summary>How many recognitions the reader has made (a measuring aid for shturmap-cli desk; never shown to a player).</summary>
+    internal long OcrReads => _labels.Pool.Reads;
+
     /// <summary>What a decoded picture shows for the desk, its page taken at <paramref name="at"/> (the screenshot's time): a
     /// menu screenshot's stash or GEAR tab; the raid's inventory screen is none of the desk's (<see cref="ReadRaidAsync"/>).</summary>
     public async Task<DeskReading> ReadAsync(SKBitmap picture, DeskCatalogue catalogue, DateTimeOffset at, CancellationToken ct = default)
@@ -102,7 +105,7 @@ public sealed class DeskReader
         if (!picture.ExtractSubset(part, strip))
             return false;
         using var copy = part.Copy();
-        var words = await DeskWords.ReadAsync(_labels.Engine, copy, ct);
+        var words = await DeskWords.ReadAsync(_labels.Pool, copy, ct);
         var tabs = new[] { "OVERALL", "GEAR", "HEALTH", "SKILLS" }.Select(Core.Screenshots.ExitList.Fold).ToHashSet(StringComparer.Ordinal);
         return words.Count(x => tabs.Contains(Core.Screenshots.ExitList.Fold(x.Text))) >= 2;
     }
@@ -118,13 +121,11 @@ public sealed class DeskReader
         var none = new DeskLayoutFound(DeskScreen.None, [], [], null, [], 0, []);
         if (w < LeastWidth || h < LeastHeight)
             return new DeskLook(w, h, pitch, none, [], null, 0, 0, sw.ElapsedMilliseconds);
-        var gray = StashGray.Of(bitmap);
-        var lines = new StashLines(gray);
-        var words = await DeskWords.ReadAsync(_labels.Engine, bitmap, ct);
+        var (words, gray, lines, highPassing) = await LayoutPassAsync(bitmap, scale, ct);
         // The LOOT pane's head, too small at 1920×1080 for the whole picture's reading, read again enlarged (the glance's,
         // and the CLI's; never in the menus, whose bar stands at the foot).
         if (raid != false && DeskLoot.Head(words, w, h) is null && !DeskLoot.MenuBar(words, h))
-            words = await DeskWords.WithLootHeadAsync(_labels.Engine, bitmap, words, pitch, ct);
+            words = await DeskWords.WithLootHeadAsync(_labels.Pool, bitmap, words, pitch, ct);
         var layout = DeskLayout.Find(words, lines, gray, w, h, pitch);
         var layoutMs = sw.ElapsedMilliseconds;
         // The desk reads the menus' screens, the glance the raid's inventory (the CLI either); to the desk, the raid's is none.
@@ -138,7 +139,7 @@ public sealed class DeskReader
             return new DeskLook(w, h, pitch, raid is false && layout.Screen == DeskScreen.Raid ? layout with { Screen = DeskScreen.None } : layout, [], null, 0,
                 layoutMs, sw.ElapsedMilliseconds);
 
-        var highPassed = gray.HighPass((int)Math.Round(4 * scale));
+        var highPassed = await highPassing;
         var looks = new List<DeskCellLook>();
         var regions = new List<DeskRegion>();
         var odd = 0;
@@ -148,6 +149,7 @@ public sealed class DeskReader
         {
             var cells = new List<DeskCell>();
             var covered = new List<string>();
+            var slotReads = SlotsAsync(bitmap, layout.Slots, pitch, catalogue, lines, layout.Over, ct);
             foreach (var slot in layout.Slots)
             {
                 if (Under(slot.Box, layout.Over))
@@ -156,7 +158,7 @@ public sealed class DeskReader
                     continue;
                 }
                 var order = DeskSlots.Order(slot.Key);
-                if (await SlotAsync(bitmap, slot.Box, pitch, catalogue, DeskSlots.KindOf(slot.Key), lines, layout.Over, ct) is not { } read)
+                if (await slotReads[slot] is not { } read)
                     continue;
                 var cell = read.Cell with { I = order, J = 0, Slot = slot.Key, Holds = DeskSlots.IsWeapon(slot.Key) ? DeskHolds.Mods : read.Cell.Holds };
                 cells.Add(cell);
@@ -255,6 +257,7 @@ public sealed class DeskReader
         {
             var cells = new List<DeskCell>();
             var covered = new List<string>();
+            var slotReads = SlotsAsync(bitmap, loot.Slots, pitch, catalogue, lines, layout.Over, ct);
             foreach (var slot in loot.Slots)
             {
                 if (Under(slot.Box, layout.Over))
@@ -262,7 +265,7 @@ public sealed class DeskReader
                     covered.Add(slot.Key);
                     continue;
                 }
-                if (await SlotAsync(bitmap, slot.Box, pitch, catalogue, DeskSlots.KindOf(slot.Key), lines, layout.Over, ct) is not { } read)
+                if (await slotReads[slot] is not { } read)
                     continue;
                 var cell = read.Cell with { I = DeskSlots.Order(slot.Key), J = 0, Slot = slot.Key, Holds = DeskSlots.IsWeapon(slot.Key) ? DeskHolds.Mods : read.Cell.Holds };
                 cells.Add(cell);
@@ -317,6 +320,40 @@ public sealed class DeskReader
             });
         }
         return odd;
+    }
+
+    /// <summary>The layout pass's readings of the whole picture: its words, read by the recognition while the pixel work
+    /// goes on beside it (the picture in grey, its lines, the high-pass the grids' empty cells are told by; the speed round,
+    /// owner, 2026-11-04, decision page: D3 A). The high-pass is made whatever the screen: on a screen of none of the desk's
+    /// it is let go unused.</summary>
+    private async Task<(List<DeskWord> Words, StashGray Gray, StashLines Lines, Task<StashGray> HighPassing)> LayoutPassAsync(SKBitmap bitmap,
+        double scale, CancellationToken ct)
+    {
+        var reading = Observed(DeskWords.ReadAsync(_labels.Pool, bitmap, ct));
+        var gray = StashGray.Of(bitmap);
+        var highPassing = Observed(Task.Run(() => gray.HighPass((int)Math.Round(4 * scale)), ct));
+        var lines = new StashLines(gray);
+        return (await reading, gray, lines, highPassing);
+    }
+
+    /// <summary>The slots' readings, started side by side (each slot's label in its ways, its count), awaited in the strip's
+    /// order by the caller; none for a slot a window covers.</summary>
+    private Dictionary<DeskSlotBox, Task<DeskCellLook?>> SlotsAsync(SKBitmap bitmap, IReadOnlyList<DeskSlotBox> slots, int pitch, DeskCatalogue catalogue,
+        StashLines lines, IReadOnlyList<SKRectI> over, CancellationToken ct)
+    {
+        var reads = new Dictionary<DeskSlotBox, Task<DeskCellLook?>>(ReferenceEqualityComparer.Instance);
+        foreach (var slot in slots.Where(s => !Under(s.Box, over)))
+            reads[slot] = Observed(SlotAsync(bitmap, slot.Box, pitch, catalogue, DeskSlots.KindOf(slot.Key), lines, over, ct));
+        return reads;
+    }
+
+    /// <summary>A reading started ahead of its turn, its fault seen even where its turn never comes (the caller ended on
+    /// another's, or was cancelled): the task itself, to await in its turn.</summary>
+    private static T Observed<T>(T task) where T : Task
+    {
+        _ = task.ContinueWith(t => _ = t.Exception, CancellationToken.None, TaskContinuationOptions.OnlyOnFaulted | TaskContinuationOptions.ExecuteSynchronously,
+            TaskScheduler.Default);
+        return task;
     }
 
     // Whether a box lies under a window or a toast by more than a quarter.
@@ -386,8 +423,9 @@ public sealed class DeskReader
         if (_paddle is null || StashReader.LabelLine(bitmap, rect, pitch) is not { } line)
             return null;
         string? text;
+        // In one of the recognition's places: the cells are read side by side, and PaddleOCR's reading with them.
         using (line)
-            text = await _paddle.ReadAsync(line, ct);
+            text = await _labels.Pool.RunAsync(() => _paddle.ReadAsync(line, ct), ct);
         if (string.IsNullOrWhiteSpace(text))
             return null;
         var (fit, best) = match(text);
@@ -414,6 +452,7 @@ public sealed class DeskReader
         compartments = found.Where((c, n) => !found.Take(n).Any(o => DeskLayout.Overlapping(o, c))).ToList();
         var xs = Units(compartments.Select(c => (c.Left, c.Right)), pitch);
         var ys = Units(compartments.Select(c => (c.Top, c.Bottom)), pitch);
+        var reads = new List<(Task<(List<DeskCell> Cells, List<DeskRect> Covered, int Odd, int Unread)> Reading, List<DeskCellLook> Looks)>();
         foreach (var c in compartments)
         {
             int cols = Math.Max(1, (int)Math.Round(c.Width / (double)pitch)), rows = Math.Max(1, (int)Math.Round(c.Height / (double)pitch));
@@ -429,8 +468,14 @@ public sealed class DeskReader
                     hidden[j * cols + i] = over.Any(o => o.Contains(cx, cy));
                 }
             }
-            var (read, hiddenRects, gridOdd, gridUnread) = await CellsAsync(bitmap, region, grid, hidden, i0, j0, lines, highPassed, pitch, catalogue,
-                looks, kind, quickSlots, over, ct);
+            // Each compartment read beside the others (the pockets, a rig's), its cells taken below in the compartments' order.
+            var own = new List<DeskCellLook>();
+            reads.Add((Observed(CellsAsync(bitmap, region, grid, hidden, i0, j0, lines, highPassed, pitch, catalogue, own, kind, quickSlots, over, ct)), own));
+        }
+        foreach (var (reading, own) in reads)
+        {
+            var (read, hiddenRects, gridOdd, gridUnread) = await reading;
+            looks.AddRange(own);
             cells.AddRange(read);
             covered.AddRange(hiddenRects);
             odd += gridOdd;
@@ -509,17 +554,21 @@ public sealed class DeskReader
         // First every rectangle's label, then the cells: a label may claim its neighbours (below). An odd shape (dark art
         // read as empty cells, a hover highlight) is read over its bounding box.
         var rects = new List<(StashRect Rect, string? Label, double Fit, List<DeskCandidate> Fitting)>();
-        var labels = new Dictionary<(int, int, int, int), (string? Label, double Fit, List<DeskCandidate>? Best)>();
-        async Task<(string? Label, double Fit, List<DeskCandidate>? Best)> LabelOf(StashRect r)
+        // A rectangle's label, read once: the reading is started the first time it is asked for, and every rectangle's is
+        // asked for up front, side by side (below), so the steps that follow find it read.
+        var labels = new Dictionary<(int, int, int, int), Task<(string? Label, double Fit, List<DeskCandidate>? Best)>>();
+        Task<(string? Label, double Fit, List<DeskCandidate>? Best)> LabelOf(StashRect r)
         {
-            if (labels.TryGetValue((r.I0, r.J0, r.W, r.H), out var known))
-                return known;
+            if (!labels.TryGetValue((r.I0, r.J0, r.W, r.H), out var read))
+                labels[(r.I0, r.J0, r.W, r.H)] = read = Observed(ReadLabelOfAsync(r));
+            return read;
+        }
+        async Task<(string? Label, double Fit, List<DeskCandidate>? Best)> ReadLabelOfAsync(StashRect r)
+        {
             var at = Pixels(r.I0, r.J0, r.W, r.H);
             var cutAtStart = quickSlots && QuickSlotNumber(bitmap, at, pitch);
-            var read = OrPreset(await _labels.ReadLabelAsync(bitmap, LabelRect(bitmap, at, pitch), pitch, text => catalogue.Match.Match(text, r.W, kind, cutAtStart),
+            return OrPreset(await _labels.ReadLabelAsync(bitmap, LabelRect(bitmap, at, pitch), pitch, text => catalogue.Match.Match(text, r.W, kind, cutAtStart),
                 DeskMatch.Enough, ct, Confirm), catalogue, kind, cutAtStart);
-            labels[(r.I0, r.J0, r.W, r.H)] = read;
-            return read;
         }
         List<DeskCandidate> Named((string? Label, double Fit, List<DeskCandidate>? Best) read) =>
             read.Fit >= DeskMatch.Enough && read.Best is not null ? read.Best : [];
@@ -586,19 +635,24 @@ public sealed class DeskReader
             }
             return (items, shape.Where(c => !claimed.Contains(c)).ToList());
         }
+        // In the stash's first row, an item with no line along its top runs on above it, under the stash pane's head
+        // (owner's second test, 2026-10-25, picture 17: an armour plate and the Blueprints, two by two, their top rows
+        // and labels under the head, read as a "?" two by one each): what lies under the head isn't read, as under a
+        // window.
+        bool RunsAbove(StashRect r) => openTop && r.J0 == 0 && Pixels(r.I0, 0, r.W, 1) is var top &&
+                                       lines.Horizontal(top.Top, top.Left + 4, top.Right - 4) < 0.4;
+        // Every rectangle's label that the steps below read whatever they find, started now side by side (the speed round,
+        // owner, 2026-11-04, decision page: D3 A): the steps take them in their order, as they did when each was read in
+        // its turn; what a step reads that is not among them (a piece, a cell of an odd shape) it reads in its turn.
+        foreach (var r in itemRects.Where(r => !RunsAbove(r) && !Touches(grid, r, hidden)))
+            _ = LabelOf(r);
         var queue = new Queue<StashRect>(itemRects);
         var touching = new List<(int I, int J)>();
         while (queue.Count > 0)
         {
             var rect = queue.Dequeue();
             ct.ThrowIfCancellationRequested();
-            // In the stash's first row, an item with no line along its top runs on above it, under the stash pane's head
-            // (owner's second test, 2026-10-25, picture 17: an armour plate and the Blueprints, two by two, their top rows
-            // and labels under the head, read as a "?" two by one each): what lies under the head isn't read, as under a
-            // window.
-            var runsAbove = openTop && rect.J0 == 0 && Pixels(rect.I0, 0, rect.W, 1) is var top &&
-                            lines.Horizontal(top.Top, top.Left + 4, top.Right - 4) < 0.4;
-            if (runsAbove || Touches(grid, rect, hidden))
+            if (RunsAbove(rect) || Touches(grid, rect, hidden))
             {
                 // It may run on under the window: read with the others that do, below.
                 touching.AddRange(CellsOf(rect));
@@ -700,6 +754,8 @@ public sealed class DeskReader
             areas[n] = found[0].Area;
             consumed.UnionWith(found[0].Claimed!);
         }
+        // The cells made, each read beside the others.
+        var pending = new List<Task<(DeskCell Cell, DeskCellLook Look)>>();
         for (var n = 0; n < rects.Count; n++)
         {
             if (consumed.Contains(n))
@@ -724,6 +780,24 @@ public sealed class DeskReader
                 unread += rect.Cells.Count > 0 ? rect.Cells.Count : rect.W * rect.H;
                 continue;
             }
+            // The cell's own readings (PaddleOCR's where no reading fit, the grid images, its count) beside the cells that
+            // follow (the speed round, owner, 2026-11-04, decision page: D3 A), taken below in the cells' order.
+            pending.Add(Observed(MadeAsync(rect, at, label, fit, fitting, sized, runsBelow)));
+        }
+        foreach (var making in pending)
+        {
+            var (cell, look) = await making;
+            if (cell.Ids.Count == 0)
+                unread += cell.W * cell.H;
+            cells.Add(cell);
+            looks.Add(look);
+        }
+        return (cells.OrderBy(c => c.J).ThenBy(c => c.I).ToList(), covered, odd, unread);
+
+        // An item in its place, as the steps above left it: its cell and how it was read.
+        async Task<(DeskCell Cell, DeskCellLook Look)> MadeAsync(StashRect rect, (int I, int J, int W, int H) at, string? label, double fit,
+            List<DeskCandidate> fitting, List<DeskCandidate> sized, bool runsBelow)
+        {
             var pixels = Pixels(at.I, at.J, at.W, at.H);
             var contradicted = fitting.Count > 0 && sized.Count == 0;
             // An item in its place whose label no reading fit (owner, 2026-10-26, decision 1): PaddleOCR's reading of its
@@ -754,12 +828,8 @@ public sealed class DeskReader
                 fir = StashMarks.Seen(bitmap, pixels, pitch);
             }
             var cell = new DeskCell(i0 + at.I, j0 + at.J, at.W, at.H, ids) { Count = count, Print = print, FoundInRaid = fir, Holds = HoldsOf(sized) };
-            if (ids.Count == 0)
-                unread += at.W * at.H;
-            cells.Add(cell);
-            looks.Add(new DeskCellLook(region, pixels, cell, label, fit, contradicted, countText) { Icons = icons, ByPaddle = byPaddle });
+            return (cell, new DeskCellLook(region, pixels, cell, label, fit, contradicted, countText) { Icons = icons, ByPaddle = byPaddle });
         }
-        return (cells.OrderBy(c => c.J).ThenBy(c => c.I).ToList(), covered, odd, unread);
     }
 
     // The most cells of an odd shape read one by one (a cross of five keys under a hover highlight; a bigger shape is
@@ -915,22 +985,55 @@ public sealed class DeskReader
         // Only a two-pixel line (a window's grid) is read as a "1" after the number: else that "1" is the maximum's own
         // (the same magazines' "4/41", taken for "4/4").
         var lineRead = TwoPixelLine(bitmap, pixels, pitch);
-        var text = await _labels.ReadCountAsync(bitmap, pixels, pitch, ct)
-                   ?? await _labels.ReadCountAsync(bitmap, pixels, pitch, ct, lit: true);
-        if (text is null && pixels.Width > pitch)
-            text = await _labels.ReadCountAsync(bitmap, pixels, pitch, ct, cells: 1.5)
-                   ?? await _labels.ReadCountAsync(bitmap, pixels, pitch, ct, cells: 1.5, lit: true);
+        // A band that shows no print (CountInk) reads nothing, plain or lit: it isn't read (the speed round, 2026-11-04).
+        var (text, _) = CountInk(bitmap, StashReader.CountBand(pixels, pitch))
+            ? await _labels.ReadCountOrLitAsync(bitmap, pixels, pitch, ct)
+            : (null, false);
+        // The wider band's plain reading, where it was read already.
+        string? wide = null;
+        var wideRead = false;
+        if (text is null && pixels.Width > pitch && CountInk(bitmap, StashReader.CountBand(pixels, pitch, 1.5)))
+        {
+            (text, var lit) = await _labels.ReadCountOrLitAsync(bitmap, pixels, pitch, ct, cells: 1.5);
+            (wide, wideRead) = (lit ? null : text, true);
+        }
         if (text is null || !text.Contains('/'))
             return (text, null);
         var print = PrintOf(text, lineRead);
         if (pixels.Width > pitch)
         {
-            var wide = await _labels.ReadCountAsync(bitmap, pixels, pitch, ct, cells: 1.5);
+            if (!wideRead)
+                wide = await _labels.ReadCountAsync(bitmap, pixels, pitch, ct, cells: 1.5);
             if (PrintOf(wide, lineRead) is { } other && (print is null || other.Current.ToString().Length > print.Value.Current.ToString().Length))
                 (text, print) = (wide, other);
         }
         return (text, print);
     }
+
+    /// <summary>Whether a count's band shows print: a few pixels light in their brightest channel (the game's white print and
+    /// its red one alike, as the lit reading takes them).</summary>
+    internal static bool CountInk(SKBitmap bitmap, SKRectI band)
+    {
+        var light = 0;
+        for (var y = Math.Max(0, band.Top); y < Math.Min(bitmap.Height, band.Bottom); y++)
+        {
+            for (var x = Math.Max(0, band.Left); x < Math.Min(bitmap.Width, band.Right); x++)
+            {
+                var c = bitmap.GetPixel(x, y);
+                if (Math.Max(c.Red, Math.Max(c.Green, c.Blue)) >= CountInkLevel && ++light >= CountInkPixels)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // Measured on the real sets of 2026-10-27, 2026-10-28 and 2026-11-03 and the layout round's (2026-11-04, 2,720 count
+    // bands read plain and lit): every band either reading read anything in, digits or not, has at least 53 pixels of 90
+    // or more in its brightest channel (a count's print 204 to 255 at its brightest, a dim "SPEC" 100 to 110); 219 bands have
+    // fewer than 3 and read nothing. The grid's lines are 73 to 96 (LabelInkLevel): a line's light pixel may keep a band
+    // read, never skip one with print.
+    private const int CountInkLevel = 90;
+    private const int CountInkPixels = 3;
 
     /// <summary>A printed "current/max" as the recognition reads it: junk before the first digit and after the last dropped
     /// (the cell's line read as "\" or "|"), and a "1" after the maximum that makes it more than the current's reach (the

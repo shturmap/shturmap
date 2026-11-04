@@ -210,7 +210,7 @@ internal static class OcrSpike
             return;
 
         // ---- Windows, one way after the other ----
-        var engine = reader.Engine;
+        var engine = reader.Pool.First;
         var variants = new List<Variant>();
         var loop = new Variant("Windows, the reader's loop", "Windows");
         var loopTolerant = new Variant("Windows, the reader's loop, tolerant fold", "Windows", tolerant: true);
