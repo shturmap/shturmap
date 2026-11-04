@@ -737,7 +737,7 @@
     <comment>en: {name} {total}</comment>
   </data>
   <data name="DeskReadingScreenshot" xml:space="preserve">
-    <value>LESE DEINEN SCREENSHOT</value>
+    <value>DEIN SCREENSHOT WIRD GELESEN</value>
     <comment>en: READING YOUR SCREENSHOT</comment>
   </data>
   <data name="DeskHeadReading" xml:space="preserve">
