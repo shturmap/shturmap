@@ -7,7 +7,11 @@ What it prints stays here: no quest texts, logs, screenshots or dumps go into th
 
 ## When
 
-- **tarkov.dev's data changed**: new quests or items, an event, a wipe. At the latest before each release.
+- **tarkov.dev's data changed**: new quests or items, an event, a wipe. At the latest before each release. The dev build
+  compares each load with the snapshot it kept last and says once when something the rules read changed past the
+  thresholds: "tarkov.dev's PvE data changed: Customs 2 extracts, 1 boss's chance; 5 quests' objectives (data-drift
+  report, docs/UPDATES.md)", the whole list in a report in the data folder's `data-drift` (DESIGN.md §8, "Developer
+  aids", *tarkov.dev's data changed*; owner, 2026-11-04, D5).
 - **The game was patched**: the log folders' names carry the build (`log_2026.01.01_…_1.1.5.1.47510`). The dev build
   says it once: "Game build … is new: time for the checks after a patch".
 - **A player reports** something missing or wrong on a map or a card.
@@ -24,6 +28,18 @@ The commands refresh the cache (`%LOCALAPPDATA%\Shturmap\cache\tarkov-dev`) that
 German texts are for `ExtractRulesTests` and `ItemCardTests`. Compare the counts (tasks, maps, traders, definitions)
 with the last run below. Every map should say `svg` or `tiles`: one with `NONE` has no definition in maps.json and
 drops out of Plan.
+
+Then `shturmap-cli drift pve` and `shturmap-cli drift regular`: the fresh cache against the snapshot the dev build kept
+last (`%LOCALAPPDATA%\Shturmap-dev\data-drift\<mode>-kept.json`), the same report its notice writes: per map the
+extracts, transits, locks, switches, spawn points, hazards and bosses added, removed or moved (5 m or more), a boss's
+chance changed by 10 points or more or its likeliest zone, the raid time and access keys; quests added or removed, their
+objectives, needed items and requirements, an objective's wording (within one language); the hideout levels' needs;
+items, mobs and traders added or removed. Prices are never compared. The report ends with tarkov-changes.com's page of
+the game's own changes, to read by hand for what tarkov.dev hasn't caught up with (nothing is fetched from it). Take
+what it lists into the audits of step 2. `--keep` makes the cache's snapshot the kept one once the checks are done (the
+dev build then says nothing more of it); `--save <file>` writes the snapshot to a file, and `shturmap-cli drift
+<old.json> <new.json>` compares two such files. No kept snapshot yet (a new PC, a new data folder): the dev build's next
+start, or `--keep`, makes one.
 
 Then `shturmap-cli grid`: each map's squad grid (DESIGN.md §4, "Map drawing", *The grid*). **A new map gets its
 entry**: one flagged `NEW` has no fixed A1, so its grid starts at its bounds (the app log says so once) and may move

@@ -178,6 +178,9 @@ public partial class App : Application
         _session.StudyOverride = GameSession.StudyOverrideFor(cli);
         // A newer game build says the checks after a patch are due (docs/UPDATES.md); a made-up log has no news.
         _session.NoticeGameBuilds = !cli.Contains("--snapshot") && !cli.Contains("--fake-game");
+        // tarkov.dev's data changed past the thresholds says so, with a report (docs/UPDATES.md); a run that only takes
+        // pictures would take the news before the developer's own session.
+        _session.NoticeDataDrift = !cli.Contains("--snapshot") && !cli.Contains("--fake-game") && !cli.Contains("--demo");
 #endif
         ChooseLanguage(cli);
         PrepareTextSize(cli);

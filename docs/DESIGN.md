@@ -1065,6 +1065,15 @@ quoting it anywhere new.
   TarkovTracker and MAYAK (GPL-3.0), Tarkov Pilot (no licence), RatScanner (source-available, based on the Elastic
   License). Facts learned from them (log formats, file paths) are reimplemented. The idea comes from TarkovEyes
   (MelGP, MIT); Shturmap is a from-scratch rebuild and takes no code from it.
+- **tarkov-changes.com stays out of the app for players** (owner, 2026-11-04, decision page: D5 "developer side only":
+  "I think we need to have this in mind on the developer side and get a notification when things change substantially
+  that means we need to adapt the app. I don't think the changes in tarkov-changes should be user-facing through
+  shturmap."). Its build-by-build diff of the game client's files (an event's infection rates, boss chances, enemy
+  lists) is not shown to players and not fetched: the site refuses automated fetches, and its API needs a developer
+  key whose terms couldn't be read. tarkov.dev's data, which Shturmap downloads anyway, carries no event, patch or game
+  version fields, so what changed in it is found by comparing loads: a developer build does that and tells the
+  developer, with a pointer to tarkov-changes.com's page to read by hand (§8, "Developer aids", *tarkov.dev's data
+  changed*). Nothing of it reaches a release.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.
@@ -5805,6 +5814,35 @@ committing app changes (CLAUDE.md).
   `game.build` in the study log (`GameBuild`, `GameSession.NoticeGameBuilds`). The first build ever seen is only kept;
   an older one (a test server's install) is no news; snapshot and fake-game runs leave it alone. A release has none
   of it: the checks are the developer's.
+- **tarkov.dev's data changed** (owner, 2026-11-04, decision page: D5 "developer side only": "I think we need to have
+  this in mind on the developer side and get a notification when things change substantially that means we need to
+  adapt the app. I don't think the changes in tarkov-changes should be user-facing through shturmap."). Beside the game
+  build's notice: a developer build makes a snapshot of each load of tarkov.dev's data, of what docs/UPDATES.md lists as
+  the rules' assumptions (`DriftSnapshot`: by id, so it compares across the data's languages), and compares it with the
+  one it kept last in the data folder's `data-drift` (`<mode>-kept.json`; `DataDrift.See`); the item sources' load adds
+  the hideout levels' needs. What counts (`DataDrift`, the thresholds in the report): a map, extract, transit, lock,
+  switch, boss, quest, objective, mob, trader, item or hideout level added or removed; an extract, transit, lock or
+  switch moved 5 m or more, and a spawn point or hazard (they carry no ids) with none of its kind within 5 m on the
+  other side; a boss's highest chance changed by 10 points or more, or the zone of its likeliest spawn; any change of
+  a field the rules read (an extract's faction, internal name, switches or transfer item, a transit's target, a lock's
+  key, a switch's activations, the raid time, the access keys; a quest's trader, map, level, faction, Kappa and
+  Lightkeeper marks, prerequisites and needed keys; an objective's type, count, maps, zones, places by map, items, keys,
+  found-in-raid, gear and weapon conditions, kill targets, exit statuses and exit; a hideout level's needs); an
+  objective's wording (a hash) only between snapshots of one language. Prices and offers are never compared (they
+  change by the minute), nor loot spawns and containers, nor an objective's places' exact positions. When something
+  counts it says once, for 20 s, "tarkov.dev's PvE data changed: Customs 2 extracts, 1 boss's chance; 5 quests'
+  objectives (data-drift report, docs/UPDATES.md)" (at most four groups, then "N more"), with a line in the app log and
+  `data.drift` in the study log, and writes the whole list to `data-drift\<mode>-<time>.txt` (the newest 20 a mode
+  kept), item, quest and trader ids said by their names, ending with the thresholds and tarkov-changes.com's page of
+  the game's own changes (`https://pve.tarkov-changes.com/latest` for PvE, `https://changes.tarkov-changes.com/latest`
+  otherwise) for the developer to read by hand: Shturmap fetches nothing from it (its site refuses automated fetches,
+  and its API's terms couldn't be read). The new snapshot is then the kept one, so a change is said once; the first
+  ever is only kept. Snapshot, fake-game and demo runs (and so the developer view and the layout check) leave it alone
+  (`GameSession.NoticeDataDrift`), as they would take the news before the developer's own session. Its text is English
+  in code, as the game build's notice is: developer texts aren't translated (the logs, the CLI and the dev aids are
+  read by whoever fixes Shturmap). `shturmap-cli drift [mode]` prints the same report for the cache against the kept
+  snapshot by hand (docs/UPDATES.md, step 1; `--keep`, `--save <file>`, or two snapshot files against each other). A
+  release has none of it (`#if DEVTOOLS`; the comparison itself is a plain class of the data layer, as `GameBuild` is).
 - **The icon.** `brand\build.cs` makes `Shturmap-dev.ico`: the same mark, only recoloured, on the app's "kept" cyan
   (#3FD2E0) plate with the Ш in the plate's dark. `Logo.Dev` picks the variant; `.\eng\dotnet.ps1 run brand\build.cs
   -- dev-panel <png>` draws all three candidates beside the release icon (a cyan plate, a cyan band across the foot,

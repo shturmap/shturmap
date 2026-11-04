@@ -969,6 +969,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 Study.Game("data.loaded", ("mode", mode), ("activeQuests", _quests.Values.Count(q => q.State == QuestState.Active)),
                     ("planTop", _plan.FirstOrDefault()?.NormalizedName));
                 StartSources(mode, data.Language);
+#if DEVTOOLS
+                // The data against the snapshot kept last: the developer is told when it changed substantially.
+                SeeDataDrift(() => DriftSnapshot.Of(data, DateTimeOffset.Now));
+#endif
             }
             finally
             {
@@ -1235,6 +1239,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     _sources = sources;
                     _sourcesFailures = 0;
                     Publish();
+#if DEVTOOLS
+                    // The hideout's needs against the snapshot kept last (never the prices).
+                    SeeDataDrift(() => DriftSnapshot.Of(mode, language, sources, DateTimeOffset.Now));
+#endif
                 }
                 finally
                 {

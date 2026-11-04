@@ -52,6 +52,69 @@ measured. **Measured** (`shturmap-cli desk --menus`; before = main afdd15d):
   touched.
 - The M4A1's found-in-raid check is gold where the others are grey: the answers leave it unjudged ("fir ?").
 
+## 2026-11-04: tarkov.dev's data changed (D5), and items later quests need (D4, deferred)
+
+**D5, built: developer side only** (owner, decision page: "I think we need to have this in mind on the developer side
+and get a notification when things change substantially that means we need to adapt the app. I don't think the
+changes in tarkov-changes should be user-facing through shturmap."). A developer build compares each load of
+tarkov.dev's data with the snapshot it kept last (`DriftSnapshot`, `DataDrift`; the data folder's `data-drift`) on what
+docs/UPDATES.md lists as the rules' assumptions, never prices, and says once in a line what changed past the
+thresholds, beside the game build's notice, with the whole list in a report that ends with tarkov-changes.com's page to
+read by hand (nothing fetched from it). `shturmap-cli drift` runs it by hand (docs/UPDATES.md, step 1). DESIGN.md §8,
+"Developer aids", *tarkov.dev's data changed*, and §3, "tarkov-changes.com stays out of the app for players". Checked
+on the real cache (local only): a PvE snapshot of 1.4 MB in about 2 s with the load; a copy changed by hand (an extract
+12 m off, a boss 20 points down, a quest gone, one objective's wording, a keycard more on a hand-in, an item more)
+reported exactly those six, and an extract 2 m off and a spawn point 2 m off not at all.
+
+**Open (D5):** the thresholds are first guesses (5 m, 10 points; any change of a field): the first real notices will
+show whether spawn points or bosses' zones move by noise; tune them in `DataDrift` then. A language switch between two
+loads leaves the wording uncompared once. The objectives' places are compared by map and count, not by position.
+
+**D4, items later quests need (TarkovTracker or not): deferred** (owner: "Keep this idea for later and properly put
+that for future next steps including the research results so we can make proper decisions on that."). The question:
+should Shturmap tell, per item, which quests still to come need it, and should it take the player's progress from
+TarkovTracker to do so? What the research of 2026-11-04 found (ideas only, nothing copied: RatScanner and RatEye are
+source-available under a licence based on the Elastic License 2.0, TarkovTracker and TarkovMonitor are GPL-3.0;
+DESIGN.md §3):
+
+- **What RatScanner shows.** For the one item it scans by hotkey (a capture of the screen around the mouse, against §2
+  on both counts), the quest need still left, split into active now, available now, later (with the level it unlocks
+  at) and conditional, with how much of it must be found in raid and how much counts towards Kappa; the hideout's need
+  less the modules built and the parts already handed in; and teammates' needs. Its progress comes from the game's logs
+  by default (the notifications log's task started, failed and finished messages, kept in TarkovTracker's backup
+  format); TarkovTracker is optional.
+- **TarkovTracker today.** The site is tarkovtracker.org, run from a community fork (`tarkovtracker-org/TarkovTracker`,
+  Nuxt and Supabase, active in November 2026); the original tarkovtracker.io's repository stopped in February 2025, and
+  the old `tarkovtracker.org/api/v2` answers 410 Gone. Its API (`https://api.tarkovtracker.org`) takes a token, one per
+  game mode (PvP, PvE, seasonal), at most three an account: `GET /token` (the token's permissions), `GET /progress`,
+  `GET /team/progress`, `POST /progress/task/{id}`, `POST /progress/task/objective/{id}`. Progress holds the level,
+  faction, trader levels and standing, each task's state, objective counts, hideout modules built and hideout parts
+  handed in. Free accounts get 1,000 reads and 100 writes a day (paid up to 5,000 and 600), reset at 00:00 UTC;
+  `/progress` sends an ETag and may be cached for 15 s. TarkovMonitor (GPL-3.0) reads the game's logs and pushes task
+  states to the same API. Its full API was not verified.
+- **What Shturmap has already.** From json.tarkov.dev: every quest's prerequisites, minimum level and trader
+  requirements, its hand-in items with count and found-in-raid, its needed keys, and each hideout level's item needs
+  (loaded for the desk). From the game's logs: every quest's state over all the sessions on disk (not quests finished
+  before the oldest log; the prerequisites of a quest seen active or done imply part of them). And the desk's keep
+  mark already works out NOW (an active quest needs it), NEXT (a quest the active ones unlock) and LATER (further down
+  the tree) from that tree, plus a hideout module's need regardless of the hideout's level (DESIGN.md §2, the stash
+  desk; §4, *The stash desk*). So most of the feature is showing what the keep mark already knows in more places
+  (the item card, BRING, a KEEP list), with no new source.
+- **What TarkovTracker would add, and cost.** It would add the hideout levels built (so a module's need could drop
+  once built), partial hand-ins, trader standing, quests finished before the oldest log on disk, and a squad's needs.
+  It would cost an account and a token the player pastes in, a second service besides tarkov.dev, traffic tied to the
+  player's account, about one read every 90 s to stay inside the free tier's day, and two conflicts with DESIGN.md:
+  hideout tracking is a not-goal (§1), and quest states come from the game's logs alone (§4, principle 7) would have to
+  change. Squads' needs touch the not-goal of sharing between players (§1).
+- **The options as the panel had them.** A: build it from what Shturmap has (the quest tree and the logs' states, the
+  hideout's need shown regardless of level, as the keep mark does); no account, no new service, no change to §1 or §4.
+  B: A plus TarkovTracker read-only, for players who have an account (built levels, quests before the logs); needs the
+  §1 and principle 7 decisions first. C: not now. **Recommended: A**, as the panel did: it answers the question with
+  the data already loaded and keeps Shturmap's rules; B can follow on its own decision if players miss the built
+  levels.
+- **Not verified** (the research's own list): the app's order of the desk's marks and the Tasks view (only the CLI's
+  was read), and TarkovTracker's API past the endpoints above.
+
 ## 2026-11-01: design review of 0.7.5's additions
 
 **Asked** (the coordinator, after 0.7.5's release): a design lead's review, with the frontend-design skill's lens and
