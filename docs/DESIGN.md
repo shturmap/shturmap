@@ -6113,7 +6113,10 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   "Walk" take screenshots along clicked places.
 - Triggers for what no file reaches: the Report dialog, the question after a crash, the update-ready line (which,
   as designed, stays hidden in a raid), a failed data load (offline, 404, 503; data back with "Reload data") and
-  the "no game" notice.
+  the "no game" notice. A script's `trigger contend` (2026-11-04) has the window's thread wait 0.4 s for a lock
+  another thread holds, inside a frame XAML draws, with work queued for the thread before it, and the app log says
+  what the wait went through and whether the work ran inside it ("The window's thread waits without dispatching",
+  "Reports").
 - "What's in this build" shows `dev\changelog.json` beside the app (written by `eng\dev.ps1`: the build's commit
   and time, its commits newest first, with a filter: is a change in this build?), or "No changelog in this build"
   with the app's version and commit.
@@ -6769,6 +6772,25 @@ every issue goes through it, and the app's report is offered beside it.
   earlier Send too, at once and at the next start, and such a record stays on the PC (2026-10-04: approved records
   went out before the setting was read). A sent one is deleted; records are kept 30 days, twenty at most.
   Never sent: memory dumps, screenshots, game files, ids, quest lists, the readings log.
+- **The window's thread waits without dispatching** (the crash of 2026-11-04, in a raid with screenshot taps: the
+  owner's dev build 0.7.6-dev.261104184031 ended with Microsoft.UI.Xaml.dll's fail-fast 0xc000027b, E_UNEXPECTED, no
+  managed exception, so no record but the unexpected exit's). The user-mode dump Windows kept showed the window's thread
+  inside XAML's layout of a template (its generated `IComponentConnector.Connect`), waiting in `Monitor.Enter` under
+  ComWrappers' registration of a COM wrapper (one table and one Monitor lock for every thread), held at that moment by
+  another thread (the extract list's reader was decoding the new raid screenshot through WinRT). On a single-threaded
+  apartment the .NET runtime's wait for a contended lock dispatches window messages (COM's modal loop); one was XAML's
+  own, and XAML, entered again in the middle of its layout, ended the process. The taps' code wasn't on the stack. So
+  the window's thread has a SynchronizationContext of its own (`WindowThreadContext`, set in `App`'s constructor over
+  WinUI's): it asks for wait notification, the runtime hands it every alertable wait of the thread, a contended lock's
+  included, and it waits on the handles alone, dispatching nothing, as WPF's dispatcher waits while it lays out; posts
+  and sends go to WinUI's context as before. The window's thread waits only for work that runs elsewhere, never for
+  work that needs the thread itself. Held by `WindowThreadContextTests`; the replay
+  `tools\qa\screenshot-taps-crash.devscript` plays the owner's sequence and, with the developer script's `trigger
+  contend`, the dump's moment: a lock held by another thread waited for inside a frame XAML draws, with work queued for
+  the thread before it (with the runtime's own wait that work ran inside the wait; now it runs after). The fail-fast
+  itself is a race no headless step makes happen on demand. A native fail-fast can't be caught by managed code;
+  exceptions in the window's callbacks still reach `Application.UnhandledException` and become crash records, as
+  before.
 - **How it goes out.** Sentry (Functional Software, Inc.), EU data region. Only the SDK's event types and envelope
   format are used: `ReportEnvelopes` builds the envelope from what the player saw and `ReportSender` posts it, so
   nothing is added on the way (no machine name, installation id, IP, breadcrumbs, sessions or tracing) and the

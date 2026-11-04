@@ -6,6 +6,20 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-04: the crash in a raid with screenshot taps
+
+**Reported** (the owner's dev build 0.7.6-dev.261104184031 ended in a raid on Customs, 0.5 s after an ordinary
+screenshot that followed three taps: Microsoft.UI.Xaml.dll's fail-fast 0xc000027b, E_UNEXPECTED, no managed
+exception). **Found** from the user-mode dump Windows kept (`dotnet-dump analyze`): the window's thread, inside XAML's
+layout of a template, waited for the runtime's lock on its table of COM wrappers while another thread held it (the
+extract list's reader decoding the new screenshot); the runtime's wait on the window's apartment dispatches window
+messages, XAML was entered again from it and failed fast. The taps' code wasn't on the stack. **Fixed**: the window's
+thread waits without dispatching (`WindowThreadContext`; DESIGN.md §8, "Reports", *The window's thread waits without
+dispatching*), with `WindowThreadContextTests`, the developer script's `trigger contend` and the replay
+`tools\qa\screenshot-taps-crash.devscript`. **Open**: the fail-fast itself is a race no headless step makes happen on
+demand; the replay shows the wait dispatching queued work inside XAML's frame before the fix and not after. Worth a
+look in the owner's next raids with the dev build: no "closed unexpectedly" record.
+
 ## After 0.8.0: What's New as proper cards (first thing of the next release)
 
 **Asked** (the owner, 2026-11-04, evening, with 0.8.0's documents written: "Actually make proper What's New cards, the

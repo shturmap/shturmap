@@ -287,6 +287,59 @@ public sealed partial class MainWindow
         var cards = _cards.Cards.OfType<ICard>().Select(c => c.Mode == CardMode.Held ? c.Title + " (held)" : c.Title).ToList();
         return cards.Count == 0 ? "none" : string.Join(" > ", cards);
     }
+    /// <summary>
+    /// "trigger contend": the window's thread waits <paramref name="hold"/> for a lock another thread holds, from inside a
+    /// frame XAML is drawing (its Rendering event), as XAML's layout of a template waited for the runtime's table of COM
+    /// wrappers in the crash of 2026-11-04 (Rules.WindowThreadContext): with the runtime's own wait, which dispatches window
+    /// messages, XAML could be entered again from it and end the process; through the window's context the wait dispatches
+    /// nothing. What the wait went through goes into the app log once it's over.
+    /// </summary>
+    internal string DevContend(TimeSpan hold)
+    {
+        var gate = new object();
+        var holding = 0;
+        EventHandler<object>? frame = null;
+        frame = (_, _) =>
+        {
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= frame;
+            var holder = new Thread(() =>
+            {
+                lock (gate)
+                {
+                    Volatile.Write(ref holding, 1);
+                    Thread.Sleep(hold);
+                }
+            }) { IsBackground = true, Name = "Developer view: contend" };
+            holder.Start();
+            while (Volatile.Read(ref holding) == 0)
+                Thread.SpinWait(50);
+            var context = SynchronizationContext.Current as WindowThreadContext;
+            var before = context?.Waits ?? 0;
+            // Work queued for the window's thread before the wait, as XAML's own was: it runs inside the wait only if the
+            // wait dispatches, and then it lays the window out again from inside XAML's frame.
+            var waiting = false;
+            var ranInside = false;
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, () =>
+            {
+                ranInside = waiting;
+                if (waiting)
+                    ((FrameworkElement)Content).UpdateLayout();
+            });            var started = DateTime.Now;
+            waiting = true;
+            lock (gate)
+            {
+            }
+            waiting = false;
+            var waited = (DateTime.Now - started).TotalMilliseconds;
+            AppLog.Info(FormattableString.Invariant($"Developer view: contend: the window's thread waited {waited:0} ms for a held lock inside a frame, ")
+                        + (context is null ? "with the runtime's own wait" : FormattableString.Invariant($"through the window's context ({context.Waits - before} waits)"))
+                        + (ranInside ? "; work queued for the thread ran inside the wait" : "; nothing ran inside the wait"));
+        };
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += frame;
+        Map.Redraw();
+        return FormattableString.Invariant($"contend: the window's thread waits {hold.TotalMilliseconds:0} ms for a held lock in the next frame");
+    }
+
     internal void DevShowCrash()
     {
         CrashRecord record;

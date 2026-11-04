@@ -1,0 +1,79 @@
+# QA replay of the crash of 2026-11-04 in a raid with screenshot taps (the owner's dev build 0.7.6-dev.261104184031:
+# Microsoft.UI.Xaml.dll's fail-fast 0xc000027b, E_UNEXPECTED, 0.5 s after an ordinary screenshot that came during the
+# plate's fade, with the whole map held after three taps that had overridden the area's move in flight). How to run it, what
+# the dump showed and what each still must show: screenshot-taps-crash.md beside this file. Times are in seconds.
+#
+# The steps play the owner's sequence as the app and study logs had it (made-up positions on Customs, not the owner's),
+# then its variants, then the dump's moment itself: the window's thread waiting for a lock another thread holds, inside a
+# frame XAML draws (trigger contend). No snapshot step lies between a code and the position after it: a snapshot takes
+# 0.15 to 1.4 s and would move the times.
+
+tour end
+# Text size x1.25, as the owner's (settings' Text size, larger).
+textsize larger
+map customs
+wait 3
+load
+steps
+start
+wait 3
+pos -220.21 1.07 -141.94 90
+wait 7
+
+# The owner's first two codes, both fine: two taps to the area, and 6.9 s later two to near.
+taps 2 0.2
+wait 6.9
+taps 2 0.2
+wait 6
+
+# The crash's sequence: an ordinary screenshot at a new position (it pings), the second 0.24 s later (two taps: the area,
+# a 0.6 s move) and the third 0.24 s after that (three taps: the whole map, overriding the area's move 0.24 s into it);
+# then a new ordinary position 3.3 s after the code, while the plate (3 s, then 0.3 s of fade) fades; then the 0.5 s
+# after which the process died, and a few seconds more.
+pos -212.7 1.07 -135.2 60
+wait 0.24
+taps 2 0.24
+wait 3.3
+pos -205.3 1.07 -128.6 60
+wait 4
+snapshot %TEMP%\shturmap-qa\screenshot-taps-crash\c1-whole-held
+
+# Two taps from the whole map: back to the view before the three taps, near.
+taps 2 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps-crash\c2-near
+wait 3.5
+
+# Variant: the third tap during the area's move, sooner (0.1 s into it), then a new position with the plate still up.
+taps 3 0.1
+wait 1.5
+pos -198.4 1.07 -121.7 45
+wait 4
+# Variant: a new position while the whole map is held and no plate is up.
+pos -190.2 1.07 -115.9 45
+wait 2
+snapshot %TEMP%\shturmap-qa\screenshot-taps-crash\c3-whole-no-plate
+
+# The dump's moment: a new position while the whole map is held, then the window's thread waiting 0.4 s for a lock another
+# thread holds, inside a frame XAML draws, as XAML's layout of a template waited for the runtime's table of COM wrappers.
+pos -186.0 1.07 -112.1 45
+wait 0.5
+trigger contend
+wait 3
+snapshot %TEMP%\shturmap-qa\screenshot-taps-crash\c4-after-contend
+
+# Two taps: back to near, as before.
+taps 2 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps-crash\c5-near-again
+wait 3.5
+
+# Variant: What's New's taps preview (0.8.0's first line) played and ended right before a real code.
+whatsnew 1
+wait 3
+whatsnew leave
+taps 2 0.2
+wait 0.8
+snapshot %TEMP%\shturmap-qa\screenshot-taps-crash\c6-after-preview
+wait 3
+exit
