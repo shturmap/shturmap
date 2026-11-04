@@ -209,6 +209,15 @@ operational task, added to the set or updating it, and the list's countdowns ref
   lower left, a countdown beside it (owner, 2026-10-25; until then the tab was told and left); a tab with a story or
   side quest selected gives no task, and its list's entries still refresh countdowns. A Tasks table without any
   countdown (STORY or SIDE, presumably) is told and not read.
+- **The desk's layout looks first** (owner, 2026-11-04, decision page: D1 C + D, "speed in the order"): where the stash
+  desk's reading is asked for (the data and the item file in hand), its layout pass (the whole picture's words, the
+  frames; about 0.3 s) looks before the tasks reader. A picture it finds to be the GEAR tab or the stash is read for the
+  desk at once, its outline and regions handed over as they come (§4, *While a screenshot is read*) and its whole reading
+  taken into the page before the Tasks check and the stash marks run (the desk 0.6 to 0.9 s sooner on the owner's five
+  GEAR pictures of 2026-11-03, measured); any other picture (a Tasks screen, the trading screen, a picture of nothing the
+  app reads) goes to the tasks reader and then the stash's as above, the layout pass's 0.3 s before them. A Tasks screen
+  never opens the desk: the layout pass hands nothing over for it. (A picture the tasks reader takes for a Tasks screen
+  after the desk read it keeps both readings; not seen.)
 - **How much of it:** the picture's left two thirds (0.665 of its width: the right third carries the player's name
   and money on a trader's tab and the game's toasts with the screenshot's path), read with Windows' text recognition
   in English (the table's words are the English game's; the German game's aren't known; a countdown no way reads, with
@@ -1526,6 +1535,17 @@ place*; UI QA pass of step 2, F3) shows and goes at once, without motion. A stil
 developer script's `snapshot`) draws the entering cells whole: the storyboard's opacity runs on the compositor, which
 that render doesn't take, though the window's thread reads it as it goes (measured 2026-10-25, UI QA pass of step 2,
 F2), so the cells' entry is checked by eye on the dev build, not headless.
+**The desk's fourth motion: the sweep while a screenshot is read** (owner, 2026-11-04, decision page: D1 C + D, the
+owner's note "Also maybe the sweep animation in the outlines?", made after the panel had called a sweep a fourth desk
+motion; the owner's decision, so the desk now moves four ways): over the outlines of a region still being read
+(*While a screenshot is read*), a soft band of the ink's light, 7 % at its middle and fading to nothing at its edges, two
+and a half cells wide (100 DIP at the least), crosses the page from left to right at 700 DIP a second, then rests 0.8 s
+past its right edge and crosses again (`Rules.DeskReadingRules`): about 2.6 s over a 1600-DIP page, one band for the
+whole page from the reading's start, so the regions being read shimmer together and a page built again as a region is
+read keeps its phase. Only cells of no item in a region being read take it: an item already on the page, a region read,
+a slot box with nothing outlined in it never shimmer. It is driven by the window's own timer (33 ms), so a still catches
+it where it is. With the effects off, and in a `--snapshot` run, there is no sweep: the outlines stand still. One switch
+takes it out (`DeskReadingRules.Sweep`), should the owner not like it after trying it.
 **The linked set breathes** (owner, 2026-10-17: the linked highlight "really helps pre-attentively highlight elements …
 However, the pre-attentiveness goes away directly after the highlight was done … the highlights are a bit too faint").
 While the pointer lights a linked set (a trader's portrait, a boss's name or marker, an item; "Visual language", the
@@ -3236,6 +3256,30 @@ through the same timer and player, at its real volume.
     a pick, a language) draws each cell's picture from the bitmap the page already has (`DeskBoard.ArtOf`, the last two
     builds' kept), in its first frame; until 2026-10-26 a new bitmap was blank until its file was decoded again (measured
     with `tools\qa\desk-prices.devscript`: 3 of 52 pictures drawn in the first frame after new prices, 52 of 52 since). Colours keep their meanings ("Visual language"): no red or green for down and up, only arrows and signs.
+  - **While a screenshot is read** (owner, 2026-11-04, decision page: D1 C + D, with the owner's note "Also maybe the
+    sweep animation in the outlines?"; the owner asked for "a visual feedback that we detect that the user wants to get the
+    value of the items … like … Spotify … placeholder albums": on the owner's PC a GEAR picture took 2.25 to 3.71 s to read,
+    nothing on screen changing until all of it was done). From the moment the file is seen, the status bar says
+    "SCREENSHOTS · READING", "· READING" in amber, until every reading of it is taken. About 0.3 s in, where the layout pass
+    finds the GEAR tab or the stash, the desk comes up as a reading brings it (in the map's place, the GEAR tab's fixed
+    layout), the screenshot's own item frames standing as empty outlines in their cells (`DeskReader.Outline`: the
+    rectangles the grids' lines give, a slot whose box shows a label's ink; honest placeholders, the shapes the
+    screenshot's), each region it shows headed "BACKPACK · READING" until it is read; then each region fills in as it is
+    read, its cells coming in as a reading's do; the totals count up at the end, as ever (C). Over no page the head line
+    says "READING YOUR SCREENSHOT" until then, its right end empty. With the page up (D: the owner took five screenshots in
+    30 s), the page stays: the head line keeps its totals and says READING in amber at its right end, in the prices'
+    age's place, from the moment the file is seen; the regions being read are headed "· READING"; an item new to the page
+    (a frame where the page has nothing) stands as its outline until its region is read; a region read unchanged moves
+    nothing and its word goes; a changed one comes in where it stands, as a reading's changed region does; at the end the
+    totals count up. The page under way is the page in hand with the regions read so far merged in as the reading's end
+    merges them and the outline where nothing is read yet (`DeskUnderway.Compose`); its time stays the page's, so nothing
+    steps back before the reading is taken. A one-line notice, "Reading your screenshot…", only where half a second
+    passes with no desk on screen for the reading (a Tasks screen, a picture of nothing the app reads, a slow first
+    reading; 0.5 s is the panel's guess, a notice shown for the layout pass's 0.3 s would flash); it goes when the reading
+    is done or the desk comes up with it. The outlines of a region still being read sweep ("Design system", *Motion*). Not
+    in a raid: the in-raid glance keeps its plate as it was (its reading is the raid's inventory, a plate, not a page; the
+    hand-over is the menus' only). `tools\qa\reading-feedback.devscript` stages the states headless (the developer
+    script's `desk read <n> [<ms>]`).
   - **As built** (step B, 2026-10-19, part 2: the view; the coordinator's rules where the panels left a choice, for the
     owner to judge with the dev build):
     - *The switch*, a primary control (owner, 2026-10-19: "The Plan/Desk switch is way to small, needs much bigger.";

@@ -1,6 +1,7 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
@@ -175,6 +176,9 @@ public sealed partial class DeskBoard : Grid
         _countUp = DispatcherQueue.CreateTimer();
         _countUp.Interval = TimeSpan.FromMilliseconds(33);
         _countUp.Tick += (_, _) => CountUpTick();
+        _sweep = DispatcherQueue.CreateTimer();
+        _sweep.Interval = TimeSpan.FromMilliseconds(33);
+        _sweep.Tick += (_, _) => SweepTick();
         // The cells' marks are laid out by the size the text is drawn at: anew when it changes.
         TextScale.Changed += () =>
         {
@@ -185,7 +189,11 @@ public sealed partial class DeskBoard : Grid
 
     /// <summary>The app is ending (MainWindow.StopForExit): the totals' count-up stops, so no tick comes after the window's
     /// XAML is down (SafetyTests.Timers).</summary>
-    public void Stop() => _countUp.Stop();
+    public void Stop()
+    {
+        _countUp.Stop();
+        _sweep.Stop();
+    }
 
     /// <summary>The page on screen, for the layout check and the developer view.</summary>
     public DeskView? View => _view;
@@ -257,10 +265,15 @@ public sealed partial class DeskBoard : Grid
     /// apart, and the totals count up from what the head line said (from nothing on the page's first showing); without,
     /// the page stands at once (animation effects off, a snapshot run).
     /// </summary>
-    public void Show(DeskView? view, IReadOnlySet<string> entering, bool motion)
+    /// <param name="countUp">The totals count up even where no region comes in: the end of a reading whose regions came in
+    /// as they were read (owner, 2026-11-04, D1 C + D).</param>
+    public void Show(DeskView? view, IReadOnlySet<string> entering, bool motion, bool countUp = false)
     {
         var had = _view is not null;
         _view = view;
+        _motion = motion;
+        if (view?.Underway is null)
+            _sweepStart = null;
         var cells = Build(motion ? entering : null);
         ShowAge(DateTimeOffset.Now);
         // No page: the next counts up from nothing, as a first showing does (What's New's desk preview shows the same page anew).
@@ -270,7 +283,21 @@ public sealed partial class DeskBoard : Grid
             return;
         }
         var to = (view.Sheet.Totals.OnYou, view.Sheet.Totals.Stash);
-        if (motion && entering.Count > 0 && to != _shown)
+        if (view.Underway is { } underway)
+        {
+            // While a screenshot is read the totals wait for its end (owner, 2026-11-04, D1 C + D): over a page that stood
+            // before, the head line keeps what it said; over none, "READING YOUR SCREENSHOT", and the totals count up from
+            // nothing at the end.
+            _countUp.Stop();
+            if (!underway.HadPage)
+            {
+                _shown = (0, 0);
+                _head.Text = RuleTexts.DeskReadingScreenshot;
+            }
+            else if (!had || string.IsNullOrEmpty(_head.Text) || _head.Text == RuleTexts.DeskReadingScreenshot)
+                HeadAt(to);
+        }
+        else if (motion && (entering.Count > 0 || countUp) && to != _shown)
         {
             _from = had ? _shown : (0, 0);
             _countStart = DateTime.Now;
@@ -314,20 +341,44 @@ public sealed partial class DeskBoard : Grid
     /// </summary>
     public void ShowAge(DateTimeOffset now)
     {
-        if (_view is not { } view || DeskPageRules.PricesAge(view, now) is not { } age)
+        // A screenshot being read over a page that stood (owner, 2026-11-04, D1 D): "READING" in amber in the age's place,
+        // until the desk's reading of it is in; over no page the head line itself says it (DeskReadingRules.ReadingAtRight).
+        if (_view is { } reading && DeskReadingRules.ReadingAtRight(reading, _reading))
+        {
+            if (_age.Text != RuleTexts.DeskHeadReading)
+                _age.Text = RuleTexts.DeskHeadReading;
+            _ageAmber = true;
+            _age.Foreground = Brush("AmberBrush");
+            _age.Visibility = Visibility.Visible;
+            return;
+        }
+        // Over no page the head line says READING YOUR SCREENSHOT and its right end stays empty until the totals come.
+        if (_view is not { } view || view.Underway is { HadPage: false } || DeskPageRules.PricesAge(view, now) is not { } age)
         {
             _age.Visibility = Visibility.Collapsed;
             return;
         }
         if (_age.Text != age.Text)
             _age.Text = age.Text;
-        if (_ageAmber != age.Amber || _age.Visibility != Visibility.Visible)
+        if (_ageAmber != age.Amber || _age.Visibility != Visibility.Visible || _age.Foreground != Brush(age.Amber ? "AmberBrush" : "MutedBrush"))
         {
             _ageAmber = age.Amber;
             _age.Foreground = Brush(age.Amber ? "AmberBrush" : "MutedBrush");
         }
         _age.Visibility = Visibility.Visible;
     }
+
+    /// <summary>Whether a screenshot is being read and the desk's reading of it isn't in yet (MainWindow says so as it changes):
+    /// over a page that stood, the head line's right end says READING (owner, 2026-11-04, D1 D).</summary>
+    public void ShowReading(bool reading)
+    {
+        if (_reading == reading)
+            return;
+        _reading = reading;
+        ShowAge(DateTimeOffset.Now);
+    }
+
+    private bool _reading;
 
     /// <summary>PgUp and PgDn: the page up or down by most of what shows.</summary>
     public void PageBy(int direction)
@@ -483,6 +534,8 @@ public sealed partial class DeskBoard : Grid
         _cellViews.Clear();
         _boxes.Clear();
         _steppedBack.Clear();
+        _sweeps.Clear();
+        _sweep.Stop();
         var entered = new List<DeskCellView>();
         // No page: the one line. A page of no region (a reading that read nothing; the desk file as CLEAR left it, 2026-10-26
         // to 27) stands as the page does, every region in its place as never read.
@@ -575,6 +628,7 @@ public sealed partial class DeskBoard : Grid
         _stemsDue = true;
         foreach (var cell in _cellViews)
             cell.Pinned = _pinned.Contains(cell.Key);
+        StartSweep(view, size);
         return entered;
     }
 
@@ -596,8 +650,17 @@ public sealed partial class DeskBoard : Grid
             Spacing = DeskPageRules.HeadGap, Tag = region.Key, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
         };
-        var headWords = DeskPageRules.HeadOf(region, page, now);
+        var reading = _view?.Underway?.Reading.Contains(region.Key) == true && !folds;
+        var headWords = reading ? DeskPageRules.Head(region, page) : DeskPageRules.HeadOf(region, page, now);
         var head = Head(folds ? headWords + FoldedMark : headWords, size, width);
+        if (reading)
+        {
+            // "BACKPACK · READING", the word in amber, while the screenshot being read shows the region and it isn't read yet
+            // (owner, 2026-11-04, D1 C + D). It takes no more room than the date its head keeps room for.
+            head.Text = "";
+            head.Inlines.Add(new Run { Text = headWords + "\u00A0" });
+            head.Inlines.Add(new Run { Text = RuleTexts.DeskRegionReading, Foreground = Brush("AmberBrush") });
+        }
         // The linked highlight's gold behind the head of a window whose cell is pointed at, as wide as the words.
         var light = new Border { Background = Brush("LinkBrush"), Opacity = 0, IsHitTestVisible = false, Margin = new Thickness(-4, -2, -4, -2) };
         var lit = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
@@ -605,7 +668,7 @@ public sealed partial class DeskBoard : Grid
         lit.Children.Add(head);
         block.Children.Add(HeadCell(folds ? DeskPageRules.Head(region, page) + FoldedMark : DeskPageRules.Head(region, page), lit, size, width));
         var firstCell = _cellViews.Count;
-        if (DeskPageRules.NotAttached(sheet) is { } line)
+        if (!reading && DeskPageRules.NotAttached(sheet) is { } line)
             block.Children.Add(new TextBlock { Style = (Style)Application.Current.Resources["NoteText"], Text = line, MaxWidth = width });
 
         var comes = entering?.Contains(region.Key) == true;
@@ -964,6 +1027,78 @@ public sealed partial class DeskBoard : Grid
         Canvas.SetLeft(frame, part.I * size + inset.Left);
         Canvas.SetTop(frame, part.J * size + inset.Top);
         return frame;
+    }
+
+    // ---- the sweep over the outlines of a region being read ----
+
+    // The outlines that sweep: each cell of no item in a region being read, its band and the band's move; where the cell
+    // stands on the page, once laid out.
+    private sealed class Swept(DeskCellView cell, TranslateTransform move, double band)
+    {
+        public DeskCellView Cell { get; } = cell;
+        public TranslateTransform Move { get; } = move;
+        public double Band { get; } = band;
+        public double? X { get; set; }
+    }
+
+    private readonly List<Swept> _sweeps = [];
+    private readonly DispatcherQueueTimer _sweep;
+    private DateTime? _sweepStart;
+    private bool _motion;
+
+    /// <summary>How many outlines sweep on the page now (the developer view, tests by eye).</summary>
+    public int Sweeping => _sweeps.Count;
+
+    // The outlines of the regions being read sweep (owner, 2026-11-04, decision page: D1 C + D, the owner's note "Also maybe
+    // the sweep animation in the outlines?"; docs/DESIGN.md "Design system", *Motion*, the desk's fourth way): a soft band of
+    // the ink's light, at most 7 %, crosses the page from left to right over the cells of no item in those regions,
+    // DeskReadingRules.SweepSpeed DIP a second, then rests DeskReadingRules.SweepRest; one band for the whole page, so the regions
+    // being read shimmer together. None with the effects off or in a snapshot run: the outlines stand still. Behind one
+    // switch, DeskReadingRules.Sweep.
+    private void StartSweep(DeskView view, double size)
+    {
+        if (!DeskReadingRules.Sweep || !_motion || view.Underway is not { Reading.Count: > 0 } underway)
+            return;
+        var ink = (Windows.UI.Color)Application.Current.Resources["InkColor"];
+        foreach (var cell in _cellViews)
+        {
+            if (!underway.Reading.Contains(cell.Region.Key) || cell.Sheet.Cell.Ids.Count > 0 || cell.Width <= 0 || cell.Height <= 0)
+                continue;
+            var band = DeskReadingRules.SweepBand(size);
+            var move = new TranslateTransform { X = -band };
+            var gradient = new LinearGradientBrush { StartPoint = new Point(0, 0.5), EndPoint = new Point(1, 0.5) };
+            gradient.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, ink.R, ink.G, ink.B), Offset = 0 });
+            gradient.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(DeskReadingRules.SweepAlpha, ink.R, ink.G, ink.B), Offset = 0.5 });
+            gradient.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, ink.R, ink.G, ink.B), Offset = 1 });
+            var lane = new Canvas
+            {
+                IsHitTestVisible = false,
+                Margin = new Thickness(1),
+                Clip = new RectangleGeometry { Rect = new Rect(0, 0, Math.Max(0, cell.Width - 2), Math.Max(0, cell.Height - 2)) },
+            };
+            lane.Children.Add(new Rectangle { Width = band, Height = Math.Max(0, cell.Height - 2), Fill = gradient, RenderTransform = move });
+            cell.Children.Add(lane);
+            _sweeps.Add(new Swept(cell, move, band));
+        }
+        if (_sweeps.Count == 0)
+            return;
+        // One band from the reading's start: a page built again as each region is read keeps its phase.
+        _sweepStart ??= DateTime.Now;
+        _sweep.Start();
+    }
+
+    private void SweepTick()
+    {
+        if (_sweeps.Count == 0 || _page.ActualWidth <= 0)
+            return;
+        var at = DeskReadingRules.SweepAt((DateTime.Now - (_sweepStart ?? DateTime.Now)).TotalSeconds, _page.ActualWidth);
+        foreach (var swept in _sweeps)
+        {
+            if (swept.X is null && swept.Cell.ActualWidth > 0)
+                swept.X = swept.Cell.TransformToVisual(_page).TransformPoint(new Point(0, 0)).X;
+            if (swept.X is { } x)
+                swept.Move.X = Math.Clamp(at - swept.Band / 2 - x, -swept.Band, swept.Cell.ActualWidth + swept.Band);
+        }
     }
 
     // ---- the head line ----

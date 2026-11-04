@@ -756,4 +756,12 @@
     <value>Mach in den Menüs des Spiels einen Screenshot von deinem Stash.</value>
     <comment>en: Screenshot your stash in the game's menus.</comment>
   </data>
+  <data name="StatusScreenshotsReading" xml:space="preserve">
+    <value>· wird gelesen</value>
+    <comment>en: · Reading</comment>
+  </data>
+  <data name="NoticeReadingScreenshot" xml:space="preserve">
+    <value>Lese deinen Screenshot…</value>
+    <comment>en: Reading your screenshot…</comment>
+  </data>
 </root>

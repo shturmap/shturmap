@@ -10,7 +10,7 @@ namespace Shturmap.Game.Tests;
 // match, the printed condition) or draw their own (the frames, a whole GEAR tab with made-up names, read with Windows'
 // recognition like the stash reader's tests); the real screenshots are read in tests\Shturmap.Session.Tests
 // (DeskRealPictureTests), which skip without them.
-public sealed class DeskReaderTests : IDisposable
+public sealed partial class DeskReaderTests : IDisposable
 {
     private readonly string _root = Directory.CreateTempSubdirectory("shturmap-desk-").FullName;
 

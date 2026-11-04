@@ -736,4 +736,16 @@
     <value>{name} {total}</value>
     <comment>en: {name} {total}</comment>
   </data>
+  <data name="DeskReadingScreenshot" xml:space="preserve">
+    <value>LESE DEINEN SCREENSHOT</value>
+    <comment>en: READING YOUR SCREENSHOT</comment>
+  </data>
+  <data name="DeskHeadReading" xml:space="preserve">
+    <value>WIRD GELESEN</value>
+    <comment>en: READING</comment>
+  </data>
+  <data name="DeskRegionReading" xml:space="preserve">
+    <value>· WIRD GELESEN</value>
+    <comment>en: · READING</comment>
+  </data>
 </root>

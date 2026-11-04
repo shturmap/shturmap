@@ -537,6 +537,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     [ObservableProperty] public partial bool ScreenshotsOk { get; set; }
 
+    /// <summary>A menu screenshot is being read: "· READING" in amber after the SCREENSHOTS word (owner, 2026-11-04, D1 C + D).</summary>
+    [ObservableProperty] public partial bool ScreenshotReading { get; set; }
+
     [ObservableProperty] public partial string DataText { get; set; } = AppTexts.StatusData;
 
     [ObservableProperty] public partial bool DataOk { get; set; }

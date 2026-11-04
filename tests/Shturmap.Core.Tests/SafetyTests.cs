@@ -104,7 +104,7 @@ public class SafetyTests
         [Path.Combine("Shturmap.App", "Controls", "CardStack.cs")] = 2, // Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "Linked.cs")] = 1, // a lost focus's wait (LinkGrace): Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "MapView.cs")] = 4, // StopDrawing, from StopForExit
-        [Path.Combine("Shturmap.App", "Controls", "DeskBoard.cs")] = 1, // the totals' count-up: Stop, from StopForExit
+        [Path.Combine("Shturmap.App", "Controls", "DeskBoard.cs")] = 2, // the totals' count-up and the sweep while a screenshot is read: Stop, from StopForExit
         [Path.Combine("Shturmap.App", "Controls", "TextScale.cs")] = 1, // stopped as the window closes
         [Path.Combine("Shturmap.App", "Dev", "DevView.cs")] = 1, // stopped as the developer view closes, before the app exits
     };

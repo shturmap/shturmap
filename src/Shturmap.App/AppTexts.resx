@@ -756,4 +756,12 @@
     <value>Screenshot your stash in the game's menus.</value>
     <comment>The stash desk with nothing read yet: one muted line where the page would be.</comment>
   </data>
+  <data name="StatusScreenshotsReading" xml:space="preserve">
+    <value>· Reading</value>
+    <comment>Status bar, after the word for the screenshots folder, in amber, while a menu screenshot is being read, from the moment the file is seen until it is read (owner, 2026-11-04: feedback while a screenshot is read). Shown in capitals: SCREENSHOTS · READING.</comment>
+  </data>
+  <data name="NoticeReadingScreenshot" xml:space="preserve">
+    <value>Reading your screenshot…</value>
+    <comment>One-line notice at the top centre, only when a menu screenshot's reading has gone on for half a second with no stash desk to show for it (a Tasks screen, a picture of nothing the app reads, a slow first reading); it goes when the reading is done.</comment>
+  </data>
 </root>

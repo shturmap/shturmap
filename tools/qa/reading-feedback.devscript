@@ -1,0 +1,46 @@
+# QA replay of the feedback while a screenshot is read (owner, 2026-11-04, decision page: D1 C + D, with the owner's note
+# "Also maybe the sweep animation in the outlines?"): the made-up desk's readings staged slowed ("desk read <n> <ms>": the
+# status bar's READING at once, the outline 0.3 s in, a region every <ms>, then the page in hand), over no page (C) and
+# over the page up (D). How to run it, and what each still must show: reading-feedback.md beside this file. Times are in
+# seconds.
+
+# A --dev-view session's tour opens by itself once the data is there: ended first, its notice waited out.
+tour end
+map customs
+wait 7
+
+# C: no page yet. At once the status bar says SCREENSHOTS · READING over Plan; 0.3 s in the desk comes up with the
+# screenshot's frames as empty outlines, every region "· READING", the head line READING YOUR SCREENSHOT; a region read
+# every 0.9 s comes in; at the end the totals count up.
+desk read 1 900
+snapshot %TEMP%\shturmap-qa\reading-feedback\c-0s
+wait 0.45
+snapshot %TEMP%\shturmap-qa\reading-feedback\c-outline
+wait 0.6
+snapshot %TEMP%\shturmap-qa\reading-feedback\c-sweep
+wait 0.3
+snapshot %TEMP%\shturmap-qa\reading-feedback\c-sweep2
+wait 1.6
+snapshot %TEMP%\shturmap-qa\reading-feedback\c-mid
+wait 6
+snapshot %TEMP%\shturmap-qa\reading-feedback\c-done
+
+# D: the page up, the same screenshot again. The page stays; READING at the head line's right end; each region "· READING"
+# until read, then its word goes and nothing moves.
+desk read 1 900
+snapshot %TEMP%\shturmap-qa\reading-feedback\d-0s
+wait 0.45
+snapshot %TEMP%\shturmap-qa\reading-feedback\d-outline
+wait 2.2
+snapshot %TEMP%\shturmap-qa\reading-feedback\d-mid
+wait 6
+snapshot %TEMP%\shturmap-qa\reading-feedback\d-done
+
+# D with an item new to the page: reading 2's screenshot, the backpack with a LEDX more at 3,4, stands as its outline among
+# the backpack's items until the backpack is read.
+desk read 2 1500
+wait 0.45
+snapshot %TEMP%\shturmap-qa\reading-feedback\d-new
+wait 4
+snapshot %TEMP%\shturmap-qa\reading-feedback\d-new-done
+exit

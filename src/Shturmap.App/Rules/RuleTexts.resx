@@ -736,4 +736,16 @@
     <value>{name} {total}</value>
     <comment>The in-raid glance's plate, one name in the line after ALSO (GlanceAlso): a looted part it had no room to draw and what it holds. {name}: the part's head ("BACKPACK"); {total}: a total in roubles ("412k+ ₽").</comment>
   </data>
+  <data name="DeskReadingScreenshot" xml:space="preserve">
+    <value>READING YOUR SCREENSHOT</value>
+    <comment>The stash desk's head line, in its muted capitals, while the first screenshot of a page is read: the desk stands with the screenshot's item frames as empty outlines, filled in region by region; the totals count up when it is done. Capitals.</comment>
+  </data>
+  <data name="DeskHeadReading" xml:space="preserve">
+    <value>READING</value>
+    <comment>The stash desk's head line, at its right in amber, in place of the prices' age, while another screenshot is read with the page already up; the totals stay until it is done. Capitals.</comment>
+  </data>
+  <data name="DeskRegionReading" xml:space="preserve">
+    <value>· READING</value>
+    <comment>The stash desk: after a region's head (TACTICAL RIG, BACKPACK, a window's title), in amber, while the screenshot being read shows that region and it isn't read yet: "BACKPACK · READING". Capitals.</comment>
+  </data>
 </root>

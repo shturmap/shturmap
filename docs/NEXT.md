@@ -6,6 +6,30 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## 2026-11-04: feedback while a screenshot is read
+
+**Asked** (the owner, from the decision page of 2026-11-04, D1: C + D, "Also maybe the sweep animation in the
+outlines?"): feedback while a stash or GEAR screenshot is read, "like Spotify's placeholder albums". **Measured** on the
+owner's PC (2026-11-03, GEAR at 2560×1440): reading starts 8 ms after the file is written and took 2.25 to 3.71 s, the
+desk's part 1.65 to 2.83 s of it, its layout pass about 0.3 s; nothing changed on screen until the end. **Built**
+(DESIGN.md §2, *The desk's layout looks first*; §4, *While a screenshot is read*; "Design system", *Motion*, the desk's
+fourth motion): the status bar's "SCREENSHOTS · READING" at once; the desk's layout pass first, its outline (every item's
+frame from the lines, cells of no item) handed over about 0.3 s in and the desk up with it, each region handed over as
+it is read and filled in, the whole reading taken before the Tasks check and the stash marks (`DeskStep`,
+`DeskReader.Outline`, `MenuScreenshotReader`, `GameSession.DeskReading`, `DeskUnderway.Compose`); over a page up, the page
+stays, READING at its head line's right end and on the regions being read, a new item's outline among the page's
+items; a one-line notice only after half a second with no desk on screen; the sweep over the outlines of a region being
+read, behind `DeskReadingRules.Sweep`. A developer step stages it headless (`desk read <n> [<ms>]`;
+`tools\qa\reading-feedback.devscript` and `.md`). Tests: `DeskUnderwayTests`, `DeskReadingRulesTests`,
+`DeskReadingSessionTests` (the outline, then the region, then the page taken while the reading is still under way; a
+Tasks screen asks the desk nothing and publishes no outline), `DeskReaderTests` (the drawn GEAR tab hands over its
+outline first, then each region, the frames where the cells read stand; the menus' reader hands the desk over whole, a
+dark picture nothing). **Left open:** the in-raid glance has no feedback (its plate isn't a page; the hand-over is the
+menus' only); a slot box outlined looks like an empty one (both the cell's ground in its frame); the outline's frames can
+differ from the cells read where a label later joins or splits them (the reading's end puts the read ones in); the
+notice's 0.5 s and the sweep's pace are guesses for the owner to judge on the dev build; the layout pass now comes before
+the Tasks check, so a Tasks screen's reading starts about 0.3 s later than before.
+
 ## 2026-11-04: the stash at its very top read as a window
 
 **Asked** (the owner, after playing on 2026-11-03 with the dev build: "when you scroll to the very top of the stash the
