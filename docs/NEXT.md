@@ -6,6 +6,17 @@ Item 5 (one design system) was added on 2026-10-02, item 6 (no game installed) o
 (2026-10-02), item 5 on 2026-10-03, item 6 the same day (`9ff9268`, merged in `d8b1bb0`); 2 is open.
 `docs/DESIGN.md` stays the binding spec: update it in the same change as each item.
 
+## After 0.8.0: What's New as proper cards (first thing of the next release)
+
+**Asked** (the owner, 2026-11-04, evening, with 0.8.0's documents written: "Actually make proper What's New cards, the
+last ones were not really that great"). Asked what "proper" means: a panel of card designs first, the same design with
+better content, or 0.8.0 shipped as it is with the cards next; the owner took the last. So 0.8.0 keeps the lines as
+they are (a small glyph, a name and a sentence in Plan's rail, the preview on the map), and the next release starts
+with a design panel (CLAUDE.md, *Design panels*) of What's New card designs drawn in the app's look: for example a card
+per feature with a large picture or animation of it and how to use it, stepped through, against today's lines and
+previews (DESIGN.md §4, *What's New*; the owner's D4 B of 2026-10-27, "each feature should have a icon and a appropriate
+picture or even animation"). The owner picks; the pick is built and recorded in DESIGN.md.
+
 ## 2026-11-04: screenshot taps
 
 **Asked** (the owner: "We do not want to work with global macros in the app. What we can do, however, is to check if
