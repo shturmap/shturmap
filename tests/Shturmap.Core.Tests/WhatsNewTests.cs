@@ -155,7 +155,7 @@ public class WhatsNewTests
     public void Every_preview_the_app_knows_shows_one()
     {
         Assert.All(WhatsNew.Previews, preview => Assert.True(WhatsNew.ShowsPreview(preview), preview));
-        // 0.5.0's tour:5 line, the one the owner reported on 2026-10-15, is fourth (tools\qa\whatsnew-tour-line.devscript).
+        // 0.5.0's tour:5 line, the one the owner reported on 2026-10-15, is fourth (its replay, tools\qa\whatsnew-tour-line, retired 2026-11-04).
         var hyena = WhatsNew.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "docs", "whats-new.md")))
             .Single(s => s.Label == "0.5.0");
         Assert.Equal("tour:5", hyena.Items[3].Preview);

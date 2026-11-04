@@ -65,6 +65,62 @@ public class DeskReadingSessionTests
         Assert.True(File.Exists(Path.Combine(rig.AppFolder, "desk.json")));
     }
 
+    // Release UI QA pass of 0.8.0, 2026-11-04 (the developer script's staging ended a re-reading with every region changed,
+    // the mode's first): the same screenshot read again over the page (D) changes nothing from its outline to its end, and
+    // its end is no mode's first, so nothing on the page comes in anew (Rules.DeskReadingRules.Entering).
+    [Fact]
+    public async Task The_same_screenshot_read_again_over_the_page_changes_nothing_under_way_or_at_its_end()
+    {
+        var outlined = new DeskPage(DateTimeOffset.Now, [Stash(new DeskCell(0, 0, 1, 2, []), new DeskCell(3, 0, 1, 1, []))]);
+        var views = new List<DeskView>();
+        await using var rig = new SessionRig(configure: (paths, locations) => new GameSession(paths, locations)
+        {
+            GivenData = DeskSessionTests.Data,
+            GivenSources = DeskSessionTests.Sources,
+            DeskStepReader = async (_, _, at, step, _) =>
+            {
+                await step(new DeskOutlined(DeskScreen.Stash, outlined with { ReadAt = at }));
+                var read = Stash(new DeskCell(0, 0, 1, 2, [Water]), new DeskCell(3, 0, 1, 1, [Wallet]) { Holds = DeskHolds.Contents });
+                await step(new DeskRegionRead(read));
+                return new DeskReading(DeskScreen.Stash, new DeskPage(at, [read]), 5);
+            },
+        });
+        rig.Session.Changed += s =>
+        {
+            if (s.Desk is { } desk)
+            {
+                lock (views)
+                    views.Add(desk);
+            }
+        };
+        rig.Log("Session mode: Pve");
+        await rig.StartAsync();
+        await rig.Until(s => s.Data is not null && s.Sources is not null, "the data and the item file");
+        MenuScreenshot(rig);
+        var first = await rig.Until(s => s.Desk is { Underway: null, Reading: 1 } && !s.ScreenshotReading, "the first page taken");
+        Assert.True(first.Desk!.First);
+        lock (views)
+            views.Clear();
+
+        MenuScreenshot(rig);
+        var again = await rig.Until(s => s.Desk is { Underway: null, Reading: 2 } && !s.ScreenshotReading, "the same screenshot taken again");
+        List<DeskView> seen;
+        lock (views)
+            seen = [.. views.Where(v => v.Reading == 2)];
+        // Under way: the page stood (D), nothing changed at any step.
+        Assert.Contains(seen, v => v.Underway is not null);
+        Assert.All(seen.Where(v => v.Underway is not null), v =>
+        {
+            Assert.True(v.Underway!.HadPage);
+            Assert.Empty(v.Changed);
+        });
+        // The end: nothing changed, not the mode's first, the page's items where they stood.
+        Assert.Empty(again.Desk!.Changed);
+        Assert.False(again.Desk.First);
+        Assert.Equal(first.Desk.Sheet.Regions.Single().Cells.Select(c => (c.Cell.I, c.Cell.J, c.Cell.ItemId)),
+            again.Desk.Sheet.Regions.Single().Cells.Select(c => (c.Cell.I, c.Cell.J, c.Cell.ItemId)));
+    }
+
     [Fact]
     public async Task The_desk_is_taken_before_the_stash_marks_are_read()
     {

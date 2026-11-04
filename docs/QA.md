@@ -181,7 +181,8 @@ PASS (<n> nits) | FAIL (<n> blocks, <n> should, <n> nits)
 `tools\qa\` holds the replays of flows, one `<flow>.devscript` and one `<flow>.md` of expectations per flow; a feature's
 pass runs its flow's script on the Debug build as its `.md` says, then once at the smallest window, and in de-DE only
 where its texts are new; a release pass runs every script once, as its `.md` says. The
-first is `whatsnew-tour-line` (the 0.5.0 card's tour line); `extract-roll-call` (2026-10-15) replays the extract
+first was `whatsnew-tour-line` (the 0.5.0 card's tour line; retired 2026-11-04: What's New opens no tour since
+2026-10-27, so its click opened nothing and its stills showed none of what it was for); `extract-roll-call` (2026-10-15) replays the extract
 list's roll call, YOUR EXTRACTS THIS RAID, from a list the script hands the session; `update-ready` (2026-10-15) the
 update band under MAP and its cue, UPDATE READY, from `trigger update` (the next patch taken for downloaded) through a
 raid and back; `operational-feedback` (2026-10-19) a Tasks screenshot's operational tasks read, from `tasks 5 ended`:
@@ -230,15 +231,15 @@ new position, and a slow double that is no code.
   still is taken, and per still what it must and must not show, with the DESIGN.md words it holds to.
 - `DevToolsTests` read every script here: a `.md` beside it, every step one the app knows, every still under
   `%TEMP%\shturmap-qa\<flow>\`, `exit` last.
-- **Running one**, as `whatsnew-tour-line.md` says, from the repository's root (quiet: the app ends with the script):
+- **Running one**, as `extract-roll-call.md` says, from the repository's root (quiet: the app ends with the script):
 
 ```powershell
 .\eng\dotnet.ps1 build Shturmap.slnx
-$qa = Join-Path $env:TEMP 'shturmap-qa\whatsnew-tour-line'
+$qa = Join-Path $env:TEMP 'shturmap-qa\extract-roll-call'
 if (Test-Path $qa) { Remove-Item -Recurse -Force $qa }
 $exe = (Get-ChildItem src\Shturmap.App\bin\Debug -Recurse -Filter Shturmap.exe | Select-Object -First 1).FullName
-$script = (Resolve-Path tools\qa\whatsnew-tour-line.devscript).Path
-$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --follow --verbose --data `"$qa\data`" --dev-script `"$script`""
+$script = (Resolve-Path tools\qa\extract-roll-call.devscript).Path
+$app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --no-follow --verbose --data `"$qa\data`" --dev-script `"$script`""
 $app.WaitForExit()
 ```
 

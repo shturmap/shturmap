@@ -1,0 +1,20 @@
+# QA replay drafted in the release UI QA pass of 0.8.0 (2026-11-04): the same screenshot read again over the page (D of
+# reading-feedback.devscript), then stills past its end, to see that the page keeps every item once the re-reading (which
+# changed nothing) is in: nothing goes out, nothing comes in. How to run it, and what each still must show:
+# reading-reread-windows.md beside this file. Times are in seconds.
+tour end
+map customs
+wait 7
+desk read 1 900
+wait 12
+snapshot %TEMP%\shturmap-qa\reading-reread-windows\c-end
+desk read 1 900
+wait 8.4
+snapshot %TEMP%\shturmap-qa\reading-reread-windows\d-end-1s
+wait 2
+snapshot %TEMP%\shturmap-qa\reading-reread-windows\d-end-3s
+wait 5
+snapshot %TEMP%\shturmap-qa\reading-reread-windows\d-end-8s
+wait 10
+snapshot %TEMP%\shturmap-qa\reading-reread-windows\d-end-18s
+exit

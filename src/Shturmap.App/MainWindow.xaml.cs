@@ -2484,19 +2484,29 @@ public sealed partial class MainWindow : Window
 
     private Task<bool> OpenSettingsForSnapshotAsync() => OpenForSnapshotAsync(SettingsFlyout, SettingsButton);
 
-    // A flyout opened for a snapshot's picture, once it has opened and laid out its contents.
+    // A flyout opened for a snapshot's picture, once it has opened and laid out its contents. It may take its time: in the
+    // release UI QA pass of 0.8.0 (2026-11-04), on a PC busy with other builds, the English quest view's settings didn't open
+    // within the 3 s waited then (its help took 7 s to draw) and the view had no settings.png at either size, unsaid.
+    private static readonly TimeSpan SnapshotFlyoutWait = TimeSpan.FromSeconds(10);
+
     private static async Task<bool> OpenForSnapshotAsync(Flyout flyout, FrameworkElement button)
     {
         if (button.XamlRoot is null)
+        {
+            AppLog.Info($"Snapshot: {button.Name}'s flyout not opened, its button not in the window");
             return false;
+        }
         var opened = new TaskCompletionSource();
         void Done(object? sender, object e) => opened.TrySetResult();
         flyout.Opened += Done;
         try
         {
             ShowWithoutFocus(flyout, button);
-            if (await Task.WhenAny(opened.Task, Task.Delay(3000)) != opened.Task)
+            if (await Task.WhenAny(opened.Task, Task.Delay(SnapshotFlyoutWait)) != opened.Task)
+            {
+                AppLog.Info($"Snapshot: {button.Name}'s flyout didn't open within {SnapshotFlyoutWait.TotalSeconds:0} s, so no picture of it");
                 return false;
+            }
             await Task.Delay(300); // one layout pass for its contents
             return true;
         }

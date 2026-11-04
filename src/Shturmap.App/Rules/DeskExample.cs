@@ -298,8 +298,7 @@ public static class DeskExample
     public static DeskView Underway(int reading, DeskPage? before, int read, GameMode mode, int counter, Func<string, string>? traderName, DateTimeOffset now,
         IReadOnlyList<string>? order = null)
     {
-        var page = Page(Math.Clamp(reading, 1, Readings), before is null ? null : FirstOf(before));
-        var shown = page.Regions.Where(r => r.ReadAt == page.ReadAt).ToList();
+        var (page, shown) = ShownOver(reading, before);
         var rank = (order ?? []).Select((key, i) => (key, i)).ToDictionary(p => p.key, p => p.i, StringComparer.Ordinal);
         var readFirst = shown.OrderBy(r => rank.GetValueOrDefault(r.Key, rank.Count)).ToList();
         var outline = new DeskPage(page.ReadAt, shown.Select(r => r with
@@ -315,6 +314,32 @@ public static class DeskExample
             FactsOf = Priced,
             Underway = new DeskUnderway(reading2, before is { Regions.Count: > 0 }),
         };
+    }
+
+    /// <summary>
+    /// The page in hand at the end of a made-up reading staged over <paramref name="before"/> (the developer script's "desk
+    /// read"): <paramref name="page"/>, reading <paramref name="reading"/>'s page as <see cref="View"/> makes it, with what
+    /// the reading changed as the session's end says it, the merge of its screenshot's regions over the page before it
+    /// (<see cref="DeskLedger.Merge"/>, as <see cref="Underway"/> composes them), and not the mode's first. <see cref="View"/>
+    /// says what reading n changed over reading n - 1's page, and reading 1 is the mode's first with every region changed,
+    /// so reading 1 staged again over its own page ended with every region coming in anew: the whole page out and back
+    /// over some 3 s, where a reading that changed nothing moves nothing (release UI QA pass of 0.8.0, 2026-11-04). Over no
+    /// page (C), <paramref name="page"/> as it is.
+    /// </summary>
+    public static DeskView Taken(DeskView page, int reading, DeskPage? before)
+    {
+        if (before is null)
+            return page;
+        var (read, shown) = ShownOver(reading, before);
+        var (_, changed) = DeskLedger.Merge(before, new DeskPage(read.ReadAt, shown));
+        return page with { Changed = changed, First = false };
+    }
+
+    // Reading n's page over the page in hand (null for none), and the regions its screenshot shows: those it dated anew.
+    private static (DeskPage Page, List<DeskRegion> Shown) ShownOver(int reading, DeskPage? before)
+    {
+        var page = Page(Math.Clamp(reading, 1, Readings), before is null ? null : FirstOf(before));
+        return (page, page.Regions.Where(r => r.ReadAt == page.ReadAt).ToList());
     }
 
     // When reading 1's screenshot of a made-up page in hand was taken: its oldest region's.

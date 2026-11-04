@@ -22,11 +22,11 @@ wait 7
 snapshot %TEMP%\shturmap-qa\whatsnew-halloween\played
 
 # Held, it comes back at its end; let go, the player's map.
-whatsnew click 1
+whatsnew 0.7.3 click 1
 whatsnew leave
 wait 1.5
 snapshot %TEMP%\shturmap-qa\whatsnew-halloween\held
-whatsnew click 1
+whatsnew 0.7.3 click 1
 whatsnew leave
 wait 1.5
 snapshot %TEMP%\shturmap-qa\whatsnew-halloween\let-go

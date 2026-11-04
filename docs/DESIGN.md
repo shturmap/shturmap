@@ -3447,7 +3447,9 @@ through the same timer and player, at its real volume.
     the sweep goes over the same cells). Not
     in a raid: the in-raid glance keeps its plate as it was (its reading is the raid's inventory, a plate, not a page; the
     hand-over is the menus' only). `tools\qa\reading-feedback.devscript` stages the states headless (the developer
-    script's `desk read <n> [<ms>]`); `tools\qa\reading-sweep.devscript` catches the sweep's band in stills, and
+    script's `desk read <n> [<ms>]`, its end what the reading changed over the page it was staged over, as the
+    session's: release UI QA pass of 0.8.0, 2026-11-04, the same screenshot again ended with the whole page coming in
+    anew; `tools\qa\reading-reread-windows.devscript` stills past that end); `tools\qa\reading-sweep.devscript` catches the sweep's band in stills, and
     `tools\qa\run-real.ps1` drops real pictures of the git-ignored set into the developer view's fake game.
   - **As built** (step B, 2026-10-19, part 2: the view; the coordinator's rules where the panels left a choice, for the
     owner to judge with the dev build):
@@ -6143,8 +6145,9 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   monitor without taking the focus, and the app ends with the script; `--visible` shows both and keeps the app open
   after a script without `exit`, as before.
 - `tools\qa` keeps such scripts for a QA pass, each with what its stills must show beside it: run on a developer
-  build, they check in the window what no test reaches. `whatsnew-tour-line.devscript` (2026-10-15) replays the
-  owner's report on What's New's `tour:5` line (*What's New*, *The tour*); `extract-roll-call.devscript` (2026-10-15)
+  build, they check in the window what no test reaches. `whatsnew-tour-line.devscript` (2026-10-15) replayed the
+  owner's report on What's New's `tour:5` line (*What's New*, *The tour*), retired 2026-11-04 (release UI QA pass of
+  0.8.0: since D4 B the line opens and previews nothing, so its stills showed nothing it was for); `extract-roll-call.devscript` (2026-10-15)
   the roll call of a list read on Customs, in two raids, for stills of its start, its middle and its end ("Map
   drawing", *A list just read is called out*).
 

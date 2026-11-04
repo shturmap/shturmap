@@ -722,8 +722,10 @@ public sealed partial class MainWindow
             timer.Stop();
             _deskStaging = false;
             _deskExampleReading = Math.Clamp(reading, 1, DeskExample.Readings);
-            _deskExample = MadeUpDesk(now, counter);
-            AppLog.Info($"Example desk: reading {reading} in");
+            // What it changed over the page it was read over, as the session's end says it: the same screenshot again moves
+            // nothing (release UI QA pass of 0.8.0, 2026-11-04).
+            _deskExample = DeskExample.Taken(MadeUpDesk(now, counter), reading, before);
+            AppLog.Info($"Example desk: reading {reading} in, {_deskExample.Changed.Count} regions changed");
             UpdateDesk(now);
             ShowScreenshotReading(false);
         });

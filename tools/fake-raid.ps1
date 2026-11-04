@@ -318,7 +318,10 @@ if ($GroupPick) {
   PickStreets
 }
 if ($PlanOnly) {
-  $null = $p.WaitForExit(($SnapshotAfter + 45) * 1000)
+  # Room for a slow snapshot (2026-11-04: on a PC busy with other builds a quest view's run took 56 s of the 61 then
+  # allowed, and settings' flyout may now take 10 s of it): the app ends by itself once it is taken, so this is only the
+  # limit for one that hangs.
+  $null = $p.WaitForExit(($SnapshotAfter + 60) * 1000)
   if (-not $p.HasExited) { Stop-Process -Id $p.Id }
   Remove-Item -Recurse -Force -LiteralPath $root -ErrorAction SilentlyContinue
   Write-Output "Snapshots in $Out"
@@ -349,7 +352,7 @@ if (-not $HoldLoading) {
     Shot $raidMap.B
   }
 }
-$null = $p.WaitForExit(($SnapshotAfter + 45) * 1000)
+$null = $p.WaitForExit(($SnapshotAfter + 60) * 1000)
 if (-not $p.HasExited) { Stop-Process -Id $p.Id }
 Remove-Item -Recurse -Force -LiteralPath $root -ErrorAction SilentlyContinue
 Write-Output "Snapshots in $Out"

@@ -66,6 +66,53 @@ public class DeskReadingRulesTests
         Assert.Empty(DeskReadingRules.Entering(Keys(read), read, newReading: false, endsReading: false, new HashSet<string>()));
     }
 
+    // Release UI QA pass of 0.8.0, 2026-11-04: the same screenshot read again over the page (D) ended with every region
+    // "changed" and the mode's first, as reading 1 over no page is, so the whole page went out and came back in over some
+    // 3 s. At the end of a reading over a page, only what it changed over that page comes in, and only where it didn't
+    // come in while it was read.
+    [Fact]
+    public void At_the_end_of_a_reading_over_a_page_what_it_left_unchanged_moves_nothing()
+    {
+        var page1 = DeskExample.View(1, GameMode.Pve, 1, null, At);
+        var regions = DeskExample.Shown(1);
+
+        // D: reading 1's screenshot again. While it is read nothing comes in; at its end nothing either.
+        var cameIn = new HashSet<string>(StringComparer.Ordinal);
+        for (var read = 0; read <= regions; read++)
+        {
+            var view = DeskExample.Underway(1, page1.Sheet.Page, read, GameMode.Pve, 2, null, At);
+            Assert.Empty(view.Changed);
+            cameIn.UnionWith(DeskReadingRules.Entering(Keys(view), view, newReading: read == 0, endsReading: false, cameIn));
+        }
+        Assert.Empty(cameIn);
+        var again = DeskExample.Taken(DeskExample.View(1, GameMode.Pve, 2, null, At), 1, page1.Sheet.Page);
+        Assert.False(again.First);
+        Assert.Empty(again.Changed);
+        Assert.Empty(DeskReadingRules.Entering(Keys(again), again, newReading: false, endsReading: true, cameIn));
+        // Not even as a new reading the window hadn't seen under way.
+        Assert.Empty(DeskReadingRules.Entering(Keys(again), again, newReading: true, endsReading: false, new HashSet<string>()));
+
+        // Reading 2's screenshot over it: the backpack, a LEDX more, comes in as it is read and not again at the end.
+        cameIn.Clear();
+        var shown2 = DeskExample.Shown(2);
+        for (var read = 0; read <= shown2; read++)
+        {
+            var view = DeskExample.Underway(2, page1.Sheet.Page, read, GameMode.Pve, 3, null, At);
+            cameIn.UnionWith(DeskReadingRules.Entering(Keys(view), view, newReading: read == 0, endsReading: false, cameIn));
+        }
+        Assert.Equal(["backpack"], cameIn);
+        var changed = DeskExample.Taken(DeskExample.View(2, GameMode.Pve, 3, null, At), 2, page1.Sheet.Page);
+        Assert.False(changed.First);
+        Assert.Equal(["backpack"], changed.Changed);
+        Assert.Empty(DeskReadingRules.Entering(Keys(changed), changed, newReading: false, endsReading: true, cameIn));
+
+        // C, over no page: the page as reading 1 brings it, every region the mode's first (they came in as they were read).
+        var first = DeskExample.View(1, GameMode.Pve, 1, null, At);
+        var taken = DeskExample.Taken(first, 1, null);
+        Assert.Same(first, taken);
+        Assert.True(taken.First);
+    }
+
     [Fact]
     public void The_sweep_crosses_the_page_left_to_right_then_rests_past_its_edge()
     {

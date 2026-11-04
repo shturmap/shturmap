@@ -381,6 +381,10 @@ public sealed partial class MainWindow
         if (DevWhatsNewSection(version) is not { } newest)
             return version is null ? "no What's New in this build" : $"no What's New {version} in this build";
         ShowWhatsNew([newest], "dev");
+        // The pointer off the line it was on: its tint goes, but on the line held (WhatsNewPointerExited).
+        if (_devWhatsNewRow is { } was && !ReferenceEquals(was, _whatsNewHeldRow))
+            was.Background = new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        _devWhatsNewRow = null;
         if (line < 1)
         {
             // The pointer off the card: a preview ends, as it does when the pointer leaves a line.
@@ -389,9 +393,18 @@ public sealed partial class MainWindow
         }
         if (line > newest.Items.Count)
             return $"What's New {newest.Label} has {newest.Items.Count} lines";
+        // The line takes the linked tint, as the pointer's way onto it gives it (WhatsNewPointerEntered; release UI QA pass of
+        // 0.8.0, 2026-11-04: "the line tinted" couldn't be checked), and "whatsnew leave" takes it off again.
+        ((FrameworkElement)Content).UpdateLayout();
+        var key = $"{newest.Label}:{line - 1}";
+        if (DevWhatsNewRows(Content).FirstOrDefault(r => r.Tag as string == key) is { } row)
+        {
+            row.Background = Resource("LinkBrush");
+            _devWhatsNewRow = row;
+        }
         // As the pointer's way onto the line asks (WhatsNewPreviewOf): a line about the tour previews nothing, and the
         // preview of the line before ends, as the pointer's leaving that line ends it; no label over nothing staged.
-        Preview(WhatsNewPreviewOf($"{newest.Label}:{line - 1}"), TimeSpan.FromMilliseconds(1));
+        Preview(WhatsNewPreviewOf(key), TimeSpan.FromMilliseconds(1));
         return null;
     }
 

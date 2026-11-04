@@ -228,6 +228,11 @@ foreach ($culture in $Languages) {
         $unchecked.Add("$culture $size $view") | Out-Null
         continue
       }
+      # Settings is in every view's snapshot but a page's later screens (desk-2 ...): one without it wasn't checked there
+      # (release UI QA pass of 0.8.0, 2026-11-04: the English quest view had none at either size and nothing said so).
+      if ($view -notmatch '-\d+$' -and -not (Test-Path (Join-Path $folder 'settings.png'))) {
+        $unchecked.Add("$culture $size ${view}: no settings.png (the snapshot's settings didn't open; the app log says how long it waited)") | Out-Null
+      }
       foreach ($file in $files) {
         $result = Get-Content $file.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
         $picture = $result.picture

@@ -93,6 +93,24 @@ The pass's drafted replays are kept: `tools\qa\reading-sweep.devscript` (the ban
 **Open nits from that pass, for the owner:** at 900×560 the desk doesn't bring a region being read into view; a Tasks
 picture dropped into the developer view's fake game leaves no trace (a question of the tool, not the feature).
 
+**Release UI QA pass of 0.8.0, 2026-11-04, fixed (SHOULD):** the same screenshot read again over the page (D) ended with
+the whole page going out and coming back in over some 3 s (0.45 s after the end every item cell gone, the ZHUK and WZ
+windows last). The cause was the developer script's staging, not the app's reading: `desk read` ended on
+`DeskExample.View(n)`, which says what reading n changed over reading n − 1's page, and reading 1 is the mode's first
+with every region changed, so `DeskReadingRules.Entering` let every region come in again. It now ends on
+`DeskExample.Taken`: what the reading changed over the page it was staged over, by `DeskLedger.Merge` as the session's end
+says it, and no mode's first (the log: "Example desk: reading 1 in, 0 regions changed"). The session already did so; a
+test holds it now (`DeskReadingSessionTests`: the same screenshot again changes nothing under way or at its end), and
+`DeskReadingRulesTests` the staging's (nothing comes in at a re-reading's end; reading 2's backpack once, while read).
+The pass's drafted replay is kept, `tools\qa\reading-reread-windows.devscript` and `.md`. With it four faults of the QA
+tools: `whatsnew-halloween.devscript`'s two clicks name 0.7.3 (without a version they held 0.8.0's first line);
+`whatsnew-tour-line` is retired (What's New opens and previews nothing on a tour line since D4 B, so its stills showed
+none of what it was for; docs/QA.md's example runs `extract-roll-call`); the developer step `whatsnew <n>` gives the line
+the linked tint as the pointer does, and `whatsnew leave` takes it; a snapshot waits up to 10 s, not 3 s, for settings'
+flyout to open and says so in the app log when it doesn't (the English quest view had no `settings.png` at either size
+on a PC busy with other builds), `tools\layout-check.ps1` lists a view without one under "Not checked", and
+`tools\fake-raid.ps1` gives a run 60 s past its snapshot time, not 45.
+
 ## 2026-11-04: the stash at its very top read as a window
 
 **Asked** (the owner, after playing on 2026-11-03 with the dev build: "when you scroll to the very top of the stash the

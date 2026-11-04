@@ -574,18 +574,17 @@ public sealed class DevToolsTests : IDisposable
         }
     }
 
-    // The QA pass's replay of the tour:5 line (tools\qa): every step one the app knows, with what it takes.
+    // The QA pass's replay of 0.7.3's What's New lines (tools\qa): every line it points at or clicks is 0.7.3's. A click
+    // without a version is the newest card's: from 0.8.0 on, "whatsnew click 1" held 0.8.0's taps line, not the Halloween
+    // line (release UI QA pass of 0.8.0, 2026-11-04). The tour:5 line's replay is retired (What's New opens no tour).
     [Fact]
-    public void The_qa_replay_of_whats_news_tour_line_reads_without_errors()
+    public void The_qa_replay_of_0_7_3s_whats_new_lines_names_its_version_on_every_line_it_points_at()
     {
-        var (steps, errors) = DevScript.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "qa", "whatsnew-tour-line.devscript")));
+        var (steps, errors) = DevScript.Parse(File.ReadAllText(Path.Combine(RepositoryRoot(), "tools", "qa", "whatsnew-halloween.devscript")));
         Assert.Empty(errors);
-        Assert.Contains(steps, s => DevScript.WhatsNewOf(s) is (DevScript.WhatsNewAct.Click, > 0) && s.Verb == "whatsnew");
-        // The line of the owner's report: 0.5.0's fourth, its tour:5 line (0.6.0 is the newest card now).
-        Assert.Contains(steps, s => s.Verb == "whatsnew" && DevScript.WhatsNewVersionOf(s) == "0.5.0" && DevScript.WhatsNewOf(s) is (DevScript.WhatsNewAct.Click, 4));
-        Assert.Contains(steps, s => s.Verb == "whatsnew" && DevScript.WhatsNewOf(s) is (DevScript.WhatsNewAct.Leave, _));
-        Assert.All(steps.Where(s => s.Verb == "snapshot"), s => Assert.StartsWith("%TEMP%", s.Arg(0)));
-        Assert.Equal("exit", steps[^1].Verb);
+        var lines = steps.Where(s => s.Verb == "whatsnew" && DevScript.WhatsNewOf(s) is { Act: not DevScript.WhatsNewAct.Leave }).ToList();
+        Assert.Contains(lines, s => DevScript.WhatsNewOf(s) is (DevScript.WhatsNewAct.Click, 1));
+        Assert.All(lines, s => Assert.Equal("0.7.3", DevScript.WhatsNewVersionOf(s)));
     }
 
     // tools\qa (docs/QA.md, "Replay scripts"): one .devscript and one .md of expectations per flow, every step one the
