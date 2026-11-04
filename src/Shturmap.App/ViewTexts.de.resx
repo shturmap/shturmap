@@ -805,11 +805,11 @@
     <comment>en: CLOSEST</comment>
   </data>
   <data name="SettingsCloseUpTip" xml:space="preserve">
-    <value>Wie nah die Map bei zwei Screenshot-Taps um dich herankommt</value>
+    <value>Wie nah die Map bei zwei Screenshot-Taps an dich heranzoomt</value>
     <comment>en: How close the map comes around you on two screenshot taps</comment>
   </data>
   <data name="SettingsCloseUpNote" xml:space="preserve">
-    <value>Im Raid zeigt die Screenshot-Taste des Spiels, zweimal schnell gedrückt, die Map so nah um dich; noch mal zweimal deine Umgebung.</value>
+    <value>Im Raid zeigt die Screenshot-Taste des Spiels, zweimal schnell gedrückt, die Map so nah um dich herum; wieder zweimal gedrückt, deine Umgebung.</value>
     <comment>en: In a raid, the game's screenshot key pressed twice in quick succession shows the map this close around you; twice again, the area around you.</comment>
   </data>
 </root>
