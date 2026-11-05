@@ -39,6 +39,8 @@ internal sealed partial class DevView : Window
     private readonly TextBlock _height = new();
     private readonly TextBlock _path = new();
     private readonly TextBlock _log = new() { TextWrapping = TextWrapping.Wrap, FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 11 };
+    private readonly TextBlock _noticesHeading = Heading("DEVELOPER NOTICES");
+    private readonly StackPanel _notices = new() { Spacing = 4 };
     private readonly TextBox _changeFilter = new() { PlaceholderText = "filter: is a change in this build?" };
     private readonly StackPanel _changes = new() { Spacing = 2 };
     private IReadOnlyList<DevMap> _mapList = [];
@@ -71,9 +73,13 @@ internal sealed partial class DevView : Window
         root.Children.Add(_buildScroll);
         Content = root;
 
+        BuildNotices();
         BuildPlay();
         BuildChangelog();
         dev.Done += _ => DispatcherQueue.TryEnqueue(Refresh);
+        void OnNotice(DevNotice _) => DispatcherQueue.TryEnqueue(FillNotices);
+        dev.Session.DevNoticed += OnNotice;
+        Closed += (_, _) => dev.Session.DevNoticed -= OnNotice;
         var timer = DispatcherQueue.CreateTimer();
         timer.Interval = TimeSpan.FromSeconds(1);
         timer.Tick += (_, _) => Refresh();
@@ -88,6 +94,41 @@ internal sealed partial class DevView : Window
         _buildTab.IsChecked = !play;
         _playScroll.Visibility = play ? Visibility.Visible : Visibility.Collapsed;
         _buildScroll.Visibility = play ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    // ---- DEVELOPER NOTICES ----
+
+    // At the top of PLAY (owner, 2026-11-05: the developer's notices show in this view only, never in the main window): a
+    // newer game build and tarkov.dev's data changed, newest first, with their times. Their checks run on the real game
+    // only, so a fake game's session shows the section once its trigger has made one.
+    private void BuildNotices()
+    {
+        _play.Children.Add(_noticesHeading);
+        _play.Children.Add(_notices);
+        FillNotices();
+    }
+
+    private void FillNotices()
+    {
+        var notices = _dev.Session.DevNotices;
+        var shown = notices.Count > 0 || _dev.Game is null ? Visibility.Visible : Visibility.Collapsed;
+        _noticesHeading.Visibility = shown;
+        _notices.Visibility = shown;
+        _notices.Children.Clear();
+        if (notices.Count == 0)
+            _notices.Children.Add(Note("None since the start. A newer game build or a change of tarkov.dev's data shows here."));
+        foreach (var n in notices.Reverse())
+        {
+            var line = new Grid { ColumnSpacing = 8 };
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(60) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            var time = new TextBlock { Text = n.At.ToString("HH:mm:ss", CultureInfo.InvariantCulture), FontFamily = new FontFamily("Cascadia Mono, Consolas"), FontSize = 12, Opacity = 0.8 };
+            var text = new TextBlock { Text = n.Text, TextWrapping = TextWrapping.Wrap, FontSize = 12.5, IsTextSelectionEnabled = true };
+            Grid.SetColumn(text, 1);
+            line.Children.Add(time);
+            line.Children.Add(text);
+            _notices.Children.Add(line);
+        }
     }
 
     // ---- PLAY ----
@@ -156,7 +197,7 @@ internal sealed partial class DevView : Window
         _play.Children.Add(Heading("TRIGGERS"));
         _play.Children.Add(Row(Trigger("Report dialog", "report"), Trigger("Crash question", "crash"), Trigger("Update ready", "update")));
         _play.Children.Add(Row(Trigger("Data: offline", "offline"), Trigger("Data: 404", "404"), Trigger("Data: 503", "503"), Trigger("Reload data", "reload")));
-        _play.Children.Add(Row(Trigger("No game", "nogame")));
+        _play.Children.Add(Row(Trigger("No game", "nogame"), Trigger("Developer notice", "notice")));
 
         _play.Children.Add(Heading("DONE"));
         _play.Children.Add(_log);

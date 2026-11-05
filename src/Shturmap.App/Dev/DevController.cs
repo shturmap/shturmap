@@ -375,6 +375,10 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
             case "contend":
                 Say(window.DevContend(TimeSpan.FromMilliseconds(400)));
                 break;
+            case "notice":
+                // A developer notice, as a newer game build's says it: in this view, never in the main window.
+                session.DevNoticeExample();
+                break;
             default:
                 Say("Unknown trigger: " + what);
                 return;

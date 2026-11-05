@@ -8,13 +8,17 @@ What it prints stays here: no quest texts, logs, screenshots or dumps go into th
 ## When
 
 - **tarkov.dev's data changed**: new quests or items, an event, a wipe. At the latest before each release. The dev build
-  compares each load with the snapshot it kept last and says once when something the rules read changed past the
-  thresholds: "tarkov.dev's PvE data changed: Customs 2 extracts, 1 boss's chance; 5 quests' objectives (data-drift
-  report, docs/UPDATES.md)", the whole list in a report in the data folder's `data-drift` (DESIGN.md §8, "Developer
-  aids", *tarkov.dev's data changed*; owner, 2026-11-04, D5).
+  compares each load with the snapshot it kept last and tells the developer once when something the rules read changed
+  past the thresholds: "tarkov.dev's PvE data changed: Customs 2 extracts, 1 boss's chance; 5 quests' objectives
+  (data-drift report, docs/UPDATES.md)", the whole list in a report in the data folder's `data-drift` (DESIGN.md §8,
+  "Developer aids", *tarkov.dev's data changed*; owner, 2026-11-04, D5).
 - **The game was patched**: the log folders' names carry the build (`log_2026.01.01_…_1.1.5.1.47510`). The dev build
-  says it once: "Game build … is new: time for the checks after a patch".
+  tells the developer once: "Game build … is new: time for the checks after a patch".
 - **A player reports** something missing or wrong on a map or a card.
+
+Both notices show in the developer view only (F12, DEVELOPER NOTICES at the top of PLAY, with their times), never in the
+main window (owner, 2026-11-05), and each leaves a line in the app log; open the view after a start to see whether one
+came.
 
 ## 1. Refresh the data (2 min)
 
@@ -30,7 +34,7 @@ with the last run below. Every map should say `svg` or `tiles`: one with `NONE` 
 drops out of Plan.
 
 Then `shturmap-cli drift pve` and `shturmap-cli drift regular`: the fresh cache against the snapshot the dev build kept
-last (`%LOCALAPPDATA%\Shturmap-dev\data-drift\<mode>-kept.json`), the same report its notice writes: per map the
+last (`%LOCALAPPDATA%\Shturmap-dev\data-drift\<mode>-kept.json`), the same report the dev build writes: per map the
 extracts, transits, locks, switches, spawn points, hazards and bosses added, removed or moved (5 m or more), a boss's
 chance changed by 10 points or more or its likeliest zone, the raid time and access keys; quests added or removed, their
 objectives, needed items and requirements, an objective's wording (within one language); the hideout levels' needs;

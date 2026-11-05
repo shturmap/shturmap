@@ -211,7 +211,8 @@ forced on.
 
 `screenshot-taps` (2026-11-04) the screenshot key tapped two and three times in a raid (`taps <n> <s>`): the views near,
 area and whole map, the plate with its note for the first three runs and without it after, the whole map held under a
-new position, and a slow double that is no code.
+new position, and a slow double that is no code. `developer-notices` (2026-11-05) the developer notices at the top of the
+developer view's PLAY tab, from `trigger notice`, newest first, and none of them in the main window.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for
   instance `tour end` (a `--dev-view` session starts as a first start: the tour opens by itself, and Follow my position

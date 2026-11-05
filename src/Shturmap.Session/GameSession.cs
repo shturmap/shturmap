@@ -100,9 +100,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     public const string StudySetting = "studyLog";
 
     /// <summary>
-    /// Whether to watch the game's build in its log folders and say when a newer one comes, for the checks after a
-    /// patch (docs/UPDATES.md; owner, 2026-10-05). Developer builds only; off in snapshot and fake-game runs, whose
-    /// logs are made up.
+    /// Whether to watch the game's build in its log folders and tell the developer when a newer one comes, for the
+    /// checks after a patch (docs/UPDATES.md; owner, 2026-10-05), in the developer view only (<see cref="DevNotices"/>).
+    /// Developer builds only; off in snapshot and fake-game runs, whose logs are made up.
     /// </summary>
     public bool NoticeGameBuilds { get; set; }
 
@@ -112,7 +112,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     private string? _buildSession;
 
     // A log session of a game build newer than any seen before, live or read back at start: the game was patched, and
-    // the checks after a patch are due. Said once; the first build ever seen is only kept.
+    // the checks after a patch are due. Told once, to the developer view, never in the main window's notice line
+    // (owner, 2026-11-05); the first build ever seen is only kept.
     private void SeeGameBuild(string? session)
     {
         _buildSession = session;
@@ -124,8 +125,11 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         AppLog.Info(before is null ? $"Game build {keep}" : $"Game build {keep}, newer than {before}: the checks after a patch are due");
         Study.Game("game.build", ("build", keep), ("before", before));
         if (notice)
-            Say($"Game build {keep} is new: time for the checks after a patch (docs/UPDATES.md)", 20);
+            DevNotify(GameBuildNotice(keep));
     }
+
+    /// <summary>The developer notice of a newer game build.</summary>
+    internal static string GameBuildNotice(string build) => $"Game build {build} is new: time for the checks after a patch (docs/UPDATES.md)";
 
     /// <summary>The override a command line asks for: snapshot and fake-game runs never keep one, <c>--study</c> does.</summary>
     public static bool? StudyOverrideFor(IReadOnlyCollection<string> cli) =>

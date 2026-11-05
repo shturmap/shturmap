@@ -1,0 +1,27 @@
+# QA replay of the developer notices (owner, 2026-11-05; docs/DESIGN.md §8, "Developer aids", *The developer view*): a
+# newer game build's and tarkov.dev's data's notices show in the developer view only, at the top of PLAY, never in the
+# main window. A --dev-view session's own checks are off (its game is made up), so "trigger notice" makes an example
+# through the same path. How to run it, and what each still must show: developer-notices.md beside this file.
+
+# A --dev-view session starts on settings of its own, so the tour opened by itself. It ends first.
+tour end
+map customs
+wait 3
+
+# No notice yet: the view's PLAY tab begins with FAKE GAME. The view's pictures follow the window's while the script goes
+# on, so the wait keeps the trigger below out of them.
+snapshot %TEMP%\shturmap-qa\developer-notices\t0
+wait 3
+
+# One notice, made while the view is open: DEVELOPER NOTICES at the top of PLAY with its time; nothing in the main window.
+trigger notice
+wait 1
+snapshot %TEMP%\shturmap-qa\developer-notices\t1
+wait 3
+
+# A second one: two lines, the newer first.
+trigger notice
+wait 1
+snapshot %TEMP%\shturmap-qa\developer-notices\t2
+wait 3
+exit

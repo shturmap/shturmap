@@ -7,13 +7,15 @@ namespace Shturmap.Session;
 
 // tarkov.dev's data changed substantially (owner, 2026-11-04, decision page: D5; docs/DESIGN.md §8, "Developer aids",
 // tarkov.dev's data changed): a developer build compares each load with the snapshot it kept last, beside the game build's
-// notice, and says what changed in a line, with the whole list in a report in the data folder's data-drift.
+// notice, and tells the developer view what changed in a line (never the main window's notice line; owner, 2026-11-05),
+// with the whole list in a report in the data folder's data-drift.
 public sealed partial class GameSession
 {
     /// <summary>
-    /// Whether to compare each load of tarkov.dev's data with the snapshot kept last and say when it changed past the
-    /// thresholds (<see cref="DataDrift"/>), for the checks of docs/UPDATES.md. Developer builds only; off in snapshot,
-    /// fake-game and demo runs, which would take the news before the developer's own session sees it.
+    /// Whether to compare each load of tarkov.dev's data with the snapshot kept last and tell the developer view when it
+    /// changed past the thresholds (<see cref="DataDrift"/>, <see cref="DevNotices"/>), for the checks of docs/UPDATES.md.
+    /// Developer builds only; off in snapshot, fake-game and demo runs, which would take the news before the developer's
+    /// own session sees it.
     /// </summary>
     public bool NoticeDataDrift { get; set; }
 
@@ -49,7 +51,7 @@ public sealed partial class GameSession
             var line = report.Line();
             AppLog.Info($"{line}; report {Path.GetFileName(file)}");
             Study.Game("data.drift", ("mode", now.Mode), ("changes", report.Changes.Count), ("report", Path.GetFileName(file)));
-            await SayAsync(line, 20);
+            DevNotify(line);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException or JsonException)
         {
