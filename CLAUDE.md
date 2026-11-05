@@ -45,6 +45,11 @@ tracked file, a test or fixture, a commit message, release notes, an issue or a 
   report into the repository either.
 - **Links to private workspaces:** no claude.ai links (sessions, artifacts), so commit messages end with the
   `Co-Authored-By` line only, without a `Claude-Session` link.
+- **The owner's prompts** (owner, 2026-11-05): never quote what the owner writes in the chat or on a decision page,
+  word for word or nearly, in a tracked file, a code comment, a test, a commit message, release notes or an issue.
+  Say what was asked or decided in your own words, with its date ("owner, 2026-11-04: near becomes a fixed close-up,
+  the closest by default"), never the owner's sentence in quotation marks. The quotes already in `docs/DESIGN.md`,
+  `docs/NEXT.md`, code comments and older commits are no model to copy.
 - **Copyrighted data:** a quest's full text or a dump of quest texts (the one-line objective samples in tests are the
   limit, DESIGN.md §3), tarkov.dev payloads or Battlestate art (see below).
 
