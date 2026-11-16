@@ -21,6 +21,10 @@ public sealed partial class KeepToggle : Grid
 
     // Segoe Fluent Icons "Highlight": a highlighter pen.
     private readonly FontIcon _icon = new() { Glyph = char.ConvertFromUtf32(0xE7E6), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    // One tooltip for the pen's whole life, its words changed in place. Update runs on every pen at each move of the
+    // pointer between linked rows; giving ToolTipService a new tooltip each time ended the app in a raid
+    // (2026-11-15: COMException E_FAIL from ToolTipService.SetToolTip, under Linked.Refocus).
+    private readonly ToolTip _tip = new();
     private bool _over;
 
     public KeepToggle()
@@ -30,6 +34,7 @@ public sealed partial class KeepToggle : Grid
         VerticalAlignment = VerticalAlignment.Top;
         Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         Children.Add(_icon);
+        ToolTipService.SetToolTip(this, _tip);
         Loaded += (_, _) =>
         {
             Linked.FocusChanged += Update;
@@ -92,8 +97,8 @@ public sealed partial class KeepToggle : Grid
             BorderBrush = kept ? Linked.PickBrush(QuestId) : Resource("LineBrush");
             _icon.FontSize = 14;
         }
-        ToolTipService.SetToolTip(this, kept
+        _tip.Content = kept
             ? AppTexts.PickPickedTip
-            : AppTexts.PickTip);
+            : AppTexts.PickTip;
     }
 }

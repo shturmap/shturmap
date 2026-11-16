@@ -27,6 +27,9 @@ public sealed partial class TickBox : Grid
 
     // Segoe Fluent Icons "CheckMark", as in settings' ticks.
     private readonly FontIcon _check = new() { Glyph = char.ConvertFromUtf32(0xE73E), FontSize = 9 };
+    // One tooltip for the box's whole life, its words changed in place, as the pen's (KeepToggle): Update runs as the
+    // pointer enters and leaves the box, and a new tooltip each time is what ended the app under the pen.
+    private readonly ToolTip _tip = new();
     private bool _over;
 
     public TickBox()
@@ -40,6 +43,7 @@ public sealed partial class TickBox : Grid
         _box.HorizontalAlignment = HorizontalAlignment.Center;
         _box.VerticalAlignment = VerticalAlignment.Center;
         Children.Add(_box);
+        ToolTipService.SetToolTip(this, _tip);
         PointerEntered += (_, _) =>
         {
             _over = true;
@@ -84,8 +88,8 @@ public sealed partial class TickBox : Grid
         _check.Foreground = Resource("GroundBrush");
         _check.Visibility = Ticked ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetName(this, Ticked ? AppTexts.TickTickedName : AppTexts.TickName);
-        ToolTipService.SetToolTip(this, Ticked
+        _tip.Content = Ticked
             ? AppTexts.TickTickedTip
-            : AppTexts.TickTip);
+            : AppTexts.TickTip;
     }
 }
