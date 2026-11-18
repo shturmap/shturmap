@@ -1130,6 +1130,17 @@ quoting it anywhere new.
   version fields, so what changed in it is found by comparing loads: a developer build does that and tells the
   developer, with a pointer to tarkov-changes.com's page to read by hand (§8, "Developer aids", *tarkov.dev's data
   changed*). Nothing of it reaches a release.
+- **The wiki checks the quest data, on the developer's side only** (owner, 2026-11-17 and 2026-11-18: quest accuracy
+  before a quest tree, every fact traceable to the revision it came from, a pilot on one trader). The developer CLI's
+  `wiki-check` reads a trader's quest pages through the wiki's MediaWiki API (its own client, `api.php` alone; the
+  app's `CachedHttp.Hosts` still refuses the wiki) and compares facts with tarkov.dev's: unlocks, loyalty level and
+  quest count, level, maps, hand-overs, keys, Kappa. Facts only: no wiki text in the app, the repository or its tests.
+  Each claim carries the page's revision id and timestamp, when it was read, and the tarkov.dev file and a fingerprint
+  of the quest's record; the page sources stay in the shared cache's `wiki` folder, one file per revision, for later
+  diffs. A claim is settled by agreement, then by kind of fact (items, counts, found in raid and maps: tarkov.dev's,
+  taken from the game; unlocks and loyalty levels tarkov.dev leaves empty or gives only as a game variable: the
+  wiki's), then by the player's own quest history, opened read-only; the rest stays open. Its output goes to a folder
+  outside the repository. Nothing of it reaches the app yet: how settled facts reach players is a decision still to come.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.

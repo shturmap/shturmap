@@ -39,6 +39,7 @@ public class AllowedHostsTests
     [InlineData("https://192.168.1.1/admin")] // the local network
     [InlineData("http://localhost:8080/x")]
     [InlineData("file:///C:/Windows/win.ini")]
+    [InlineData("https://escapefromtarkov.fandom.com/api.php")] // the wiki: only the developer CLI's wiki-check asks it (its own client)
     public async Task No_other_address_is_asked(string address)
     {
         var transport = new Counting();

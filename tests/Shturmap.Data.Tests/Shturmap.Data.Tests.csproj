@@ -13,4 +13,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Shturmap.Data\Shturmap.Data.csproj" />
   </ItemGroup>
+
+  <!-- The developer CLI's wiki-check (tools\Shturmap.Cli\Wiki). The CLI is a Windows exe a test can't reference; these
+       files use nothing of Windows, so they are compiled in here as they are. -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\Shturmap.Cli\Wiki\*.cs" LinkBase="Wiki" />
+  </ItemGroup>
 </Project>

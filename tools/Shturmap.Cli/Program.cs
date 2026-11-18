@@ -75,6 +75,9 @@ switch (command)
     case "drift":
         await Shturmap.Cli.DriftCommand.RunAsync(args.Skip(1).ToList());
         break;
+    case "wiki-check":
+        await Shturmap.Cli.WikiCheckCommand.RunAsync(args.Skip(1).ToList());
+        break;
     case "ocr-compare":
         await Shturmap.Cli.Ocr.OcrSpike.RunAsync(args.Skip(1).ToList());
         break;
@@ -165,6 +168,12 @@ switch (command)
                                             the thresholds, as the dev build's notice reports it (docs/UPDATES.md); --keep makes
                                             the cache's the kept one, --save <file> writes its snapshot to a file
             shturmap-cli drift <old.json> <new.json>  two snapshot files against each other
+            shturmap-cli wiki-check --trader <name> --out <folder>  a trader's PvE quests in tarkov.dev's data against their
+                                            pages on the Escape from Tarkov wiki, fact by fact (unlocks, loyalty, level,
+                                            maps, hand-overs, keys, Kappa): claims.jsonl (each with the wiki revision and
+                                            the tarkov.dev file it came from, and the rule that settled it) and
+                                            summary.txt in the out folder, outside the repository; pages kept by revision
+                                            in the shared cache's wiki folder; the quest history read only
             shturmap-cli study [on|off]      developer builds: show or set the "Keep a study log" switch (Shturmap closed)
 
             --data <folder>                  any command: that data folder instead of %LOCALAPPDATA%\Shturmap-dev;
