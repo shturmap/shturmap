@@ -1,6 +1,6 @@
 # QA replay of the review of quest facts (owner, 2026-11-18, option D; docs/DESIGN.md §8, "Developer aids", *The review
 # window*): a card per quest, one lit fact answered by keys, a group of alike facts decided at once, the wiki page's own
-# words and pictures. It runs on a made-up run ("review demo": two quests, made-up pages, two generated pictures, written
+# words and pictures, and the card's map with the quest's places corrected by drag and keys. It runs on a made-up run ("review demo": two quests, made-up pages, two generated pictures, written
 # into the data folder's wiki-check-demo), never on real wiki text, and without the network: the browser view loads the
 # two pictures from a made-up host mapped to the demo's folder. What each still must show: review-facts.md.
 
@@ -12,6 +12,49 @@ wait 2
 review demo
 wait 4
 snapshot %TEMP%\shturmap-qa\review-facts\t1
+
+# The card's map (the second slice, 2026-11-18): Test Quest Alpha's made-up record has two made-up places on Customs (the
+# local data's map) and an objective with none.
+# t1a: M: the ledger's place selected (the picks' ring), the foot shows the place's keys.
+review place select
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t1a
+
+# t1b: nudged 60 m right and 40 m down, not saved: the ring at tarkov.dev's place, the line to the new one.
+review place nudge 60 -40
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t1b
+
+# t1c: Enter saves it: "answered: moved", the ring stays, the foot back to the card's keys.
+review place save
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t1c
+
+# t1d: the next place (the fuel tank's zone) dragged to the map's lower left and let go: saved at once.
+review place select
+review place select
+review place drag 0.3 0.7
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t1d
+
+# t1e: A adds a place for the objective with none (the hand-over), moved 30 m up, then saved.
+review place add
+review place nudge 0 30
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t1e
+review place save
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t1f
+
+# t1g: M twice (the added place, then the ledger's), Del: the ledger's place said wrong, drawn at tarkov.dev's place in the
+# done look, no ring; then Z takes that back (moved again).
+review place select
+review place select
+review place wrong
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t1g
+review undo
+wait 1
 
 # t2: 1 (tarkov.dev is right): the maps row marked, the Kappa row lit.
 review answer 1

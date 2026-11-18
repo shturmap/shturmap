@@ -2,6 +2,8 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
+using Shturmap.Core.Maps;
+using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.App.Dev.Review;
 
@@ -67,8 +69,10 @@ internal static class ReviewDemo
         Bolts are found in toolboxes. Any three will do.
         """;
 
-    /// <summary>Writes the made-up run (anew) under the data folder and returns where it is.</summary>
-    public static ReviewPlace Write(string dataRoot)
+    /// <summary>Writes the made-up run (anew) under the data folder and returns where it is. With a real map from the
+    /// local data (its id and bounds), Test Quest Alpha gets a made-up record on it: two objectives with a made-up place
+    /// each, inside the map's bounds, and one with none, for the review's map.</summary>
+    public static ReviewPlace Write(string dataRoot, (string MapId, WorldBox Bounds)? map = null)
     {
         var root = Path.Combine(dataRoot, FolderName);
         if (Directory.Exists(root))
@@ -113,7 +117,21 @@ internal static class ReviewDemo
 
         Picture(place, "File:Test demo office.png", "Test Quest Alpha", revA, 640, 400, (0x45, 0x46, 0x3F), (0xC9, 0xAD, 0x62));
         Picture(place, "File:Test demo tank.png", "Test Quest Alpha", revA, 640, 480, (0x2A, 0x2B, 0x27), (0x8D, 0xA6, 0x5E));
-        return place;
+        return map is { } m ? place with { Tasks = new Dictionary<string, ApiTask> { [QuestA] = Task(m.MapId, m.Bounds) } } : place;
+    }
+
+    /// <summary>Test Quest Alpha's made-up record on a real map: the ledger's place and the fuel tank's zone at fractions of
+    /// the map's bounds, and an objective with no place.</summary>
+    public static ApiTask Task(string mapId, WorldBox bounds)
+    {
+        ApiPosition At(double fx, double fz) => new(bounds.X1 + (bounds.X2 - bounds.X1) * fx, 1, bounds.Z1 + (bounds.Z2 - bounds.Z1) * fz);
+        var ledger = new ApiObjective("aaaaaaaaaaaaaaaaaaaaab01", "findQuestItem", "Find the Test ledger in the office", false, [mapId], [],
+            [new ApiPossibleLocation(mapId, [At(0.42, 0.55)])], 1, null, null, null, null, null, false);
+        var tank = new ApiObjective("aaaaaaaaaaaaaaaaaaaaab02", "mark", "Mark the fuel tank with a Test marker", false, [mapId],
+            [new ApiZone("aaaaaaaaaaaaaaaaaaaaac02", "Test tank", mapId, At(0.58, 0.47), null, null, null)], null, null, null, null, null, null, null, false);
+        var handOver = new ApiObjective("aaaaaaaaaaaaaaaaaaaaab03", "giveQuestItem", "Hand over the Test ledger", false, [], null, null, 1, null, null, null,
+            null, null, false);
+        return new ApiTask(QuestA, "Test Quest Alpha", "test-quest-alpha", null, mapId, 12, true, false, null, null, null, false, null, [ledger, tank, handOver], null);
     }
 
     private static void Page(ReviewPlace place, string title, long pageId, long revId, string content)

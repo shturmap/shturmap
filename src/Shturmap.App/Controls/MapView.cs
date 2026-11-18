@@ -56,7 +56,14 @@ public sealed partial class MapView : Grid
         PointerPressed += OnPointerPressed;
         PointerMoved += OnPointerMoved;
         PointerReleased += OnPointerReleased;
-        PointerCaptureLost += (_, _) => _dragFrom = null;
+        PointerCaptureLost += (_, _) =>
+        {
+            _dragFrom = null;
+#if DEVTOOLS
+            // A drag of the review's that lost the pointer ends where it was last.
+            DevDragEnd(_devDragAt);
+#endif
+        };
         PointerExited += (_, e) => PointerLeft(e.GetCurrentPoint(this).Position);
         PointerCanceled += (_, e) => PointerLeft(e.GetCurrentPoint(this).Position);
         PointerWheelChanged += OnPointerWheelChanged;
@@ -856,6 +863,69 @@ public sealed partial class MapView : Grid
         DevPick?.Invoke(from, dragged ? DevWorldAt(at) : null);
         return true;
     }
+
+    /// <summary>The developer's review window: while set, a left press on a marker it accepts drags that marker instead of
+    /// panning the map (<see cref="DevDragged"/> says where it goes); a press anywhere else pans and zooms as always. Null
+    /// in every other map view.</summary>
+    public Func<MapMarker, bool>? DevDraggable { get; set; }
+
+    /// <summary>The marker dragged and the world X/Z under the pointer: as it moves (false), and where it is let go (true).</summary>
+    public Action<MapMarker, (double X, double Z), bool>? DevDragged { get; set; }
+
+    private MapMarker? _devDragging;
+    private Windows.Foundation.Point _devDragAt;
+
+    // A press on a marker the review drags: kept until release.
+    private bool DevDragStart(Windows.Foundation.Point at)
+    {
+        if (DevDraggable is null || _scene is null || MapRenderer.HitTest(_camera, _scene, Pixels(at), UiScale) is not { } hit || !DevDraggable(hit))
+            return false;
+        _devDragging = hit;
+        _devDragAt = at;
+        return true;
+    }
+
+    private void DevDragMove(Windows.Foundation.Point at)
+    {
+        _devDragAt = at;
+        if (_devDragging is { } m && DevWorldAt(at) is { } w)
+            DevDragged?.Invoke(m, w, false);
+    }
+
+    private void DevDragEnd(Windows.Foundation.Point at)
+    {
+        if (_devDragging is not { } m)
+            return;
+        _devDragging = null;
+        if (DevWorldAt(at) is { } w)
+            DevDragged?.Invoke(m, w, true);
+    }
+
+    /// <summary>The developer's review window: the view framed at once to these world positions as the app frames a quest
+    /// (<see cref="FramingAbove"/>), or the whole map without any, at the size this control is laid out at now (before its
+    /// first frame the camera doesn't know it).</summary>
+    public void DevFrame(MapScene scene, IReadOnlyCollection<Shturmap.Core.WorldPoint> points)
+    {
+        if (!ReferenceEquals(scene, _scene) || ActualWidth < 1 || ActualHeight < 1)
+            return;
+        Sized().Resize(new SKSize((float)(ActualWidth * PixelScale), (float)(ActualHeight * PixelScale)));
+        if (points.Count == 0)
+            FitMap();
+        else
+            Jump(FramingAbove(scene, points, 40, 0, 150));
+    }
+
+    /// <summary>A marker dragged to these fractions of this control's size and let go there, through the code the pointer's
+    /// moves and release call (a developer script's <c>review place drag</c>).</summary>
+    public void DevDrag(MapMarker marker, double fx, double fy)
+    {
+        if (DevDraggable is null)
+            return;
+        _devDragging = marker;
+        var to = DevPointAt(fx, fy);
+        DevDragMove(to);
+        DevDragEnd(to);
+    }
 #endif
 
     private void OnPointerPressed(object sender, PointerRoutedEventArgs e)
@@ -864,6 +934,12 @@ public sealed partial class MapView : Grid
 #if DEVTOOLS
         if (DevPress(e, point))
             return;
+        if (point.Properties.IsLeftButtonPressed && DevDragStart(point.Position))
+        {
+            CapturePointer(e.Pointer);
+            e.Handled = true;
+            return;
+        }
 #endif
         if (!point.Properties.IsLeftButtonPressed && !point.Properties.IsMiddleButtonPressed)
             return;
@@ -973,6 +1049,11 @@ public sealed partial class MapView : Grid
 #if DEVTOOLS
         if (_devPickFrom is not null)
             return;
+        if (_devDragging is not null)
+        {
+            DevDragMove(e.GetCurrentPoint(this).Position);
+            return;
+        }
 #endif
         if (_dragFrom is not { } from)
         {
@@ -1008,6 +1089,12 @@ public sealed partial class MapView : Grid
 #if DEVTOOLS
         if (DevRelease(e))
             return;
+        if (_devDragging is not null)
+        {
+            DevDragEnd(e.GetCurrentPoint(this).Position);
+            ReleasePointerCapture(e.Pointer);
+            return;
+        }
 #endif
         var click = !_dragging && _dragFrom is not null;
         var clicked = click ? _pressedOn : null;

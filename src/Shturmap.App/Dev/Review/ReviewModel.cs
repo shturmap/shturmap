@@ -28,11 +28,16 @@ internal sealed record ReviewPlace(string RunsFolder, string WikiCache, bool Dem
 
     /// <summary>The browser view's user data folder: in the data folder, never the repository.</summary>
     public string BrowserFolder => Browser ?? Path.Combine(RunsFolder, "browser");
+
+    /// <summary>The made-up run's quest records with their places (<c>review demo</c>), by id; null for real runs, whose
+    /// records are tarkov.dev's.</summary>
+    public IReadOnlyDictionary<string, Shturmap.Data.TarkovDev.ApiTask>? Tasks { get; init; }
 }
 
 /// <summary>Which of a quest's facts a claim is: the quest, the kind of fact, and its place among the quest's claims of
-/// that kind (a quest hands over several items: "hand-over item" 0, 1, …), in the order the run wrote them.</summary>
-internal readonly record struct FactKey(string QuestId, string FactKind, int Index);
+/// that kind (a quest hands over several items: "hand-over item" 0, 1, …), in the order the run wrote them; for a place
+/// answer the place's key among the quest's places instead (ReviewPlaces).</summary>
+internal readonly record struct FactKey(string QuestId, string FactKind, int Index, string? Place = null);
 
 /// <summary>One claim of a wiki-check run (a line of claims.jsonl), as the review window reads it.</summary>
 internal sealed record ReviewClaim(
@@ -107,7 +112,10 @@ internal sealed record ReviewAnswer(
 {
     public const string TarkovDev = "tarkovDev", Wiki = "wiki", Fixed = "fixed", Skip = "skip", Undo = "undo";
 
-    public FactKey Key => new(QuestId, FactKind, FactIndex);
+    /// <summary>A place answer's place (the review's map; ReviewPlaces): null for an answer to a claim.</summary>
+    public ReviewPlaceFix? Place { get; init; }
+
+    public FactKey Key => Place is { } p ? new(QuestId, FactKind, 0, p.Key) : new(QuestId, FactKind, FactIndex);
 
     public bool Decides => Answer is TarkovDev or Wiki or Fixed;
 
@@ -125,6 +133,8 @@ internal sealed record ReviewAnswer(
             ["tarkovDevFile"] = TarkovDevFile?.DeepClone(), ["tarkovDevQuestFingerprint"] = Fingerprint, ["settledBy"] = SettledBy,
             ["tarkovDevValue"] = TarkovDevValue, ["wikiValue"] = WikiValue,
         };
+        if (Place is not null)
+            o["place"] = Place.ToJson();
         return o.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
@@ -140,7 +150,7 @@ internal sealed record ReviewAnswer(
                 o["group"]?["key"]?.GetValue<string>(), o["group"]?["size"]?.GetValue<int>(),
                 DateTimeOffset.Parse(S("answeredAt"), System.Globalization.CultureInfo.InvariantCulture), S("wikiTitle"), o["wikiRevId"]?.GetValue<long>() ?? 0,
                 o["wikiRevTimestamp"]?.GetValue<string>(), o["tarkovDevFile"]?.DeepClone(), S("tarkovDevQuestFingerprint"), S("settledBy"),
-                S("tarkovDevValue"), S("wikiValue"));
+                S("tarkovDevValue"), S("wikiValue")) { Place = ReviewPlaceFix.Parse(o["place"]) };
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
@@ -214,17 +224,23 @@ internal sealed class ReviewSession
     private readonly Func<DateTimeOffset> _now;
     private Dictionary<FactKey, ReviewAnswer> _answers;
     private Dictionary<string, List<ReviewClaim>> _groups = [];
+    private readonly Func<string, bool>? _hasPlaces;
+
+    /// <summary>The fact filter's entry for the quests with places on the map (tarkov.dev's), whatever their open facts.</summary>
+    public const string WithPlaces = "quests with places";
 
     public ReviewSession(IReadOnlyList<ReviewClaim> claims, IEnumerable<ReviewAnswer> answers, Action<IReadOnlyList<ReviewAnswer>> append,
-        Func<DateTimeOffset>? now = null)
+        Func<DateTimeOffset>? now = null, Func<string, bool>? hasPlaces = null)
     {
         _claims = claims;
+        _hasPlaces = hasPlaces;
         _lines = answers.ToList();
         _append = append;
         _now = now ?? (() => DateTimeOffset.Now);
         _answers = ReviewAnswers.Fold(_lines);
         Traders = claims.Where(c => c.Open).Select(c => c.Trader).Distinct().OrderBy(TraderOrder).ThenBy(t => t, StringComparer.Ordinal).ToList();
-        Kinds = claims.Where(c => c.Open).Select(c => c.FactKind).Distinct().Order(StringComparer.Ordinal).ToList();
+        Kinds = claims.Where(c => c.Open).Select(c => c.FactKind).Distinct().Order(StringComparer.Ordinal)
+            .Concat(hasPlaces is not null && claims.Any(c => c.Open && hasPlaces(c.QuestId)) ? [WithPlaces] : []).ToList();
         Build();
         Start();
     }
@@ -300,7 +316,8 @@ internal sealed class ReviewSession
 
     private void Build()
     {
-        var shown = _claims.Where(c => c.Open && (TraderFilter is null || c.Trader == TraderFilter) && (KindFilter is null || c.FactKind == KindFilter)).ToList();
+        var shown = _claims.Where(c => c.Open && (TraderFilter is null || c.Trader == TraderFilter)
+            && (KindFilter is null || c.FactKind == KindFilter || KindFilter == WithPlaces && _hasPlaces?.Invoke(c.QuestId) == true)).ToList();
         var ids = shown.Select(c => c.QuestId).ToHashSet();
         Quests = _claims.Where(c => ids.Contains(c.QuestId))
             .GroupBy(c => c.QuestId)
@@ -467,6 +484,18 @@ internal sealed class ReviewSession
             return;
         GroupMode = false;
         Lit = Math.Clamp(Lit + by, 0, q.Facts.Count - 1);
+    }
+
+    /// <summary>The place answers that stand for a quest, by the place's key (ReviewPlaces).</summary>
+    public IReadOnlyDictionary<string, ReviewAnswer> PlaceAnswers(string questId) =>
+        _answers.Values.Where(a => a.Place is not null && a.QuestId == questId).ToDictionary(a => a.Place!.Key);
+
+    /// <summary>A place moved, said wrong or added (the review's map): a line of answers.jsonl like any other, undone by Z.</summary>
+    public void AnswerPlace(ReviewAnswer answer)
+    {
+        GroupMode = false;
+        Write([answer]);
+        Said = $"{answer.Place?.ObjectiveText}: place {answer.Answer}.";
     }
 
     private void Write(List<ReviewAnswer> answers)

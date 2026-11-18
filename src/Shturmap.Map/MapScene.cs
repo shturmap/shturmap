@@ -950,6 +950,12 @@ public sealed class MapScene
     /// <summary>Where the item the pointer is on spawns as loose loot on this map (shown only while pointing at it).</summary>
     public IReadOnlyList<WorldPoint> Spawns { get; set; } = [];
 
+#if DEVTOOLS
+    /// <summary>The developer's review window only: places moved from where tarkov.dev has them, each drawn as a small ring
+    /// at its old place joined to the new one by a thin line (MapRenderer); empty in every other scene.</summary>
+    public IReadOnlyList<(WorldPoint From, WorldPoint To)> DevMoves { get; set; } = [];
+#endif
+
     /// <summary>
     /// Where the map's loot containers stand (tarkov.dev's positions). Drawn only on a sheet, as faint dots: real points
     /// that sketch rooms and corridors where no artwork does. With artwork they would be clutter.

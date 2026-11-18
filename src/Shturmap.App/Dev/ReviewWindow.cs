@@ -22,8 +22,8 @@ namespace Shturmap.App.Dev;
 /// of alike facts decided at once, and the wiki page's own Objectives, Guide and items table with its pictures beside
 /// them, credited. Developer builds only; the wiki's text is read from the shared cache and only drawn, never written
 /// anywhere; the pictures come from the wiki's image host into a browser view (ReviewWindow.Pictures.cs). The answers go
-/// to the data folder's wiki-check\answers.jsonl. The map with the lit fact's places is the next slice: its place on the
-/// card shows the quest's maps for now. Keys only while this window has the focus.
+/// to the data folder's wiki-check\answers.jsonl. The card's right column is the map with the quest's objective places
+/// (ReviewWindow.Map.cs), which a drag or the keys correct. Keys only while this window has the focus.
 /// </summary>
 internal sealed partial class ReviewWindow : Window
 {
@@ -43,6 +43,7 @@ internal sealed partial class ReviewWindow : Window
     private readonly Border _progressFill = new() { HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Grid _cardHost = new() { Margin = new Thickness(14) };
     private readonly Grid _viewer = new() { Visibility = Visibility.Collapsed };
+    private readonly StackPanel _footKeys = new() { Orientation = Orientation.Horizontal, Spacing = 12 };
     private readonly TextBlock _said = new() { VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private bool _settledOpen;
     private bool _wikiOpen = true;
@@ -52,10 +53,11 @@ internal sealed partial class ReviewWindow : Window
     private bool _syncing;
     private bool _showDone;
 
-    public ReviewWindow(ReviewPlace place, Func<string, (int? Level, IReadOnlyList<string> Maps)?> questFacts)
+    public ReviewWindow(ReviewPlace place, Func<string, (int? Level, IReadOnlyList<string> Maps)?> questFacts, ReviewMapSource maps)
     {
         _place = place;
         _questFacts = questFacts;
+        _maps = maps;
         Title = "Shturmap · review quest facts";
         AppWindow.SetIcon(App.IconPath);
 
@@ -74,6 +76,14 @@ internal sealed partial class ReviewWindow : Window
         _root.Children.Add(foot);
         _host.Content = _root;
         _host.PreviewKeyDown += OnKey;
+        // [ and ] by the character typed, on any keyboard layout (on a German one they take AltGr).
+        _host.CharacterReceived += (_, e) =>
+        {
+            if (e.Character is not ('[' or ']') || FocusManager.GetFocusedElement(_root.XamlRoot) is TextBox || _viewer.Visibility == Visibility.Visible)
+                return;
+            e.Handled = true;
+            PlaceKey(e.Character.ToString());
+        };
         Content = _host;
         Activated += (_, e) =>
         {
@@ -90,9 +100,11 @@ internal sealed partial class ReviewWindow : Window
     {
         _place = place;
         _readings.Clear();
+        _objectivesOf.Clear();
+        _mapQuest = null;
         var claims = ReviewClaim.ReadRuns(place.RunsFolder);
         _claimCount = claims.Count;
-        _session = new ReviewSession(claims, ReviewAnswers.Read(place.AnswersFile), a => ReviewAnswers.Append(place.AnswersFile, a));
+        _session = new ReviewSession(claims, ReviewAnswers.Read(place.AnswersFile), a => ReviewAnswers.Append(place.AnswersFile, a), hasPlaces: HasPlaces);
         try
         {
             _licence = File.Exists(place.SiteInfoFile) ? JsonNode.Parse(File.ReadAllText(place.SiteInfoFile))?["licence"]?.GetValue<string>() ?? "" : "";
@@ -128,6 +140,11 @@ internal sealed partial class ReviewWindow : Window
             return;
         }
         var shift = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+        if (_viewer.Visibility != Visibility.Visible && MapKey(e.Key, shift))
+        {
+            e.Handled = true;
+            return;
+        }
         var token = e.Key switch
         {
             VirtualKey.Number1 or VirtualKey.NumberPad1 => "1",
@@ -149,6 +166,38 @@ internal sealed partial class ReviewWindow : Window
             return;
         e.Handled = true;
         Key(token);
+    }
+
+    // The map's keys: M and A; while a place is selected the arrows (1 m, Shift 10 m), Enter, Esc and Del. AltGr's keys
+    // are left alone (a German keyboard's [ and ] come as characters).
+    private bool MapKey(VirtualKey key, bool shift)
+    {
+        var ctrl = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Control).HasFlag(CoreVirtualKeyStates.Down);
+        if (ctrl || _session?.Current is null)
+            return false;
+        var step = shift ? 10 : 1;
+        if (Selecting)
+        {
+            var said = key switch
+            {
+                VirtualKey.Right => PlaceKey("nudge", step, 0),
+                VirtualKey.Left => PlaceKey("nudge", -step, 0),
+                VirtualKey.Up => PlaceKey("nudge", 0, step),
+                VirtualKey.Down => PlaceKey("nudge", 0, -step),
+                VirtualKey.Enter => PlaceKey("enter"),
+                VirtualKey.Escape => PlaceKey("esc"),
+                VirtualKey.Delete => PlaceKey("del"),
+                VirtualKey.M => PlaceKey("m"),
+                _ => null,
+            };
+            return said is not null;
+        }
+        return key switch
+        {
+            VirtualKey.M => PlaceKey("m") is not null,
+            VirtualKey.A => PlaceKey("a") is not null,
+            _ => false,
+        };
     }
 
     /// <summary>A key, from the keyboard or a script's <c>review answer &lt;key&gt;</c>: 1, 2, right, left (with a value:
@@ -211,6 +260,7 @@ internal sealed partial class ReviewWindow : Window
                 break;
             case "z":
                 s.Undo();
+                ClearSelection();
                 break;
             case "n":
                 s.NextQuest();
@@ -287,18 +337,18 @@ internal sealed partial class ReviewWindow : Window
     {
         if (_session is not { } s)
             return;
-        _cardHost.Children.Clear();
+        FootKeys();
         _counter.Text = !_showDone && s.Current is { } cq ? $"quest {s.QuestIndex + 1} of {s.Quests.Count} · fact {s.Lit + 1} of {cq.Facts.Count}" : _showDone ? "all answered" : "";
         _progressFill.Width = s.OpenFacts == 0 ? 0 : 160.0 * s.DecidedFacts / s.OpenFacts;
         _said.Text = s.Said;
         if (_claimCount == 0)
         {
-            _cardHost.Children.Add(NoRun());
+            Show(NoRun());
             return;
         }
         if (s.Current is not { } quest)
         {
-            _cardHost.Children.Add(Panel(Note("No open fact for this filter.")));
+            Show(Panel(Note("No open fact for this filter.")));
             return;
         }
         if (_showDone)
@@ -306,19 +356,39 @@ internal sealed partial class ReviewWindow : Window
             var end = new StackPanel { Spacing = 6 };
             end.Children.Add(new TextBlock { Text = "Every open fact has an answer", Style = S("TitleText") });
             end.Children.Add(Note($"{s.DecidedFacts} of {s.OpenFacts} decided, the rest skipped for now. Z takes the last answer back; N goes through the quests again."));
-            _cardHost.Children.Add(Panel(end));
+            Show(Panel(end));
             return;
         }
-        var wide = _root.ActualWidth >= 1200;
-        var card = new Grid { Background = B("RaisedBrush"), BorderBrush = B("LineStrongBrush"), BorderThickness = new Thickness(1) };
-        card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(wide ? 340 : 230) });
-        var scroll = new ScrollViewer { Content = CardBody(s, quest), HorizontalScrollMode = ScrollMode.Disabled };
-        card.Children.Add(scroll);
-        var map = MapPlace(quest);
-        Grid.SetColumn(map, 1);
-        card.Children.Add(map);
-        _cardHost.Children.Add(card);
+        // The card stays, with the map in its right column (a map taken out of the window and put back draws anew); its
+        // text is made afresh. The map's column takes two fifths of the window, so a map crop of the wiki's compares.
+        if (_card is null)
+        {
+            _card = new Grid { Background = B("RaisedBrush"), BorderBrush = B("LineStrongBrush"), BorderThickness = new Thickness(1) };
+            _card.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            _card.ColumnDefinitions.Add(new ColumnDefinition());
+            var column = MapColumn();
+            Grid.SetColumn(column, 1);
+            _card.Children.Add(column);
+        }
+        _card.ColumnDefinitions[1].Width = new GridLength(Math.Clamp(_root.ActualWidth * 0.4, 300, 720));
+        if (_scroll is not null)
+            _card.Children.Remove(_scroll);
+        _scroll = new ScrollViewer { Content = CardBody(s, quest), HorizontalScrollMode = ScrollMode.Disabled };
+        _card.Children.Add(_scroll);
+        Show(_card);
+        RenderMap(quest);
+    }
+
+    private Grid? _card;
+    private ScrollViewer? _scroll;
+
+    // What the card's place holds: the card, kept while it stays, or a panel instead.
+    private void Show(UIElement content)
+    {
+        if (_cardHost.Children.Count == 1 && ReferenceEquals(_cardHost.Children[0], content))
+            return;
+        _cardHost.Children.Clear();
+        _cardHost.Children.Add(content);
     }
 
     private StackPanel CardBody(ReviewSession s, ReviewQuest quest)
@@ -607,28 +677,6 @@ internal sealed partial class ReviewWindow : Window
         Render();
     }
 
-    // The map's place on the card (the next slice draws the lit fact's places there): the quest's maps for now.
-    private StackPanel MapPlace(ReviewQuest quest)
-    {
-        var p = new StackPanel { Padding = new Thickness(14), Spacing = 6, BorderBrush = B("LineBrush"), BorderThickness = new Thickness(1, 0, 0, 0) };
-        p.Children.Add(Eyebrow("MAP", B("MutedBrush")));
-        var facts = _questFacts(quest.Id);
-        var maps = facts?.Maps is { Count: > 0 } m ? m : Reading()?.Maps ?? [];
-        p.Children.Add(new TextBlock
-        {
-            Text = maps.Count > 0 ? string.Join(" · ", maps) : "No map named", FontSize = 14, FontWeight = FontWeights.SemiBold,
-            FontStretch = FontStretch.SemiCondensed, TextWrapping = TextWrapping.Wrap, Foreground = B("InkBrush"),
-        });
-        if (facts?.Maps is not { Count: > 0 } && maps.Count > 0)
-            p.Children.Add(Note("as the wiki's infobox names them"));
-        p.Children.Add(new Border
-        {
-            Height = 200, Background = B("CardBrush"), BorderBrush = B("LineBrush"), BorderThickness = new Thickness(1),
-            Child = Note("The lit fact's places on the map come here.", valign: VerticalAlignment.Center, halign: HorizontalAlignment.Center),
-        });
-        return p;
-    }
-
     private Border NoRun()
     {
         var p = new StackPanel { Spacing = 8, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
@@ -727,10 +775,8 @@ internal sealed partial class ReviewWindow : Window
         var foot = new Grid { Background = B("RailBrush"), BorderBrush = B("LineBrush"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(14, 5, 14, 5), ColumnSpacing = 16 };
         foot.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         foot.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var keys = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        foreach (var (key, words) in new[] { ("1", "tarkov.dev"), ("2", "the wiki"), ("→", "proposal"), ("←", "fix"), ("↓", "skip"), ("SHIFT ↑↓", "rows"), ("G", "group"), ("Z", "undo"), ("N", "next quest"), ("P", "pictures") })
-            keys.Children.Add(KeyHint(key, words));
-        foot.Children.Add(keys);
+        FootKeys();
+        foot.Children.Add(_footKeys);
         _said.FontSize = 12.5;
         _said.Foreground = B("MutedBrush");
         _said.HorizontalAlignment = HorizontalAlignment.Right;
@@ -816,11 +862,13 @@ internal sealed partial class ReviewWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)Math.Round(width * scale), (int)Math.Round(height * scale)));
     }
 
-    /// <summary>The window as review.png (a script's <c>snapshot</c>), and the browser view's pictures as pictures.png.</summary>
+    /// <summary>The window as review.png (a script's <c>snapshot</c>), the browser view's pictures as pictures.png, and the
+    /// card's map as review-map.png (its GPU surface isn't drawn into a XAML render either).</summary>
     public async Task SaveSnapshotAsync(MainWindow window, string folder)
     {
         await window.DevRenderAsync(_host, Path.Combine(folder, "review.png"));
         await SavePicturesSnapshotAsync(folder);
+        SaveMapSnapshot(folder);
     }
 }
 #endif

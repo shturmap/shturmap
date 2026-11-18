@@ -111,6 +111,9 @@ public static partial class MapRenderer
             DrawHazardLabel(canvas, text, at, uiScale, HazardLabelStrength(scene, stepBack));
         }
         DrawTrail(canvas, camera, scene, uiScale);
+#if DEVTOOLS
+        DrawDevMoves(canvas, camera, scene, uiScale);
+#endif
         DrawGuide(canvas, layout.Guide, uiScale);
         DrawGuide(canvas, layout.ExitGuide, uiScale);
         DrawSpawns(canvas, camera, scene, uiScale);
@@ -2234,6 +2237,27 @@ public static partial class MapRenderer
         foreach (var p in points.Take(scene.Trail.Count))
             canvas.DrawCircle(p, 3 * ui, dot);
     }
+
+#if DEVTOOLS
+    // The developer's review window: where a place stood before it was moved, a small outlined ring joined to its new
+    // place by a thin line, in Muted, under every symbol (MapScene.DevMoves; nothing elsewhere sets it).
+    private static void DrawDevMoves(SKCanvas canvas, Camera camera, MapScene scene, float ui)
+    {
+        if (scene.DevMoves.Count == 0)
+            return;
+        using var paint = new SKPaint { Color = Muted, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.2f * ui };
+        foreach (var (from, to) in scene.DevMoves)
+        {
+            var a = Screen(camera, scene, from);
+            var b = Screen(camera, scene, to);
+            var r = 5 * ui;
+            var d = SKPoint.Distance(a, b);
+            if (d > r)
+                canvas.DrawLine(a + new SKPoint((b.X - a.X) / d * r, (b.Y - a.Y) / d * r), b, paint);
+            canvas.DrawCircle(a, r, paint);
+        }
+    }
+#endif
 
     /// <summary>How strongly a lock's or switch's glyph is drawn when not pointed at (level 4).</summary>
     private const byte LandmarkAlpha = 200;

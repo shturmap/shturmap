@@ -1,6 +1,9 @@
 #if DEVTOOLS
 using System.Text.Json.Nodes;
 using Shturmap.App.Dev.Review;
+using Shturmap.Core;
+using Shturmap.Core.Maps;
+using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Data.Tests;
 
@@ -426,6 +429,138 @@ public sealed class ReviewTests : IDisposable
         Assert.Equal(kind, m?.Kind);
         Assert.Equal(key, m?.Key);
         Assert.Equal(number, m?.Number ?? 0);
+    }
+
+    // ---- the card's map: the quest's objective places, and the developer's corrections ----
+
+    // A made-up quest on a made-up map: a mark with one zone (listed twice, once per map variant), a find with two possible
+    // spots on two maps, a hand-over with no place; the map "test-map" has two ids drawn alike.
+    private static ApiTask PlacesTask() => new("q1", "Test Quest A", null, null, "map-a", 10, false, false, null, null, null, false, null,
+    [
+        new ApiObjective("o1", "mark", "Mark the test crate", false, ["map-a"],
+            [new ApiZone("z1", "Crate", "map-a", new ApiPosition(10, 2, 20), [new(9, 2, 19), new(11, 2, 19), new(11, 2, 21)], null, null),
+             new ApiZone("z1", "Crate", "map-a2", new ApiPosition(10, 2, 20.2), null, null, null)], null, null, null, null, null, null, null, false),
+        new ApiObjective("o2", "findQuestItem", "Find the test folder", false, [],
+            [], [new ApiPossibleLocation("map-a", [new(50, 0, 60)]), new ApiPossibleLocation("map-b", [new(-5, 1, -5)])], 1, null, null, null, null, null, false),
+        new ApiObjective("o3", "giveQuestItem", "Hand over the test folder", false, [], null, null, 1, null, null, null, null, null, false),
+    ], null);
+
+    private static string? MapKeyOf(string id) => id switch { "map-a" or "map-a2" => "test-map", "map-b" => "other-map", _ => null };
+
+    [Fact]
+    public void A_quests_objectives_bring_their_places_zones_first_each_counted_once_and_keyed_for_the_answers()
+    {
+        var objectives = ReviewPlaces.Of(PlacesTask(), MapKeyOf);
+        Assert.Equal(["o1", "o2", "o3"], objectives.Select(o => o.Id));
+        var crate = Assert.Single(objectives[0].Places); // the zone's second listing is the map variant's
+        Assert.Equal(("o1/z1", "z1", "test-map", 1, false), (crate.Key, crate.ZoneId, crate.MapKey, crate.Number, crate.Possible));
+        Assert.Equal(3, crate.Outline!.Count);
+        Assert.Equal(["o2/spot:1", "o2/spot:2"], objectives[1].Places.Select(p => p.Key));
+        Assert.All(objectives[1].Places, p => Assert.True(p.Possible)); // two spots: "maybe here"
+        Assert.Empty(objectives[2].Places);
+        Assert.Equal(["map-a"], objectives[2].MapIds); // no map of its own: the quest's
+        Assert.Equal(["test-map", "other-map"], ReviewPlaces.MapKeys(objectives, MapKeyOf));
+        Assert.True(ReviewPlaces.HasPlaces(objectives));
+        Assert.False(ReviewPlaces.HasPlaces(ReviewPlaces.Of(PlacesTask() with { Objectives = [PlacesTask().Objectives![2]] }, MapKeyOf)));
+    }
+
+    private static ReviewAnswer PlaceAnswer(ReviewObjective o, ObjectivePlace? place, string answer, WorldPoint? to, int second, string fingerprint = "f0") =>
+        ReviewPlaces.Answer("q1", "Test Quest A", answer, o, place, place?.MapId ?? "map-a", "test-map", "ground", to, place is null ? "none" : "old",
+            new DateTimeOffset(2026, 1, 1, 12, 0, second, TimeSpan.Zero), fingerprint, new JsonObject { ["name"] = "pve_tasks.json" });
+
+    [Fact]
+    public void Place_answers_fold_newest_first_keep_both_positions_and_undo_like_any_other()
+    {
+        var written = new List<ReviewAnswer>();
+        var session = Session(Run(), written);
+        var objectives = ReviewPlaces.Of(PlacesTask(), MapKeyOf);
+        var (crate, folder) = (objectives[0].Places[0], objectives[1].Places[0]);
+        session.AnswerPlace(PlaceAnswer(objectives[0], crate, ReviewPlaces.Moved, new WorldPoint(12, 2, 25), 1));
+        session.AnswerPlace(PlaceAnswer(objectives[0], crate, ReviewPlaces.Moved, new WorldPoint(13, 2, 26), 2)); // newest wins
+        session.AnswerPlace(PlaceAnswer(objectives[1], folder, ReviewPlaces.Wrong, null, 3));
+        session.AnswerPlace(PlaceAnswer(objectives[2], null, ReviewPlaces.Added, new WorldPoint(30, 0, 30), 4));
+        var shown = ReviewPlaces.Shown(objectives, session.PlaceAnswers("q1"), "test-map", "f0");
+        Assert.Equal([PlaceState.Moved, PlaceState.Wrong, PlaceState.Added], shown.Select(p => p.State));
+        Assert.Equal((new WorldPoint(13, 2, 26), new WorldPoint(10, 2, 20)), (shown[0].Position, shown[0].Old!.Value));
+        Assert.Equal(new WorldPoint(50, 0, 60), shown[1].Position); // wrong: drawn where it was
+        Assert.Null(shown[2].Old);
+        Assert.Equal("o3/added", shown[2].Key);
+        Assert.All(shown, p => Assert.False(p.Changed));
+        // The claims' answers are untouched: no fact is decided by a place.
+        Assert.Equal(0, session.DecidedFacts);
+        session.Undo(); // the added place
+        session.Undo(); // the wrong one
+        shown = ReviewPlaces.Shown(objectives, session.PlaceAnswers("q1"), "test-map", "f0");
+        Assert.Equal([PlaceState.Moved, PlaceState.AsGiven], shown.Select(p => p.State));
+        session.Undo();
+        Assert.Equal(new WorldPoint(12, 2, 25), ReviewPlaces.Shown(objectives, session.PlaceAnswers("q1"), "test-map", "f0")[0].Position);
+        // Each answer a line with the place, the old and the new position and where the height came from, read back as written.
+        var line = written[0].ToLine();
+        var node = JsonNode.Parse(line)!;
+        Assert.Equal(("objective place", "moved", "o1", "Mark the test crate", "z1", "map-a", "ground", "old"),
+            (node["factKind"]!.GetValue<string>(), node["answer"]!.GetValue<string>(), node["place"]!["objectiveId"]!.GetValue<string>(),
+                node["place"]!["objectiveText"]!.GetValue<string>(), node["place"]!["zoneId"]!.GetValue<string>(), node["place"]!["map"]!.GetValue<string>(),
+                node["place"]!["floor"]!.GetValue<string>(), node["place"]!["height"]!.GetValue<string>()));
+        Assert.Equal(10, node["place"]!["old"]!["x"]!.GetValue<double>());
+        Assert.Equal(25, node["place"]!["new"]!["z"]!.GetValue<double>());
+        Assert.Equal("f0", node["tarkovDevQuestFingerprint"]!.GetValue<string>());
+        var back = ReviewAnswer.Parse(line)!;
+        Assert.Equal(written[0].Key, back.Key);
+        Assert.Equal(written[0].Place, back.Place);
+        Assert.Null(written[2].Place!.New);
+    }
+
+    [Fact]
+    public void A_place_answer_given_against_another_quest_record_is_changed_since()
+    {
+        var written = new List<ReviewAnswer>();
+        var session = Session(Run(), written);
+        var objectives = ReviewPlaces.Of(PlacesTask(), MapKeyOf);
+        session.AnswerPlace(PlaceAnswer(objectives[0], objectives[0].Places[0], ReviewPlaces.Moved, new WorldPoint(12, 2, 25), 1, fingerprint: "f0"));
+        Assert.False(ReviewPlaces.Shown(objectives, session.PlaceAnswers("q1"), "test-map", "f0")[0].Changed);
+        var now = ReviewPlaces.Shown(objectives, session.PlaceAnswers("q1"), "test-map", "f1");
+        Assert.True(now[0].Changed);
+        Assert.False(now[1].Changed); // no answer, nothing changed
+    }
+
+    [Theory]
+    [InlineData(0, 1, 0, 1, 0)] // → on an unrotated map: east, +x
+    [InlineData(0, 0, 1, 0, 1)] // ↑: north, +z (the map's y grows down)
+    [InlineData(90, 1, 0, 0, -1)] // turned a quarter: → moves along −z
+    [InlineData(90, 0, 10, 10, 0)] // Shift+↑ 10 m: along +x
+    [InlineData(180, 1, 0, -1, 0)]
+    public void A_nudge_moves_metres_as_the_map_is_drawn_whatever_its_rotation(double rotation, double right, double up, double dx, double dz)
+    {
+        var map = new MapDefinition { Key = "test-map", Transform = [0.5, 100, 0.25, 100], CoordinateRotation = rotation, Bounds = new WorldBox(-500, -500, 500, 500), SvgPath = "test.svg" };
+        var at = new WorldPoint(10, 3, 20);
+        var to = ReviewPlaces.Nudge(MapProjection.For(map), at, right, up);
+        Assert.Equal(at.X + dx, to.X, 6);
+        Assert.Equal(at.Z + dz, to.Z, 6);
+        Assert.Equal(3, to.Y); // the height kept
+        Assert.Equal(Math.Abs(right) + Math.Abs(up), at.HorizontalDistanceTo(to), 6); // metres in the world, though the drawing's axes differ
+    }
+
+    [Fact]
+    public void A_place_moved_keeps_the_old_height_an_added_one_takes_the_floors_or_says_none()
+    {
+        var floor = new MapLayer("Second floor", null, null, false, [new LayerExtent(new HeightRange(4, 8), [new WorldBox(0, 0, 10, 10)])]);
+        Assert.Equal((2.5, "old"), ReviewPlaces.HeightFor(new WorldPoint(1, 2.5, 1), floor, new WorldPoint(5, 0, 5)));
+        Assert.Equal((5.0, "floor"), ReviewPlaces.HeightFor(null, floor, new WorldPoint(5, 0, 5)));
+        Assert.Equal((0.0, "none"), ReviewPlaces.HeightFor(null, floor, new WorldPoint(50, 0, 50))); // outside the floor's boxes
+        Assert.Equal((0.0, "none"), ReviewPlaces.HeightFor(null, null, new WorldPoint(5, 0, 5)));
+    }
+
+    [Fact]
+    public void The_filter_quests_with_places_keeps_the_queues_quests_that_have_places_with_all_their_open_facts()
+    {
+        var session = new ReviewSession(Run(), [], _ => { }, hasPlaces: q => q is "q1" or "q3");
+        Assert.Equal(ReviewSession.WithPlaces, session.Kinds[^1]);
+        session.Filter(null, ReviewSession.WithPlaces);
+        Assert.Equal(["Test Quest A", "Test Quest C"], session.Quests.Select(q => q.Name));
+        Assert.Equal(2, session.Quests[0].Facts.Count); // its open facts, of every kind
+        session.Filter("Prapor", ReviewSession.WithPlaces);
+        Assert.Equal("Test Quest A", Assert.Single(session.Quests).Name);
+        Assert.DoesNotContain(ReviewSession.WithPlaces, new ReviewSession(Run(), [], _ => { }).Kinds); // no map data: no such filter
     }
 
     private static int Count(string text, string part)

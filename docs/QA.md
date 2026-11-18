@@ -214,7 +214,8 @@ area and whole map, the plate with its note for the first three runs and without
 new position, and a slow double that is no code. `developer-notices` (2026-11-05) the developer notices at the top of the
 developer view's PLAY tab, from `trigger notice`, newest first, and none of them in the main window. `review-facts` (2026-11-18) the
 developer view's review of quest facts on a made-up run (`review demo`): the first card, an answer and the next row lit,
-a group of alike facts, a picture shown large, the group decided and the card leaving, an undo, and the window at
+a group of alike facts, a picture shown large, the group decided and the card leaving, an undo, the card's map with a
+place selected, nudged and saved (the ring at tarkov.dev's place), dragged, said wrong and added, and the window at
 900x560 and 1600x900.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for

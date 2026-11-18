@@ -78,7 +78,7 @@ public sealed partial class MainWindow
                 _review.Activate();
             return;
         }
-        _review = new Dev.ReviewWindow(place, _dev.QuestFacts);
+        _review = new Dev.ReviewWindow(place, _dev.QuestFacts, _dev.ReviewMaps());
         _review.Closed += (_, _) => _review = null;
         var scale = Content.XamlRoot?.RasterizationScale ?? 1;
         var (width, height) = ((int)Math.Round(1280 * scale), (int)Math.Round(820 * scale));
@@ -95,6 +95,18 @@ public sealed partial class MainWindow
             _review.AppWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
             _review.Activate();
         }
+    }
+
+    /// <summary>A map drawing for the review's card (by its definition's key): a scene of its own with the artwork or tiles
+    /// as the main map gets them (the session's cache and rules), nothing else on it; null without game data or a
+    /// definition.</summary>
+    internal async Task<Shturmap.Map.MapScene?> DevReviewSceneAsync(string mapKey)
+    {
+        if (_snapshot?.Data is not { } data || data.DefinitionFor(mapKey) is not { } definition || _session.Artwork is null)
+            return null;
+        var name = data.MapByNormalizedName(mapKey)?.Name;
+        var artwork = await ArtworkFor(definition, name);
+        return new Shturmap.Map.MapScene(definition, artwork, artwork is null ? TilesFor(definition, name) : null);
     }
 
     /// <summary>Plays a script (<see cref="Dev.DevController.RunScriptAsync"/>); true when its "exit" ended the app.</summary>

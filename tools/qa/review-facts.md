@@ -31,7 +31,8 @@ $app.WaitForExit()
 - The stills go to `%TEMP%\shturmap-qa\review-facts\t1` … `t8` (and `t4b`); each holds the window's pictures, the
   developer view's tabs and `review.png`, the review window, and where the browser view stands in the window,
   `pictures.png`: the view's own capture (WebView2 isn't drawn into `review.png`, where its place stays empty; the app
-  log's "Snapshot: pictures.png at x,y DIP of review.png" says where it goes). Its texts are developer English in code (not translated), so one run is
+  log's "Snapshot: pictures.png at x,y DIP of review.png" says where it goes), and `review-map.png`, the card's map as
+  drawn (its GPU surface isn't in `review.png` either; "Snapshot: review-map.png at x,y DIP" says where). Its texts are developer English in code (not translated), so one run is
   enough; the window's own sizes are t7 and t8.
 - The answers of the run are in `$qa\data\wiki-check-demo\wiki-check\answers.jsonl`; with `--verbose` the app log
   (`$qa\data\logs`) has "Developer view: review …" for each step with what it said.
@@ -52,8 +53,22 @@ $app.WaitForExit()
   and the browser view's empty place under it in `review.png`. `pictures.png`: the strip on the card's ground, two
   thumbnails 168 px wide side by side, their number in amber at the top left (1, 2), under each its caption in ink
   ("The office block, from the road", "The tank behind the garages") and "made up · Shturmap's replay" in muted grey;
-  no line above it (no check, no failure). At the right, MAP: "Test Map X · Test Map Y", "as the wiki's
-  infobox names them", and the empty place for the map. The foot: the keys and their words.
+  no line above it (no check, no failure). At the right, two fifths of the window: MAP, "Customs", the map's place
+  (empty in `review.png`: the map is `review-map.png`), under it OBJECTIVE 1, "Find the Test ledger in the office" and
+  "2 places · M selects one · drag one to move it · A adds a place". `review-map.png`: Customs framed to the two
+  made-up places, the ledger's (a hand) in the pointed-at look with the quest's name, the fuel tank's (a marker) smaller;
+  no extracts or other content. The foot: the keys and their words.
+- **t1a**: the ledger's place in the picks' cyan ring; under the map "place 1 of 1 · ground", "as tarkov.dev gives it";
+  the foot shows ← ↑ ↓ → MOVE 1 M, SHIFT 10 M, ENTER SAVE, ESC CANCEL, DEL WRONG PLACE, M NEXT PLACE.
+- **t1b**: the ledger moved 60 m right and 40 m down, not saved: a small Muted ring at tarkov.dev's place joined by a
+  thin line to the cyan-ringed place; "moved 72.1 m from tarkov.dev's place, not saved · Enter saves · Esc cancels".
+- **t1c**: saved: the ring and line stay, the place no longer selected, the foot back to the card's keys and "Find the
+  Test ledger in the office: place moved.".
+- **t1d**: the tank's place dragged to the map's lower left and saved at once: a second ring and line.
+- **t1e**: A for the hand-over (no place in the record): a cyan-ringed place 30 m above the map's middle, "Adding a
+  place … Enter saves · Esc cancels"; **t1f** saved ("place added. (no height known: 0)"): three places.
+- **t1g**: the ledger's place said wrong: drawn at tarkov.dev's place in the done look, its ring gone; Z after it moves
+  it back (t2 on).
 - **t2**: the maps row one line, faint, "answered: tarkov.dev is right"; the Kappa row lit (KAPPA · DIFFER · OPEN, "no"
   against "yes"), with the buttons and G DECIDE FOR THE GROUP; under it "One of 2 alike (kappa: tarkov.dev no, the wiki yes) ·
   G decides for all 2"; the counter "fact 2 of 2"; the progress line a third amber (1 of the 3 open facts).
@@ -74,9 +89,9 @@ $app.WaitForExit()
 - **t6**: Alpha's card again, the Kappa row lit and waiting, the group line back in ink; the foot "Undone: the decision
   for 2 alike."; the progress line a third.
 - **t7** (900x560): nothing clipped or overlapping in the bar (the counter and progress line may stand close to the
-  filters), the card scrolls inside, the map's place narrower at the right; the foot's keys fit or are cut at the right
+  filters), the card scrolls inside, the map column about 360 DIP wide, the map framed again to the places; the foot's keys fit or are cut at the right
   edge only.
-- **t8** (1600x900): the map's place wider, the card's text in one column at a readable width.
+- **t8** (1600x900): the map column wider (two fifths), framed again, the card's text in one column at a readable width.
 
 Not covered by a still: the motion itself (0.35 s out, 0.25 s in; none with Windows' animation effects off), the fix
 editor (`←` without a value: a text box with the wiki's value and "Enter saves the fix · Esc cancels"), the filters'

@@ -800,6 +800,19 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
         return (task.MinPlayerLevel, maps);
     }
 
+    /// <summary>What the review's map takes from the session's game data and the main window's map loaders.</summary>
+    public ReviewMapSource ReviewMaps() => new(
+        id => Snapshot?.Data is { } data && data.Tasks.TryGetValue(id, out var task) ? task : null,
+        id => Snapshot?.Data is { } data && data.Maps.TryGetValue(id, out var map) ? data.DefinitionFor(map.NormalizedName)?.Key : null,
+        key => Snapshot?.Data?.MapByNormalizedName(key)?.Name ?? key,
+        window.DevReviewSceneAsync);
+
+    // The made-up run's map: Customs from the local data, for Test Quest Alpha's made-up places; none without the data.
+    private (string MapId, Shturmap.Core.Maps.WorldBox Bounds)? DemoMap() =>
+        Snapshot?.Data is { } data && data.MapByNormalizedName("customs") is { } map && data.DefinitionFor(map.NormalizedName) is { } definition
+            ? (map.Id, definition.Bounds)
+            : null;
+
     // A script's "review" step (DevScript.ReviewReads has checked it).
     private string ReviewStep(DevStep step)
     {
@@ -810,7 +823,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 OpenReview(ReviewPlaceIn(step.Args.Count > 1 ? step.Arg(1) : null));
                 return "open";
             case "demo":
-                OpenReview(ReviewDemo.Write(AppPaths.Default.Root));
+                OpenReview(ReviewDemo.Write(AppPaths.Default.Root, DemoMap()));
                 return "open on the made-up run";
             case "close":
                 window.DevReview?.Close();
@@ -837,6 +850,20 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
             case "picture":
                 review.ShowPicture(int.Parse(step.Arg(1), CultureInfo.InvariantCulture));
                 return "picture shown";
+            case "place":
+                return step.Arg(1).ToLowerInvariant() switch
+                {
+                    "select" => review.PlaceKey("m"),
+                    "nudge" => review.PlaceKey("nudge", double.Parse(step.Arg(2), CultureInfo.InvariantCulture), double.Parse(step.Arg(3), CultureInfo.InvariantCulture)),
+                    "save" => review.PlaceKey("enter"),
+                    "cancel" => review.PlaceKey("esc"),
+                    "wrong" => review.PlaceKey("del"),
+                    "add" => review.PlaceKey("a"),
+                    "drag" => review.DragPlace(double.Parse(step.Arg(2), CultureInfo.InvariantCulture), double.Parse(step.Arg(3), CultureInfo.InvariantCulture)),
+                    _ => "unknown",
+                };
+            case "map":
+                return review.PlaceKey(step.Arg(1).Equals("next", StringComparison.OrdinalIgnoreCase) ? "]" : "[");
             case "size":
                 review.SizeTo(int.Parse(step.Arg(1), CultureInfo.InvariantCulture), int.Parse(step.Arg(2), CultureInfo.InvariantCulture));
                 return "sized";
