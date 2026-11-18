@@ -7,8 +7,11 @@ namespace Shturmap.Cli.Wiki;
 internal sealed record WikiLink(string Target, string Shown);
 
 /// <summary>A prerequisite as a quest page's infobox gives it under "previous": plain [[X]] means X completed,
-/// "Accept [[X]]" means X started.</summary>
-internal sealed record WikiPrerequisite(string Title, bool Started);
+/// "Accept [[X]]" means X started, "Fail [[X]]" means X failed.</summary>
+internal sealed record WikiPrerequisite(string Title, bool Started, bool Failed = false)
+{
+    public string State => Failed ? "failed" : Started ? "started" : "completed";
+}
 
 /// <summary>A bullet under ==Objectives==: its depth (1 for "*", 2 for "**"), whether it is optional, the links in it
 /// and the line without markup (kept only in memory, to read numbers and a few words from).</summary>
@@ -59,7 +62,7 @@ internal static partial class WikiText
             infobox,
             previous,
             alternatives,
-            Links(infobox.GetValueOrDefault("leads to") ?? "").Select(l => l.Target).Distinct().ToList(),
+            LeadsTo(infobox.GetValueOrDefault("leads to") ?? ""),
             Links(infobox.GetValueOrDefault("location") ?? "").Select(l => l.Target).Distinct().ToList(),
             FirstNumber(infobox.GetValueOrDefault("LL requirement")),
             FirstNumber(infobox.GetValueOrDefault("LL quests")),
@@ -162,12 +165,20 @@ internal static partial class WikiText
                 var before = part[at..m.Index];
                 if (Regex.IsMatch(before, @"\bor\b", RegexOptions.IgnoreCase))
                     alternatives = true;
-                list.Add(new WikiPrerequisite(link.Target, Regex.IsMatch(before, @"\baccept", RegexOptions.IgnoreCase)));
+                list.Add(new WikiPrerequisite(link.Target, Regex.IsMatch(before, @"\baccept", RegexOptions.IgnoreCase),
+                    Regex.IsMatch(before, @"\bfail", RegexOptions.IgnoreCase)));
                 at = m.Index + m.Length;
             }
         }
         return (list, alternatives);
     }
+
+    /// <summary>"leads to": each link, but not one a condition names ("If failed [[X]]:" before the quest it leads to).</summary>
+    public static List<string> LeadsTo(string value) =>
+        Parts(value).SelectMany(part => LinkPattern().Matches(part)
+                .Where(m => !Regex.IsMatch(part[..m.Index], @"\bif\b", RegexOptions.IgnoreCase))
+                .Select(Link).OfType<WikiLink>())
+            .Select(l => l.Target).Distinct().ToList();
 
     private static IEnumerable<string> Parts(string value) =>
         BreakPattern().Split(value).SelectMany(p => p.Split('\n', ','));

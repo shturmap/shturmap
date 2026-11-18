@@ -259,7 +259,162 @@ public class WikiCheckTests
 
         var b = Quest(QuestA, "Test Quest A");
         var extra = Assert.Single(WikiCompare.Compare(b, WikiText.Read(Page), Catalogue(b)), c => c.FactKind == WikiCompare.HandOverItem);
-        Assert.Equal((WikiCompare.TarkovDevSilent, WikiCompare.ByTarkovDev, "Test widget or Test gadget"), (extra.Verdict, extra.SettledBy, extra.WikiValue));
+        // tarkov.dev has no such hand-over: nothing of its counts, so the claim stays open.
+        Assert.Equal((WikiCompare.TarkovDevSilent, WikiCompare.Open, "Test widget or Test gadget"), (extra.Verdict, extra.SettledBy, extra.WikiValue));
+    }
+
+    [Fact]
+    public void Maps_tarkov_dev_doesnt_give_stay_open()
+    {
+        var a = Quest(QuestA, "Test Quest A", objectives: [new TdObjective("ffffffffffffffffffffff01", "shoot", false, [], [], 5, null)]);
+        var maps = Of(WikiCompare.Compare(a, WikiText.Read(Page), Catalogue(a)), WikiCompare.Maps);
+        Assert.Equal((WikiCompare.TarkovDevSilent, WikiCompare.Open), (maps.Verdict, maps.SettledBy));
+    }
+
+    // ---- tarkov.dev's record against itself ----
+
+    [Fact]
+    public void A_count_its_own_text_contradicts_doesnt_settle_the_claims()
+    {
+        var a = Quest(QuestA, "Test Quest A", objectives:
+        [
+            new TdObjective("ffffffffffffffffffffff01", "shoot", false, [MapX], [], 10, null, "Eliminate 20 test targets on Test Map X"),
+        ]);
+        var page = WikiText.Read("{{Infobox quest\n|location =[[Test Map Y]]\n}}\n==Objectives==\n* Eliminate 20 test targets on [[Test Map Y]]\n");
+        var maps = Of(WikiCompare.Compare(a, page, Catalogue(a)), WikiCompare.Maps);
+        Assert.Equal((WikiCompare.Differ, WikiCompare.Open), (maps.Verdict, maps.SettledBy));
+        Assert.Contains("tarkov.dev contradicts itself: objective count 10, its text says 20", maps.Notes);
+    }
+
+    [Fact]
+    public void A_hand_over_count_its_own_text_contradicts_stays_open()
+    {
+        var a = Quest(QuestA, "Test Quest A", objectives:
+            [new TdObjective("ffffffffffffffffffffff02", "giveItem", false, [MapY], [Gadget], 6, true, "Hand over 4 found in raid Test gadgets")]);
+        var count = Of(WikiCompare.Compare(a, WikiText.Read(Page), Catalogue(a)), WikiCompare.HandOverCount);
+        Assert.Equal((WikiCompare.Differ, WikiCompare.Open), (count.Verdict, count.SettledBy));
+        Assert.Contains("tarkov.dev contradicts itself: objective count 6, its text says 4", count.Notes);
+    }
+
+    [Theory]
+    [InlineData("Eliminate 5 test targets on Test Map X", 5, null)]
+    [InlineData("Modify a Test rifle 17 to comply with the given specifications", 1, null)]
+    [InlineData("Use the transit from Test Map X to Test Map Y", 1, null)]
+    [InlineData("Eliminate test targets on Test Map X, or Test Map Y (In one raid)", 1, "tarkov.dev contradicts itself: objective maps Test Map X, its text names Test Map Y")]
+    [InlineData("Find out what is behind the door on Test Map Y", 1, "tarkov.dev contradicts itself: objective maps Test Map X, its text names Test Map Y")]
+    public void An_objectives_text_is_checked_against_its_count_and_maps(string text, int count, string? expected) =>
+        Assert.Equal(expected, WikiCompare.Contradiction(new TdObjective("ffffffffffffffffffffff01", "visit", false, [MapX], [], count, null, text), Catalogue()));
+
+    // ---- quests that share a page, and titles ----
+
+    private const string QuestA2 = "aaaaaaaaaaaaaaaaaaaaaa11", QuestB2 = "aaaaaaaaaaaaaaaaaaaaaa12", QuestD = "aaaaaaaaaaaaaaaaaaaaaa04", QuestD2 = "aaaaaaaaaaaaaaaaaaaaaa14";
+
+    [Fact]
+    public void A_prerequisite_tarkov_dev_keeps_as_two_quests_is_the_one_page_the_wiki_names()
+    {
+        // B and B2 share the page "Test Quest B"; A requires B, A2 requires B2; both share the page "Test Quest A".
+        var a = Quest(QuestA, "Test Quest A", requires: [new TdRequirement(QuestB, ["complete"])]);
+        var a2 = Quest(QuestA2, "Test Quest A", requires: [new TdRequirement(QuestB2, ["complete"])]);
+        var cat = Catalogue(a, a2, Quest(QuestB, "Test Quest B"), Quest(QuestB2, "Test Quest B"));
+        var page = WikiText.Read("{{Infobox quest\n|previous =[[Test Quest B]]\n}}\n==Objectives==\n* x\n");
+        foreach (var (q, n) in new[] { (a, 1), (a2, 2) })
+        {
+            var claim = Of(WikiCompare.Compare(q, page, cat), WikiCompare.UnlockedBy);
+            Assert.Equal((WikiCompare.Agree, "Test Quest B (completed)"), (claim.Verdict, claim.WikiValue));
+            Assert.Contains($"variant {n} of 2: tarkov.dev has 2 quests for this wiki page", claim.Notes);
+        }
+        // B's "leads to": A once, not once per variant.
+        var next = Of(WikiCompare.Compare(cat.Quests[QuestB], WikiText.Read("{{Infobox quest\n|leads to =[[Test Quest A]]\n}}\n==Objectives==\n* x\n"), cat), WikiCompare.LeadsTo);
+        Assert.Equal((WikiCompare.Agree, "Test Quest A"), (next.Verdict, next.TarkovDevValue));
+    }
+
+    [Fact]
+    public void Variants_that_each_hold_one_of_the_wikis_alternatives_agree()
+    {
+        // A requires B, A2 requires C; the wiki: B or C. D requires A and E, D2 requires A2 and E; the wiki: E only.
+        var a = Quest(QuestA, "Test Quest A", requires: [new TdRequirement(QuestB, ["complete"])]);
+        var a2 = Quest(QuestA2, "Test Quest A", requires: [new TdRequirement(QuestC, ["complete"])]);
+        var e = Quest("aaaaaaaaaaaaaaaaaaaaaa05", "Test Quest E");
+        var d = Quest(QuestD, "Test Quest D", requires: [new TdRequirement(QuestA, ["complete"]), new TdRequirement(e.Id, ["complete"])]);
+        var d2 = Quest(QuestD2, "Test Quest D", requires: [new TdRequirement(QuestA2, ["complete"]), new TdRequirement(e.Id, ["complete"])]);
+        var cat = Catalogue(a, a2, Quest(QuestB, "Test Quest B"), Quest(QuestC, "Test Quest C"), d, d2, e);
+        var alternatives = WikiText.Read("{{Infobox quest\n|previous =[[Test Quest B]]<br/>or<br/>[[Test Quest C]]\n}}\n==Objectives==\n* x\n");
+        Assert.All(new[] { a, a2 }, q => Assert.Equal(WikiCompare.Agree, Of(WikiCompare.Compare(q, alternatives, cat), WikiCompare.UnlockedBy).Verdict));
+
+        var partOnly = WikiText.Read("{{Infobox quest\n|previous =[[Test Quest E]]\n}}\n==Objectives==\n* x\n");
+        var claim = Of(WikiCompare.Compare(d2, partOnly, cat), WikiCompare.UnlockedBy);
+        Assert.Equal((WikiCompare.Differ, WikiCompare.Open, "Test Quest A (completed); Test Quest E (completed)"), (claim.Verdict, claim.SettledBy, claim.TarkovDevValue));
+        Assert.Contains("wiki lists a subset", claim.Notes);
+    }
+
+    [Fact]
+    public void Variants_on_different_maps_of_one_page_agree_with_the_pages_maps()
+    {
+        var a = Quest(QuestA, "Test Quest A", objectives: [new TdObjective("ffffffffffffffffffffff01", "shoot", false, [MapX], [], 1, null)]);
+        var a2 = Quest(QuestA2, "Test Quest A", objectives: [new TdObjective("ffffffffffffffffffffff03", "shoot", false, [MapY], [], 1, null)]);
+        var cat = Catalogue(a, a2);
+        var page = WikiText.Read("{{Infobox quest\n|location =[[Test Map X]], [[Test Map Y]]\n}}\n==Objectives==\n* x\n");
+        var maps = Of(WikiCompare.Compare(a2, page, cat), WikiCompare.Maps);
+        Assert.Equal((WikiCompare.Agree, "Test Map Y"), (maps.Verdict, maps.TarkovDevValue));
+        Assert.Contains("variant 2 of 2: tarkov.dev has 2 quests for this wiki page", maps.Notes);
+    }
+
+    [Fact]
+    public void A_link_to_the_quests_own_page_is_no_prerequisite()
+    {
+        var a = Quest(QuestA, "Test Quest A", requires: [new TdRequirement(QuestB, ["complete"])]);
+        var page = WikiText.Read("{{Infobox quest\n|previous =[[Test Quest A#Requirements|See requirements]]\n}}\n==Objectives==\n* x\n");
+        var claim = Of(WikiCompare.Compare(a, page, Catalogue(a, Quest(QuestB, "Test Quest B"))), WikiCompare.UnlockedBy);
+        Assert.Equal((WikiCompare.WikiSilent, "none"), (claim.Verdict, claim.WikiValue));
+        Assert.Contains("wiki: previous links to this quest's own page, which is no prerequisite", claim.Notes);
+    }
+
+    [Fact]
+    public void Fail_before_a_prerequisite_means_failed_and_a_condition_in_leads_to_is_no_next_quest()
+    {
+        var page = WikiText.Read("{{Infobox quest\n|previous =Fail [[Test Quest B]]<br/>[[Test Quest C]]\n|leads to =[[Test Quest D]]<br/>or<br/>If failed [[Test Quest B]]:<br/>[[Test Quest E]]\n}}\n==Objectives==\n* x\n");
+        Assert.Equal(["failed", "completed"], page.Previous.Select(p => p.State));
+        Assert.Equal(["Test Quest D", "Test Quest E"], page.LeadsTo);
+    }
+
+    [Fact]
+    public void A_map_an_objective_excludes_is_none_of_its_maps()
+    {
+        var a = Quest(QuestA, "Test Quest A", objectives: [new TdObjective("ffffffffffffffffffffff01", "shoot", false, [MapY], [], 5, null)]);
+        var page = WikiText.Read("{{Infobox quest\n|location =\n}}\n==Objectives==\n* Eliminate 5 targets on [[Test Map Y]] (Excluding [[Test Map X]])\n");
+        Assert.Equal(WikiCompare.Agree, Of(WikiCompare.Compare(a, page, Catalogue(a)), WikiCompare.Maps).Verdict);
+    }
+
+    [Fact]
+    public void A_key_handed_over_is_no_needed_key_and_a_number_in_an_items_name_is_no_count()
+    {
+        var a = Quest(QuestA, "Test Quest A", objectives: [new TdObjective("ffffffffffffffffffffff02", "giveItem", false, [], [TestKey], 1, true)]);
+        var page = WikiText.Read("{{Infobox quest\n}}\n==Objectives==\n* Find [[Test key|Test key 3]] [[Found in raid|in raid]]\n* Hand over the [[Test key|key]]\n");
+        var claims = WikiCompare.Compare(a, page, Catalogue(a));
+        Assert.DoesNotContain(claims, c => c.FactKind == WikiCompare.Keys);
+        Assert.Equal("none", Of(claims, WikiCompare.HandOverCount).WikiValue);
+    }
+
+    [Fact]
+    public void An_item_page_told_apart_by_its_quest_names_the_item_and_a_short_name_alone_doesnt_name_a_hand_over()
+    {
+        Assert.True(Catalogue().Names("Test widget (Test Quest A)", [Widget]));
+        // "Widget" is only the test widget's short name: the line names a person, no item.
+        var a = Quest(QuestA, "Test Quest A", objectives: [new TdObjective("ffffffffffffffffffffff02", "giveItem", false, [], [Gadget], 1, false)]);
+        var page = WikiText.Read("{{Infobox quest\n}}\n==Objectives==\n* Hand over one of [[Widget]]'s guards' vests\n");
+        Assert.Equal(WikiCompare.WikiSilent, Of(WikiCompare.Compare(a, page, Catalogue(a)), WikiCompare.HandOverItem).Verdict);
+        // "Hand over the item" names the item of the line before: the wiki lists the widget only, the gadget is missing.
+        var table = WikiText.Read("{{Infobox quest\n}}\n==Objectives==\n* Find a [[Test widget]]\n* Hand over the item to [[Test Trader]]\n"
+                                  + "{|\n! colspan=\"3\" |Related Quest Items\n|-\n!Item name\n!Amount\n!Requirement\n|-\n|[[Test widget]]\n|1\n|Handover item\n|}\n");
+        Assert.Equal(WikiCompare.Differ, Assert.Single(WikiCompare.Compare(a, table, Catalogue(a)), c => c.FactKind == WikiCompare.HandOverItem && c.TarkovDevValue == "Test gadget").Verdict);
+    }
+
+    [Fact]
+    public void A_wiki_title_marked_quest_finds_the_quest_tarkov_dev_names_plainly()
+    {
+        var a = Quest(QuestA, "Test Quest A", requires: [new TdRequirement(QuestB, ["complete"])]);
+        var page = WikiText.Read("{{Infobox quest\n|previous =[[Test Quest B (quest)]]\n}}\n==Objectives==\n* x\n");
+        Assert.Equal(WikiCompare.Agree, Of(WikiCompare.Compare(a, page, Catalogue(a, Quest(QuestB, "Test Quest B"))), WikiCompare.UnlockedBy).Verdict);
     }
 
     [Fact]
@@ -393,15 +548,19 @@ public class WikiCheckTests
         WikiQuestPage Ll(int? level, int? quests) => WikiText.Read($"{{{{Infobox quest\n|LL requirement ={level}\n|LL quests ={quests}\n}}}}\n==Objectives==\n* x\n");
         var v1 = "eeeeeeeeeeeeeeeeeeeeee01";
         var v2 = "eeeeeeeeeeeeeeeeeeeeee02";
+        var v3 = "eeeeeeeeeeeeeeeeeeeeee03";
         var table = WikiCompare.VariableTable([
             (Quest(QuestA, "Test Quest A", variables: [new TdVariable(v1, ">=", 1)]), Ll(1, 1)),
             (Quest(QuestB, "Test Quest B", variables: [new TdVariable(v1, ">=", 3)]), Ll(1, 3)),
             (Quest(QuestC, "Test Quest C", variables: [new TdVariable(v2, ">=", 2)]), Ll(2, 2)),
             (Quest("aaaaaaaaaaaaaaaaaaaaaa04", "Test Quest D", variables: [new TdVariable(v2, ">=", 5)]), Ll(3, 4)),
+            (Quest("aaaaaaaaaaaaaaaaaaaaaa05", "Test Quest E", variables: [new TdVariable(v3, ">=", 2)]), Ll(2, null)),
+            (Quest("aaaaaaaaaaaaaaaaaaaaaa06", "Test Quest F", variables: [new TdVariable(v3, ">=", 4)]), Ll(2, null)),
         ]);
-        Assert.Equal((1, 2), (table.Consistent, table.Variables));
+        Assert.Equal((1, 1, 1, 3), (table.Consistent, table.Contradicted, table.Unconfirmed, table.Variables));
         Assert.Contains($"{v1}: wiki LL 1, LL quests = value on 2 of 2 quests -> consistent", table.Text);
-        Assert.Contains($"{v2}: wiki LL 2/3, LL quests = value on 1 of 2 quests -> NOT consistent", table.Text);
+        Assert.Contains($"{v2}: wiki LL 2/3, LL quests = value on 1 of 2 quests -> contradicted", table.Text);
+        Assert.Contains($"{v3}: wiki LL 2, LL quests = value on 0 of 2 quests, 2 pages give no LL quests -> unconfirmed", table.Text);
     }
 
     // ---- tarkov.dev's record ----
@@ -417,10 +576,12 @@ public class WikiCheckTests
              "otherRequirements":[{"type":"globalVariable","variableId":"eeeeeeeeeeeeeeeeeeeeee01","compareMethod":">=","value":5}],
              "objectives":[{"id":"ffffffffffffffffffffff01","type":"giveQuestItem","count":1,"optional":false,"maps":["{{MapX}}"],"questItem":"{{Widget}}"},
                            {"id":"ffffffffffffffffffffff03","type":"buildWeapon","count":1,"optional":false,"item":"{{TestKey}}"},
-                           {"id":"ffffffffffffffffffffff02","type":"giveItem","count":3,"optional":false,"items":["{{Gadget}}"],"foundInRaid":true}],
+                           {"id":"ffffffffffffffffffffff02","type":"giveItem","count":3,"optional":false,"items":["{{Gadget}}"],"foundInRaid":true,"description":"ffffffffffffffffffffff02"}],
              "neededKeys":[{"map":"{{MapX}}","keys":["{{TestKey}}"]}]}
             """)!.AsObject();
-        var q = TdQuest.FromJson(record, "Test Quest A");
+        var q = TdQuest.FromJson(record, "Test Quest A", new Dictionary<string, string> { ["ffffffffffffffffffffff02"] = "Hand over 3 test gadgets" });
+        Assert.Equal("Hand over 3 test gadgets", q.Objectives[2].Description);
+        Assert.Null(q.Objectives[0].Description);
         Assert.Equal("Test Quest A's", q.WikiTitle);
         Assert.Equal((12, true, 3), (q.MinLevel, q.Kappa, q.TraderLevel));
         Assert.Equal("started", Assert.Single(q.Requires).State);

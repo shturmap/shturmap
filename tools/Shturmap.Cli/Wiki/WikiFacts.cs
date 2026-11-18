@@ -16,7 +16,9 @@ internal sealed record TdRequirement(string QuestId, IReadOnlyList<string> Statu
 
 internal sealed record TdVariable(string VariableId, string Compare, int Value);
 
-internal sealed record TdObjective(string Id, string Type, bool Optional, IReadOnlyList<string> MapIds, IReadOnlyList<string> ItemIds, int? Count, bool? FoundInRaid);
+/// <summary>An objective; its English text (Description) only to check the record against itself.</summary>
+internal sealed record TdObjective(string Id, string Type, bool Optional, IReadOnlyList<string> MapIds, IReadOnlyList<string> ItemIds, int? Count, bool? FoundInRaid,
+    string? Description = null);
 
 /// <summary>One quest's facts as tarkov.dev's task record gives them (pve_tasks.json, before translation), with its
 /// English name, and a fingerprint of the record so a later run can tell that it changed.</summary>
@@ -25,7 +27,7 @@ internal sealed record TdQuest(
     IReadOnlyList<TdRequirement> Requires, int? TraderLevel, IReadOnlyList<TdVariable> Variables,
     IReadOnlyList<TdObjective> Objectives, IReadOnlyList<string> NeededKeys, string Fingerprint)
 {
-    public static TdQuest FromJson(JsonObject task, string name)
+    public static TdQuest FromJson(JsonObject task, string name, IReadOnlyDictionary<string, string>? descriptions = null)
     {
         var id = task["id"]!.GetValue<string>();
         var trader = task["trader"]?.GetValue<string>();
@@ -54,7 +56,8 @@ internal sealed record TdQuest(
                 Strings(o["maps"]),
                 (o["questItem"] ?? o["item"]) is JsonValue qi ? [qi.GetValue<string>()] : Strings(o["items"]),
                 Int(o["count"]),
-                o["foundInRaid"] is JsonValue fir ? fir.GetValue<bool>() : null)).ToList(),
+                o["foundInRaid"] is JsonValue fir ? fir.GetValue<bool>() : null,
+                descriptions?.GetValueOrDefault(o["id"]?.GetValue<string>() ?? ""))).ToList(),
             Objects(task["neededKeys"]).SelectMany(k => Strings(k["keys"])).Distinct().ToList(),
             FingerprintOf(task));
     }
@@ -93,6 +96,7 @@ internal sealed class Catalogue
     private readonly ILookup<string, string> _itemsByKey;
     private readonly HashSet<string> _mapTitles;
     private readonly ILookup<string, string> _requiredBy;
+    private readonly ILookup<string, string> _variants;
 
     public Catalogue(IEnumerable<TdQuest> quests, IEnumerable<TdItem> items, IReadOnlyDictionary<string, string> mapTitles,
         IReadOnlyDictionary<string, string>? traderNames = null)
@@ -115,9 +119,25 @@ internal sealed class Catalogue
             .ToLookup(k => k.Key, k => k.Id);
         _mapTitles = new HashSet<string>(mapTitles.Values, StringComparer.OrdinalIgnoreCase);
         _requiredBy = Quests.Values.SelectMany(q => q.Requires.Select(r => (r.QuestId, By: q.Id))).ToLookup(r => r.QuestId, r => r.By);
+        _variants = Quests.Values.OrderBy(q => q.Id, StringComparer.Ordinal).ToLookup(PageOf, q => q.Id, StringComparer.OrdinalIgnoreCase);
     }
 
-    public string? QuestByTitle(string title) => _questByTitle.GetValueOrDefault(title);
+    // The wiki page a quest belongs to: its wikiLink's title, else its name.
+    private static string PageOf(TdQuest q) => q.WikiTitle ?? q.Name;
+
+    /// <summary>The quest of this wiki title; a title the wiki tells apart from another page with " (quest)" ("X (quest)")
+    /// is also found by the bare name tarkov.dev gives it.</summary>
+    public string? QuestByTitle(string title) =>
+        _questByTitle.GetValueOrDefault(title)
+        ?? (title.EndsWith(" (quest)", StringComparison.OrdinalIgnoreCase) ? _questByTitle.GetValueOrDefault(title[..^8]) : null);
+
+    /// <summary>The quests tarkov.dev keeps apart that share one wiki page (one per faction, say), by id; just the quest
+    /// itself where it has none. A quest unknown here is its own.</summary>
+    public IReadOnlyList<string> Variants(string questId) =>
+        Quests.TryGetValue(questId, out var q) ? _variants[PageOf(q)].ToList() : [questId];
+
+    /// <summary>The first of a quest's variants: one key for the page all of them share.</summary>
+    public string Canonical(string questId) => Variants(questId)[0];
 
     public string QuestName(string id) => Quests.TryGetValue(id, out var q) ? q.Name : id;
 
@@ -128,13 +148,14 @@ internal sealed class Catalogue
     /// <summary>The quests that name this one among their prerequisites.</summary>
     public IEnumerable<string> RequiredBy(string questId) => _requiredBy[questId];
 
-    /// <summary>The items a wiki link target names: by wiki title or English name, else by short name.</summary>
-    public IReadOnlyList<string> ResolveItem(string target)
+    /// <summary>The items a wiki link target names: by wiki title or English name, else (unless shortNames is false)
+    /// by short name.</summary>
+    public IReadOnlyList<string> ResolveItem(string target, bool shortNames = true)
     {
         var key = Norm(target);
         var found = _itemsByKey[key].ToList();
         // A map's or a quest's title is no item's short name ("Factory" for the Factory emergency exit key).
-        return found.Count > 0 || IsMap(target) || QuestByTitle(target) is not null ? found : _itemsByKey["short:" + key].ToList();
+        return found.Count > 0 || !shortNames || IsMap(target) || QuestByTitle(target) is not null ? found : _itemsByKey["short:" + key].ToList();
     }
 
     /// <summary>Whether a wiki link names one of these items: resolved to one of them, or, for a page title tarkov.dev
@@ -142,6 +163,9 @@ internal sealed class Catalogue
     public bool Names(string target, IReadOnlyCollection<string> itemIds)
     {
         if (ResolveItem(target).Any(itemIds.Contains))
+            return true;
+        // A page title the wiki tells apart by its quest ("Sealed letter (The Hermit)") names the item without it.
+        if (Regex.Match(target, @"^(.+?) \([^()]+\)$") is { Success: true } bare && ResolveItem(bare.Groups[1].Value, shortNames: false).Any(itemIds.Contains))
             return true;
         var words = Words(target);
         return words.Count > 0 && itemIds.Any(id => Items.TryGetValue(id, out var item)

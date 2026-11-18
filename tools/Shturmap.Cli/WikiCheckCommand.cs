@@ -51,7 +51,9 @@ internal static class WikiCheckCommand
         };
 
         var quests = raw.Where(kv => kv.Value is JsonObject)
-            .Select(kv => TdQuest.FromJson(kv.Value!.AsObject(), data.Tasks.TryGetValue(kv.Key, out var t) ? t.Name : kv.Key)).ToList();
+            .Select(kv => data.Tasks.TryGetValue(kv.Key, out var t)
+                ? TdQuest.FromJson(kv.Value!.AsObject(), t.Name, (t.Objectives ?? []).Where(o => o.Description is not null).DistinctBy(o => o.Id).ToDictionary(o => o.Id, o => o.Description!))
+                : TdQuest.FromJson(kv.Value!.AsObject(), kv.Key)).ToList();
         var items = data.ItemNames.Select(kv =>
         {
             var api = sources.Items.GetValueOrDefault(kv.Key);
@@ -141,7 +143,8 @@ internal static class WikiCheckCommand
         foreach (var g in claims.GroupBy(c => (c.FactKind, c.Verdict, c.SettledBy)).OrderBy(g => g.Key.FactKind).ThenBy(g => g.Key.Verdict).ThenBy(g => g.Key.SettledBy))
             summary.AppendLine($"  {g.Key.FactKind,-24} {g.Key.Verdict,-18} {g.Key.SettledBy,-18} {g.Count(),4}");
         summary.AppendLine();
-        summary.AppendLine($"Global variables ({variables.Consistent} of {variables.Variables} consistent with \"one variable = one trader and loyalty level, value = LL quests\"):");
+        summary.AppendLine($"Global variables against \"one variable = one trader and loyalty level, value = LL quests\": {variables.Variables} variables, "
+                           + $"{variables.Consistent} consistent, {variables.Contradicted} contradicted, {variables.Unconfirmed} unconfirmed");
         summary.Append(variables.Text);
         summary.AppendLine();
         summary.AppendLine($"Quest history: {historyNote}" + (history is null ? "" :
