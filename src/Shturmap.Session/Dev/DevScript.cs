@@ -104,6 +104,26 @@ public static class DevScript
         ["snapshot"] = "<folder>: the window and the map as PNGs, written over what the folder had; %VARIABLES% in it are expanded",
         ["exit"] = "closes the app",
         ["note"] = "<quest id or name> <text>: adds a note to the quest, as the field on its card does (the quest one word or \"quoted\"; \\n in the text breaks the line); not saved",
+        ["review"] = "open [<data folder>] | demo | answer <key> [<value>] | group | undo | next-quest | picture <n> | off | size <width> <height> | close: "
+            + "the review of quest facts, as its button in the developer view opens it (open: on the wiki-check's runs in the data folder, this session's "
+            + "--data folder without one; demo: on a made-up run of two quests, written anew into the data folder's wiki-check-demo, the real runs, "
+            + "cache and answers untouched); answer, a key as the window takes it (1, 2, right, left, down, shift-up, shift-down, g, z, n, p, esc; "
+            + "left with a value saves that fix at once); group, undo and next-quest as G, Z and N; picture, the page's n-th picture shown large, "
+            + "off closes it; size, the window at that size in DIP; close, the window closed",
+    };
+
+    private static readonly HashSet<string> ReviewKeys = ["1", "2", "right", "left", "down", "shift-up", "shift-down", "g", "z", "n", "p", "esc"];
+
+    /// <summary>Whether a <c>review</c> step reads: a known subcommand with what it takes.</summary>
+    public static bool ReviewReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "open" => step.Args.Count <= 2,
+        "demo" or "group" or "undo" or "next-quest" or "close" => step.Args.Count == 1,
+        "answer" => step.Args.Count >= 2 && ReviewKeys.Contains(step.Arg(1).ToLowerInvariant()) && (step.Args.Count == 2 || step.Arg(1).Equals("left", StringComparison.OrdinalIgnoreCase)),
+        "picture" => step.Args.Count == 2 && (step.Arg(1) == "off" || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1),
+        "size" => step.Args.Count == 3 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var w) && w >= 400
+                  && int.TryParse(step.Arg(2), NumberStyles.None, CultureInfo.InvariantCulture, out var h) && h >= 300,
+        _ => false,
     };
 
     /// <summary>
@@ -425,6 +445,11 @@ public static class DevScript
             if (verb == "tasks" && TasksOf(step) is null)
             {
                 errors.Add($"line {i + 1}: 'tasks' takes how many (0 to {MostExampleTasks}) and 'ended'");
+                continue;
+            }
+            if (verb == "review" && !ReviewReads(step))
+            {
+                errors.Add($"line {i + 1}: 'review' takes open [<data folder>], demo, answer <key> [<value>], group, undo, next-quest, picture <n> | off, size <width> <height> or close");
                 continue;
             }
             if (verb == "desk" && DeskOf(step) is null)

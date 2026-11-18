@@ -10,33 +10,36 @@ using Shturmap.Data.TarkovDev;
 namespace Shturmap.Cli;
 
 /// <summary>
-/// <c>shturmap-cli wiki-check --trader &lt;name&gt; --out &lt;folder&gt;</c>: a developer's comparison of tarkov.dev's
-/// PvE quest data with the Escape from Tarkov wiki, fact by fact, for one trader's quests. tarkov.dev's data comes
-/// from the shared cache by the loader's own rules; the wiki's pages from its API (two requests for the revision ids,
-/// up to two more for sources not kept yet), kept in the shared cache's wiki folder by revision. Writes claims.jsonl
-/// (one claim per line, with where each side's value came from) and summary.txt to the out folder, which must lie
-/// outside the repository: page sources and claims are the wiki's and tarkov.dev's data, never committed. The quest
-/// history is read from the data folder's shturmap.db, opened read only.
+/// <c>shturmap-cli wiki-check --trader &lt;name&gt; | all [--out &lt;folder&gt;]</c>: a developer's comparison of tarkov.dev's
+/// PvE quest data with the Escape from Tarkov wiki, fact by fact, for one trader's quests or every trader's. tarkov.dev's
+/// data comes from the shared cache by the loader's own rules; the wiki's pages from its API (two requests for the
+/// revision ids, up to two more for sources not kept yet), kept in the shared cache's wiki folder by revision. Writes
+/// claims.jsonl (one claim per line, with where each side's value came from) and summary.txt to the out folder, by
+/// default the data folder's wiki-check\&lt;trader&gt; (WikiCheckPlan), which the developer view's review window reads;
+/// it must lie outside the repository: page sources and claims are the wiki's and tarkov.dev's data, never committed.
+/// For the quests with an open claim it keeps the pictures their pages' Objectives and Guide sections show
+/// (WikiPictures), and the site's licence once. The quest history is read from the data folder's shturmap.db, opened
+/// read only.
 /// </summary>
 internal static class WikiCheckCommand
 {
     public static async Task RunAsync(IReadOnlyList<string> args)
     {
         string? Arg(string name) => args.SkipWhile(a => a != name).Skip(1).FirstOrDefault();
-        if (Arg("--trader") is not { } traderName || Arg("--out") is not { } outArg)
+        if (Arg("--trader") is not { } traderArg)
         {
-            Console.WriteLine("Usage: wiki-check --trader <name> --out <folder outside the repository> [--data <folder>]");
+            Console.WriteLine("Usage: wiki-check --trader <name> | all [--out <folder outside the repository>] [--data <folder>]");
             return;
         }
-        var outFolder = Path.GetFullPath(Environment.ExpandEnvironmentVariables(outArg));
-        for (var dir = new DirectoryInfo(outFolder); dir is not null; dir = dir.Parent)
-            if (File.Exists(Path.Combine(dir.FullName, "Shturmap.slnx")))
-            {
-                Console.WriteLine("The out folder is inside the repository; give one outside it.");
-                return;
-            }
-
         var paths = Shturmap.Session.AppPaths.Default;
+        var traders = WikiCheckPlan.Traders(traderArg);
+        var outs = traders.Select(t => WikiCheckPlan.OutFolder(Arg("--out"), paths.Root, t, traders.Count > 1)).ToList();
+        if (outs.Any(WikiCheckPlan.InsideRepository))
+        {
+            Console.WriteLine("The out folder is inside the repository; give one outside it.");
+            return;
+        }
+
         var loader = new GameDataLoader(new CachedHttp(CachedHttp.CreateClient(), paths.DataCache));
         var data = await loader.LoadAsync(GameMode.Pve, "en");
         var sources = await loader.LoadSourcesAsync(GameMode.Pve, "en");
@@ -62,6 +65,31 @@ internal static class WikiCheckCommand
         });
         var maps = data.Maps.Values.ToDictionary(m => m.Id, m => TdQuest.WikiTitleOf(m.Wiki) ?? m.Name);
         var cat = new Catalogue(quests, items, maps, data.Traders.Values.ToDictionary(t => t.Id, t => t.Name));
+
+        // The site's licence, once, for the review window's credit line.
+        var wikiCache = Path.Combine(paths.CacheRoot, "wiki");
+        var siteInfo = Path.Combine(wikiCache, "siteinfo.json");
+        if (!File.Exists(siteInfo))
+        {
+            var (text, url) = await new WikiApi(WikiApi.CreateClient(CachedHttp.UserAgent), wikiCache).SiteLicenceAsync();
+            Directory.CreateDirectory(wikiCache);
+            await File.WriteAllTextAsync(siteInfo, new JsonObject { ["licence"] = text, ["url"] = url, ["readAt"] = DateTimeOffset.UtcNow.ToString("O") }.ToJsonString(),
+                new UTF8Encoding(false));
+        }
+
+        // One for the whole run, so a host that refuses is asked once.
+        var pictures = new WikiPictures(new WikiApi(WikiApi.CreateClient(CachedHttp.UserAgent), wikiCache), Path.Combine(wikiCache, "images"));
+        for (var i = 0; i < traders.Count; i++)
+        {
+            if (traders.Count > 1)
+                Console.WriteLine($"== {traders[i]}");
+            await RunTraderAsync(traders[i], outs[i], paths, data, quests, cat, tarkovDevFile, pictures);
+        }
+    }
+
+    private static async Task RunTraderAsync(string traderName, string outFolder, Shturmap.Session.AppPaths paths, GameData data, List<TdQuest> quests,
+        Catalogue cat, JsonObject tarkovDevFile, WikiPictures pictures)
+    {
         var trader = data.Traders.Values.FirstOrDefault(t => string.Equals(t.Name, traderName, StringComparison.OrdinalIgnoreCase)
                                                              || string.Equals(t.NormalizedName, traderName, StringComparison.OrdinalIgnoreCase));
         if (trader is null)
@@ -126,11 +154,28 @@ internal static class WikiCheckCommand
             }
         }
 
+        // The pictures of the pages of quests with an open claim (their Objectives and Guide sections), for the review
+        // window: thumbnails kept in the shared cache's wiki\images folder with their credit.
+        var (keptBefore, fetchedBefore, bytesBefore, missingBefore, requestsBefore) =
+            (pictures.Kept, pictures.Fetched, pictures.FetchedBytes, pictures.Missing, pictures.Requests);
+        var openQuests = claims.Where(c => c.SettledBy == WikiCompare.Open).Select(c => c.QuestId).ToHashSet();
+        var files = selected.Where(q => openQuests.Contains(q.Id))
+            .Select(q => revisions.FirstOrDefault(r => r.Asked == q.WikiTitle) is { } r && pageSources.TryGetValue(r.RevId, out var src) ? src : null)
+            .OfType<WikiPageSource>()
+            .SelectMany(src => WikiText.FileRefs(WikiText.Section(src.Content, "Objectives")).Concat(WikiText.FileRefs(WikiText.Section(src.Content, "Guide")))
+                .Select(f => (f, src.Title, src.RevId)))
+            .ToList();
+        await pictures.FetchAsync(files);
+
         var variables = WikiCompare.VariableTable(parsed);
         var summary = new StringBuilder();
         summary.AppendLine($"wiki-check {trader.Name}: {selected.Count} quests, {revisions.Count} wiki pages, {wiki.Requests} wiki requests");
         summary.AppendLine($"tarkov.dev: {tarkovDevFile["name"]}, downloaded {tarkovDevFile["downloadedAt"]}, ETag {tarkovDevFile["etag"]}");
         summary.AppendLine($"claims: {claims.Count}");
+        summary.AppendLine($"pictures of quests with open claims: {files.DistinctBy(f => f.f).Count()} referenced, {pictures.Kept - keptBefore} kept already, "
+                           + $"{pictures.Fetched - fetchedBefore} fetched ({pictures.FetchedBytes - bytesBefore} bytes; {pictures.Requests - requestsBefore} requests "
+                           + $"to the API and the image host), {pictures.Missing - missingBefore} not to be had"
+                           + (pictures.Refused is { } refused ? $"; the image host refused: {refused}" : ""));
         summary.AppendLine();
         summary.AppendLine("By verdict:");
         foreach (var g in claims.GroupBy(c => c.Verdict).OrderByDescending(g => g.Count()))

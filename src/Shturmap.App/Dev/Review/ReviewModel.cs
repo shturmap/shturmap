@@ -1,0 +1,507 @@
+#if DEVTOOLS
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+
+namespace Shturmap.App.Dev.Review;
+
+/// <summary>
+/// Where the review window reads the wiki-check's runs and keeps its answers (docs/DESIGN.md §8, "Developer aids", *The
+/// review window*): the data folder's wiki-check folder (a folder per trader, each with claims.jsonl, and answers.jsonl
+/// beside them) and the shared cache's wiki folder (page sources by revision, the pictures in images\, the site's licence).
+/// </summary>
+internal sealed record ReviewPlace(string RunsFolder, string WikiCache, bool Demo = false)
+{
+    public const string RunsName = "wiki-check";
+
+    public static ReviewPlace For(string dataRoot, string cacheRoot) => new(Path.Combine(dataRoot, RunsName), Path.Combine(cacheRoot, "wiki"));
+
+    public string Images => Path.Combine(WikiCache, "images");
+
+    public string AnswersFile => Path.Combine(RunsFolder, "answers.jsonl");
+
+    public string PageFile(long pageId, long revId) => Path.Combine(WikiCache, $"{pageId}-{revId}.json");
+
+    public string SiteInfoFile => Path.Combine(WikiCache, "siteinfo.json");
+}
+
+/// <summary>Which of a quest's facts a claim is: the quest, the kind of fact, and its place among the quest's claims of
+/// that kind (a quest hands over several items: "hand-over item" 0, 1, …), in the order the run wrote them.</summary>
+internal readonly record struct FactKey(string QuestId, string FactKind, int Index);
+
+/// <summary>One claim of a wiki-check run (a line of claims.jsonl), as the review window reads it.</summary>
+internal sealed record ReviewClaim(
+    string QuestId, string QuestName, string Trader, string FactKind, int Index, string TarkovDevValue, string WikiValue, string Verdict,
+    string SettledBy, string WikiTitle, long WikiPageId, long WikiRevId, string? WikiRevTimestamp, JsonNode? TarkovDevFile, string Fingerprint,
+    IReadOnlyList<string> Notes, string? Proposal)
+{
+    public const string OpenRule = "open";
+
+    public bool Open => SettledBy == OpenRule;
+
+    public FactKey Key => new(QuestId, FactKind, Index);
+
+    /// <summary>The claims that are decided alike: the same kind of fact with the same pair of values.</summary>
+    public string GroupKey => $"{FactKind}\u001f{TarkovDevValue}\u001f{WikiValue}";
+
+    /// <summary>A line of claims.jsonl, with its place among the quest's claims of its kind; null when it isn't one.</summary>
+    public static ReviewClaim? Parse(string line, int index)
+    {
+        try
+        {
+            if (JsonNode.Parse(line) is not JsonObject o || o["questId"]?.GetValue<string>() is not { } quest || o["factKind"]?.GetValue<string>() is not { } kind)
+                return null;
+            string S(string name) => o[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+            long L(string name) => o[name] is JsonValue v && v.TryGetValue<long>(out var n) ? n : 0;
+            return new ReviewClaim(quest, S("questName"), S("trader"), kind, index, S("tarkovDevValue"), S("wikiValue"), S("verdict"), S("settledBy"),
+                S("wikiTitle"), L("wikiPageId"), L("wikiRevId"), o["wikiRevTimestamp"]?.GetValue<string>(), o["tarkovDevFile"]?.DeepClone(),
+                S("tarkovDevQuestFingerprint"),
+                (o["parseNotes"] as JsonArray ?? []).Select(n => n?.GetValue<string>()).OfType<string>().ToList(),
+                o["proposal"] is JsonValue p && p.TryGetValue<string>(out var proposal) ? proposal : null);
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Every claim of the runs under the folder: each trader folder's claims.jsonl (one run per trader; a new
+    /// run writes over the last), in the order written.</summary>
+    public static List<ReviewClaim> ReadRuns(string runsFolder)
+    {
+        var claims = new List<ReviewClaim>();
+        if (!Directory.Exists(runsFolder))
+            return claims;
+        foreach (var file in Directory.EnumerateDirectories(runsFolder).Select(d => Path.Combine(d, "claims.jsonl")).Where(File.Exists).Order(StringComparer.Ordinal))
+        {
+            var seen = new Dictionary<(string, string), int>();
+            foreach (var line in File.ReadLines(file))
+            {
+                if (line.Trim().Length == 0 || JsonNode.Parse(line) is not JsonObject o)
+                    continue;
+                var key = (o["questId"]?.GetValue<string>() ?? "", o["factKind"]?.GetValue<string>() ?? "");
+                var index = seen.GetValueOrDefault(key);
+                seen[key] = index + 1;
+                if (Parse(line, index) is { } claim)
+                    claims.Add(claim);
+            }
+        }
+        return claims;
+    }
+}
+
+/// <summary>
+/// One line of answers.jsonl: what the developer said of a claim, with the sources it was said against (the wiki
+/// page's revision, tarkov.dev's file and the quest record's fingerprint) and the rule that had left it open. Undo is a
+/// line too: the file is only ever appended to, and <see cref="ReviewAnswers.Fold"/> reads the answers that stand.
+/// </summary>
+internal sealed record ReviewAnswer(
+    string QuestId, string QuestName, string FactKind, int FactIndex, string Answer, string? Value, string? GroupKey, int? GroupSize,
+    DateTimeOffset AnsweredAt, string WikiTitle, long WikiRevId, string? WikiRevTimestamp, JsonNode? TarkovDevFile, string Fingerprint,
+    string SettledBy, string TarkovDevValue, string WikiValue)
+{
+    public const string TarkovDev = "tarkovDev", Wiki = "wiki", Fixed = "fixed", Skip = "skip", Undo = "undo";
+
+    public FactKey Key => new(QuestId, FactKind, FactIndex);
+
+    public bool Decides => Answer is TarkovDev or Wiki or Fixed;
+
+    public static ReviewAnswer For(ReviewClaim c, string answer, string? value, DateTimeOffset at, string? groupKey = null, int? groupSize = null) =>
+        new(c.QuestId, c.QuestName, c.FactKind, c.Index, answer, value, groupKey, groupSize, at, c.WikiTitle, c.WikiRevId, c.WikiRevTimestamp,
+            c.TarkovDevFile?.DeepClone(), c.Fingerprint, c.SettledBy, c.TarkovDevValue, c.WikiValue);
+
+    public string ToLine()
+    {
+        var o = new JsonObject
+        {
+            ["questId"] = QuestId, ["questName"] = QuestName, ["factKind"] = FactKind, ["factIndex"] = FactIndex, ["answer"] = Answer, ["value"] = Value,
+            ["group"] = GroupKey is null ? null : new JsonObject { ["key"] = GroupKey, ["size"] = GroupSize },
+            ["answeredAt"] = AnsweredAt.ToString("O"), ["wikiTitle"] = WikiTitle, ["wikiRevId"] = WikiRevId, ["wikiRevTimestamp"] = WikiRevTimestamp,
+            ["tarkovDevFile"] = TarkovDevFile?.DeepClone(), ["tarkovDevQuestFingerprint"] = Fingerprint, ["settledBy"] = SettledBy,
+            ["tarkovDevValue"] = TarkovDevValue, ["wikiValue"] = WikiValue,
+        };
+        return o.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    }
+
+    public static ReviewAnswer? Parse(string line)
+    {
+        try
+        {
+            if (JsonNode.Parse(line) is not JsonObject o || o["answer"]?.GetValue<string>() is not { } answer)
+                return null;
+            string S(string name) => o[name] is JsonValue v && v.TryGetValue<string>(out var s) ? s : "";
+            return new ReviewAnswer(S("questId"), S("questName"), S("factKind"), o["factIndex"]?.GetValue<int>() ?? 0, answer,
+                o["value"] is JsonValue v && v.TryGetValue<string>(out var value) ? value : null,
+                o["group"]?["key"]?.GetValue<string>(), o["group"]?["size"]?.GetValue<int>(),
+                DateTimeOffset.Parse(S("answeredAt"), System.Globalization.CultureInfo.InvariantCulture), S("wikiTitle"), o["wikiRevId"]?.GetValue<long>() ?? 0,
+                o["wikiRevTimestamp"]?.GetValue<string>(), o["tarkovDevFile"]?.DeepClone(), S("tarkovDevQuestFingerprint"), S("settledBy"),
+                S("tarkovDevValue"), S("wikiValue"));
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
+        {
+            return null;
+        }
+    }
+}
+
+internal static class ReviewAnswers
+{
+    public static List<ReviewAnswer> Read(string path) =>
+        File.Exists(path) ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(ReviewAnswer.Parse).OfType<ReviewAnswer>().ToList() : [];
+
+    public static void Append(string path, IEnumerable<ReviewAnswer> answers)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.AppendAllLines(path, answers.Select(a => a.ToLine()), new UTF8Encoding(false));
+    }
+
+    /// <summary>
+    /// The answer that stands for each fact. Lines are taken in order as actions: one answer, or a group's decision (the
+    /// lines of one group key written at one time); an undo line takes back the last action that stands. A later answer
+    /// for a fact replaces an earlier one; a skip is an answer too (it stands until the fact is answered).
+    /// </summary>
+    public static Dictionary<FactKey, ReviewAnswer> Fold(IEnumerable<ReviewAnswer> lines) =>
+        Actions(lines).SelectMany(a => a).GroupBy(a => a.Key).ToDictionary(g => g.Key, g => g.Last());
+
+    /// <summary>The actions that stand, oldest first.</summary>
+    public static List<List<ReviewAnswer>> Actions(IEnumerable<ReviewAnswer> lines)
+    {
+        var actions = new List<List<ReviewAnswer>>();
+        foreach (var line in lines)
+        {
+            if (line.Answer == ReviewAnswer.Undo)
+            {
+                if (actions.Count > 0)
+                    actions.RemoveAt(actions.Count - 1);
+                continue;
+            }
+            if (line.GroupKey is not null && actions.Count > 0 && actions[^1][0] is var first
+                && first.GroupKey == line.GroupKey && first.AnsweredAt == line.AnsweredAt)
+                actions[^1].Add(line);
+            else
+                actions.Add([line]);
+        }
+        return actions;
+    }
+}
+
+/// <summary>Where a fact stands: no answer, skipped, decided, or decided against an older wiki revision or tarkov.dev
+/// record than the claim's now ("changed since your answer").</summary>
+internal enum FactState { Unanswered, Skipped, Decided, Changed }
+
+/// <summary>A quest of the queue: its open facts (those the filter shows) and the claims rules settled.</summary>
+internal sealed record ReviewQuest(string Id, string Name, string Trader, IReadOnlyList<ReviewClaim> Facts, IReadOnlyList<ReviewClaim> Settled)
+{
+    public ReviewClaim First => Facts[0];
+}
+
+/// <summary>
+/// The review's queue and where it stands (owner, 2026-11-18, option D of a panel of four): a card per quest with at
+/// least one claim the wiki-check left open, ordered by trader and the quest's name; one lit fact at a time is
+/// answered, then the next; a card whose facts are all answered gives way to the next quest that has one. Answers go
+/// to answers.jsonl through <c>append</c> and are read back folded. Pure: the window draws what this says.
+/// </summary>
+internal sealed class ReviewSession
+{
+    private readonly IReadOnlyList<ReviewClaim> _claims;
+    private readonly List<ReviewAnswer> _lines;
+    private readonly Action<IReadOnlyList<ReviewAnswer>> _append;
+    private readonly Func<DateTimeOffset> _now;
+    private Dictionary<FactKey, ReviewAnswer> _answers;
+    private Dictionary<string, List<ReviewClaim>> _groups = [];
+
+    public ReviewSession(IReadOnlyList<ReviewClaim> claims, IEnumerable<ReviewAnswer> answers, Action<IReadOnlyList<ReviewAnswer>> append,
+        Func<DateTimeOffset>? now = null)
+    {
+        _claims = claims;
+        _lines = answers.ToList();
+        _append = append;
+        _now = now ?? (() => DateTimeOffset.Now);
+        _answers = ReviewAnswers.Fold(_lines);
+        Traders = claims.Where(c => c.Open).Select(c => c.Trader).Distinct().OrderBy(TraderOrder).ThenBy(t => t, StringComparer.Ordinal).ToList();
+        Kinds = claims.Where(c => c.Open).Select(c => c.FactKind).Distinct().Order(StringComparer.Ordinal).ToList();
+        Build();
+        Start();
+    }
+
+    /// <summary>The traders in the order the wiki-check lists them; others after them.</summary>
+    public static readonly string[] TraderList =
+        ["Prapor", "Therapist", "Skier", "Peacekeeper", "Mechanic", "Ragman", "Jaeger", "Fence", "Lightkeeper", "Ref", "BTR Driver"];
+
+    private static int TraderOrder(string trader) => Array.IndexOf(TraderList, trader) is var i and >= 0 ? i : TraderList.Length;
+
+    public IReadOnlyList<string> Traders { get; }
+
+    public IReadOnlyList<string> Kinds { get; }
+
+    public string? TraderFilter { get; private set; }
+
+    public string? KindFilter { get; private set; }
+
+    public IReadOnlyList<ReviewQuest> Quests { get; private set; } = [];
+
+    public int QuestIndex { get; private set; }
+
+    public ReviewQuest? Current => QuestIndex >= 0 && QuestIndex < Quests.Count ? Quests[QuestIndex] : null;
+
+    /// <summary>The lit fact's place on the current card.</summary>
+    public int Lit { get; private set; }
+
+    public ReviewClaim? LitFact => Current is { } q && Lit < q.Facts.Count ? q.Facts[Lit] : null;
+
+    /// <summary>The next key (1, 2 or ←) decides for the lit fact's whole group (G).</summary>
+    public bool GroupMode { get; private set; }
+
+    /// <summary>What the last key did, for the window's foot.</summary>
+    public string Said { get; private set; } = "";
+
+    public int OpenFacts => Quests.Sum(q => q.Facts.Count);
+
+    public int DecidedFacts => Quests.Sum(q => q.Facts.Count(f => StateOf(f) == FactState.Decided));
+
+    /// <summary>No fact the filter shows waits for an answer (skipped ones aside).</summary>
+    public bool Done => Quests.All(q => q.Facts.All(f => !Waits(f)));
+
+    public FactState StateOf(ReviewClaim c) => _answers.GetValueOrDefault(c.Key) switch
+    {
+        null => FactState.Unanswered,
+        { Decides: false } => FactState.Skipped,
+        var a when a.WikiRevId != c.WikiRevId || a.Fingerprint != c.Fingerprint => FactState.Changed,
+        _ => FactState.Decided,
+    };
+
+    public ReviewAnswer? AnswerOf(ReviewClaim c) => _answers.GetValueOrDefault(c.Key);
+
+    private bool Waits(ReviewClaim c) => StateOf(c) is FactState.Unanswered or FactState.Changed;
+
+    /// <summary>The facts alike the given one (same kind, same pair of values) among those the filter shows; null when
+    /// it stands alone.</summary>
+    public IReadOnlyList<ReviewClaim>? GroupOf(ReviewClaim c) => _groups.TryGetValue(c.GroupKey, out var g) && g.Count > 1 ? g : null;
+
+    public void Filter(string? trader, string? kind)
+    {
+        var at = Current?.Id;
+        TraderFilter = trader;
+        KindFilter = kind;
+        Build();
+        GroupMode = false;
+        QuestIndex = Quests.ToList().FindIndex(q => q.Id == at);
+        if (QuestIndex < 0)
+            Start();
+        else
+            Lit = FirstWaiting(Current!) ?? 0;
+        Said = Quests.Count == 0 ? "No open fact for this filter." : $"{Quests.Count} quests with open facts.";
+    }
+
+    private void Build()
+    {
+        var shown = _claims.Where(c => c.Open && (TraderFilter is null || c.Trader == TraderFilter) && (KindFilter is null || c.FactKind == KindFilter)).ToList();
+        var ids = shown.Select(c => c.QuestId).ToHashSet();
+        Quests = _claims.Where(c => ids.Contains(c.QuestId))
+            .GroupBy(c => c.QuestId)
+            .Select(g => new ReviewQuest(g.Key, g.First().QuestName, g.First().Trader, g.Where(shown.Contains).ToList(), g.Where(c => !c.Open).ToList()))
+            .OrderBy(q => TraderOrder(q.Trader)).ThenBy(q => q.Trader, StringComparer.Ordinal).ThenBy(q => q.Name, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        _groups = shown.GroupBy(c => c.GroupKey).ToDictionary(g => g.Key, g => g.ToList());
+    }
+
+    private void Start()
+    {
+        QuestIndex = 0;
+        Lit = 0;
+        for (var i = 0; i < Quests.Count; i++)
+            if (FirstWaiting(Quests[i]) is { } f)
+            {
+                QuestIndex = i;
+                Lit = f;
+                return;
+            }
+    }
+
+    private int? FirstWaiting(ReviewQuest q, int after = -1)
+    {
+        for (var k = 1; k <= q.Facts.Count; k++)
+        {
+            var i = (after + k) % q.Facts.Count;
+            if (Waits(q.Facts[i]))
+                return i;
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// 1 (tarkov.dev is right), 2 (the wiki is right) or a fixed value (both wrong; ←) for the lit fact, or in group
+    /// mode for its whole group. True when the card is done and gives way to the next quest.
+    /// </summary>
+    public bool Answer(string answer, string? value = null)
+    {
+        if (LitFact is not { } lit)
+        {
+            Said = "No fact to answer.";
+            return false;
+        }
+        if (answer == ReviewAnswer.Fixed && string.IsNullOrWhiteSpace(value))
+        {
+            Said = "A fix needs the right value.";
+            return false;
+        }
+        var at = _now();
+        string? Value(ReviewClaim c) => answer switch
+        {
+            ReviewAnswer.TarkovDev => c.TarkovDevValue,
+            ReviewAnswer.Wiki => c.WikiValue,
+            _ => value?.Trim(),
+        };
+        List<ReviewAnswer> written;
+        if (GroupMode && GroupOf(lit) is { } group)
+        {
+            written = group.Select(c => ReviewAnswer.For(c, answer, Value(c), at, lit.GroupKey, group.Count)).ToList();
+            Said = $"{Words(answer)} for all {group.Count} alike.";
+        }
+        else
+        {
+            written = [ReviewAnswer.For(lit, answer, Value(lit), at)];
+            Said = $"{lit.FactKind}: {Words(answer)}.";
+        }
+        GroupMode = false;
+        Write(written);
+        return MoveOn();
+    }
+
+    /// <summary>→: the claim's own proposal, where it has one.</summary>
+    public bool Accept()
+    {
+        if (LitFact is not { } lit)
+            return false;
+        if (lit.Proposal is not { } proposal)
+        {
+            Said = "This fact has no proposal: answer with 1, 2 or ←.";
+            return false;
+        }
+        return proposal == lit.TarkovDevValue ? Answer(ReviewAnswer.TarkovDev)
+            : proposal == lit.WikiValue ? Answer(ReviewAnswer.Wiki)
+            : Answer(ReviewAnswer.Fixed, proposal);
+    }
+
+    /// <summary>↓: the lit fact waits for another time; the next one lights.</summary>
+    public bool Skip()
+    {
+        if (LitFact is not { } lit)
+            return false;
+        GroupMode = false;
+        Write([ReviewAnswer.For(lit, ReviewAnswer.Skip, null, _now())]);
+        Said = $"{lit.FactKind}: skipped.";
+        return MoveOn();
+    }
+
+    /// <summary>Z: takes back the last answer (a group's decision as a whole) and lights its fact.</summary>
+    public void Undo()
+    {
+        var actions = ReviewAnswers.Actions(_lines);
+        if (actions.Count == 0)
+        {
+            Said = "Nothing to undo.";
+            return;
+        }
+        var last = actions[^1];
+        var first = last[0];
+        Write([first with { Answer = ReviewAnswer.Undo, Value = null, AnsweredAt = _now() }]);
+        GroupMode = false;
+        Said = last.Count > 1 ? $"Undone: the decision for {last.Count} alike." : $"Undone: {first.QuestName}, {first.FactKind}.";
+        var at = Quests.ToList().FindIndex(q => q.Id == first.QuestId);
+        if (at < 0)
+            return;
+        QuestIndex = at;
+        Lit = Math.Max(0, Quests[at].Facts.ToList().FindIndex(f => f.Key == first.Key));
+    }
+
+    /// <summary>G: the next answer decides for every fact alike the lit one (G again, or Esc, goes back to one).</summary>
+    public void Group()
+    {
+        if (LitFact is not { } lit || GroupOf(lit) is not { } group)
+        {
+            GroupMode = false;
+            Said = "The lit fact stands alone: no group to decide for.";
+            return;
+        }
+        GroupMode = !GroupMode;
+        Said = GroupMode ? $"Deciding for all {group.Count} alike: 1, 2 or ←." : "Back to the lit fact alone.";
+    }
+
+    public void LeaveGroup()
+    {
+        if (GroupMode)
+            Said = "Back to the lit fact alone.";
+        GroupMode = false;
+    }
+
+    /// <summary>N: the next quest that has a fact waiting, else simply the next one.</summary>
+    public void NextQuest()
+    {
+        GroupMode = false;
+        if (Quests.Count == 0)
+            return;
+        for (var k = 1; k <= Quests.Count; k++)
+        {
+            var i = (QuestIndex + k) % Quests.Count;
+            if (FirstWaiting(Quests[i]) is { } f)
+            {
+                (QuestIndex, Lit) = (i, f);
+                Said = "Next quest.";
+                return;
+            }
+        }
+        (QuestIndex, Lit) = ((QuestIndex + 1) % Quests.Count, 0);
+        Said = "Next quest (no fact waits).";
+    }
+
+    /// <summary>Shift+↑ / Shift+↓: lights the fact above or below on the card.</summary>
+    public void Move(int by)
+    {
+        if (Current is not { } q)
+            return;
+        GroupMode = false;
+        Lit = Math.Clamp(Lit + by, 0, q.Facts.Count - 1);
+    }
+
+    private void Write(List<ReviewAnswer> answers)
+    {
+        _append(answers);
+        _lines.AddRange(answers);
+        _answers = ReviewAnswers.Fold(_lines);
+    }
+
+    // The next waiting fact on this card; else the card is done and the next quest with one comes. True when the card is done.
+    private bool MoveOn()
+    {
+        if (Current is not { } q)
+            return false;
+        if (FirstWaiting(q, Lit) is { } next)
+        {
+            Lit = next;
+            return false;
+        }
+        for (var k = 1; k <= Quests.Count; k++)
+        {
+            var i = (QuestIndex + k) % Quests.Count;
+            if (FirstWaiting(Quests[i]) is { } f)
+            {
+                (QuestIndex, Lit) = (i, f);
+                return true;
+            }
+        }
+        Said += " Every open fact has an answer.";
+        return true;
+    }
+
+    public static string Words(string answer) => answer switch
+    {
+        ReviewAnswer.TarkovDev => "tarkov.dev is right",
+        ReviewAnswer.Wiki => "the wiki is right",
+        ReviewAnswer.Fixed => "fixed",
+        ReviewAnswer.Skip => "skipped",
+        _ => answer,
+    };
+}
+#endif

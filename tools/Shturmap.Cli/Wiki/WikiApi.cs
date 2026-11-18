@@ -28,11 +28,19 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
     /// <summary>The number of requests this instance has sent.</summary>
     public int Requests { get; private set; }
 
-    /// <summary>Only the wiki's API endpoint, over https.</summary>
-    public static bool Allows(Uri? uri) =>
-        uri is { IsAbsoluteUri: true } && uri.Scheme == Uri.UriSchemeHttps && uri.IdnHost == Endpoint.IdnHost && uri.AbsolutePath == Endpoint.AbsolutePath;
+    /// <summary>Where the API's imageinfo puts the wiki's pictures and their thumbnails: Fandom's image host, under the
+    /// wiki's own folder.</summary>
+    public const string ImageHost = "static.wikia.nocookie.net";
 
-    /// <summary>A client that sends only to <see cref="Endpoint"/>, with the given User-Agent.</summary>
+    public const string ImageFolder = "/escapefromtarkov_gamepedia/";
+
+    /// <summary>Only the wiki's API endpoint and the wiki's pictures on its image host, over https.</summary>
+    public static bool Allows(Uri? uri) =>
+        uri is { IsAbsoluteUri: true } && uri.Scheme == Uri.UriSchemeHttps
+        && ((uri.IdnHost == Endpoint.IdnHost && uri.AbsolutePath == Endpoint.AbsolutePath)
+            || (uri.IdnHost == ImageHost && uri.AbsolutePath.StartsWith(ImageFolder, StringComparison.Ordinal)));
+
+    /// <summary>A client that sends only where <see cref="Allows"/> lets it, with the given User-Agent.</summary>
     public static HttpClient CreateClient(string userAgent, HttpMessageHandler? transport = null)
     {
         var client = new HttpClient(new WikiOnly(transport ?? new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All }))
@@ -48,7 +56,7 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
             Allows(request.RequestUri)
                 ? base.SendAsync(request, ct)
-                : Task.FromException<HttpResponseMessage>(new HttpRequestException($"Not asked: {request.RequestUri?.Host} is not the wiki's API"));
+                : Task.FromException<HttpResponseMessage>(new HttpRequestException($"Not asked: {request.RequestUri?.Host} is not the wiki's API or its pictures"));
     }
 
     /// <summary>The current revision of each title, ids and time only (no content): the cheap ask a later re-check
@@ -128,6 +136,53 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
         }
         return sources;
     }
+
+    /// <summary>Each file's picture as the API's imageinfo gives it: the thumbnail <see cref="ThumbWidth"/> px wide, its
+    /// original size and type, and the licence and author where the file page gives them. Titles are asked as
+    /// "File:Name.png", <see cref="Batch"/> a request; files the wiki hasn't got are left out.</summary>
+    public async Task<List<WikiImageInfo>> ImageInfoAsync(IReadOnlyList<string> fileTitles, CancellationToken ct = default)
+    {
+        var found = new List<WikiImageInfo>();
+        foreach (var batch in fileTitles.Distinct().Chunk(Batch))
+        {
+            var json = await QueryAsync(new()
+            {
+                ["action"] = "query", ["prop"] = "imageinfo", ["iiprop"] = "url|size|mime|extmetadata", ["iiurlwidth"] = ThumbWidth.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["titles"] = string.Join("|", batch), ["format"] = "json", ["formatversion"] = "2",
+            }, ct);
+            found.AddRange(WikiImageInfo.Read(json, batch));
+        }
+        return found;
+    }
+
+    /// <summary>The width of the thumbnails asked for.</summary>
+    public const int ThumbWidth = 640;
+
+    /// <summary>The site's licence (siteinfo's rightsinfo): its name and address.</summary>
+    public async Task<(string Text, string Url)> SiteLicenceAsync(CancellationToken ct = default)
+    {
+        var json = await QueryAsync(new() { ["action"] = "query", ["meta"] = "siteinfo", ["siprop"] = "rightsinfo", ["format"] = "json", ["formatversion"] = "2" }, ct);
+        var rights = json?["query"]?["rightsinfo"];
+        return (rights?["text"]?.GetValue<string>() ?? "", rights?["url"]?.GetValue<string>() ?? "");
+    }
+
+    /// <summary>A picture's bytes and type from the image host, or the status it answered with instead; only an image
+    /// is taken.</summary>
+    public async Task<(byte[]? Bytes, string Mime, System.Net.HttpStatusCode Status)> PictureAsync(Uri url, CancellationToken ct = default)
+    {
+        Downloads++;
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        // JPEG, PNG or GIF: what the app's image decoder reads everywhere (the host would send WebP to a client that takes it).
+        request.Headers.Accept.ParseAdd("image/jpeg,image/png,image/gif;q=0.9");
+        using var response = await http.SendAsync(request, ct);
+        var mime = response.Content.Headers.ContentType?.MediaType ?? "";
+        if (!response.IsSuccessStatusCode || !mime.StartsWith("image/", StringComparison.Ordinal))
+            return (null, mime, response.StatusCode);
+        return (await response.Content.ReadAsByteArrayAsync(ct), mime, response.StatusCode);
+    }
+
+    /// <summary>The number of pictures this instance has downloaded.</summary>
+    public int Downloads { get; private set; }
 
     public string PathOf(long pageId, long revId) => Path.Combine(cacheFolder, $"{pageId}-{revId}.json");
 

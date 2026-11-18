@@ -61,6 +61,42 @@ public sealed partial class MainWindow
         }
     }
 
+    private Dev.ReviewWindow? _review;
+
+    internal Dev.ReviewWindow? DevReview => _review;
+
+    /// <summary>The review of quest facts (docs/DESIGN.md §8, "Developer aids", *The review window*), opened on a place's
+    /// runs, or the open one read again from it. In a script's quiet run it stands off every monitor, as the view does.</summary>
+    internal void DevOpenReview(Dev.Review.ReviewPlace place)
+    {
+        if (_dev is null)
+            return;
+        if (_review is not null)
+        {
+            _review.Load(place);
+            if (!Quiet)
+                _review.Activate();
+            return;
+        }
+        _review = new Dev.ReviewWindow(place, _dev.QuestFacts);
+        _review.Closed += (_, _) => _review = null;
+        var scale = Content.XamlRoot?.RasterizationScale ?? 1;
+        var (width, height) = ((int)Math.Round(1280 * scale), (int)Math.Round(820 * scale));
+        if (Quiet)
+        {
+            var at = WindowPlace.Beside(BoundsNow(), width, height);
+            _review.AppWindow.IsShownInSwitchers = false;
+            _review.AppWindow.MoveAndResize(new Windows.Graphics.RectInt32(at.X, at.Y, at.Width, at.Height));
+            _review.AppWindow.Show(activateWindow: false);
+            AppLog.Info($"Review window off every monitor, beside the window: {at.Width}×{at.Height} at {at.X},{at.Y}");
+        }
+        else
+        {
+            _review.AppWindow.Resize(new Windows.Graphics.SizeInt32(width, height));
+            _review.Activate();
+        }
+    }
+
     /// <summary>Plays a script (<see cref="Dev.DevController.RunScriptAsync"/>); true when its "exit" ended the app.</summary>
     public Task<bool> DevRunScriptAsync(string path) => _dev?.RunScriptAsync(path) ?? Task.FromResult(false);
 
@@ -384,6 +420,18 @@ public sealed partial class MainWindow
         // in at the place the log line gives.
         if (CuePanel.Visibility == Visibility.Visible && CuePanel.ActualHeight > 0)
             await DevCueSnapshotAsync(folder);
+        // The review window, when open, at the step's own moment (review.png).
+        if (_review is not null)
+        {
+            try
+            {
+                await _review.SaveSnapshotAsync(this, folder);
+            }
+            catch (Exception e)
+            {
+                AppLog.Warn("Snapshot: the review window's picture failed", e);
+            }
+        }
         if (_devView is not null)
             _devViewPictures = DevViewPicturesAsync(_devViewPictures, _devView, folder);
     }

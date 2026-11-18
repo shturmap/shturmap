@@ -241,6 +241,35 @@ internal static partial class WikiText
         return next.Success ? rest[..next.Index] : rest;
     }
 
+    /// <summary>The files a section shows as pictures, in order, each once: [[File:…]] and [[Image:…]] links and the
+    /// entries of a &lt;gallery&gt;, outside comments, templates and tables (an items table's icons are no picture of
+    /// the quest), as the developer view's review window shows them (Dev\Review\WikiReadable). Titles as
+    /// <see cref="FileTitle"/> spells them.</summary>
+    public static List<string> FileRefs(string? section)
+    {
+        var refs = new List<string>();
+        if (section is null)
+            return refs;
+        // As the review window reads a section: comments, templates (nested) and tables show no picture.
+        var text = Regex.Replace(section, "<!--.*?-->", "", RegexOptions.Singleline);
+        for (var before = ""; before != text;)
+            (before, text) = (text, Regex.Replace(text, @"\{\{[^{}]*\}\}", ""));
+        text = Regex.Replace(text, @"\{\|.*?\n\|\}", "", RegexOptions.Singleline);
+        text = Regex.Replace(text, @"<gallery[^>]*>(?<body>.*?)</gallery>", m =>
+        {
+            foreach (var line in m.Groups["body"].Value.Split('\n'))
+                if (SplitTopLevel(line.Trim(), '|')[0].Trim() is { Length: > 0 } name)
+                    refs.Add(FileTitle(Regex.Replace(name, @"^(?:file|image)\s*:", "", RegexOptions.IgnoreCase)));
+            return "";
+        }, RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        foreach (Match m in Regex.Matches(text, @"\[\[\s*(?:file|image)\s*:(?<name>[^\|\]]+)", RegexOptions.IgnoreCase))
+            refs.Add(FileTitle(m.Groups["name"].Value));
+        return refs.Where(r => r.Length > "File:".Length).Distinct().ToList();
+    }
+
+    /// <summary>A file's title as the wiki spells it: "File:" and the name as <see cref="Title"/> spells a title.</summary>
+    public static string FileTitle(string name) => "File:" + Title(name);
+
     public static List<WikiObjectiveLine> ObjectiveLines(string section) =>
         section.Split('\n')
             .Select(l => l.TrimEnd())

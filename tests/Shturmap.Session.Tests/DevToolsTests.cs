@@ -499,6 +499,33 @@ public sealed class DevToolsTests : IDisposable
         Assert.Equal("exit", steps[^1].Verb);
     }
 
+    [Theory]
+    [InlineData("review open", true)]
+    [InlineData(@"review open %LOCALAPPDATA%\Shturmap-dev", true)]
+    [InlineData("review demo", true)]
+    [InlineData("review answer 1", true)]
+    [InlineData("review answer shift-down", true)]
+    [InlineData("review answer left \"Test Map X\"", true)]
+    [InlineData("review answer 2 extra", false)]
+    [InlineData("review answer 7", false)]
+    [InlineData("review group", true)]
+    [InlineData("review undo", true)]
+    [InlineData("review next-quest", true)]
+    [InlineData("review picture 2", true)]
+    [InlineData("review picture off", true)]
+    [InlineData("review picture 0", false)]
+    [InlineData("review size 900 560", true)]
+    [InlineData("review size 900", false)]
+    [InlineData("review close", true)]
+    [InlineData("review", false)]
+    [InlineData("review shuffle", false)]
+    public void The_review_step_takes_its_subcommands_and_nothing_else(string line, bool reads)
+    {
+        var (steps, errors) = DevScript.Parse(line);
+        Assert.Equal(reads, errors.Count == 0);
+        Assert.Equal(reads ? 1 : 0, steps.Count);
+    }
+
     [Fact]
     public void The_tour_step_ends_the_tour_and_takes_nothing_else()
     {

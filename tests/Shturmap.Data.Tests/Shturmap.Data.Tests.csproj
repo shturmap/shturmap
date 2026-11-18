@@ -19,4 +19,10 @@
   <ItemGroup>
     <Compile Include="..\..\tools\Shturmap.Cli\Wiki\*.cs" LinkBase="Wiki" />
   </ItemGroup>
+
+  <!-- The developer view's review of quest facts (src\Shturmap.App\Dev\Review): its pure parts, Windows-free, compiled in
+       here as they are; like every Dev file they are wholly inside #if DEVTOOLS, so a Release build of the tests has none. -->
+  <ItemGroup>
+    <Compile Include="..\..\src\Shturmap.App\Dev\Review\*.cs" LinkBase="Review" />
+  </ItemGroup>
 </Project>

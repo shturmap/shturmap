@@ -72,6 +72,10 @@ places: what is active must then come from the player (DESIGN.md §4, principle 
 are told the chapters aren't shown (owner, 2026-10-09): the tour's last chapter (`docs/tour.md`), a note in help
 (`MainWindow.xaml`), the README's and the website's FAQ, and the release notes. Once Shturmap reads them, those lines go.
 
+Then `shturmap-cli wiki-check --trader all` (DESIGN.md §3): every trader's PvE quests against their wiki pages, into
+the data folder's `wiki-check`, with the pictures of pages that have open claims; the developer view's review window
+(PLAY, QUEST FACTS) then shows what is open, and "CHANGED SINCE YOUR ANSWER" where a page or a quest record changed.
+
 ## 2. The audits, both modes (5 min)
 
 Run each with `pve` and with `regular`. They stay English, with no language to choose (owner, 2026-10-11): they check

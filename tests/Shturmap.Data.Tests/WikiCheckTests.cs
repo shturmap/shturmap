@@ -637,4 +637,165 @@ public class WikiCheckTests
         Assert.Equal(1, transport.Requests);
         Assert.False(CachedHttp.Allows(WikiApi.Endpoint));
     }
+
+    // ---- pictures, the out folder, every trader ----
+
+    private const string Pictured = """
+        ==Objectives==
+        * Find the [[Test ledger]] [[File:Test_ledger photo.png|thumb|200px|The [[Test ledger|ledger]] on the desk]]
+        <!-- [[File:Hidden by a comment.png]] -->
+
+        ==Guide==
+        {{Spoiler|[[File:Inside a template.png]]}}
+        <gallery>
+        File:Test place one.jpg|The first place
+        test place two.jpg|The second place
+        </gallery>
+        {|class="wikitable"
+        |+Related Quest Items
+        |[[File:Ledger icon.png]]||[[Test ledger]]
+        |}
+        """;
+
+    [Fact]
+    public void A_sections_pictures_are_its_file_links_and_gallery_entries_outside_comments_templates_and_tables()
+    {
+        Assert.Equal(["File:Test ledger photo.png"], WikiText.FileRefs(WikiText.Section(Pictured, "Objectives")));
+        Assert.Equal(["File:Test place one.jpg", "File:Test place two.jpg"], WikiText.FileRefs(WikiText.Section(Pictured, "Guide")));
+        Assert.Empty(WikiText.FileRefs(null));
+    }
+
+    [Fact]
+    public void The_out_folder_defaults_to_the_data_folders_wiki_check_folder_by_trader_and_all_runs_every_trader()
+    {
+        var data = Path.Combine(Path.GetTempPath(), "shturmap-data-test");
+        Assert.Equal(Path.Combine(data, "wiki-check", "btr-driver"), WikiCheckPlan.OutFolder(null, data, "BTR Driver", several: false));
+        Assert.Equal(Path.Combine(data, "wiki-check", "prapor"), WikiCheckPlan.OutFolder(null, data, "Prapor", several: true));
+        var given = Path.Combine(Path.GetTempPath(), "given");
+        Assert.Equal(given, WikiCheckPlan.OutFolder(given, data, "Prapor", several: false));
+        Assert.Equal(Path.Combine(given, "prapor"), WikiCheckPlan.OutFolder(given, data, "Prapor", several: true));
+        Assert.Equal(11, WikiCheckPlan.Traders("all").Count);
+        Assert.Equal("Prapor", WikiCheckPlan.Traders("ALL")[0]);
+        Assert.Equal(["Skier"], WikiCheckPlan.Traders("Skier"));
+        Assert.False(WikiCheckPlan.InsideRepository(data));
+        Assert.True(WikiCheckPlan.InsideRepository(Path.Combine(RepositoryRoot(), "artifacts", "wiki-check")));
+    }
+
+    [Theory]
+    [InlineData("https://escapefromtarkov.fandom.com/api.php", true)]
+    [InlineData("https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/ab/Test.png/revision/latest/scale-to-width-down/640", true)]
+    [InlineData("http://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/ab/Test.png", false)] // not https
+    [InlineData("https://static.wikia.nocookie.net/another_wiki/images/a/ab/Test.png", false)] // another wiki's pictures
+    [InlineData("https://static.wikia.nocookie.net.example.com/escapefromtarkov_gamepedia/x.png", false)] // a look-alike
+    [InlineData("https://escapefromtarkov.fandom.com/wiki/Test", false)] // the wiki's pages themselves
+    public void The_wiki_client_asks_the_wikis_API_and_its_pictures_only_and_the_apps_client_neither(string address, bool allowed)
+    {
+        Assert.Equal(allowed, WikiApi.Allows(new Uri(address)));
+        Assert.False(CachedHttp.Allows(new Uri(address)));
+    }
+
+    private sealed class FakeWiki : HttpMessageHandler
+    {
+        public readonly List<Uri> Asked = [];
+
+        public bool Refuse;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Asked.Add(request.RequestUri!);
+            if (request.RequestUri!.AbsolutePath == "/api.php")
+            {
+                var form = await request.Content!.ReadAsStringAsync(ct);
+                Assert.Contains("prop=imageinfo", form, StringComparison.Ordinal);
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""
+                        {"query":{"normalized":[{"from":"File:Test place two.jpg","to":"File:Test place two.jpg"}],"pages":[
+                          {"title":"File:Test place one.jpg","imageinfo":[{"thumburl":"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/1/11/One.jpg/scale-to-width-down/640",
+                            "width":1000,"height":800,"size":5000,"mime":"image/jpeg","descriptionurl":"https://escapefromtarkov.fandom.com/wiki/File:Test_place_one.jpg",
+                            "extmetadata":{"LicenseShortName":{"value":"CC BY-SA 3.0"},"Artist":{"value":"<a href=\"x\">Test Author</a>"}}}]},
+                          {"title":"File:Test place two.jpg","imageinfo":[{"thumburl":"https://example.com/elsewhere.jpg","mime":"image/jpeg"}]}
+                        ]}}
+                        """),
+                };
+            }
+            if (Refuse)
+                return new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("<html>no</html>", System.Text.Encoding.UTF8, "text/html") };
+            var picture = new ByteArrayContent([1, 2, 3, 4]);
+            picture.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = picture };
+        }
+    }
+
+    [Fact]
+    public async Task Pictures_are_kept_by_their_titles_hash_with_their_credit_and_never_asked_twice()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"wiki-images-{Guid.NewGuid():N}");
+        try
+        {
+            var fake = new FakeWiki();
+            using var client = WikiApi.CreateClient("Shturmap/0.0.0 (test)", fake);
+            var api = new WikiApi(client, folder);
+            var pictures = new WikiPictures(api, folder);
+            await pictures.FetchAsync([("File:Test place one.jpg", "Test Quest A", 101), ("File:Test place two.jpg", "Test Quest A", 101)],
+                TestContext.Current.CancellationToken);
+            Assert.Equal(1, pictures.Fetched);
+            Assert.Equal(4, pictures.FetchedBytes);
+            Assert.Equal(1, pictures.Missing); // its thumbnail lies outside the wiki's pictures: not asked
+            Assert.DoesNotContain(fake.Asked, u => u.Host == "example.com");
+            var key = WikiPictures.KeyOf("File:Test place one.jpg");
+            Assert.Equal(Convert.ToHexStringLower(SHA1.HashData("File:Test place one.jpg"u8)), key);
+            Assert.True(File.Exists(Path.Combine(folder, key + ".jpg")));
+            var sidecar = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, key + ".json")))!;
+            Assert.Equal("CC BY-SA 3.0", sidecar["licence"]!.GetValue<string>());
+            Assert.Equal("Test Author", sidecar["artist"]!.GetValue<string>());
+            Assert.Equal(101, sidecar["seenInRevId"]!.GetValue<long>());
+
+            var asked = fake.Asked.Count;
+            var again = new WikiPictures(api, folder);
+            await again.FetchAsync([("File:Test place one.jpg", "Test Quest A", 102)], TestContext.Current.CancellationToken);
+            Assert.Equal(1, again.Kept);
+            Assert.Equal(asked, fake.Asked.Count);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, true);
+        }
+    }
+
+    [Fact]
+    public async Task A_refusing_image_host_stops_the_fetching_and_says_so()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), $"wiki-images-{Guid.NewGuid():N}");
+        try
+        {
+            var fake = new FakeWiki { Refuse = true };
+            using var client = WikiApi.CreateClient("Shturmap/0.0.0 (test)", fake);
+            var pictures = new WikiPictures(new WikiApi(client, folder), folder);
+            await pictures.FetchAsync([("File:Test place one.jpg", "Test Quest A", 101)], TestContext.Current.CancellationToken);
+            Assert.Equal(0, pictures.Fetched);
+            Assert.Equal(1, pictures.Missing);
+            Assert.StartsWith("HTTP 403", pictures.Refused, StringComparison.Ordinal);
+            var asked = fake.Asked.Count;
+            await pictures.FetchAsync([("File:Test place two.jpg", "Test Quest B", 102)], TestContext.Current.CancellationToken);
+            Assert.Equal(asked, fake.Asked.Count); // not asked again this run
+            Assert.Empty(Directory.Exists(folder) ? Directory.GetFiles(folder) : []);
+        }
+        finally
+        {
+            if (Directory.Exists(folder))
+                Directory.Delete(folder, true);
+        }
+    }
+
+    private static string RepositoryRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "Shturmap.slnx")))
+                return dir.FullName;
+        }
+        throw new InvalidOperationException("Repository root not found.");
+    }
 }

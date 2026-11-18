@@ -1,0 +1,50 @@
+# QA replay of the review of quest facts (owner, 2026-11-18, option D; docs/DESIGN.md §8, "Developer aids", *The review
+# window*): a card per quest, one lit fact answered by keys, a group of alike facts decided at once, the wiki page's own
+# words and pictures. It runs on a made-up run ("review demo": two quests, made-up pages, two generated pictures, written
+# into the data folder's wiki-check-demo), never on real wiki text. What each still must show: review-facts.md.
+
+# A --dev-view session starts on settings of its own, so the tour opened by itself. It ends first.
+tour end
+wait 2
+
+# t1: the window open on the first card, Test Quest Alpha, its objective maps lit.
+review demo
+wait 2
+snapshot %TEMP%\shturmap-qa\review-facts\t1
+
+# t2: 1 (tarkov.dev is right): the maps row marked, the Kappa row lit.
+review answer 1
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t2
+
+# t3: G on the Kappa row, one of two alike: the card asks for the group's answer.
+review group
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t3
+
+# t4: the page's first picture shown large inside the window, with its credit.
+review picture 1
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t4
+review answer esc
+
+# t5: 2 decides for both: Alpha is done and leaves; every open fact has an answer.
+review answer 2
+wait 1.5
+snapshot %TEMP%\shturmap-qa\review-facts\t5
+
+# t6: Z takes the group's decision back: the Kappa row waits again.
+review undo
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\t6
+
+# t7 and t8: the smallest and the large window.
+review size 900 560
+wait 1.5
+snapshot %TEMP%\shturmap-qa\review-facts\t7
+review size 1600 900
+wait 1.5
+snapshot %TEMP%\shturmap-qa\review-facts\t8
+review close
+wait 1
+exit

@@ -1,6 +1,7 @@
 #if DEVTOOLS
 using System.Globalization;
 using System.Net;
+using Shturmap.App.Dev.Review;
 using Shturmap.Core;
 using Shturmap.Core.Logs;
 using Shturmap.Core.Raid;
@@ -760,6 +761,11 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
             case "exit":
                 await window.DevExitAsync();
                 return false;
+            case "review":
+                var reviewSaid = $"{step}: {ReviewStep(step)}";
+                Say(reviewSaid);
+                AppLog.Info("Developer view: " + reviewSaid);
+                break;
             case "note":
                 // A note on a quest, as the field on its card adds one ("note Dandies \"Behind the bar\"", then "show
                 // Dandies" for its card). For this session only, as "tick": a script leaves no notes.
@@ -772,6 +778,67 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 break;
         }
         return true;
+    }
+
+    // ---- the review of quest facts ----
+
+    /// <summary>Where the review reads: the wiki-check's runs in this process's data folder (--data, else the developer
+    /// one), or in another data folder named; the wiki's pages and pictures in the shared cache.</summary>
+    public static ReviewPlace ReviewPlaceIn(string? dataFolder = null) =>
+        ReviewPlace.For(dataFolder is null ? AppPaths.Default.Root : Environment.ExpandEnvironmentVariables(dataFolder), AppPaths.Default.CacheRoot);
+
+    public void OpenReview(ReviewPlace? place = null) => window.DevOpenReview(place ?? ReviewPlaceIn());
+
+    /// <summary>The quest's level and maps as tarkov.dev's data has them, for the review's card; null where the data
+    /// hasn't the quest (a made-up one).</summary>
+    public (int? Level, IReadOnlyList<string> Maps)? QuestFacts(string questId)
+    {
+        if (Snapshot?.Data is not { } data || !data.Tasks.TryGetValue(questId, out var task))
+            return null;
+        var maps = (task.Objectives ?? []).SelectMany(o => o.Maps ?? []).Prepend(task.Map).OfType<string>()
+            .Select(id => data.Maps.TryGetValue(id, out var m) ? m.Name : null).OfType<string>().Distinct().ToList();
+        return (task.MinPlayerLevel, maps);
+    }
+
+    // A script's "review" step (DevScript.ReviewReads has checked it).
+    private string ReviewStep(DevStep step)
+    {
+        var what = step.Arg(0).ToLowerInvariant();
+        switch (what)
+        {
+            case "open":
+                OpenReview(ReviewPlaceIn(step.Args.Count > 1 ? step.Arg(1) : null));
+                return "open";
+            case "demo":
+                OpenReview(ReviewDemo.Write(AppPaths.Default.Root));
+                return "open on the made-up run";
+            case "close":
+                window.DevReview?.Close();
+                return "closed";
+        }
+        if (window.DevReview is not { } review)
+            return "the review isn't open";
+        switch (what)
+        {
+            case "answer":
+                return review.Key(step.Arg(1).ToLowerInvariant(), step.Args.Count > 2 ? step.Arg(2) : null);
+            case "group":
+                return review.Key("g");
+            case "undo":
+                return review.Key("z");
+            case "next-quest":
+                return review.Key("n");
+            case "picture" when step.Arg(1) == "off":
+                review.ClosePicture();
+                return "picture closed";
+            case "picture":
+                review.ShowPicture(int.Parse(step.Arg(1), CultureInfo.InvariantCulture));
+                return "picture shown";
+            case "size":
+                review.SizeTo(int.Parse(step.Arg(1), CultureInfo.InvariantCulture), int.Parse(step.Arg(2), CultureInfo.InvariantCulture));
+                return "sized";
+        }
+        return "unknown";
     }
 
     /// <summary>For the view: "x, y, z" of the last position, or a dash.</summary>

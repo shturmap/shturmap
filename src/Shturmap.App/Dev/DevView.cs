@@ -75,6 +75,7 @@ internal sealed partial class DevView : Window
 
         BuildNotices();
         BuildPlay();
+        BuildReview();
         BuildChangelog();
         dev.Done += _ => DispatcherQueue.TryEnqueue(Refresh);
         void OnNotice(DevNotice _) => DispatcherQueue.TryEnqueue(FillNotices);
@@ -201,6 +202,16 @@ internal sealed partial class DevView : Window
 
         _play.Children.Add(Heading("DONE"));
         _play.Children.Add(_log);
+    }
+
+    // ---- QUEST FACTS ----
+
+    // The review of the wiki-check's open claims (owner, 2026-11-18), in a session on the real game too.
+    private void BuildReview()
+    {
+        _play.Children.Add(Heading("QUEST FACTS"));
+        _play.Children.Add(Note("The facts the wiki-check left open, one quest at a time, with the wiki page's own words and pictures."));
+        _play.Children.Add(Row(ButtonFor("Review quest facts", () => _dev.OpenReview())));
     }
 
     private void Nudge(double metres)
