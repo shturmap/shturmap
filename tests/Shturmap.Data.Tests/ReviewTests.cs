@@ -220,6 +220,25 @@ public sealed class ReviewTests : IDisposable
         """;
 
     [Fact]
+    public void The_item_tables_header_drops_the_icon_column_with_its_rows()
+    {
+        const string source = """
+            {|class="wikitable"
+            ! colspan="5" |Related Quest Items
+            |-
+            !Icon!!Item name!!Amount!!Requirement!!Notes
+            |-
+            |[[File:Test ledger icon.png]]||[[Test ledger]]||1||Handover item||Behind the desk
+            |-
+            |[[File:Test marker icon.png]]||[[Test marker]]||1||Required||
+            |}
+            """;
+        Assert.Equal(
+            ["Item name · Amount · Requirement · Notes", "Test ledger · 1 · Handover item · Behind the desk", "Test marker · 1 · Required"],
+            WikiReadable.ItemRows(source).Select(b => b.Text));
+    }
+
+    [Fact]
     public void A_pages_sections_read_as_plain_text_with_numbered_pictures()
     {
         var r = WikiReadable.Read(Page);
@@ -230,7 +249,7 @@ public sealed class ReviewTests : IDisposable
             [(WikiBlockKind.Heading, "On the way"), (WikiBlockKind.Line, "Go through the gate at night. Then left."), (WikiBlockKind.Pictures, ""),
                 (WikiBlockKind.Row, "Spot · Note"), (WikiBlockKind.Row, "North · Locked")],
             r.Guide!.Select(b => (b.Kind, b.Text)));
-        Assert.Equal(["Icon · Item name · Amount", "Test ledger · 1"], r.Items!.Select(b => b.Text));
+        Assert.Equal(["Item name · Amount", "Test ledger · 1"], r.Items!.Select(b => b.Text));
         Assert.Equal(
             [(1, "File:Test ledger photo.png", "The ledger on the desk"), (2, "File:Test place one.jpg", "The first place"), (3, "File:Test place two.jpg", "The second place")],
             r.Pictures.Select(p => (p.Number, p.FileTitle, p.Caption)));

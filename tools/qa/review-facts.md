@@ -41,10 +41,11 @@ $app.WaitForExit()
   TARKOV.DEV "Test Map X; Test Map Z" and THE WIKI "Test Map X; Test Map Y" side by side in amber with their sources,
   the note in an amber-edged box, the buttons 1 TARKOV.DEV, 2 THE WIKI, ← FIX, ↓ SKIP (no → PROPOSAL: the claim has
   none); the Kappa row one line below; "One of 2 alike … G decides for all 2" does not show (the lit row stands alone).
-  FROM THE WIKI ▾: OBJECTIVES (three bullets, the third indented), GUIDE (two lines, each followed by "Pictures 1 below"
-  and "Pictures 2 below"), RELATED QUEST ITEMS (a header row and two rows, no icon names), PICTURES with two numbered thumbnails and
-  their captions and "made up · Shturmap's replay", and the credit "From the Escape from Tarkov wiki · revision 100001,
-  2026-01-01 · CC BY-NC-SA (made up for the replay)". At the right, MAP: "Test Map X · Test Map Y", "as the wiki's
+  FROM THE WIKI ▾ with the credit right under it, "From the Escape from Tarkov wiki · revision 100001, 2026-01-01 · CC
+  BY-NC-SA (made up for the replay)": OBJECTIVES (three bullets, the third indented), GUIDE (two lines, each followed by
+  "Pictures 1 below" and "Pictures 2 below"), RELATED QUEST ITEMS (a header "Item name · Amount · Requirement" and two
+  rows of the same three columns, no icon column), then PICTURES with the two numbered thumbnails and their captions,
+  which lie below the card's first screen and come with its scroll. At the right, MAP: "Test Map X · Test Map Y", "as the wiki's
   infobox names them", and the empty place for the map. The foot: the keys and their words.
 - **t2**: the maps row one line, faint, "answered: tarkov.dev is right"; the Kappa row lit (KAPPA · DIFFER · OPEN, "no"
   against "yes"), with the buttons and G DECIDE FOR THE GROUP; under it "One of 2 alike (kappa: tarkov.dev no, the wiki yes) ·
@@ -55,7 +56,8 @@ $app.WaitForExit()
   road", its file title, "made up · Shturmap's replay" and the credit, and "Esc closes · ← → the other pictures · 1–9
   one of them". The bar and the foot stay.
 - **t5**: the card has left (taken a second after the key, so the motion is over): "Every open fact has an answer",
-  "3 of 3 decided …" (the maps and both Kappa facts; the progress line full).
+  "3 of 3 decided …" (the maps and both Kappa facts; the progress line full); the bar says "all answered" in place of
+  the quest and fact count.
 - **t6**: Alpha's card again, the Kappa row lit and waiting, the group line back in ink; the foot "Undone: the decision
   for 2 alike."; the progress line a third.
 - **t7** (900x560): nothing clipped or overlapping in the bar (the counter and progress line may stand close to the

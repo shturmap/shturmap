@@ -131,13 +131,15 @@ internal static partial class WikiReadable
     }
 
     // A table's rows as text: each row's cells (lines starting "|" or "!", split at "||" and "!!", attributes dropped)
-    // as plain words joined with " · "; the caption and empty rows left out.
+    // as plain words joined with " · "; the caption and empty rows left out. A column whose cells are empty in every
+    // body row (the icons, whose pictures aren't shown) goes from the header too, so header and rows keep the same columns.
     private static List<string> TableRows(string table)
     {
-        var rows = new List<string>();
+        var parsed = new List<(bool Header, List<string> Words)>();
         foreach (var row in table.Split("\n|-"))
         {
             var cells = new List<string>();
+            var header = false;
             foreach (var raw in row.Split('\n'))
             {
                 var l = raw.Trim();
@@ -145,11 +147,22 @@ internal static partial class WikiReadable
                     || l.StartsWith("|+", StringComparison.Ordinal) || l.StartsWith("|-", StringComparison.Ordinal))
                     continue;
                 if (l[0] is '|' or '!')
+                {
+                    header |= cells.Count == 0 && l[0] == '!';
                     cells.AddRange(Regex.Split(l[1..], @"\|\||!!").Select(WithoutAttributes));
+                }
                 else if (cells.Count > 0)
                     cells[^1] += " " + l;
             }
-            var words = cells.Select(c => Inline(c, null)).Where(c => c.Length > 0).ToList();
+            parsed.Add((header, cells.Select(c => Inline(c, null)).ToList()));
+        }
+        var body = parsed.Where(r => !r.Header).Select(r => r.Words).ToList();
+        var empty = Enumerable.Range(0, body.Count == 0 ? 0 : body.Max(r => r.Count))
+            .Where(i => body.Where(r => r.Count > i).All(r => r[i].Length == 0)).ToHashSet();
+        var rows = new List<string>();
+        foreach (var (_, all) in parsed)
+        {
+            var words = all.Where((c, i) => c.Length > 0 && !empty.Contains(i)).ToList();
             // The table's title as a header cell of its own ("! colspan=6 |Related Quest Items") is no row.
             if (words.Count > 0 && !(words.Count == 1 && words[0].Equals("Related Quest Items", StringComparison.OrdinalIgnoreCase)))
                 rows.Add(string.Join(" · ", words));

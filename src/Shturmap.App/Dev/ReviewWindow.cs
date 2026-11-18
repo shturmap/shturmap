@@ -289,7 +289,7 @@ internal sealed partial class ReviewWindow : Window
         if (_session is not { } s)
             return;
         _cardHost.Children.Clear();
-        _counter.Text = s.Current is { } cq ? $"quest {s.QuestIndex + 1} of {s.Quests.Count} · fact {s.Lit + 1} of {cq.Facts.Count}" : "";
+        _counter.Text = !_showDone && s.Current is { } cq ? $"quest {s.QuestIndex + 1} of {s.Quests.Count} · fact {s.Lit + 1} of {cq.Facts.Count}" : _showDone ? "all answered" : "";
         _progressFill.Width = s.OpenFacts == 0 ? 0 : 160.0 * s.DecidedFacts / s.OpenFacts;
         _said.Text = s.Said;
         if (_claimCount == 0)
@@ -469,16 +469,23 @@ internal sealed partial class ReviewWindow : Window
         var row = Row(false);
         var state = s.StateOf(c);
         row.Opacity = state is FactState.Decided or FactState.Skipped ? 0.6 : 1;
-        var line = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+        // A grid, not a row of auto-sized parts, so a long answer wraps at the card's edge.
+        var line = new Grid { ColumnSpacing = 8 };
+        for (var col = 0; col < 3; col++)
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = col < 2 ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
         line.Children.Add(new TextBlock
         {
             Text = state switch { FactState.Decided => "✓", FactState.Skipped => "↓", FactState.Changed => "!", _ => "·" },
             Foreground = B(state == FactState.Decided ? "GreenBrush" : "AmberBrush"), Width = 12, FontWeight = FontWeights.SemiBold,
         });
-        line.Children.Add(Eyebrow(c.FactKind, B("InkBrush")));
-        line.Children.Add(Note(state is FactState.Decided or FactState.Skipped or FactState.Changed && s.AnswerOf(c) is { } a
+        var kind = Eyebrow(c.FactKind, B("InkBrush"));
+        Grid.SetColumn(kind, 1);
+        line.Children.Add(kind);
+        var words = Note(state is FactState.Decided or FactState.Skipped or FactState.Changed && s.AnswerOf(c) is { } a
             ? AnswerWords(a)
-            : $"tarkov.dev {c.TarkovDevValue} · the wiki {c.WikiValue}"));
+            : $"tarkov.dev {c.TarkovDevValue} · the wiki {c.WikiValue}");
+        Grid.SetColumn(words, 2);
+        line.Children.Add(words);
         row.Child = line;
         row.Tapped += (_, _) =>
         {
@@ -533,6 +540,8 @@ internal sealed partial class ReviewWindow : Window
             panel.Children.Add(Note(error ?? "The page's source isn't in the cache."));
             return panel;
         }
+        // The credit stands first, where it is seen whenever the wiki's content is.
+        panel.Children.Add(Note(Credit(quest.First)));
         void Section(string name, IReadOnlyList<WikiBlock>? blocks)
         {
             panel.Children.Add(Eyebrow(name, B("MutedBrush"), new Thickness(0, 10, 0, 2)));
@@ -559,7 +568,6 @@ internal sealed partial class ReviewWindow : Window
                 HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled,
             });
         }
-        panel.Children.Add(Note(Credit(quest.First), margin: new Thickness(0, 12, 0, 0)));
         return panel;
     }
 
