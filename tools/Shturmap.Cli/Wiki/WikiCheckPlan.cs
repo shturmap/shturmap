@@ -24,6 +24,11 @@ internal static class WikiCheckPlan
     public static IReadOnlyList<string> Traders(string arg) =>
         arg.Equals("all", StringComparison.OrdinalIgnoreCase) ? AllTraders : [arg];
 
+    /// <summary>summary.txt's line on the pictures of quests with open claims: listed with their credits, never downloaded.</summary>
+    public static string PicturesLine(int referenced, int listed, int known, int missing, int requests) =>
+        $"pictures of quests with open claims: {referenced} referenced, {listed + known} pictures listed ({known} listed before; "
+        + $"{requests} imageinfo requests), {missing} not to be had; none downloaded: the review window shows them from the wiki's image host";
+
     /// <summary>Whether a folder lies inside a checkout of the repository (a folder above it holds Shturmap.slnx).</summary>
     public static bool InsideRepository(string folder)
     {

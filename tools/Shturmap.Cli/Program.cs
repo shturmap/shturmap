@@ -175,7 +175,8 @@ switch (command)
                                             that settled it) and summary.txt in the out folder, outside the repository, by
                                             default the data folder's wiki-check\<trader>, which the developer view's
                                             review window reads; pages kept by revision in the shared cache's wiki folder,
-                                            and the pictures of pages with open claims in its images folder; the quest
+                                            and the pictures of pages with open claims listed in its images folder
+                                            (their addresses and credits, not the pictures); the quest
                                             history read only
             shturmap-cli study [on|off]      developer builds: show or set the "Keep a study log" switch (Shturmap closed)
 

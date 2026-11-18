@@ -48,102 +48,73 @@ internal sealed record WikiImageInfo(string Asked, string Title, Uri? ThumbUrl, 
 }
 
 /// <summary>
-/// The wiki's pictures for the developer's review window, kept in the shared cache's wiki\images folder: each file's
-/// 640 px thumbnail as &lt;sha1 of its title&gt;.&lt;ext&gt;, with a sidecar &lt;sha1&gt;.json that says what it is and
-/// whose (file title, the page revision it was seen in, the thumbnail's address, the original's size, licence, author
-/// and credit, the file page). A file already kept is not asked for again. Downloads go one after the other, at most
-/// two a second. Nothing of it is ever written into the repository.
+/// The wiki's pictures for the developer's review window, listed in the shared cache's wiki\images folder: for each file a
+/// sidecar &lt;sha1 of its title&gt;.json that says what it is and whose (file title, the page revision it was seen in,
+/// the 640 px thumbnail's address on the wiki's image host, the original's size, licence, author and credit, the file
+/// page). No picture is downloaded: the image host challenges every client that isn't a browser (Cloudflare, 2026-11-18),
+/// so the review window shows the pictures in a browser view of its own (owner, 2026-11-18). A file already listed is not
+/// asked for again. Nothing of it is ever written into the repository.
 /// </summary>
 internal sealed class WikiPictures(WikiApi api, string imagesFolder)
 {
-    public static readonly TimeSpan Pace = TimeSpan.FromMilliseconds(500);
+    /// <summary>Files listed by an earlier run, not asked again.</summary>
+    public int Known { get; private set; }
 
-    public int Kept { get; private set; }
+    /// <summary>Files listed by this instance.</summary>
+    public int Listed { get; private set; }
 
-    public int Fetched { get; private set; }
-
-    public long FetchedBytes { get; private set; }
-
+    /// <summary>Files the wiki hasn't got, or whose thumbnail isn't one of the wiki's pictures.</summary>
     public int Missing { get; private set; }
 
-    /// <summary>The requests sent for pictures: imageinfo to the API and downloads from the image host.</summary>
-    public int Requests => api.Requests + api.Downloads;
+    /// <summary>The imageinfo requests sent to the API.</summary>
+    public int Requests => api.Requests;
 
-    /// <summary>What the image host answered when it gave no picture (the fetching stops there); null while it gives them.</summary>
-    public string? Refused { get; private set; }
-
-    /// <summary>The name a file's picture is kept under, without its extension: the SHA-1 of its title as the page
+    /// <summary>The name a file's sidecar is kept under, without its extension: the SHA-1 of its title as the page
     /// spells it, normalised as the wiki normalises titles ("File:" and the name, <see cref="WikiText.FileTitle"/>).</summary>
     public static string KeyOf(string fileTitle) => Convert.ToHexStringLower(SHA1.HashData(Encoding.UTF8.GetBytes(fileTitle)));
 
-    public bool IsKept(string fileTitle)
+    public bool IsListed(string fileTitle)
     {
         var sidecar = Path.Combine(imagesFolder, KeyOf(fileTitle) + ".json");
         try
         {
-            return File.Exists(sidecar) && JsonNode.Parse(File.ReadAllText(sidecar))?["file"]?.GetValue<string>() is { } file
-                                       && File.Exists(Path.Combine(imagesFolder, file));
+            return File.Exists(sidecar) && JsonNode.Parse(File.ReadAllText(sidecar))?["thumbUrl"]?.GetValue<string>() is { Length: > 0 };
         }
-        catch (Exception e) when (e is JsonException or IOException)
+        catch (Exception e) when (e is JsonException or IOException or InvalidOperationException)
         {
             return false;
         }
     }
 
-    /// <summary>Fetches the pictures of these files that aren't kept yet, each seen in the given page revision.</summary>
-    public async Task FetchAsync(IReadOnlyList<(string FileTitle, string PageTitle, long RevId)> files, CancellationToken ct = default)
+    /// <summary>Lists the pictures of these files that aren't listed yet, each seen in the given page revision: one
+    /// imageinfo ask per <see cref="WikiApi.Batch"/> files, a sidecar per file.</summary>
+    public async Task ListAsync(IReadOnlyList<(string FileTitle, string PageTitle, long RevId)> files, CancellationToken ct = default)
     {
         var wanted = files.DistinctBy(f => f.FileTitle).ToList();
-        var missing = wanted.Where(f => !IsKept(f.FileTitle)).ToList();
-        Kept += wanted.Count - missing.Count;
-        if (missing.Count == 0 || Refused is not null)
-        {
-            Missing += missing.Count;
+        var missing = wanted.Where(f => !IsListed(f.FileTitle)).ToList();
+        Known += wanted.Count - missing.Count;
+        if (missing.Count == 0)
             return;
-        }
         var infos = (await api.ImageInfoAsync(missing.Select(f => f.FileTitle).ToList(), ct)).ToDictionary(i => i.Asked);
         Directory.CreateDirectory(imagesFolder);
-        var first = true;
         foreach (var f in missing)
         {
-            if (!infos.TryGetValue(f.FileTitle, out var info) || info.ThumbUrl is null || !WikiApi.Allows(info.ThumbUrl)
+            if (!infos.TryGetValue(f.FileTitle, out var info) || !WikiApi.IsWikiPicture(info.ThumbUrl)
                 || !info.Mime.StartsWith("image/", StringComparison.Ordinal))
             {
                 Missing++;
                 continue;
             }
-            if (!first)
-                await Task.Delay(Pace, ct);
-            first = false;
-            var picture = await api.PictureAsync(info.ThumbUrl, ct);
-            if (picture.Bytes is null)
-            {
-                // The host refuses (403 to this client, 2026-11-18) or sends no picture: no more asks this run.
-                Refused = $"HTTP {(int)picture.Status} {picture.Status}" + (picture.Mime.Length > 0 ? $", {picture.Mime}" : "");
-                Missing += missing.Count - missing.IndexOf(f);
-                break;
-            }
             var key = KeyOf(f.FileTitle);
-            var ext = picture.Mime switch
-            {
-                "image/jpeg" => "jpg",
-                "image/png" => "png",
-                "image/gif" => "gif",
-                "image/webp" => "webp",
-                _ => "img",
-            };
-            var file = $"{key}.{ext}";
-            await File.WriteAllBytesAsync(Path.Combine(imagesFolder, file), picture.Bytes, ct);
             var sidecar = new JsonObject
             {
-                ["file"] = file, ["fileTitle"] = info.Title, ["asked"] = f.FileTitle, ["pageTitle"] = f.PageTitle, ["seenInRevId"] = f.RevId,
-                ["thumbUrl"] = info.ThumbUrl.ToString(), ["width"] = info.Width, ["height"] = info.Height, ["bytes"] = info.Bytes,
+                ["fileTitle"] = info.Title, ["asked"] = f.FileTitle, ["pageTitle"] = f.PageTitle, ["seenInRevId"] = f.RevId,
+                ["thumbUrl"] = info.ThumbUrl!.ToString(), ["width"] = info.Width, ["height"] = info.Height, ["bytes"] = info.Bytes,
                 ["mime"] = info.Mime, ["licence"] = info.Licence, ["artist"] = info.Artist, ["credit"] = info.Credit, ["filePage"] = info.FilePage,
-                ["fetchedAt"] = DateTimeOffset.UtcNow.ToString("O"),
+                ["listedAt"] = DateTimeOffset.UtcNow.ToString("O"),
             };
             await File.WriteAllTextAsync(Path.Combine(imagesFolder, key + ".json"), sidecar.ToJsonString(), new UTF8Encoding(false), ct);
-            Fetched++;
-            FetchedBytes += picture.Bytes.Length;
+            Listed++;
         }
     }
 }

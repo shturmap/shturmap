@@ -73,7 +73,10 @@ internal static class ReviewDemo
         var root = Path.Combine(dataRoot, FolderName);
         if (Directory.Exists(root))
             Directory.Delete(root, recursive: true);
-        var place = new ReviewPlace(Path.Combine(root, ReviewPlace.RunsName), Path.Combine(root, "cache", "wiki"), Demo: true);
+        // The browser view's data beside the real runs' (the data folder's wiki-check\browser), not in the demo's folder, which
+        // is written anew while the view may hold it.
+        var place = new ReviewPlace(Path.Combine(root, ReviewPlace.RunsName), Path.Combine(root, "cache", "wiki"), Demo: true,
+            Browser: Path.Combine(dataRoot, ReviewPlace.RunsName, "browser"));
         var run = Path.Combine(place.RunsFolder, "test-trader");
         Directory.CreateDirectory(run);
         Directory.CreateDirectory(place.Images);
@@ -123,7 +126,8 @@ internal static class ReviewDemo
         File.WriteAllText(place.PageFile(pageId, revId), json.ToJsonString());
     }
 
-    // A placeholder picture: two colour bands and a grid, a PNG written by hand, with its sidecar as the CLI writes one.
+    // A placeholder picture: two colour bands and a grid, a PNG written by hand, with its sidecar as the CLI writes one; its
+    // address is on the replay's made-up host, which the browser view maps to the demo's images folder.
     private static void Picture(ReviewPlace place, string fileTitle, string page, long revId, int width, int height, (byte R, byte G, byte B) back,
         (byte R, byte G, byte B) fore)
     {
@@ -145,7 +149,8 @@ internal static class ReviewDemo
         File.WriteAllBytes(Path.Combine(place.Images, key + ".png"), Png(width, height, raw));
         var sidecar = new JsonObject
         {
-            ["file"] = key + ".png", ["fileTitle"] = fileTitle, ["asked"] = fileTitle, ["pageTitle"] = page, ["seenInRevId"] = revId, ["thumbUrl"] = "",
+            ["fileTitle"] = fileTitle, ["asked"] = fileTitle, ["pageTitle"] = page, ["seenInRevId"] = revId,
+            ["thumbUrl"] = ReviewPictures.DemoImages + key + ".png",
             ["width"] = width, ["height"] = height, ["mime"] = "image/png", ["licence"] = "made up", ["artist"] = "Shturmap's replay",
         };
         File.WriteAllText(Path.Combine(place.Images, key + ".json"), sidecar.ToJsonString());

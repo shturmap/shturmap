@@ -682,23 +682,23 @@ public class WikiCheckTests
     }
 
     [Theory]
-    [InlineData("https://escapefromtarkov.fandom.com/api.php", true)]
-    [InlineData("https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/ab/Test.png/revision/latest/scale-to-width-down/640", true)]
-    [InlineData("http://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/ab/Test.png", false)] // not https
-    [InlineData("https://static.wikia.nocookie.net/another_wiki/images/a/ab/Test.png", false)] // another wiki's pictures
-    [InlineData("https://static.wikia.nocookie.net.example.com/escapefromtarkov_gamepedia/x.png", false)] // a look-alike
-    [InlineData("https://escapefromtarkov.fandom.com/wiki/Test", false)] // the wiki's pages themselves
-    public void The_wiki_client_asks_the_wikis_API_and_its_pictures_only_and_the_apps_client_neither(string address, bool allowed)
+    [InlineData("https://escapefromtarkov.fandom.com/api.php", true, false)]
+    [InlineData("https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/ab/Test.png/revision/latest/scale-to-width-down/640", false, true)]
+    [InlineData("http://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/a/ab/Test.png", false, false)] // not https
+    [InlineData("https://static.wikia.nocookie.net/another_wiki/images/a/ab/Test.png", false, false)] // another wiki's pictures
+    [InlineData("https://static.wikia.nocookie.net.example.com/escapefromtarkov_gamepedia/x.png", false, false)] // a look-alike
+    [InlineData("https://escapefromtarkov.fandom.com/wiki/Test", false, false)] // the wiki's pages themselves
+    public void The_wiki_client_asks_the_wikis_API_only_a_sidecar_keeps_the_wikis_pictures_only_and_the_apps_client_neither(string address,
+        bool asked, bool picture)
     {
-        Assert.Equal(allowed, WikiApi.Allows(new Uri(address)));
+        Assert.Equal(asked, WikiApi.Allows(new Uri(address)));
+        Assert.Equal(picture, WikiApi.IsWikiPicture(new Uri(address)));
         Assert.False(CachedHttp.Allows(new Uri(address)));
     }
 
     private sealed class FakeWiki : HttpMessageHandler
     {
         public readonly List<Uri> Asked = [];
-
-        public bool Refuse;
 
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
@@ -719,16 +719,12 @@ public class WikiCheckTests
                         """),
                 };
             }
-            if (Refuse)
-                return new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("<html>no</html>", System.Text.Encoding.UTF8, "text/html") };
-            var picture = new ByteArrayContent([1, 2, 3, 4]);
-            picture.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("image/jpeg");
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = picture };
+            throw new InvalidOperationException($"Asked {request.RequestUri}: the wiki-check downloads no picture");
         }
     }
 
     [Fact]
-    public async Task Pictures_are_kept_by_their_titles_hash_with_their_credit_and_never_asked_twice()
+    public async Task Pictures_are_listed_by_their_titles_hash_with_their_address_and_credit_never_downloaded_and_never_asked_twice()
     {
         var folder = Path.Combine(Path.GetTempPath(), $"wiki-images-{Guid.NewGuid():N}");
         try
@@ -737,24 +733,29 @@ public class WikiCheckTests
             using var client = WikiApi.CreateClient("Shturmap/0.0.0 (test)", fake);
             var api = new WikiApi(client, folder);
             var pictures = new WikiPictures(api, folder);
-            await pictures.FetchAsync([("File:Test place one.jpg", "Test Quest A", 101), ("File:Test place two.jpg", "Test Quest A", 101)],
+            await pictures.ListAsync([("File:Test place one.jpg", "Test Quest A", 101), ("File:Test place two.jpg", "Test Quest A", 101)],
                 TestContext.Current.CancellationToken);
-            Assert.Equal(1, pictures.Fetched);
-            Assert.Equal(4, pictures.FetchedBytes);
-            Assert.Equal(1, pictures.Missing); // its thumbnail lies outside the wiki's pictures: not asked
-            Assert.DoesNotContain(fake.Asked, u => u.Host == "example.com");
+            Assert.Equal(1, pictures.Listed);
+            Assert.Equal(1, pictures.Missing); // its thumbnail lies outside the wiki's pictures: no sidecar
+            Assert.Equal(1, pictures.Requests);
+            Assert.All(fake.Asked, u => Assert.Equal("/api.php", u.AbsolutePath));
             var key = WikiPictures.KeyOf("File:Test place one.jpg");
             Assert.Equal(Convert.ToHexStringLower(SHA1.HashData("File:Test place one.jpg"u8)), key);
-            Assert.True(File.Exists(Path.Combine(folder, key + ".jpg")));
+            Assert.Equal([key + ".json"], Directory.GetFiles(folder).Select(Path.GetFileName));
             var sidecar = JsonNode.Parse(File.ReadAllText(Path.Combine(folder, key + ".json")))!;
             Assert.Equal("CC BY-SA 3.0", sidecar["licence"]!.GetValue<string>());
             Assert.Equal("Test Author", sidecar["artist"]!.GetValue<string>());
             Assert.Equal(101, sidecar["seenInRevId"]!.GetValue<long>());
+            Assert.Equal(1000, sidecar["width"]!.GetValue<int>());
+            Assert.Equal("https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/1/11/One.jpg/scale-to-width-down/640", sidecar["thumbUrl"]!.GetValue<string>());
+            Assert.Equal("https://escapefromtarkov.fandom.com/wiki/File:Test_place_one.jpg", sidecar["filePage"]!.GetValue<string>());
+            Assert.Null(sidecar["file"]);
 
             var asked = fake.Asked.Count;
             var again = new WikiPictures(api, folder);
-            await again.FetchAsync([("File:Test place one.jpg", "Test Quest A", 102)], TestContext.Current.CancellationToken);
-            Assert.Equal(1, again.Kept);
+            await again.ListAsync([("File:Test place one.jpg", "Test Quest A", 102)], TestContext.Current.CancellationToken);
+            Assert.Equal(1, again.Known);
+            Assert.Equal(0, again.Listed);
             Assert.Equal(asked, fake.Asked.Count);
         }
         finally
@@ -765,28 +766,12 @@ public class WikiCheckTests
     }
 
     [Fact]
-    public async Task A_refusing_image_host_stops_the_fetching_and_says_so()
+    public void The_summary_counts_the_pictures_listed_and_says_none_is_downloaded()
     {
-        var folder = Path.Combine(Path.GetTempPath(), $"wiki-images-{Guid.NewGuid():N}");
-        try
-        {
-            var fake = new FakeWiki { Refuse = true };
-            using var client = WikiApi.CreateClient("Shturmap/0.0.0 (test)", fake);
-            var pictures = new WikiPictures(new WikiApi(client, folder), folder);
-            await pictures.FetchAsync([("File:Test place one.jpg", "Test Quest A", 101)], TestContext.Current.CancellationToken);
-            Assert.Equal(0, pictures.Fetched);
-            Assert.Equal(1, pictures.Missing);
-            Assert.StartsWith("HTTP 403", pictures.Refused, StringComparison.Ordinal);
-            var asked = fake.Asked.Count;
-            await pictures.FetchAsync([("File:Test place two.jpg", "Test Quest B", 102)], TestContext.Current.CancellationToken);
-            Assert.Equal(asked, fake.Asked.Count); // not asked again this run
-            Assert.Empty(Directory.Exists(folder) ? Directory.GetFiles(folder) : []);
-        }
-        finally
-        {
-            if (Directory.Exists(folder))
-                Directory.Delete(folder, true);
-        }
+        var line = WikiCheckPlan.PicturesLine(referenced: 7, listed: 4, known: 2, missing: 1, requests: 1);
+        Assert.StartsWith("pictures of quests with open claims: 7 referenced, 6 pictures listed (2 listed before; 1 imageinfo requests), 1 not to be had",
+            line, StringComparison.Ordinal);
+        Assert.Contains("none downloaded", line, StringComparison.Ordinal);
     }
 
     private static string RepositoryRoot()

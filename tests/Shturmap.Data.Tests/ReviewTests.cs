@@ -296,6 +296,144 @@ public sealed class ReviewTests : IDisposable
         Assert.Equal(2, reading.Pictures.Count);
         Assert.All(reading.Pictures, p => Assert.True(File.Exists(Path.Combine(place.Images, WikiReadable.KeyOf(p.FileTitle) + ".png"))));
         Assert.Equal([0x89, 0x50, 0x4E, 0x47], File.ReadAllBytes(Path.Combine(place.Images, WikiReadable.KeyOf(reading.Pictures[0].FileTitle) + ".png"))[..4]);
+        // The browser view loads them from the replay's made-up host, which only the demo's sources allow, and keeps its
+        // own data in the data folder's wiki-check\browser, not in the demo's folder written anew.
+        var sources = reading.Pictures.Select(p => ReviewPictures.Read(p, place.Images)).ToList();
+        Assert.All(sources, p => Assert.StartsWith(ReviewPictures.DemoImages, p.ThumbUrl, StringComparison.Ordinal));
+        Assert.All(sources, p => Assert.True(ReviewPictures.Allowed(p.ThumbUrl, ReviewPictures.Sources(demo: true))));
+        Assert.All(sources, p => Assert.False(ReviewPictures.Allowed(p.ThumbUrl, ReviewPictures.Sources(demo: false))));
+        Assert.Equal("made up · Shturmap's replay", sources[0].Credit);
+        Assert.Equal(Path.Combine(_root, "wiki-check", "browser"), place.BrowserFolder);
+    }
+
+    // ---- the pictures' page in the browser view ----
+
+    private const string WikiThumb = "https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/1/11/Test_one.jpg/revision/latest/scale-to-width-down/640?cb=1&x=2";
+
+    private static ReviewPictureSource Hostile(int n, string? thumb = WikiThumb) => new(n, "File:Test one.jpg",
+        "A <script>alert(1)</script> \"quoted\" 'single' </img><img src=x onerror=alert(2)>", thumb, "CC <b>BY</b>", "\"><script>bad()</script>", null);
+
+    [Fact]
+    public void The_strip_escapes_every_caption_author_and_licence_and_runs_only_its_own_script()
+    {
+        var html = ReviewPictures.Strip([Hostile(1)], ReviewPictures.Sources(demo: false), "TESTNONCE");
+        Assert.DoesNotContain("<script>alert", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>bad", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("</img><img", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<b>BY", html, StringComparison.Ordinal);
+        Assert.Contains("A &lt;script&gt;alert(1)&lt;/script&gt; &quot;quoted&quot; &#39;single&#39; &lt;/img&gt;&lt;img src=x onerror=alert(2)&gt;", html, StringComparison.Ordinal);
+        Assert.Contains("CC &lt;b&gt;BY&lt;/b&gt; &#183; &quot;&gt;&lt;script&gt;bad()&lt;/script&gt;", html, StringComparison.Ordinal);
+        // The picture's address is an attribute, its & escaped; the only scripts are the page's own, with the nonce.
+        Assert.Contains("src=\"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/1/11/Test_one.jpg/revision/latest/scale-to-width-down/640?cb=1&amp;x=2\"", html, StringComparison.Ordinal);
+        Assert.Equal(1, Count(html, "<script"));
+        Assert.Contains("<script nonce=\"TESTNONCE\">", html, StringComparison.Ordinal);
+        Assert.Equal(1, Count(html, "<img "));
+    }
+
+    [Fact]
+    public void The_pages_policy_allows_pictures_from_the_wikis_folder_and_its_own_nonce_only()
+    {
+        var csp = ReviewPictures.Csp(ReviewPictures.Sources(demo: false), "N1");
+        Assert.Equal("default-src 'none'; img-src https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/; style-src 'nonce-N1'; script-src 'nonce-N1'; "
+                     + "base-uri 'none'; form-action 'none'; frame-src 'none'; connect-src 'none'", csp);
+        Assert.Contains("img-src https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/ https://review-demo.example/;",
+            ReviewPictures.Csp(ReviewPictures.Sources(demo: true), "N1"), StringComparison.Ordinal);
+        var html = ReviewPictures.Strip([Hostile(1)], ReviewPictures.Sources(demo: false), "N1");
+        Assert.Contains("<meta http-equiv=\"Content-Security-Policy\" content=\"default-src &#39;none&#39;; img-src https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/;", html, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(WikiThumb, true)]
+    [InlineData("https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/../another_wiki/x.png", false)] // ".." out of the folder
+    [InlineData("https://static.wikia.nocookie.net/another_wiki/images/x.png", false)]
+    [InlineData("http://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/x.png", false)]
+    [InlineData("https://static.wikia.nocookie.net.example.com/escapefromtarkov_gamepedia/x.png", false)]
+    [InlineData("https://user@static.wikia.nocookie.net/escapefromtarkov_gamepedia/x.png", false)]
+    [InlineData("https://static.wikia.nocookie.net:8443/escapefromtarkov_gamepedia/x.png", false)]
+    [InlineData("https://review-demo.example/x.png", false)] // the replay's host, outside a demo
+    [InlineData("javascript:alert(1)", false)]
+    [InlineData("", false)]
+    public void A_picture_is_shown_only_from_the_wikis_picture_folder(string address, bool allowed) =>
+        Assert.Equal(allowed, ReviewPictures.Allowed(address, ReviewPictures.Sources(demo: false)));
+
+    [Fact]
+    public void A_picture_with_its_thumbnail_on_another_host_or_no_sidecar_is_left_out_and_the_page_says_so()
+    {
+        var html = ReviewPictures.Strip([Hostile(1, "https://example.com/elsewhere.jpg"), Hostile(2, null), Hostile(3)],
+            ReviewPictures.Sources(demo: false), "N");
+        Assert.DoesNotContain("example.com", html, StringComparison.Ordinal);
+        Assert.Contains("Left out: its address isn't in the wiki's picture folder.", html, StringComparison.Ordinal);
+        Assert.Contains("Not listed: run the wiki-check for this trader.", html, StringComparison.Ordinal);
+        Assert.Equal(1, Count(html, "<img "));
+        Assert.Equal(3, Count(html, "<figure "));
+    }
+
+    [Fact]
+    public void The_large_page_shows_the_one_picture_and_nothing_of_another_host()
+    {
+        var html = ReviewPictures.Large(Hostile(2), ReviewPictures.Sources(demo: false), "N");
+        Assert.Contains("<img data-n=\"2\" src=\"https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/", html, StringComparison.Ordinal);
+        Assert.Equal(1, Count(html, "<img "));
+        Assert.Contains("<body class=\"big\">", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("<script>alert", html, StringComparison.Ordinal);
+        var other = ReviewPictures.Large(Hostile(2, "https://example.com/x.jpg"), ReviewPictures.Sources(demo: false), "N");
+        Assert.Equal(0, Count(other, "<img "));
+        Assert.DoesNotContain("example.com", other, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("data:text/html;charset=utf-8;base64,PGh0bWw+", true, null, false, true)] // the window's own page, while it navigates there
+    [InlineData("about:blank", true, null, false, true)]
+    [InlineData("data:text/html;charset=utf-8;base64,PGh0bWw+", false, null, false, false)] // not asked for by the window
+    [InlineData(WikiThumb, false, null, false, false)] // a thumbnail outside a check
+    [InlineData(WikiThumb, false, WikiThumb, false, true)] // the check, top level
+    [InlineData("https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/1/11/Test_one.jpg/revision/latest/scale-to-width-down/640?__cf_chl_rt_tk=t", false, WikiThumb, false, true)]
+    [InlineData("https://static.wikia.nocookie.net/escapefromtarkov_gamepedia/images/2/22/Other.jpg", false, WikiThumb, false, false)] // another picture
+    [InlineData("https://escapefromtarkov.fandom.com/wiki/Test", true, WikiThumb, false, false)] // the wiki page around it
+    [InlineData("https://challenges.cloudflare.com/cdn-cgi/challenge-platform/x", false, WikiThumb, true, true)] // the check's frame
+    [InlineData("https://static.wikia.nocookie.net/cdn-cgi/challenge-platform/x", false, WikiThumb, true, true)]
+    [InlineData("https://challenges.cloudflare.com/cdn-cgi/challenge-platform/x", false, null, true, false)] // a frame outside a check
+    [InlineData("https://challenges.cloudflare.com/x", false, WikiThumb, false, false)] // Cloudflare's host top level
+    [InlineData("https://example.com/", false, WikiThumb, true, false)]
+    [InlineData("data:text/html;base64,PGh0bWw+", true, null, true, false)] // a frame is never the window's own page
+    [InlineData(null, true, WikiThumb, false, false)]
+    public void The_navigation_guard_lets_the_windows_page_and_the_checks_picture_through_and_cancels_the_rest(string? address, bool ownPending,
+        string? checking, bool frame, bool allowed) =>
+        Assert.Equal(allowed, ReviewPictures.MayNavigate(address, ownPending, checking, frame));
+
+    [Theory]
+    [InlineData("""{"key":"g"}""", "key", "g", 0)]
+    [InlineData("""{"key":"shift-down"}""", "key", "shift-down", 0)]
+    [InlineData("""{"key":"esc"}""", "key", "esc", 0)]
+    [InlineData("""{"failed":2}""", "failed", null, 2)]
+    [InlineData("""{"show":1}""", "show", null, 1)]
+    [InlineData("""{"key":"q"}""", null, null, 0)] // no window key
+    [InlineData("""{"key":1}""", null, null, 0)] // a number, not the key's word
+    [InlineData("""{"failed":4}""", null, null, 0)] // no such picture
+    [InlineData("""{"failed":0}""", null, null, 0)]
+    [InlineData("""{"failed":1.5}""", null, null, 0)]
+    [InlineData("""{"failed":"1"}""", null, null, 0)]
+    [InlineData("""{"show":1,"key":"g"}""", null, null, 0)] // two at once
+    [InlineData("""{"open":"https://example.com"}""", null, null, 0)]
+    [InlineData("""{"key":{"k":"g"}}""", null, null, 0)]
+    [InlineData("""["key","g"]""", null, null, 0)]
+    [InlineData("\"g\"", null, null, 0)]
+    [InlineData("not json", null, null, 0)]
+    [InlineData("{}", null, null, 0)]
+    public void The_pages_messages_are_taken_only_in_the_shapes_it_sends(string json, string? kind, string? key, int number)
+    {
+        var m = ReviewPictures.Message(json, pictures: 3);
+        Assert.Equal(kind, m?.Kind);
+        Assert.Equal(key, m?.Key);
+        Assert.Equal(number, m?.Number ?? 0);
+    }
+
+    private static int Count(string text, string part)
+    {
+        var n = 0;
+        for (var i = text.IndexOf(part, StringComparison.Ordinal); i >= 0; i = text.IndexOf(part, i + part.Length, StringComparison.Ordinal))
+            n++;
+        return n;
     }
 }
 #endif

@@ -17,8 +17,8 @@ namespace Shturmap.Cli;
 /// claims.jsonl (one claim per line, with where each side's value came from) and summary.txt to the out folder, by
 /// default the data folder's wiki-check\&lt;trader&gt; (WikiCheckPlan), which the developer view's review window reads;
 /// it must lie outside the repository: page sources and claims are the wiki's and tarkov.dev's data, never committed.
-/// For the quests with an open claim it keeps the pictures their pages' Objectives and Guide sections show
-/// (WikiPictures), and the site's licence once. The quest history is read from the data folder's shturmap.db, opened
+/// For the quests with an open claim it lists the pictures their pages' Objectives and Guide sections show, with their
+/// credits, without downloading them (WikiPictures), and keeps the site's licence once. The quest history is read from the data folder's shturmap.db, opened
 /// read only.
 /// </summary>
 internal static class WikiCheckCommand
@@ -155,9 +155,8 @@ internal static class WikiCheckCommand
         }
 
         // The pictures of the pages of quests with an open claim (their Objectives and Guide sections), for the review
-        // window: thumbnails kept in the shared cache's wiki\images folder with their credit.
-        var (keptBefore, fetchedBefore, bytesBefore, missingBefore, requestsBefore) =
-            (pictures.Kept, pictures.Fetched, pictures.FetchedBytes, pictures.Missing, pictures.Requests);
+        // window: a sidecar per picture in the shared cache's wiki\images folder, with its thumbnail's address and credit.
+        var (knownBefore, listedBefore, missingBefore, requestsBefore) = (pictures.Known, pictures.Listed, pictures.Missing, pictures.Requests);
         var openQuests = claims.Where(c => c.SettledBy == WikiCompare.Open).Select(c => c.QuestId).ToHashSet();
         var files = selected.Where(q => openQuests.Contains(q.Id))
             .Select(q => revisions.FirstOrDefault(r => r.Asked == q.WikiTitle) is { } r && pageSources.TryGetValue(r.RevId, out var src) ? src : null)
@@ -165,17 +164,15 @@ internal static class WikiCheckCommand
             .SelectMany(src => WikiText.FileRefs(WikiText.Section(src.Content, "Objectives")).Concat(WikiText.FileRefs(WikiText.Section(src.Content, "Guide")))
                 .Select(f => (f, src.Title, src.RevId)))
             .ToList();
-        await pictures.FetchAsync(files);
+        await pictures.ListAsync(files);
 
         var variables = WikiCompare.VariableTable(parsed);
         var summary = new StringBuilder();
         summary.AppendLine($"wiki-check {trader.Name}: {selected.Count} quests, {revisions.Count} wiki pages, {wiki.Requests} wiki requests");
         summary.AppendLine($"tarkov.dev: {tarkovDevFile["name"]}, downloaded {tarkovDevFile["downloadedAt"]}, ETag {tarkovDevFile["etag"]}");
         summary.AppendLine($"claims: {claims.Count}");
-        summary.AppendLine($"pictures of quests with open claims: {files.DistinctBy(f => f.f).Count()} referenced, {pictures.Kept - keptBefore} kept already, "
-                           + $"{pictures.Fetched - fetchedBefore} fetched ({pictures.FetchedBytes - bytesBefore} bytes; {pictures.Requests - requestsBefore} requests "
-                           + $"to the API and the image host), {pictures.Missing - missingBefore} not to be had"
-                           + (pictures.Refused is { } refused ? $"; the image host refused: {refused}" : ""));
+        summary.AppendLine(WikiCheckPlan.PicturesLine(files.DistinctBy(f => f.f).Count(), pictures.Listed - listedBefore, pictures.Known - knownBefore,
+            pictures.Missing - missingBefore, pictures.Requests - requestsBefore));
         summary.AppendLine();
         summary.AppendLine("By verdict:");
         foreach (var g in claims.GroupBy(c => c.Verdict).OrderByDescending(g => g.Count()))

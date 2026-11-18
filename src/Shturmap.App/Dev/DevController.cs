@@ -822,6 +822,9 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
         {
             case "answer":
                 return review.Key(step.Arg(1).ToLowerInvariant(), step.Args.Count > 2 ? step.Arg(2) : null);
+            case "page-key":
+                _ = review.PageKeyAsync(step.Arg(1).ToLowerInvariant());
+                return "pressed in the browser view (what the window did follows in the app log)";
             case "group":
                 return review.Key("g");
             case "undo":

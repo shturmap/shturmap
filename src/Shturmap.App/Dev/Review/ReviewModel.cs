@@ -9,9 +9,10 @@ namespace Shturmap.App.Dev.Review;
 /// <summary>
 /// Where the review window reads the wiki-check's runs and keeps its answers (docs/DESIGN.md §8, "Developer aids", *The
 /// review window*): the data folder's wiki-check folder (a folder per trader, each with claims.jsonl, and answers.jsonl
-/// beside them) and the shared cache's wiki folder (page sources by revision, the pictures in images\, the site's licence).
+/// beside them) and the shared cache's wiki folder (page sources by revision, the pictures' sidecars in images\, the site's
+/// licence). The browser view's own data (cookies, cache) goes to the data folder's wiki-check\browser.
 /// </summary>
-internal sealed record ReviewPlace(string RunsFolder, string WikiCache, bool Demo = false)
+internal sealed record ReviewPlace(string RunsFolder, string WikiCache, bool Demo = false, string? Browser = null)
 {
     public const string RunsName = "wiki-check";
 
@@ -24,6 +25,9 @@ internal sealed record ReviewPlace(string RunsFolder, string WikiCache, bool Dem
     public string PageFile(long pageId, long revId) => Path.Combine(WikiCache, $"{pageId}-{revId}.json");
 
     public string SiteInfoFile => Path.Combine(WikiCache, "siteinfo.json");
+
+    /// <summary>The browser view's user data folder: in the data folder, never the repository.</summary>
+    public string BrowserFolder => Browser ?? Path.Combine(RunsFolder, "browser");
 }
 
 /// <summary>Which of a quest's facts a claim is: the quest, the kind of fact, and its place among the quest's claims of

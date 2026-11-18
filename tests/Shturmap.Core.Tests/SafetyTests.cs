@@ -49,11 +49,14 @@ public class SafetyTests
 
     // Pages named for the developer to open by hand, never downloaded (CachedHttp.Hosts refuses them), each only in the
     // one file that names it: tarkov-changes.com's changes, at the end of the developer build's data-drift report
-    // (owner, 2026-11-04, decision page: D5; docs/DESIGN.md §3 and §8, "Developer aids").
+    // (owner, 2026-11-04, decision page: D5; docs/DESIGN.md §3 and §8, "Developer aids"). And the wiki's image host, whose
+    // pictures a developer build's review window shows in its browser view, never through Shturmap's own client (owner,
+    // 2026-11-18; docs/DESIGN.md §3; the file is inside DEVTOOLS, so no release has it).
     private static readonly (string Host, string File)[] NamedOnly =
     [
         ("pve.tarkov-changes.com", Path.Combine("Shturmap.Data", "TarkovDev", "DataDrift.cs")),
         ("changes.tarkov-changes.com", Path.Combine("Shturmap.Data", "TarkovDev", "DataDrift.cs")),
+        ("static.wikia.nocookie.net", Path.Combine("Shturmap.App", "Dev", "Review", "ReviewPictures.cs")),
     ];
 
     [Fact]

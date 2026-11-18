@@ -1147,18 +1147,22 @@ quoting it anywhere new.
   Related Quest Items table as plain text, and the pictures those sections show (map crops, screenshots), each credited
   ("From the Escape from Tarkov wiki · revision, date · the site's licence", and a picture's own licence and author where
   its file page gives them), with a link to the revision. An exception to *Not used* above, for developer builds only:
-  the window is compiled into Debug and dev builds alone, and the text and pictures live only in the shared cache
-  (page sources in `wiki`, pictures in `wiki\images`), read and drawn, never written to another file; nothing of them
-  is in the repository, its tests (made-up pages and generated placeholder pictures only), a release or a player's
-  build. The CLI fetches the pictures: for the quests with an open claim it lists the files their pages' Objectives and
-  Guide sections show (`[[File:…]]`, galleries; not an items table's icons), asks the API's imageinfo 50 at a time and
-  downloads each 640 px thumbnail once, one after the other at most two a second, from the wiki's image host
-  (`static.wikia.nocookie.net`, under the wiki's own folder, https only: the CLI's client allows that and `api.php`,
-  nothing else), kept as `<sha1 of the file title>.<ext>` with a sidecar of its title, the page revision it was seen
-  in, its address, size, licence and author; the site's licence is read once (`siteinfo.json`). On 2026-11-18 the
-  image host answered the CLI's client (the app's User-Agent) with 403 Forbidden, so no picture is kept yet: the CLI
-  stops at the first refusal, asks no more that run and says so in summary.txt, and the card shows "not fetched" in
-  the picture's place. Whether to ask Fandom, take pictures another way or go without them is the owner's to decide.
+  the window is compiled into Debug and dev builds alone; the text lives only in the shared cache (page sources in
+  `wiki`), read and drawn, never written to another file; nothing of the text or the pictures is in the repository, its
+  tests (made-up pages and generated placeholder pictures only), a release or a player's build. The CLI lists the
+  pictures with their credits: for the quests with an open claim it takes the files their pages' Objectives and Guide
+  sections show (`[[File:…]]`, galleries; not an items table's icons), asks the API's imageinfo 50 at a time and writes
+  for each a sidecar in the shared cache's `wiki\images` (`<sha1 of the file title>.json`: its title, the page revision
+  it was seen in, its 640 px thumbnail's address on the wiki's image host, the original's size, licence and author
+  where the file page gives them, the file page); the site's licence is read once (`siteinfo.json`). It downloads no
+  picture, and its client asks `api.php` alone. The window shows the pictures in a browser view (WebView2, Windows' own
+  engine) from the wiki's image host (`static.wikia.nocookie.net`, the wiki's own folder, https only), loaded as a
+  reader's browser loads them, only the pictures and never the wiki page around them, and only once a card with
+  pictures is shown under FROM THE WIKI; the browser's own data (cookies, cache) lives in the data folder's
+  `wiki-check\browser`, and the app writes no picture file of its own (owner, 2026-11-18). The image host had answered
+  the CLI's downloads with 403 Forbidden: Cloudflare's challenge to clients that aren't browsers, which Shturmap does not
+  evade (no other User-Agent, referrer or borrowed cookies); a picture the view can't load lets that check run once per
+  card in the view itself, as in a browser.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.
@@ -6188,13 +6192,22 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   notes, "CHANGED SINCE YOUR ANSWER" where the claim's wiki revision or tarkov.dev record isn't the one an earlier
   answer was given against; under it "One of N alike · G decides for all N" where facts of the same kind have the same
   pair of values (the 82 Kappa claims, tarkov.dev no, the wiki yes); FROM THE WIKI (open by default, §3's exception):
-  OBJECTIVES, GUIDE, RELATED QUEST ITEMS and the pictures as a numbered strip, each shown large inside the window; and
+  OBJECTIVES, GUIDE, RELATED QUEST ITEMS and the pictures as a numbered strip in a browser view (§3: a page the window
+  builds in memory with only the card's pictures, each with its caption, author and licence, in the window's colours and
+  type; it may load pictures from the wiki's picture folder alone and run only its own script; any other navigation, new
+  windows, downloads, the context menu, devtools and script dialogs are off), each shown large in the same view; where a
+  picture doesn't load, the view goes once to its own address so the image host's check runs there as in a browser
+  ("Checking with the wiki's picture server…" above it, with its tick box where it shows one, and "Stop the check"), then
+  back to the strip; if the pictures still don't come, their captions with "Open picture ↗" (the
+  browser) stand in its place; and
   at the card's right the place the map will take, with the quest's maps for now. Keys while the window has the focus
   (no global hotkeys, §2; *Keyboard*): 1 tarkov.dev is right, 2 the wiki is right, → the claim's proposal where it has
   one (none of today's claims carries one: it says so), ← fix (type the right value: both wrong; Enter saves, Esc
   cancels), ↓ skip (for now: it comes back at the next opening), Shift+↑/↓ another row, G the next answer for the whole
   group, Z undo (a group's decision as a whole), N next quest, P the pictures large (←/→ and 1 to 9 among them, Esc
-  closes); buttons on the lit row do the same, and the foot shows the keys and what the last one did. An answered row
+  closes); with a click into the pictures' view the keys keep working (its page passes them back to the window), except
+  while the image host's check stands in it; buttons on the lit row do the same, and the foot shows the keys and what
+  the last one did. An answered row
   is marked and the next lights; a card whose facts are all answered leaves to the right in 0.35 s and the next rises
   in, without motion when Windows' animation effects are off. A progress count only: no streaks or badges. Answers go
   to the data folder's `wiki-check\answers.jsonl`, appended, never committed: one line per answer (quest, fact kind
@@ -6202,7 +6215,8 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   key and size, the local time, the wiki title, revision and its time, tarkov.dev's file and the record's fingerprint,
   the rule that left it open, both values); undo is a line too, and the window folds the file. Its texts are developer
   English in code. `review demo` (a script's) opens it on a made-up run of two quests with made-up pages and two
-  generated pictures, written anew into the data folder's `wiki-check-demo`, never the real runs, cache or answers
+  generated pictures, written anew into the data folder's `wiki-check-demo`, never the real runs, cache or answers, and
+  served to the browser view from a made-up host mapped to that folder, so the replay needs no network
   (`tools\qa\review-facts`).
 - "What's in this build" shows `dev\changelog.json` beside the app (written by `eng\dev.ps1`: the build's commit
   and time, its commits newest first, with a filter: is a change in this build?), or "No changelog in this build"
@@ -6215,9 +6229,11 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   [<fx> <fy>]`, `pointer <fx> <fy> | leave` (the mouse moved onto the map at those fractions of its size, through the code its own moves call, so a `snapshot` after it shows the grid's square under it lit and its reference in the readout, and the app log names the square; `leave`, off the map, as leaving does; 2026-10-26, "Map drawing", *The grid*, *Under the pointer*; the replay `tools\qa\grid-pointer.devscript`), `trail <x> <y> [<x> <y> ...]` (where the pointer has been in the main window, for the cards to tell where it is heading), `cards` (the open cards' titles into the app log, with its time), `lit` (what the linked highlight lights into the app log, with its time, and whether a lost focus is still waiting: the wait is 0.25 s, a `snapshot` takes longer; 2026-11-01, "Quest cards", `Rules.LinkGrace`), `deco spider|stone [<n>]|cross [<n>]|pumpkin hover|click | hits` (Halloween's figure under the pointer or clicked, through the code the pointer's own events call, the n-th tombstone or cross standing from the left, 1 without a number, what it did into the app log with its time: the reaction, or why nothing, and a still taken about 0.1 s after the step; `hits`, what the window's own hit test finds at places of the decoration, the map or a figure, on the web, the thread, the spider, the tape, the mound, the fog, the tree, the glow and each figure; owner, 2026-11-01, "Halloween", *The reactions*; the replay `tools\qa\deco-reactions.devscript`), `pos <x> <y> <z> [yaw]`, `exits <name> [<name> ...] | all` (the game's extract list as a screenshot taken now shows it, taken by the session from where text recognition hands its reading over, so the window calls it out as a real one; names with spaces "quoted", a name ending in `?` marked "??:??:??", `all` every extract of the raid's map for the side; 2026-10-15, for the roll call's replay), `repeat`, `taps [<n>] [<seconds>]` (screenshot taps: n screenshots at the last position, that far apart, 2 and 0.2 s without them, each written then; 2026-11-04, "Screen anatomy", *Screenshot taps*; the replay `tools\qa\screenshot-taps.devscript`), `age <min>`, `walk <s>`, `trigger report|crash|update|offline|404|503|nogame|reload|notice`, `choose <folder> | game | auto` ("Choose game folder…" with that folder, with the view's fake game, or FIND AUTOMATICALLY), `whatsnew [<version>] [<n>]` (the newest version's What's New card, as help's link shows it, or with a version, `0.4.0`, that version's card alone, so a script reaches an older version's lines, 0.4.0's `extracts` preview among them; owner, 2026-10-15, D10; with n, the pointer on its n-th line, so its preview starts; alone, off it), `whatsnew [<version>] click <n>` (the pointer onto its n-th line and a tap there, through the code the pointer's own events call, so a line about the tour opens it there), `whatsnew leave` (the pointer off the line it is on, as leaving the card does, or the tour's layer coming over it), `replay` (the made-up raid of What's New's preview replayed on Customs, as at a raid's end), `stash` (the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it), `tasks [<n>] [ended]` (the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, from where the reading hands its rows over on: n made-up tasks, 3 without a number and at most 9, a survival on Streets of Tarkov ending in 25 minutes, a kill with its condition on Customs, a weekly's two hand-overs on any map, a kill without a countdown on Shoreline, a line of no known kind on Woods, then a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve (seven to nine reach the cue's "+N"; QA pass of 2026-10-19, F3) and a kill on Ground Zero at 0 % with no single count, the rail's "0%" (UI QA re-check of 94591a5, F3); with `ended` one more that runs out 3 s later; the operational tasks' file isn't written that run; owner, 2026-10-19, B; it calls the cue of the tasks read as a real reading does, and a second `tasks` in the run counts its countdowns down from the first, so the same table again is the same tasks and calls none), `desk [<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> | rule match|under:<n>|over:<n> | plan | show [<n>] | prices | probe <n> | clear` (`clear` settings opened as the gear opens it and its CLEAR THE DESK clicked through the code the click calls, which closes settings: the mode's page forgotten, or the made-up desk let go, which counts as a page for the link and comes back with the notice's UNDO, and the notice "Desk cleared." with UNDO for 8 s; the app log says where the notice and its UNDO stand in the window and whether settings, a popup no still of the window shows, still stands over them; design review of 0.7.5, 2026-11-01, when it found settings over the notice; until 2026-10-27 `desk clear` and `desk undo` were the desk's own CLEAR and its UNDO, which went; `prices` the made-up desk's flea prices a tenth up, the same reading, as the session's new prices bring them when tarkov.dev's next file comes in, and `probe <n>` its reading n, each saying in its line how many of the page's pictures the frame before and the first frame after drew, of how many in view, a cell coming in counted apart: `DeskBoard.PicturesDrawnAsync`, 2026-10-26, the replay `tools\qa\desk-prices.devscript`; step C, 2026-10-19: `pin` a cell right-clicked, its card pinned in the rail or unpinned; `copy` a cell clicked, its flash, decode and notice, the clipboard left alone in a script, the app log saying what would have been copied; `unpin` a pinned card's pin clicked, `all` or nothing named every pin; `pick` a "?" cell's n-th candidate, from 1, clicked on its card; `rule` the copy's rule as the card's − and + set it, saved in the session's settings; a slot by its key, "desk pin loadout headwear"; the made-up stash desk of `-Desk`, its reading n as a reading in the menus brings it, 1 to 4 (`open <region>`, a folded region's name clicked, went with the fold, 2026-10-25); `point` the pointer on a region's cell at that grid place, or its first cell, as the pointer's events do, so a still shows a window's light and the rail's card; `plan` and `show` PLAN and DESK at the rail's head, `show <n>` the n-th pinned line in the rail's foot clicked, from the top (UI QA pass of the desk's second round, F3, 2026-10-19); step B, 2026-10-19; the replay `tools\qa\desk.devscript`), `glance [<n>]` (the made-up in-raid glance's reading n, 1 a drawer, 2 a body, as a raid screenshot of an inventory screen brings it, in a raid only: its plate at the top of the map's column for 6 s, or waiting while a cue is up; 2026-10-19; the replay `tools\qa\glance.devscript`), `tour end` (ends the tour as Esc does), `textsize normal|larger|largest` (settings' Text size chosen as its row chooses it and saved in the session's settings; the window's text, the map and the smallest window follow at once, so a `snapshot` before and after pictures the change while Shturmap runs; under `--text-scale` the run's factor stands whatever the step; UI QA pass of 2026-10-19, F4), `language <culture>` (settings' Language for the run, chosen as its row chooses it and not saved: `en-US`, `de-DE`, `qps-ploc`; the window's texts, the desk's page and cards among them, follow at once and the game data in the new language a moment later, so a `snapshot` before and after pictures a switch with the desk's cards up, which the layout check's `-SwitchCheck` can't; release QA pass of 2026-10-19, F1), `wait <s>`,
   `snapshot <folder>`, `exit`, `note <id or name> <text>` (adds a note to the quest as the field on its card does, for
   the session only; the quest one word or quoted, `\n` in the text a line break), `review open [<data folder>] | demo |
-  answer <key> [<value>] | group | undo | next-quest | picture <n> | off | size <width> <height> | close` (the review
-  window, above: opened on the runs of this session's data folder or another, or on the made-up run; a key as the window
-  takes it, `left` with a value saving that fix; its size in DIP; a `snapshot` adds its `review.png`)), for checks without clicking.
+  answer <key> [<value>] | page-key <key> | group | undo | next-quest | picture <n> | off | size <width> <height> |
+  close` (the review window, above: opened on the runs of this session's data folder or another, or on the made-up
+  run; a key as the window takes it, `left` with a value saving that fix; `page-key`, the pictures' browser view given
+  the focus as a click gives it and the key pressed in its page; its size in DIP; a `snapshot` adds its `review.png`,
+  and the browser view's own capture as `pictures.png`)), for checks without clicking.
   `DevScript.Verbs` is the one source of truth for the verbs and what each takes (the parser knows no other); this list
   follows it, and `DevToolsTests` fail when a verb there is missing here.
   `snapshot` also saves the view's two tabs, after the window's pictures while the script goes on (the step ends with

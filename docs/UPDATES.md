@@ -73,7 +73,8 @@ are told the chapters aren't shown (owner, 2026-10-09): the tour's last chapter 
 (`MainWindow.xaml`), the README's and the website's FAQ, and the release notes. Once Shturmap reads them, those lines go.
 
 Then `shturmap-cli wiki-check --trader all` (DESIGN.md §3): every trader's PvE quests against their wiki pages, into
-the data folder's `wiki-check`, with the pictures of pages that have open claims; the developer view's review window
+the data folder's `wiki-check`, with the pictures of pages that have open claims listed (their addresses and credits);
+the developer view's review window
 (PLAY, QUEST FACTS) then shows what is open, and "CHANGED SINCE YOUR ANSWER" where a page or a quest record changed.
 
 ## 2. The audits, both modes (5 min)

@@ -8,7 +8,6 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using Microsoft.UI.Xaml.Media.Imaging;
 using Shturmap.App.Dev.Review;
 using Shturmap.Session;
 using Windows.System;
@@ -21,10 +20,10 @@ namespace Shturmap.App.Dev;
 /// The review of quest facts (owner, 2026-11-18, option D of a panel of four; docs/DESIGN.md §8, "Developer aids", *The
 /// review window*): the wiki-check's open claims as a card per quest, one lit fact at a time answered by keys, a group
 /// of alike facts decided at once, and the wiki page's own Objectives, Guide and items table with its pictures beside
-/// them, credited. Developer builds only; the wiki's text and pictures are read from the shared cache and only drawn,
-/// never written anywhere. The answers go to the data folder's wiki-check\answers.jsonl. The map with the lit fact's
-/// places is the next slice: its place on the card shows the quest's maps for now. Keys only while this window has the
-/// focus.
+/// them, credited. Developer builds only; the wiki's text is read from the shared cache and only drawn, never written
+/// anywhere; the pictures come from the wiki's image host into a browser view (ReviewWindow.Pictures.cs). The answers go
+/// to the data folder's wiki-check\answers.jsonl. The map with the lit fact's places is the next slice: its place on the
+/// card shows the quest's maps for now. Keys only while this window has the focus.
 /// </summary>
 internal sealed partial class ReviewWindow : Window
 {
@@ -559,14 +558,7 @@ internal sealed partial class ReviewWindow : Window
         if (reading.Pictures.Count > 0)
         {
             panel.Children.Add(Eyebrow("PICTURES · P SHOWS THEM LARGER", B("MutedBrush"), new Thickness(0, 12, 0, 4)));
-            var strip = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-            foreach (var p in reading.Pictures)
-                strip.Children.Add(Thumb(p));
-            panel.Children.Add(new ScrollViewer
-            {
-                Content = strip, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                HorizontalScrollMode = ScrollMode.Enabled, VerticalScrollMode = ScrollMode.Disabled,
-            });
+            PicturesInto(panel, quest, reading);
         }
         return panel;
     }
@@ -583,70 +575,24 @@ internal sealed partial class ReviewWindow : Window
         _ => new TextBlock { Text = b.Text, FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = B("InkBrush"), IsTextSelectionEnabled = true },
     };
 
-    private UIElement Thumb(WikiPicture p)
-    {
-        var (path, credit) = PictureFile(p);
-        var box = new StackPanel { Width = 168, Spacing = 3 };
-        var frame = new Grid { Height = 104, Background = B("CellBrush"), BorderBrush = B("LineBrush"), BorderThickness = new Thickness(1) };
-        if (path is not null)
-            frame.Children.Add(new Image { Source = new BitmapImage(new Uri(path)) { DecodePixelWidth = 336 }, Stretch = Stretch.Uniform });
-        else
-            frame.Children.Add(Note("not fetched", valign: VerticalAlignment.Center, halign: HorizontalAlignment.Center));
-        frame.Children.Add(new Border
-        {
-            Background = B("CardBrush"), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Padding = new Thickness(5, 0, 5, 1),
-            Child = new TextBlock { Text = p.Number.ToString(CultureInfo.InvariantCulture), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = B("AmberBrush") },
-        });
-        box.Children.Add(frame);
-        box.Children.Add(new TextBlock { Text = p.Caption.Length > 0 ? p.Caption : p.FileTitle[5..], FontSize = 12, Foreground = B("InkBrush"), TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis });
-        if (credit is not null)
-            box.Children.Add(new TextBlock { Text = credit, FontSize = 11, Foreground = B("MutedBrush"), TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis });
-        var button = new Button { Content = box, Padding = new Thickness(0), Background = Transparent(), BorderThickness = new Thickness(0) };
-        button.Click += (_, _) => ShowPicture(p.Number);
-        return button;
-    }
-
-    // A picture's kept thumbnail and its own credit from the sidecar the CLI wrote, where known.
-    private (string? Path, string? Credit) PictureFile(WikiPicture p)
-    {
-        var key = WikiReadable.KeyOf(p.FileTitle);
-        var sidecar = Path.Combine(_place.Images, key + ".json");
-        try
-        {
-            if (!File.Exists(sidecar) || JsonNode.Parse(File.ReadAllText(sidecar)) is not JsonObject o || o["file"]?.GetValue<string>() is not { } file)
-                return (null, null);
-            var path = Path.Combine(_place.Images, file);
-            string? Field(string name) => o[name] is JsonValue v && v.TryGetValue<string>(out var t) && t.Length > 0 ? t : null;
-            var parts = new[] { Field("licence"), Field("artist") ?? Field("credit") }.OfType<string>().ToList();
-            return (File.Exists(path) ? path : null, parts.Count > 0 ? string.Join(" · ", parts) : null);
-        }
-        catch (Exception e) when (e is IOException or System.Text.Json.JsonException)
-        {
-            return (null, null);
-        }
-    }
-
-    /// <summary>A picture of the page shown large inside the window (P, a click, or a script's <c>review picture
-    /// &lt;n&gt;</c>); Esc closes it.</summary>
+    /// <summary>A picture of the page shown large inside the window, in the same browser view (P, a click, or a script's
+    /// <c>review picture &lt;n&gt;</c>); Esc closes it.</summary>
     public void ShowPicture(int number)
     {
         var reading = Reading();
-        if (reading?.Pictures.FirstOrDefault(p => p.Number == number) is not { } p || _session?.Current is not { } quest)
+        if (reading?.Pictures.FirstOrDefault(p => p.Number == number) is not { } picture || _session?.Current is not { } quest)
             return;
         _shownPicture = number;
-        var (path, credit) = PictureFile(p);
-        _viewer.Children.Clear();
+        var p = ReviewPictures.Read(picture, _place.Images);
+        ClearViewer();
         _viewer.Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0xF2, 0x0B, 0x0C, 0x0B));
         _viewer.RowDefinitions.Clear();
         _viewer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _viewer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        if (path is not null)
-            _viewer.Children.Add(new Image { Source = new BitmapImage(new Uri(path)), Stretch = Stretch.Uniform, Margin = new Thickness(24, 20, 24, 8) });
-        else
-            _viewer.Children.Add(Note("This picture isn't in the cache: run the wiki-check for its trader.", valign: VerticalAlignment.Center, halign: HorizontalAlignment.Center));
+        LargeInto(_viewer, quest, p);
         var foot = new StackPanel { Padding = new Thickness(24, 0, 24, 16), Spacing = 2 };
-        foot.Children.Add(new TextBlock { Text = $"{p.Number} of {reading.Pictures.Count} · {(p.Caption.Length > 0 ? p.Caption : p.FileTitle[5..])}", FontSize = 14, Foreground = B("InkBrush"), TextWrapping = TextWrapping.Wrap });
-        foot.Children.Add(Note($"{p.FileTitle}{(credit is null ? "" : " · " + credit)} · {Credit(quest.First)}"));
+        foot.Children.Add(new TextBlock { Text = $"{p.Number} of {reading.Pictures.Count} · {p.Shown}", FontSize = 14, Foreground = B("InkBrush"), TextWrapping = TextWrapping.Wrap });
+        foot.Children.Add(Note($"{p.FileTitle}{(p.Credit is { } credit ? " · " + credit : "")} · {Credit(quest.First)}"));
         foot.Children.Add(Note("Esc closes · ← → the other pictures · 1–9 one of them"));
         Grid.SetRow(foot, 1);
         _viewer.Children.Add(foot);
@@ -657,7 +603,8 @@ internal sealed partial class ReviewWindow : Window
     public void ClosePicture()
     {
         _viewer.Visibility = Visibility.Collapsed;
-        _viewer.Children.Clear();
+        ClearViewer();
+        Render();
     }
 
     // The map's place on the card (the next slice draws the lit fact's places there): the quest's maps for now.
@@ -869,7 +816,11 @@ internal sealed partial class ReviewWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32((int)Math.Round(width * scale), (int)Math.Round(height * scale)));
     }
 
-    /// <summary>The window as review.png (a script's <c>snapshot</c>).</summary>
-    public Task SaveSnapshotAsync(MainWindow window, string folder) => window.DevRenderAsync(_host, Path.Combine(folder, "review.png"));
+    /// <summary>The window as review.png (a script's <c>snapshot</c>), and the browser view's pictures as pictures.png.</summary>
+    public async Task SaveSnapshotAsync(MainWindow window, string folder)
+    {
+        await window.DevRenderAsync(_host, Path.Combine(folder, "review.png"));
+        await SavePicturesSnapshotAsync(folder);
+    }
 }
 #endif
