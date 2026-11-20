@@ -105,7 +105,8 @@ public static class DevScript
         ["exit"] = "closes the app",
         ["note"] = "<quest id or name> <text>: adds a note to the quest, as the field on its card does (the quest one word or \"quoted\"; \\n in the text breaks the line); not saved",
         ["review"] = "open [<data folder>] | demo | answer <key> [<value>] | page-key <key> | group | undo | next-quest | picture <n> | off | "
-            + "place select | nudge <right> <up> | save | cancel | wrong | add | drag <fx> <fy> | map next | prev | size <width> <height> | close: "
+            + "place select | nudge <right> <up> | save | cancel | wrong | add | drag <fx> <fy> | map next | prev | "
+            + "list [key <key> | type <text> | filter status|trader|kind <words> | sort <column>] | size <width> <height> | close: "
             + "the review of quest facts, as its button in the developer view opens it (open: on the wiki-check's runs in the data folder, this session's "
             + "--data folder without one; demo: on a made-up run of two quests, written anew into the data folder's wiki-check-demo, the real runs, "
             + "cache and answers untouched); answer, a key as the window takes it (1, 2, right, left, down, shift-up, shift-down, g, z, n, p, esc; "
@@ -114,10 +115,17 @@ public static class DevScript
             + "off closes it; place, the card's map as its keys do it (select as M, the next place; nudge, the selected place moved that many metres right and "
             + "up as the map is drawn, as the arrows; save as Enter, cancel as Esc, wrong as Del, add as A) or drag, the selected place (else the lit "
             + "objective's first) dragged to those fractions of the map and let go, through the code the pointer calls; map, the quest's next or previous "
-            + "map as ] and [; size, the window at that size in DIP; close, the window closed",
+            + "map as ] and [; list, the list of checked quests from the card as L, or the card from the list (key, a key as the list takes it: "
+            + "down, up, pagedown, pageup, enter, esc, left, right, shift-left, shift-right, backspace; type, words typed into its search; "
+            + "filter, a filter chosen by its entry's words, any for all; sort, by a column: status, trader, quest, level, open, answered, agree, "
+            + "kinds, lastanswered, page, the same again reversed); size, the window at that size in DIP; close, the window closed",
     };
 
     private static readonly HashSet<string> ReviewKeys = ["1", "2", "right", "left", "down", "shift-up", "shift-down", "g", "z", "n", "p", "esc"];
+
+    private static readonly HashSet<string> ReviewListKeys = ["down", "up", "pagedown", "pageup", "enter", "esc", "left", "right", "shift-left", "shift-right", "backspace"];
+
+    private static readonly HashSet<string> ReviewListColumns = ["status", "trader", "quest", "level", "open", "answered", "agree", "kinds", "lastanswered", "page"];
 
     /// <summary>Whether a <c>review</c> step reads: a known subcommand with what it takes.</summary>
     public static bool ReviewReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
@@ -135,6 +143,14 @@ public static class DevScript
             _ => false,
         },
         "map" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "next" or "prev",
+        "list" => step.Args.Count == 1 || step.Arg(1).ToLowerInvariant() switch
+        {
+            "key" => step.Args.Count == 3 && ReviewListKeys.Contains(step.Arg(2).ToLowerInvariant()),
+            "type" => step.Args.Count >= 3,
+            "filter" => step.Args.Count >= 4 && step.Arg(2).ToLowerInvariant() is "status" or "trader" or "kind",
+            "sort" => step.Args.Count == 3 && ReviewListColumns.Contains(step.Arg(2).ToLowerInvariant()),
+            _ => false,
+        },
         "size" => step.Args.Count == 3 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var w) && w >= 400
                   && int.TryParse(step.Arg(2), NumberStyles.None, CultureInfo.InvariantCulture, out var h) && h >= 300,
         _ => false,

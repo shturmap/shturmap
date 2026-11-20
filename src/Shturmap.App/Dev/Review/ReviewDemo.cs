@@ -8,16 +8,53 @@ using Shturmap.Data.TarkovDev;
 namespace Shturmap.App.Dev.Review;
 
 /// <summary>
-/// A made-up wiki-check run for the review window's replay (a script's <c>review demo</c>, tools\qa\review-facts): two
-/// quests of a made-up trader, their made-up page sources and two generated placeholder pictures, written into a folder
-/// of its own under the data folder (wiki-check-demo), never into the real runs, the shared cache or the real answers.
-/// Everything here is invented: no quest, page, text or picture of the game or the wiki.
+/// A made-up wiki-check run for the review window's replay (a script's <c>review demo</c>, tools\qa\review-facts): quests
+/// of two made-up traders (Alpha and Bravo, Charlie with a fact of each kind, a quest only the wiki has, one the wiki has
+/// no page for, a story chapter and thirty more for the list), their made-up page sources, two generated placeholder
+/// pictures and a few earlier answers, written into a folder of its own under the data folder (wiki-check-demo), never
+/// into the real runs, the shared cache or the real answers. Everything here is invented: no quest, page, text or
+/// picture of the game or the wiki; only the map a made-up place stands on comes from the local data.
 /// </summary>
 internal static class ReviewDemo
 {
     public const string FolderName = "wiki-check-demo";
 
-    public const string QuestA = "aaaaaaaaaaaaaaaaaaaaaa01", QuestB = "aaaaaaaaaaaaaaaaaaaaaa02";
+    public const string QuestA = "aaaaaaaaaaaaaaaaaaaaaa01", QuestB = "aaaaaaaaaaaaaaaaaaaaaa02", QuestC = "aaaaaaaaaaaaaaaaaaaaaa03",
+        QuestWikiless = "aaaaaaaaaaaaaaaaaaaaaa04", QuestNew = "wiki:9101", StoryChapter = "wiki:9102";
+
+    private const string PageC = """
+        {{Infobox quest
+        |given by        =[[Test Trader]]
+        |previous        =[[Test Quest Bravo]]
+        |leads to        =[[Test Quest Delta]], [[Test Quest Foxtrot]]
+        }}
+
+        ==Requirements==
+        * Must have [[Test Trader]] at loyalty level 3.
+
+        ==Objectives==
+        * Hand over 20 [[Test bolts|bolts]]
+        * Use the [[Test room key]] to open the store room
+        """;
+
+    private const string PageNew = """
+        {{Infobox quest
+        |given by        =[[Test Trader]]
+        |location        =[[MAP]]
+        |reqkappa        =No
+        }}
+
+        ==Requirements==
+        * Must be level 5 to start this quest.
+
+        ==Objectives==
+        * Find the [[Test crate]] in the warehouse on [[MAP]]
+        * Mark the gate with a [[Test marker]]
+        * Hand over 2 [[Test crate|crates]]
+
+        ==Guide==
+        The crates stand in the warehouse's back room.
+        """;
 
     private const string PageA = """
         {{Infobox quest
@@ -70,9 +107,9 @@ internal static class ReviewDemo
         """;
 
     /// <summary>Writes the made-up run (anew) under the data folder and returns where it is. With a real map from the
-    /// local data (its id and bounds), Test Quest Alpha gets a made-up record on it: two objectives with a made-up place
-    /// each, inside the map's bounds, and one with none, for the review's map.</summary>
-    public static ReviewPlace Write(string dataRoot, (string MapId, WorldBox Bounds)? map = null)
+    /// local data (its id, bounds and name), Test Quest Alpha gets a made-up record on it: two objectives with a made-up
+    /// place each, inside the map's bounds, and one with none, for the review's map; Test Quest New's page names it.</summary>
+    public static ReviewPlace Write(string dataRoot, (string MapId, WorldBox Bounds, string Name)? map = null)
     {
         var root = Path.Combine(dataRoot, FolderName);
         if (Directory.Exists(root))
@@ -89,17 +126,32 @@ internal static class ReviewDemo
         const string revTime = "2026-01-01T00:00:00.0000000+00:00";
         Page(place, "Test Quest Alpha", pageA, revA, PageA);
         Page(place, "Test Quest Bravo", pageB, revB, PageB);
+        Page(place, "Test Quest Charlie", pageA + 2, revA + 2, PageC);
+        const long pageNew = 9101, revNew = 100101;
+        var mapName = map?.Name ?? "Test Map X";
+        Page(place, "Test Quest New", pageNew, revNew, PageNew.Replace("MAP", mapName, StringComparison.Ordinal));
 
         var tdFile = new JsonObject { ["name"] = "pve_tasks.json", ["downloadedAt"] = revTime, ["etag"] = "W/\"0000\"" };
         JsonObject Claim(string quest, string name, long page, long rev, string kind, string td, string wiki, string verdict, string settledBy,
             params string[] notes) => new()
         {
             ["questId"] = quest, ["questName"] = name, ["trader"] = "Test Trader", ["factKind"] = kind, ["tarkovDevValue"] = td, ["wikiValue"] = wiki,
-            ["verdict"] = verdict, ["settledBy"] = settledBy, ["wikiTitle"] = name, ["wikiPageId"] = page, ["wikiRevId"] = rev,
-            ["wikiRevTimestamp"] = revTime, ["wikiReadAt"] = revTime, ["tarkovDevFile"] = tdFile.DeepClone(),
-            ["tarkovDevQuestFingerprint"] = quest == QuestA ? "0000000000000a01" : "0000000000000a02",
+            ["verdict"] = verdict, ["settledBy"] = settledBy, ["wikiTitle"] = rev == 0 ? "" : name, ["wikiPageId"] = page, ["wikiRevId"] = rev,
+            ["wikiRevTimestamp"] = rev == 0 ? null : revTime, ["wikiReadAt"] = revTime, ["tarkovDevFile"] = tdFile.DeepClone(),
+            ["tarkovDevQuestFingerprint"] = ReviewFocus.IsNewQuest(quest) ? "" : "0000000000000" + quest[^3..],
             ["parseNotes"] = new JsonArray([.. notes.Select(n => (JsonNode)n)]),
         };
+        // A quest only the wiki has, as the missing run writes it: tarkov.dev's side empty, every fact open.
+        JsonObject New(string kind, string wiki)
+        {
+            var c = Claim(QuestNew, "Test Quest New", pageNew, revNew, kind, "", wiki, ReviewFocus.MissingInTarkovDev, "open", "tarkov.dev has no quest for this wiki page");
+            c["missingSince"] = revTime;
+            return c;
+        }
+        // A story chapter as the missing run writes it: settled, no trader.
+        var story = Claim(StoryChapter, "Test Story Chapter", 9102, 100102, ReviewFocus.StoryChapter, "", "story chapter, held back by tarkov.dev; 3 objectives",
+            ReviewFocus.MissingInTarkovDev, ReviewFocus.StoryChapter);
+        story["trader"] = "";
         var claims = new[]
         {
             Claim(QuestA, "Test Quest Alpha", pageA, revA, "unlocked by", "Test Quest Zero (completed)", "Test Quest Zero (completed)", "agree", "agree"),
@@ -111,8 +163,46 @@ internal static class ReviewDemo
             Claim(QuestB, "Test Quest Bravo", pageB, revB, "hand-over count", "3", "3", "agree", "agree"),
             Claim(QuestB, "Test Quest Bravo", pageB, revB, "loyalty level", "none", "1", "tarkov.dev silent", "wiki fills"),
             Claim(QuestB, "Test Quest Bravo", pageB, revB, "kappa", "no", "yes", "differ", "open"),
+            // Charlie: an open fact of every kind a tarkov.dev quest's facts come in, and a number that differs.
+            Claim(QuestC, "Test Quest Charlie", pageA + 2, revA + 2, "leads to", "Test Quest Delta; Test Quest Echo", "Test Quest Delta; Test Quest Foxtrot", "differ", "open"),
+            Claim(QuestC, "Test Quest Charlie", pageA + 2, revA + 2, "hand-over count", "10", "20", "differ", "open",
+                "tarkov.dev contradicts itself: objective count 10, its text says 20"),
+            Claim(QuestC, "Test Quest Charlie", pageA + 2, revA + 2, "needed keys", "none", "Test room key", "tarkov.dev silent", "open"),
+            Claim(QuestC, "Test Quest Charlie", pageA + 2, revA + 2, "min level", "15", "none", "wiki silent", "open"),
+            Claim(QuestC, "Test Quest Charlie", pageA + 2, revA + 2, "loyalty level", "2", "3", "differ", "open"),
+            New("trader", "Test Trader"), New("min level", "5"), New("unlocked by", "Test Quest Alpha (completed)"), New("leads to", "Test Quest Charlie"),
+            New("objective maps", mapName), New("hand-over item", "Test crate"), New("hand-over count", "2"), New("kappa", "no"),
+            Claim(QuestWikiless, "Test Quest Wikiless", 0, 0, ReviewFocus.PageKind, "no wikiLink", "none", ReviewFocus.MissingOnWiki, "open", "tarkov.dev: no wikiLink"),
+            story,
         };
         File.WriteAllLines(Path.Combine(run, "claims.jsonl"), claims.Select(c => c.ToJsonString()), new UTF8Encoding(false));
+        // Thirty more of a second made-up trader, for the list to sort, filter and scroll: a third with an open level each
+        // (no two alike), the rest all agreed; two answered before the replay, one of them against an older revision.
+        var more = Path.Combine(place.RunsFolder, "test-trader-two");
+        Directory.CreateDirectory(more);
+        var lines = new List<JsonObject>();
+        for (var i = 1; i <= 30; i++)
+        {
+            var id = $"aaaaaaaaaaaaaaaaaaaab{i:000}";
+            var name = $"Test Quest {i:00}";
+            var level = (i * 7 % 40 + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
+            JsonObject Two(string kind, string td, string wiki, string verdict, string settledBy)
+            {
+                var c = Claim(id, name, 9200 + i, 100200 + i, kind, td, wiki, verdict, settledBy);
+                c["trader"] = "Test Trader Two";
+                return c;
+            }
+            lines.Add(Two("kappa", "no", "no", "agree", "agree"));
+            lines.Add(i % 3 == 0 ? Two("min level", level, (i * 7 % 40 + 3).ToString(System.Globalization.CultureInfo.InvariantCulture), "differ", "open")
+                : Two("min level", level, level, "agree", "agree"));
+        }
+        File.WriteAllLines(Path.Combine(more, "claims.jsonl"), lines.Select(c => c.ToJsonString()), new UTF8Encoding(false));
+        var answered = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        ReviewAnswers.Append(place.AnswersFile, new[] { 3, 6 }.Select(i =>
+        {
+            var c = ReviewClaim.Parse(lines[i * 2 - 1].ToJsonString(), 0)!;
+            return ReviewAnswer.For(i == 6 ? c with { WikiRevId = c.WikiRevId - 1 } : c, ReviewAnswer.Wiki, c.WikiValue, answered);
+        }));
         File.WriteAllText(place.SiteInfoFile, new JsonObject { ["licence"] = "CC BY-NC-SA (made up for the replay)", ["url"] = "" }.ToJsonString());
 
         Picture(place, "File:Test demo office.png", "Test Quest Alpha", revA, 640, 400, (0x45, 0x46, 0x3F), (0xC9, 0xAD, 0x62));

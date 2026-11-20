@@ -287,13 +287,20 @@ public sealed class ReviewTests : IDisposable
     }
 
     [Fact]
-    public void The_made_up_run_reads_as_two_quests_with_a_group_and_its_pictures()
+    public void The_made_up_run_reads_as_its_quests_with_a_group_every_kind_a_new_quest_and_its_pictures()
     {
         var place = ReviewDemo.Write(_root);
         Assert.StartsWith(Path.Combine(_root, ReviewDemo.FolderName), place.RunsFolder, StringComparison.Ordinal);
         var session = new ReviewSession(ReviewClaim.ReadRuns(place.RunsFolder), ReviewAnswers.Read(place.AnswersFile), _ => { });
-        Assert.Equal(2, session.Quests.Count);
+        Assert.Equal(["Test Quest Alpha", "Test Quest Bravo", "Test Quest Charlie", "Test Quest New", "Test Quest Wikiless"], session.Quests.Take(5).Select(q => q.Name));
+        Assert.Equal(15, session.Quests.Count); // and ten of the second trader's with an open level
         Assert.Equal(2, session.GroupOf(session.Quests[1].Facts[0])!.Count);
+        Assert.Equal(Enum.GetValues<FactProblem>().ToHashSet(), session.Quests.Take(5).SelectMany(q => q.Facts).Select(ReviewFocus.KindOf).ToHashSet());
+        Assert.All(session.Quests[3].Facts, f => Assert.Equal("2026-01-01T00:00:00.0000000+00:00", f.MissingSince));
+        var rows = ReviewList.Rows(session);
+        Assert.Equal(36, rows.Count); // the story chapter and the second trader's all-agreed quests too
+        Assert.Equal([QuestStatus.Changed, QuestStatus.Answered], rows.Where(r => r.Name is "Test Quest 03" or "Test Quest 06").OrderBy(r => r.Name).Select(r => r.Status).Reverse());
+        Assert.Equal(QuestStatus.StoryChapter, rows.Single(r => r.QuestId == ReviewDemo.StoryChapter).Status);
         var page = JsonNode.Parse(File.ReadAllText(place.PageFile(9001, 100001)))!["Content"]!.GetValue<string>();
         var reading = WikiReadable.Read(page);
         Assert.Equal(2, reading.Pictures.Count);
@@ -569,6 +576,202 @@ public sealed class ReviewTests : IDisposable
         for (var i = text.IndexOf(part, StringComparison.Ordinal); i >= 0; i = text.IndexOf(part, i + part.Length, StringComparison.Ordinal))
             n++;
         return n;
+    }
+
+    // ---- the card's focus, new quests and the list (owner, 2026-11-20) ----
+
+    private static ReviewClaim Claim(string kind, string td, string wiki, string verdict, string quest = "q1", string settledBy = "open", params string[] notes)
+    {
+        var line = Line(quest, "Test Quest A", "Prapor", kind, td, wiki, settledBy);
+        line["verdict"] = verdict;
+        line["parseNotes"] = new JsonArray([.. notes.Select(n => (JsonNode)n)]);
+        return ReviewClaim.Parse(line.ToJsonString(), 0)!;
+    }
+
+    [Fact]
+    public void Each_open_fact_has_one_kind_read_from_its_claim()
+    {
+        Assert.Equal(FactProblem.Disagree, ReviewFocus.KindOf(Claim("kappa", "no", "yes", "differ")));
+        Assert.Equal(FactProblem.Contradicts, ReviewFocus.KindOf(Claim("objective maps", "Test Map X", "Test Map Y", "differ", notes:
+            "tarkov.dev contradicts itself: objective maps Test Map X, its text names Test Map Y")));
+        Assert.Equal(FactProblem.MissingInTarkovDev, ReviewFocus.KindOf(Claim("needed keys", "none", "Test key", "tarkov.dev silent")));
+        Assert.Equal(FactProblem.MissingOnWiki, ReviewFocus.KindOf(Claim("min level", "12", "none", "wiki silent")));
+        Assert.Equal(FactProblem.MissingOnWiki, ReviewFocus.KindOf(Claim("wiki page", "no wikiLink", "none", "missing on the wiki")));
+        Assert.Equal(FactProblem.NewQuest, ReviewFocus.KindOf(Claim("kappa", "", "yes", "missing in tarkov.dev", "wiki:9")));
+        Assert.Equal(["Sources disagree", "tarkov.dev contradicts itself", "Missing in tarkov.dev", "Missing on the wiki", "New quest, not in tarkov.dev"],
+            Enum.GetValues<FactProblem>().Select(ReviewFocus.Words));
+    }
+
+    [Fact]
+    public void A_lists_parts_are_marked_shared_or_only_one_sources_and_differing_numbers_both()
+    {
+        var (td, wiki) = ReviewFocus.Marks(Claim("objective maps", "Test Map X; Test Map Y; Test Map Z", "Test Map X; Test Map W", "differ"));
+        Assert.Equal([("Test Map X", PartMark.Shared), ("Test Map Y", PartMark.Only), ("Test Map Z", PartMark.Only)], td.Select(p => (p.Text, p.Mark)));
+        Assert.Equal([("Test Map X", PartMark.Shared), ("Test Map W", PartMark.Only)], wiki.Select(p => (p.Text, p.Mark)));
+        Assert.Equal("Check this: Test Map Y, Test Map Z only in tarkov.dev, Test Map W only on the wiki.",
+            ReviewFocus.CheckLine(Claim("objective maps", "Test Map X; Test Map Y; Test Map Z", "Test Map X; Test Map W", "differ")));
+
+        (td, wiki) = ReviewFocus.Marks(Claim("min level", "42", "40", "differ"));
+        Assert.Equal((PartMark.Differs, PartMark.Differs), (Assert.Single(td).Mark, Assert.Single(wiki).Mark));
+        (td, wiki) = ReviewFocus.Marks(Claim("needed keys", "none", "Test key A; Test key B", "tarkov.dev silent"));
+        Assert.Equal(("none", PartMark.Plain), (Assert.Single(td).Text, td[0].Mark));
+        Assert.All(wiki, p => Assert.Equal(PartMark.Only, p.Mark));
+        (td, _) = ReviewFocus.Marks(Claim("kappa", "yes", "yes", "agree"));
+        Assert.Equal(PartMark.Plain, Assert.Single(td).Mark);
+    }
+
+    [Fact]
+    public void A_value_the_quests_own_text_rules_out_is_struck_and_a_named_map_only_noted()
+    {
+        var count = Claim("hand-over count", "10", "20", "differ", notes: "tarkov.dev contradicts itself: objective count 10, its text says 20");
+        Assert.Equal(new Contradiction("objective count", "10", "20", true), ReviewFocus.ContradictionOf(count));
+        var (td, wiki) = ReviewFocus.Marks(count);
+        Assert.Equal(PartMark.Struck, Assert.Single(td).Mark);
+        Assert.Equal(PartMark.Differs, Assert.Single(wiki).Mark);
+        Assert.StartsWith("Check this: tarkov.dev's objective count is 10, its own objective text says 20", ReviewFocus.CheckLine(count));
+
+        var maps = Claim("objective maps", "Test Map X; Test Map Y", "Test Map X; Test Map Y; Test Map Z", "differ",
+            notes: "tarkov.dev contradicts itself: objective maps Test Map X; Test Map Y, its text names Test Map Z");
+        Assert.Equal(new Contradiction("objective maps", "Test Map X; Test Map Y", "Test Map Z", false), ReviewFocus.ContradictionOf(maps));
+        Assert.DoesNotContain(ReviewFocus.Marks(maps).TarkovDev, p => p.Mark == PartMark.Struck);
+        Assert.Null(ReviewFocus.ContradictionOf(Claim("kappa", "no", "yes", "differ", notes: "wiki lists a subset")));
+    }
+
+    // A quest only the wiki has (the missing run's "wiki:<page id>") and one the wiki has no page for.
+    private List<ReviewClaim> MissingRun()
+    {
+        JsonObject New(string kind, string wiki)
+        {
+            var l = Line("wiki:9", "Test Quest New", "Prapor", kind, "", wiki, "open");
+            l["verdict"] = "missing in tarkov.dev";
+            return l;
+        }
+        var gap = Line("q8", "Test Quest Gap", "Skier", "wiki page", "no wikiLink", "none", "open");
+        gap["verdict"] = "missing on the wiki";
+        var story = Line("wiki:10", "Test Chapter", "", "story chapter", "", "story chapter, held back by tarkov.dev", "story chapter");
+        story["verdict"] = "missing in tarkov.dev";
+        Write("missing", [New("trader", "Prapor"), New("min level", "5"), New("kappa", "no"), gap, story]);
+        return ReviewClaim.ReadRuns(_root);
+    }
+
+    [Fact]
+    public void A_new_quests_record_is_accepted_or_skipped_as_a_whole_and_one_undo_takes_it_back()
+    {
+        var written = new List<ReviewAnswer>();
+        var session = Session(MissingRun(), written);
+        Assert.Equal(["Test Quest New", "Test Quest Gap"], session.Quests.Select(q => q.Name)); // the story chapter isn't in the queue
+        session.Move(1);
+        Assert.False(session.Answer(ReviewAnswer.TarkovDev)); // tarkov.dev has no record to be right
+        Assert.Empty(written);
+        Assert.True(session.Answer(ReviewAnswer.Wiki) is false && written.Count == 1); // one fact alone, as on any card
+        Assert.True(session.Accept()); // the rest of the record, as one action
+        Assert.Equal(3, written.Count);
+        Assert.Equal(["5", "Prapor", "no"], written.Select(a => a.Value!).Order(StringComparer.Ordinal));
+        Assert.All(written.Skip(1), a => Assert.Equal((ReviewSession.RecordKey("wiki:9"), 2), (a.GroupKey!, a.GroupSize!.Value)));
+        Assert.Equal("Test Quest Gap", session.Current!.Name);
+        session.Undo();
+        Assert.Equal("Test Quest New", session.Current!.Name);
+        Assert.Equal(1, session.DecidedFacts);
+        Assert.True(session.Skip()); // ↓ on a new quest: its waiting facts all skipped at once
+        Assert.Equal(2, written.Count(a => a.Answer == ReviewAnswer.Skip));
+    }
+
+    [Fact]
+    public void A_quest_without_a_wiki_page_takes_only_tarkov_devs_side_or_a_skip()
+    {
+        var written = new List<ReviewAnswer>();
+        var session = Session(MissingRun(), written);
+        session.NextQuest();
+        Assert.Equal("Test Quest Gap", session.Current!.Name);
+        Assert.False(session.Answer(ReviewAnswer.Wiki));
+        Assert.False(session.Answer(ReviewAnswer.Fixed, "Test Quest Gap"));
+        Assert.Empty(written);
+        Assert.Contains("1 says so", session.Said);
+        session.Answer(ReviewAnswer.TarkovDev);
+        Assert.Equal(ReviewAnswer.TarkovDev, Assert.Single(written).Answer);
+        Assert.StartsWith("Check this: tarkov.dev has this quest and the wiki has no page", ReviewFocus.CheckLine(session.Quests[1].First));
+    }
+
+    [Fact]
+    public void The_list_has_a_row_per_quest_of_the_runs_with_its_status_counts_kinds_and_dates()
+    {
+        var written = new List<ReviewAnswer>();
+        var claims = Run().Concat(MissingRun().Where(c => c.QuestId is "wiki:9" or "wiki:10" or "q8")).ToList();
+        claims.Add(ReviewClaim.Parse(Line("q4", "Test Quest D", "Skier", "kappa", "no", "no", "agree").ToJsonString(), 0)!);
+        var session = Session(claims, written);
+        session.Answer(ReviewAnswer.Wiki); // Test Quest A: maps
+        session.Answer(ReviewAnswer.Wiki); // and kappa: answered
+        var stale = claims.First(c => c.QuestId == "q3");
+        written.Add(ReviewAnswer.For(stale with { WikiRevId = 99 }, ReviewAnswer.Wiki, "yes", new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero)));
+        session = Session(claims, written);
+
+        var rows = ReviewList.Rows(session).ToDictionary(r => r.Name);
+        Assert.Equal(7, rows.Count);
+        Assert.Equal((QuestStatus.Answered, 0, 2, 1), (rows["Test Quest A"].Status, rows["Test Quest A"].Open, rows["Test Quest A"].Answered, rows["Test Quest A"].Agree));
+        Assert.Equal(10, rows["Test Quest A"].Level); // its "min level" claim
+        Assert.Equal((QuestStatus.Open, 3, 1), (rows["Test Quest B"].Status, rows["Test Quest B"].Open, rows["Test Quest B"].Agree));
+        Assert.Equal(QuestStatus.Changed, rows["Test Quest C"].Status);
+        Assert.Equal((QuestStatus.AllAgree, false), (rows["Test Quest D"].Status, rows["Test Quest D"].HasCard));
+        Assert.Equal((QuestStatus.NewQuest, 5), (rows["Test Quest New"].Status, rows["Test Quest New"].Level));
+        Assert.Equal([FactProblem.NewQuest], rows["Test Quest New"].Kinds);
+        Assert.Equal(QuestStatus.MissingOnWiki, rows["Test Quest Gap"].Status);
+        Assert.Equal((QuestStatus.StoryChapter, false), (rows["Test Chapter"].Status, rows["Test Chapter"].HasCard));
+        Assert.Equal([FactProblem.Disagree], rows["Test Quest B"].Kinds);
+        Assert.Equal(new DateTimeOffset(2026, 1, 1, 12, 0, 2, TimeSpan.Zero), rows["Test Quest A"].LastAnswered);
+        Assert.Null(rows["Test Quest B"].LastAnswered);
+        Assert.Equal(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), rows["Test Quest B"].Page);
+        Assert.Equal("7 quests · 1 open · 1 new quest · 1 missing on the wiki · 1 changed since your answer · 1 answered · 1 all agree · 1 story chapter",
+            ReviewList.Summary(rows.Values.ToList()));
+    }
+
+    [Fact]
+    public void The_list_sorts_by_one_column_filters_by_status_trader_and_kind_and_searches_names()
+    {
+        var session = Session(Run().Concat(MissingRun()).ToList(), []);
+        var rows = ReviewList.Rows(session);
+        Assert.Equal(["Test Quest A", "Test Quest B", "Test Quest New", "Test Quest C", "Test Quest Gap", "Test Chapter"], rows.Select(r => r.Name)); // by trader, then name
+        Assert.Equal("Test Quest B", ReviewList.Sort(rows, ListColumn.Open, true)[0].Name);
+        Assert.Equal(["Test Chapter", "Test Quest A"], ReviewList.Sort(rows, ListColumn.Quest, false).Take(2).Select(r => r.Name));
+        Assert.Equal(["Test Quest C", "Test Quest Gap"], ReviewList.Filter(rows, null, "Skier", null, "").Select(r => r.Name));
+        Assert.Equal(["Test Quest New"], ReviewList.Filter(rows, QuestStatus.NewQuest, null, null, "").Select(r => r.Name));
+        Assert.Equal(["Test Quest Gap"], ReviewList.Filter(rows, null, null, FactProblem.MissingOnWiki, "").Select(r => r.Name));
+        Assert.Equal(["Test Quest New"], ReviewList.Filter(rows, null, null, null, "quest n").Select(r => r.Name));
+    }
+
+    [Fact]
+    public void The_lists_enter_opens_a_card_the_queues_filter_hid_and_an_answered_fact_can_be_answered_again()
+    {
+        var written = new List<ReviewAnswer>();
+        var session = Session(Run(), written);
+        session.Answer(ReviewAnswer.TarkovDev); // Test Quest A: maps
+        session.Answer(ReviewAnswer.Wiki); // and kappa: the card is done
+        session.Filter("Skier", null);
+        Assert.True(session.OpenQuest("q1"));
+        Assert.Null(session.TraderFilter);
+        Assert.Equal(("Test Quest A", 0), (session.Current!.Name, session.Lit)); // nothing waits: its first fact lit
+        session.Answer(ReviewAnswer.Wiki);
+        Assert.Equal(ReviewAnswer.Wiki, session.AnswerOf(session.Quests[0].Facts[0])!.Answer); // the newest stands
+        Assert.False(session.OpenQuest("q9"));
+    }
+
+    [Fact]
+    public void A_place_stops_at_the_maps_edge()
+    {
+        var bounds = new WorldBox(100, -50, -100, 50);
+        Assert.Equal(new WorldPoint(100, 3, -50), ReviewPlaces.Inside(bounds, new WorldPoint(500, 3, -80)));
+        Assert.Equal(new WorldPoint(-100, 0, 50), ReviewPlaces.Inside(bounds, new WorldPoint(-101, 0, 51)));
+        Assert.Equal(new WorldPoint(10, 1, 20), ReviewPlaces.Inside(bounds, new WorldPoint(10, 1, 20)));
+    }
+
+    [Fact]
+    public void A_new_quests_objectives_come_from_its_page_without_places_on_the_maps_it_names()
+    {
+        var objectives = ReviewPlaces.OfWiki("wiki:9", ["Find the Test crate", "(Optional) Survive and extract"], ["map-1"]);
+        Assert.Equal(["wiki:9/objective:1", "wiki:9/objective:2"], objectives.Select(o => o.Id));
+        Assert.Equal([false, true], objectives.Select(o => o.Optional));
+        Assert.All(objectives, o => Assert.Equal("map-1", Assert.Single(o.MapIds)));
+        Assert.All(objectives, o => Assert.Empty(o.Places));
+        Assert.False(ReviewPlaces.HasPlaces(objectives));
     }
 }
 #endif

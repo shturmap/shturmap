@@ -13,6 +13,13 @@ review demo
 wait 4
 snapshot %TEMP%\shturmap-qa\review-facts\t1
 
+# f1: a fix of the map's UI QA pass (2026-11-18): A for the hand-over (no place yet), then Esc: the lit objective is
+# the map's own again (the ledger's), not the hand-over without a place.
+review place add
+review place cancel
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\f1
+
 # The card's map (the second slice, 2026-11-18): Test Quest Alpha's made-up record has two made-up places on Customs (the
 # local data's map) and an objective with none.
 # t1a: M: the ledger's place selected (the picks' ring), the foot shows the place's keys.
@@ -96,6 +103,100 @@ snapshot %TEMP%\shturmap-qa\review-facts\t7
 review size 1600 900
 wait 1.5
 snapshot %TEMP%\shturmap-qa\review-facts\t8
+
+# The second fix of the map's UI QA pass (2026-11-18; the first is f1). f2a to f2c (900x560): the map the same size
+# and frame with no place selected, a place selected, and the place pushed 5 km right, where it stops at the map's
+# edge.
+review size 900 560
+wait 1.5
+snapshot %TEMP%\shturmap-qa\review-facts\f2a
+review place select
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\f2b
+review place nudge 5000 0
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\f2c
+review place cancel
+
+# The list of checked quests (owner, 2026-11-20, option A). l1 (1600x900): every quest of the runs, by trader.
+review size 1600 900
+wait 1.5
+review list
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\l1
+# l2: sorted by level; l3: only the answered; l4: only the new quests.
+review list sort level
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\l2
+review list filter status Answered
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\l3
+review list filter status any
+review list filter kind "New quest, not in tarkov.dev"
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\l4
+review list filter kind any
+# l5: "charlie" typed; then Enter opens its card.
+review list type charlie
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\l5
+review list key enter
+wait 1
+
+# The card's focus (option C). c1: Charlie's leads-to lit: "Check this", the kind badges, the parts only one side has.
+snapshot %TEMP%\shturmap-qa\review-facts\c1
+# c2: its hand-over count: tarkov.dev contradicts itself, its 10 struck. c3: its loyalty level, two numbers in Amber.
+review answer shift-down
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\c2
+review answer shift-down
+review answer shift-down
+review answer shift-down
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\c3
+
+# n1: Test Quest New from the list (Esc first clears the search): the new quest's card, its proposed record, the map
+# with no place.
+review list
+review list key esc
+review list type new
+review list key enter
+wait 2
+snapshot %TEMP%\shturmap-qa\review-facts\n1
+# n2: A adds a place for its first objective, moved 20 m up, saved.
+review place add
+review place nudge 0 20
+review place save
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\n2
+# n3: → accepts the whole record: the card leaves, the next is Test Quest Wikiless, tarkov.dev's record alone.
+review answer right
+wait 1.5
+snapshot %TEMP%\shturmap-qa\review-facts\n3
+
+# r1: Test Quest New again from the list, its facts answered: the first lit, an answer can be given again.
+review list
+review list key esc
+review list type new
+review list key enter
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\r1
+# r2: its trader fixed: the newest answer stands, the row in the list says so (last answered today).
+review answer left "Test Trader Two"
+wait 1.5
+review list
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\r2
+
+# l6 and l7 (900x560): the list with its narrow columns, then a page down.
+review list key esc
+review size 900 560
+wait 1.5
+snapshot %TEMP%\shturmap-qa\review-facts\l6
+review list key pagedown
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\l7
+review list key esc
 review close
 wait 1
 exit

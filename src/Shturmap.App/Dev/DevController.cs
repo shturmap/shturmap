@@ -805,12 +805,13 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
         id => Snapshot?.Data is { } data && data.Tasks.TryGetValue(id, out var task) ? task : null,
         id => Snapshot?.Data is { } data && data.Maps.TryGetValue(id, out var map) ? data.DefinitionFor(map.NormalizedName)?.Key : null,
         key => Snapshot?.Data?.MapByNormalizedName(key)?.Name ?? key,
-        window.DevReviewSceneAsync);
+        window.DevReviewSceneAsync,
+        name => Snapshot?.Data?.Maps.Values.FirstOrDefault(m => string.Equals(m.Name, name, StringComparison.OrdinalIgnoreCase))?.Id);
 
     // The made-up run's map: Customs from the local data, for Test Quest Alpha's made-up places; none without the data.
-    private (string MapId, Shturmap.Core.Maps.WorldBox Bounds)? DemoMap() =>
+    private (string MapId, Shturmap.Core.Maps.WorldBox Bounds, string Name)? DemoMap() =>
         Snapshot?.Data is { } data && data.MapByNormalizedName("customs") is { } map && data.DefinitionFor(map.NormalizedName) is { } definition
-            ? (map.Id, definition.Bounds)
+            ? (map.Id, definition.Bounds, map.Name)
             : null;
 
     // A script's "review" step (DevScript.ReviewReads has checked it).
@@ -864,6 +865,17 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 };
             case "map":
                 return review.PlaceKey(step.Arg(1).Equals("next", StringComparison.OrdinalIgnoreCase) ? "]" : "[");
+            case "list":
+                if (step.Args.Count == 1)
+                    return review.ToggleList();
+                return step.Arg(1).ToLowerInvariant() switch
+                {
+                    "key" => review.ListToken(step.Arg(2).ToLowerInvariant()),
+                    "type" => review.Type(string.Join(' ', step.Args.Skip(2))),
+                    "filter" => review.ListFilter(step.Arg(2).ToLowerInvariant(), string.Join(' ', step.Args.Skip(3))),
+                    "sort" => review.ListSort(step.Arg(2)),
+                    _ => "unknown",
+                };
             case "size":
                 review.SizeTo(int.Parse(step.Arg(1), CultureInfo.InvariantCulture), int.Parse(step.Arg(2), CultureInfo.InvariantCulture));
                 return "sized";

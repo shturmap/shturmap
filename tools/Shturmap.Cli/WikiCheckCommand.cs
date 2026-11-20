@@ -128,8 +128,12 @@ internal static class WikiCheckCommand
         var byClass = new Dictionary<string, List<string>>();
         var claims = new List<Claim>();
         Directory.CreateDirectory(outFolder);
+        // Since when each missing quest has been seen missing: carried from the run before, else this run's time.
+        var claimsFile = Path.Combine(outFolder, "claims.jsonl");
+        var since = WikiMissing.SinceOf(File.Exists(claimsFile) ? File.ReadAllLines(claimsFile) : []);
+        var now = DateTimeOffset.Now.ToString("O");
         var json = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-        await using (var lines = new StreamWriter(Path.Combine(outFolder, "claims.jsonl"), false, new UTF8Encoding(false)))
+        await using (var lines = new StreamWriter(claimsFile, false, new UTF8Encoding(false)))
         {
             foreach (var m in unmatched.OrderBy(m => m.Title, StringComparer.Ordinal))
             {
@@ -147,7 +151,10 @@ internal static class WikiCheckCommand
                 foreach (var c in found)
                 {
                     claims.Add(c);
-                    await lines.WriteLineAsync(ClaimLine(c, trader, source, tarkovDevFile, "").ToJsonString(json));
+                    var line = ClaimLine(c, trader, source, tarkovDevFile, "");
+                    if (kind == WikiMissing.MissingInTarkovDev)
+                        line["missingSince"] = since.GetValueOrDefault(c.QuestId, now);
+                    await lines.WriteLineAsync(line.ToJsonString(json));
                 }
             }
             var asked = tdRevisions.Select(r => r.Asked).ToHashSet();

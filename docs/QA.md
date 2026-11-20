@@ -216,7 +216,10 @@ developer view's PLAY tab, from `trigger notice`, newest first, and none of them
 developer view's review of quest facts on a made-up run (`review demo`): the first card, an answer and the next row lit,
 a group of alike facts, a picture shown large, the group decided and the card leaving, an undo, the card's map with a
 place selected, nudged and saved (the ring at tarkov.dev's place), dragged, said wrong and added, and the window at
-900x560 and 1600x900.
+900x560 and 1600x900; since 2026-11-20 also the card's focus (the line of what to check, a kind per fact, the marked
+values), a new quest's card with a place added and its record accepted, a quest without a wiki page, the list of
+checked quests sorted, filtered, searched and opened, an answered quest answered again, and the map's size and edge
+(f1, f2a to f2c).
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for
   instance `tour end` (a `--dev-view` session starts as a first start: the tour opens by itself, and Follow my position

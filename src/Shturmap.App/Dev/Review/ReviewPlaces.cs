@@ -173,6 +173,19 @@ internal static class ReviewPlaces
         return new WorldPoint(at.X + r.X * right + u.X * up, at.Y, at.Z + r.Z * right + u.Z * up);
     }
 
+    /// <summary>A place kept inside the map's edges: moved by the keys, dragged or added, it stops at the edge.</summary>
+    public static WorldPoint Inside(WorldBox bounds, WorldPoint p) =>
+        new(Math.Clamp(p.X, Math.Min(bounds.X1, bounds.X2), Math.Max(bounds.X1, bounds.X2)), p.Y,
+            Math.Clamp(p.Z, Math.Min(bounds.Z1, bounds.Z2), Math.Max(bounds.Z1, bounds.Z2)));
+
+    /// <summary>
+    /// A quest only the wiki has, as objectives for the map: the page's objective lines (the top level of its list), each
+    /// on every map the wiki names for the quest, none with a place (they are added on the map). Ids from the quest's.
+    /// </summary>
+    public static IReadOnlyList<ReviewObjective> OfWiki(string questId, IReadOnlyList<string> lines, IReadOnlyList<string> mapIds) =>
+        lines.Select((text, i) => new ReviewObjective($"{questId}/objective:{i + 1}", i, text, null,
+            text.Contains("optional", StringComparison.OrdinalIgnoreCase), mapIds, [])).ToList();
+
     /// <summary>
     /// A place's height where the drawing can't say one (a drag or the keys move it on the map only): the old position's, or
     /// for an added place the shown floor's (the lowest height of its band, a metre up), else none known (0). Says which.

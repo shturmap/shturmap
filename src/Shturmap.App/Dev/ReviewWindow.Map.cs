@@ -19,7 +19,7 @@ namespace Shturmap.App.Dev;
 /// drawn with (a map definition's key), a drawing's name, and a scene of it with its artwork or tiles, as the main window's
 /// map gets them (its cache and rules).</summary>
 internal sealed record ReviewMapSource(Func<string, ApiTask?> Task, Func<string, string?> MapKeyOf, Func<string, string> MapName,
-    Func<string, Task<MapScene?>> SceneFor);
+    Func<string, Task<MapScene?>> SceneFor, Func<string, string?> MapIdOfName);
 
 /// <summary>
 /// The card's map (owner, 2026-11-18, the second slice of option D; docs/DESIGN.md §8, *The review window*): the app's own
@@ -39,7 +39,10 @@ internal sealed partial class ReviewWindow
     private readonly Grid _mapColumn = new() { Padding = new Thickness(14), RowSpacing = 6 };
     private readonly StackPanel _mapHead = new() { Spacing = 2 };
     private readonly Border _mapFrame = new();
-    private readonly StackPanel _placeRow = new() { Spacing = 3 };
+    // The text under the map in room of its own, a fixed number of lines that trims, so the map's size never follows it.
+    private readonly StackPanel _placeRow = new() { Spacing = 3, Height = PlaceRowHeight };
+
+    private const double PlaceRowHeight = 96;
     private MapView? _map;
     private string? _mapQuest;
     private int _mapIndex;
@@ -53,11 +56,22 @@ internal sealed partial class ReviewWindow
 
     private const string AddedMarker = "added";
 
-    /// <summary>The quest's objectives and their places: the made-up run's records first, else tarkov.dev's.</summary>
+    /// <summary>The quest's objectives and their places: the made-up run's records first, else tarkov.dev's; for a quest
+    /// only the wiki has, the page's objectives without places, on the maps the wiki names (once its card is shown).</summary>
     private IReadOnlyList<ReviewObjective> Objectives(string questId)
     {
         if (_objectivesOf.TryGetValue(questId, out var kept))
             return kept;
+        if (ReviewFocus.IsNewQuest(questId))
+        {
+            if (_session?.Current is not { } q || q.Id != questId || Reading() is not { } reading)
+                return [];
+            var names = q.Facts.Concat(q.Settled).Where(c => c.FactKind == "objective maps").SelectMany(c => c.WikiValue.Split("; ", StringSplitOptions.RemoveEmptyEntries))
+                .Concat(reading.Maps);
+            var ids = names.Select(_maps.MapIdOfName).OfType<string>().Distinct().ToList();
+            var lines = reading.Objectives?.Where(b => b.Kind == WikiBlockKind.Bullet && b.Depth == 1).Select(b => b.Text).ToList() ?? [];
+            return _objectivesOf[questId] = ReviewPlaces.OfWiki(questId, lines, ids);
+        }
         // A quest the data hasn't (yet: before the game data is in) isn't kept: the next card asks again.
         if ((_place.Tasks?.GetValueOrDefault(questId) ?? _maps.Task(questId)) is not { } task)
             return [];
@@ -132,7 +146,8 @@ internal sealed partial class ReviewWindow
             _mapHead.Children.Add(MapName(names.Count > 0 ? string.Join(" · ", names) : "No map named"));
             if (facts?.Maps is not { Count: > 0 } && names.Count > 0)
                 _mapHead.Children.Add(Note("as the wiki's infobox names them"));
-            _mapFrame.Child = Note(objectives.Count == 0 ? "tarkov.dev's data has no record of this quest here: no places to show." : "No objective of this quest has a place on a map in tarkov.dev's data.",
+            _mapFrame.Child = Note(ReviewFocus.IsNewQuest(quest.Id) ? "The wiki names no map this window can draw for this quest."
+                : objectives.Count == 0 ? "tarkov.dev's data has no record of this quest here: no places to show." : "No objective of this quest has a place on a map in tarkov.dev's data.",
                 valign: VerticalAlignment.Center, halign: HorizontalAlignment.Center, margin: new Thickness(12));
             return;
         }
@@ -254,11 +269,15 @@ internal sealed partial class ReviewWindow
             if (selected?.Changed == true)
                 line.Children.Add(ChangedBadge());
             _placeRow.Children.Add(line);
-            _placeRow.Children.Add(new TextBlock { Text = objective.Text, FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = B("InkBrush"), IsTextSelectionEnabled = true });
+            _placeRow.Children.Add(new TextBlock
+            {
+                Text = objective.Text, FontSize = 13, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Foreground = B("InkBrush"),
+                IsTextSelectionEnabled = true,
+            });
         }
         if (_adding is { } adding && selected is null)
         {
-            _placeRow.Children.Add(Note(_pending is { } p
+            _placeRow.Children.Add(PlaceNote(_pending is { } p
                 ? $"Adding a place ({Metres(p)}) · arrows or drag to move it · Enter saves · Esc cancels"
                 : "Adding a place"));
             return;
@@ -271,7 +290,7 @@ internal sealed partial class ReviewWindow
             var where = selected.Place is { } place
                 ? $"place {place.Number} of {count}{(place.ZoneId is { } zone ? " · zone " + zone : place.Possible ? " · maybe here" : "")} · {floor}"
                 : $"added · {floor}";
-            _placeRow.Children.Add(Note(where));
+            _placeRow.Children.Add(PlaceNote(where));
             var state = _pending is not null && selected.Old is { } old
                 ? $"moved {at.HorizontalDistanceTo(old):0.0} m from tarkov.dev's place, not saved · Enter saves · Esc cancels"
                 : selected.State switch
@@ -281,13 +300,18 @@ internal sealed partial class ReviewWindow
                     PlaceState.Added => "answered: added",
                     _ => "as tarkov.dev gives it",
                 };
-            _placeRow.Children.Add(Note(state));
+            _placeRow.Children.Add(PlaceNote(state));
             return;
         }
-        _placeRow.Children.Add(Note(_shown.Count == 0
+        _placeRow.Children.Add(PlaceNote(_shown.Count == 0
             ? "No place on this map yet · A adds one"
             : $"{_shown.Count} {(_shown.Count == 1 ? "place" : "places")} · M selects one · drag one to move it · A adds a place"));
     }
+
+    private static TextBlock PlaceNote(string text) => new()
+    {
+        Text = text, FontSize = 12.5, Foreground = B("MutedBrush"), TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis,
+    };
 
     private static string Metres(WorldPoint p) => string.Create(CultureInfo.InvariantCulture, $"x {p.X:0.0}, z {p.Z:0.0}");
 
@@ -336,14 +360,19 @@ internal sealed partial class ReviewWindow
             case "nudge" when Selecting:
                 if (_map?.Scene is not { } scene || SelectedAt() is not { } at)
                     return "";
-                _pending = ReviewPlaces.Nudge(scene.Projection, at, right, up);
-                return _shown.FirstOrDefault(p => p.Key == _selKey)?.Old is { } old
+                var to = ReviewPlaces.Nudge(scene.Projection, at, right, up);
+                _pending = ReviewPlaces.Inside(scene.Definition.Bounds, to);
+                var edge = _pending != to ? " It stopped at the map's edge." : "";
+                return (_shown.FirstOrDefault(p => p.Key == _selKey)?.Old is { } old
                     ? $"Moved {_pending.Value.HorizontalDistanceTo(old):0.0} m from tarkov.dev's place: Enter saves, Esc cancels."
-                    : "Moved: Enter saves, Esc cancels.";
+                    : "Moved: Enter saves, Esc cancels.") + edge;
             case "enter" when Selecting:
                 return Save(s, quest);
             case "esc" when Selecting:
                 ClearSelection();
+                // An objective lit only for the place being added gives the light back to the map's own rule.
+                if (_shown.All(p => p.Objective.Id != _litObjective))
+                    _litObjective = null;
                 return "Cancelled.";
             case "del" when Selecting:
                 return Wrong(s, quest);
@@ -383,7 +412,7 @@ internal sealed partial class ReviewWindow
         _selKey = ReviewPlaces.AddedKey(objective.Id);
         _litObjective = objective.Id;
         var existing = _shown.FirstOrDefault(p => p.Key == _selKey)?.Position;
-        _pending = existing ?? new WorldPoint(centre.X, 0, centre.Z);
+        _pending = existing ?? ReviewPlaces.Inside(_map.Scene.Definition.Bounds, new WorldPoint(centre.X, 0, centre.Z));
         return $"Adding a place for “{objective.Text}”: move it, Enter saves.";
     }
 
@@ -433,7 +462,9 @@ internal sealed partial class ReviewWindow
             _adding = place.Place is null && _adding?.Id == place.Objective.Id ? _adding : null;
         }
         _litObjective = place.Objective.Id;
-        _pending = new WorldPoint(world.X, place.Position.Y, world.Z);
+        _pending = _map?.Scene is { } bounded
+            ? ReviewPlaces.Inside(bounded.Definition.Bounds, new WorldPoint(world.X, place.Position.Y, world.Z))
+            : new WorldPoint(world.X, place.Position.Y, world.Z);
         if (!released)
         {
             if (_map?.Scene is { } scene)
@@ -466,7 +497,7 @@ internal sealed partial class ReviewWindow
     // in the app log. Never the screen.
     private void SaveMapSnapshot(string folder)
     {
-        if (_map?.Scene is null || !ReferenceEquals(_mapFrame.Child, _map) || _map.ActualWidth < 1 || _viewer.Visibility == Visibility.Visible)
+        if (_map?.Scene is null || !ReferenceEquals(_mapFrame.Child, _map) || _map.ActualWidth < 1 || _viewer.Visibility == Visibility.Visible || _listShown)
             return;
         _map.SaveSnapshot(Path.Combine(folder, "review-map.png"));
         var at = _map.TransformToVisual(_host).TransformPoint(new Windows.Foundation.Point(0, 0));
@@ -477,9 +508,11 @@ internal sealed partial class ReviewWindow
     private void FootKeys()
     {
         _footKeys.Children.Clear();
-        var keys = Selecting
+        var keys = _listShown
+            ? new[] { ("↑ ↓", "move"), ("ENTER", "open card"), ("TYPE", "search"), ("← →", "sort column"), ("SHIFT ← →", "reverse"), ("TAB", "filters"), ("ESC", "back to card") }
+            : Selecting
             ? new[] { ("← ↑ ↓ →", "move 1 m"), ("SHIFT", "10 m"), ("ENTER", "save"), ("ESC", "cancel"), ("DEL", "wrong place"), ("M", "next place") }
-            : [("1", "tarkov.dev"), ("2", "the wiki"), ("→", "proposal"), ("←", "fix"), ("↓", "skip"), ("SHIFT ↑↓", "rows"), ("G", "group"), ("Z", "undo"), ("N", "next quest"), ("P", "pictures")];
+            : [("1", "tarkov.dev"), ("2", "the wiki"), ("→", "proposal"), ("←", "fix"), ("↓", "skip"), ("SHIFT ↑↓", "rows"), ("G", "group"), ("Z", "undo"), ("N", "next quest"), ("P", "pictures"), ("L", "list")];
         foreach (var (key, words) in keys)
             _footKeys.Children.Add(KeyHint(key, words));
     }

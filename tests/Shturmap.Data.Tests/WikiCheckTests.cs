@@ -790,6 +790,20 @@ public class WikiCheckTests
         * Do something on [[Test Map Y]]
         """;
 
+    // A missing quest keeps the day the check first saw it missing: the run before's "missingSince", by quest id.
+    [Fact]
+    public void A_missing_quest_keeps_since_when_the_check_has_seen_it_missing()
+    {
+        var since = WikiMissing.SinceOf([
+            """{"questId":"wiki:1","factKind":"trader","missingSince":"2026-01-01T00:00:00.0000000+00:00"}""",
+            """{"questId":"wiki:1","factKind":"kappa","missingSince":"2026-01-01T09:00:00.0000000+00:00"}""",
+            """{"questId":"wiki:2","factKind":"trader"}""",
+            "not a line of claims",
+        ]);
+        Assert.Equal("2026-01-01T00:00:00.0000000+00:00", Assert.Single(since, p => p.Key == "wiki:1").Value);
+        Assert.False(since.ContainsKey("wiki:2"));
+    }
+
     [Fact]
     public void A_quest_page_a_trader_gives_is_missing_in_tarkov_dev()
     {

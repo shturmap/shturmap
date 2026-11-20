@@ -5,6 +5,7 @@ using Microsoft.UI.Input;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Documents;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
@@ -13,6 +14,7 @@ using Shturmap.Session;
 using Windows.System;
 using Windows.UI.Core;
 using FontStretch = Windows.UI.Text.FontStretch;
+using TextDecorations = Windows.UI.Text.TextDecorations;
 
 namespace Shturmap.App.Dev;
 
@@ -79,6 +81,11 @@ internal sealed partial class ReviewWindow : Window
         // [ and ] by the character typed, on any keyboard layout (on a German one they take AltGr).
         _host.CharacterReceived += (_, e) =>
         {
+            if (_listShown && FocusManager.GetFocusedElement(_root.XamlRoot) is not (TextBox or ComboBox or ComboBoxItem))
+            {
+                e.Handled = ListChar(e.Character);
+                return;
+            }
             if (e.Character is not ('[' or ']') || FocusManager.GetFocusedElement(_root.XamlRoot) is TextBox || _viewer.Visibility == Visibility.Visible)
                 return;
             e.Handled = true;
@@ -140,6 +147,11 @@ internal sealed partial class ReviewWindow : Window
             return;
         }
         var shift = InputKeyboardSource.GetKeyStateForCurrentThread(VirtualKey.Shift).HasFlag(CoreVirtualKeyStates.Down);
+        if (_listShown)
+        {
+            e.Handled = ListKey(e.Key, shift);
+            return;
+        }
         if (_viewer.Visibility != Visibility.Visible && MapKey(e.Key, shift))
         {
             e.Handled = true;
@@ -159,6 +171,7 @@ internal sealed partial class ReviewWindow : Window
             VirtualKey.Z => "z",
             VirtualKey.N => "n",
             VirtualKey.P => "p",
+            VirtualKey.L => "l",
             VirtualKey.Escape => "esc",
             _ => null,
         };
@@ -227,6 +240,11 @@ internal sealed partial class ReviewWindow : Window
         }
         if (_session is not { } s)
             return "";
+        if (token == "l")
+        {
+            ShowList(true);
+            return "The list of checked quests.";
+        }
         var done = false;
         switch (token)
         {
@@ -337,6 +355,12 @@ internal sealed partial class ReviewWindow : Window
     {
         if (_session is not { } s)
             return;
+        Tabs();
+        if (_listShown)
+        {
+            RenderList();
+            return;
+        }
         FootKeys();
         _counter.Text = !_showDone && s.Current is { } cq ? $"quest {s.QuestIndex + 1} of {s.Quests.Count} · fact {s.Lit + 1} of {cq.Facts.Count}" : _showDone ? "all answered" : "";
         _progressFill.Width = s.OpenFacts == 0 ? 0 : 160.0 * s.DecidedFacts / s.OpenFacts;
@@ -396,24 +420,60 @@ internal sealed partial class ReviewWindow : Window
         var body = new StackPanel();
         var lit = s.LitFact;
         var reading = Reading();
+        var newQuest = ReviewFocus.IsNewQuest(quest.Id);
+        var gap = quest.Facts.Any(ReviewFocus.IsWikiGap);
 
         // Head: quest, trader, level; the page and its revision.
         var head = new StackPanel { Padding = new Thickness(16, 14, 16, 10), Spacing = 2 };
-        var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
-        title.Children.Add(new TextBlock { Text = quest.Name, Style = S("TitleText") });
-        title.Children.Add(Note(quest.Trader, valign: VerticalAlignment.Bottom));
+        var title = new Grid { ColumnSpacing = 10 };
+        title.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        title.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var names = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        names.Children.Add(new TextBlock { Text = quest.Name, Style = S("TitleText"), TextTrimming = TextTrimming.CharacterEllipsis });
+        names.Children.Add(Note(quest.Trader, valign: VerticalAlignment.Bottom));
         var facts = _questFacts(quest.Id);
         var level = facts?.Level is > 0 ? facts.Value.Level : reading?.Level;
         if (level is { } l)
-            title.Children.Add(Note($"level {l}" + (facts?.Level is > 0 ? "" : " (the wiki)"), valign: VerticalAlignment.Bottom));
+            names.Children.Add(Note($"level {l}" + (facts?.Level is > 0 ? "" : " (the wiki)"), valign: VerticalAlignment.Bottom));
         if (lit is not null && s.StateOf(lit) == FactState.Changed)
-            title.Children.Add(ChangedBadge());
+            names.Children.Add(ChangedBadge());
+        title.Children.Add(names);
+        if (newQuest || gap)
+        {
+            var badge = Badge(newQuest ? FactProblem.NewQuest : FactProblem.MissingOnWiki);
+            Grid.SetColumn(badge, 1);
+            title.Children.Add(badge);
+        }
         head.Children.Add(title);
-        var page = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        page.Children.Add(Note($"Page “{quest.First.WikiTitle}” · revision {quest.First.WikiRevId}, {Day(quest.First.WikiRevTimestamp)}", valign: VerticalAlignment.Center));
-        page.Children.Add(PageLink(quest.First));
-        head.Children.Add(page);
+        if (gap)
+            head.Children.Add(Note(quest.First.TarkovDevValue == "no wikiLink"
+                ? "No wiki page: tarkov.dev's record gives no wikiLink."
+                : $"No wiki page: tarkov.dev's record names “{quest.First.TarkovDevValue}”, which the wiki hasn't."));
+        else
+        {
+            var page = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            page.Children.Add(Note($"Page “{quest.First.WikiTitle}” · revision {quest.First.WikiRevId}, {Day(quest.First.WikiRevTimestamp)}", valign: VerticalAlignment.Center));
+            page.Children.Add(PageLink(quest.First));
+            head.Children.Add(page);
+        }
+        if (newQuest)
+            head.Children.Add(Note(quest.First.MissingSince is { } since
+                ? $"Missing from tarkov.dev since the wiki-check of {Day(since)}."
+                : $"Missing from tarkov.dev in the wiki-check of {Day(quest.First.TarkovDevFile?["downloadedAt"]?.GetValue<string>())} (since when isn't recorded yet)."));
         body.Children.Add(head);
+
+        // What to look at, for the lit fact.
+        if (lit is not null)
+            body.Children.Add(new Border
+            {
+                BorderBrush = B("AmberBrush"), BorderThickness = new Thickness(2, 0, 0, 0), Background = B("LinkSoftBrush"), Padding = new Thickness(10, 6, 10, 6),
+                Margin = new Thickness(16, 0, 16, 10),
+                Child = new TextBlock
+                {
+                    Text = ReviewFocus.CheckLine(lit), FontSize = 14, FontWeight = FontWeights.SemiBold, FontStretch = FontStretch.SemiCondensed,
+                    TextWrapping = TextWrapping.Wrap, Foreground = B("InkBrush"),
+                },
+            });
 
         // Settled by agreement or a rule: one line, opened on a click.
         if (quest.Settled.Count > 0)
@@ -436,9 +496,12 @@ internal sealed partial class ReviewWindow : Window
             body.Children.Add(settled);
         }
 
-        // The open facts: the lit one open, the others one line each.
-        for (var i = 0; i < quest.Facts.Count; i++)
-            body.Children.Add(i == s.Lit ? LitRow(s, quest.Facts[i]) : FactLine(s, quest.Facts[i], i));
+        // The open facts: the lit one open, the others one line each; a new quest's as one proposed record.
+        if (newQuest)
+            body.Children.Add(Record(s, quest));
+        else
+            for (var i = 0; i < quest.Facts.Count; i++)
+                body.Children.Add(i == s.Lit ? LitRow(s, quest.Facts[i]) : FactLine(s, quest.Facts[i], i));
 
         if (lit is not null && s.GroupOf(lit) is { } group)
         {
@@ -451,36 +514,133 @@ internal sealed partial class ReviewWindow : Window
             body.Children.Add(hint);
         }
 
-        body.Children.Add(FromTheWiki(quest, reading));
+        if (gap)
+        {
+            var none = new StackPanel { Padding = new Thickness(16, 12, 16, 16), BorderBrush = B("LineBrush"), BorderThickness = new Thickness(0, 1, 0, 0) };
+            none.Children.Add(Eyebrow("FROM THE WIKI", B("InkBrush")));
+            none.Children.Add(Note("The wiki has no page for this quest."));
+            body.Children.Add(none);
+        }
+        else
+            body.Children.Add(FromTheWiki(quest, reading));
         return body;
+    }
+
+    // A new quest's card: the wiki's facts as one proposed record, answered as a whole (→, ↓) or a fact at a time (2, ←),
+    // and its objectives' places to add on the map.
+    private Border Record(ReviewSession s, ReviewQuest quest)
+    {
+        var block = Row(false);
+        var panel = new StackPanel { Spacing = 4 };
+        panel.Children.Add(Eyebrow("PROPOSED RECORD · FROM THE WIKI ONLY", B("MutedBrush"), new Thickness(0, 0, 0, 2)));
+        for (var i = 0; i < quest.Facts.Count; i++)
+        {
+            var c = quest.Facts[i];
+            var state = s.StateOf(c);
+            var lit = i == s.Lit;
+            var line = new Grid
+            {
+                ColumnSpacing = 8, Padding = new Thickness(6, 3, 6, 3), Background = lit ? B("LinkBrush") : Transparent(),
+                Opacity = !lit && state is FactState.Decided or FactState.Skipped ? 0.6 : 1,
+            };
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(12) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(140) });
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            line.Children.Add(StateMark(state));
+            var kind = Eyebrow(c.FactKind, B(lit ? "InkBrush" : "MutedBrush"));
+            Grid.SetColumn(kind, 1);
+            line.Children.Add(kind);
+            var value = new TextBlock
+            {
+                Text = c.WikiValue, FontSize = 13.5, FontWeight = FontWeights.SemiBold, FontStretch = FontStretch.SemiCondensed, TextWrapping = TextWrapping.Wrap,
+                Foreground = B("InkBrush"), IsTextSelectionEnabled = true,
+            };
+            var cell = new StackPanel { Spacing = 2, Children = { value } };
+            if (s.AnswerOf(c) is { } a)
+                cell.Children.Add(Note(AnswerWords(a)));
+            Grid.SetColumn(cell, 2);
+            line.Children.Add(cell);
+            var index = i;
+            line.Tapped += (_, _) =>
+            {
+                _session?.Move(index - (_session?.Lit ?? 0));
+                Render();
+                _host.Focus(FocusState.Programmatic);
+            };
+            panel.Children.Add(line);
+            if (lit && _fixing)
+                FixBox(panel, s, c);
+        }
+        var objectives = Objectives(quest.Id);
+        var added = s.PlaceAnswers(quest.Id).Values.Count(a => a.Answer == ReviewPlaces.Added);
+        panel.Children.Add(Note(objectives.Count == 0
+                ? "Objective places: the page lists no objective to place."
+                : $"Objective places: {Math.Max(0, objectives.Count - added)} of {objectives.Count} to place · none from tarkov.dev; A adds each on the map",
+            margin: new Thickness(0, 6, 0, 0)));
+        if (!_fixing)
+        {
+            var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6, 0, 0) };
+            // Short words, so the row fits the card at 900x560; G for a group stays a key at the foot.
+            buttons.Children.Add(KeyButton("→", "accept the record", "right"));
+            buttons.Children.Add(KeyButton("2", "this fact", "2"));
+            buttons.Children.Add(KeyButton("←", "fix", "left"));
+            buttons.Children.Add(KeyButton("↓", "skip the quest", "down"));
+            panel.Children.Add(buttons);
+        }
+        block.Child = panel;
+        return block;
     }
 
     private Border LitRow(ReviewSession s, ReviewClaim c)
     {
         var row = Row(true);
         var panel = new StackPanel { Spacing = 6 };
-        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         head.Children.Add(Eyebrow(c.FactKind, B("InkBrush")));
-        head.Children.Add(Eyebrow($"· {c.Verdict} · open", B("AmberBrush")));
+        head.Children.Add(Badge(ReviewFocus.KindOf(c)));
         if (s.AnswerOf(c) is { } a)
-            head.Children.Add(Eyebrow("· " + AnswerWords(a), B("MutedBrush")));
+            head.Children.Add(Eyebrow(AnswerWords(a), B("MutedBrush")));
         if (s.StateOf(c) == FactState.Changed)
             head.Children.Add(ChangedBadge());
         panel.Children.Add(head);
 
+        var gap = ReviewFocus.IsWikiGap(c);
+        var (tdParts, wikiParts) = ReviewFocus.Marks(c);
         var two = new Grid { Background = B("GroundBrush"), BorderBrush = B("LineBrush"), BorderThickness = new Thickness(1) };
         two.ColumnDefinitions.Add(new ColumnDefinition());
-        two.ColumnDefinitions.Add(new ColumnDefinition());
-        var differ = c.TarkovDevValue != c.WikiValue;
-        two.Children.Add(Side("TARKOV.DEV", c.TarkovDevValue, differ, $"{c.TarkovDevFile?["name"]?.GetValue<string>() ?? "tarkov.dev"}, downloaded {Day(c.TarkovDevFile?["downloadedAt"]?.GetValue<string>())} · record {c.Fingerprint}"));
-        var wiki = Side("THE WIKI", c.WikiValue, differ, $"revision {c.WikiRevId}, {Day(c.WikiRevTimestamp)}");
-        wiki.BorderBrush = B("LineBrush");
-        wiki.BorderThickness = new Thickness(1, 0, 0, 0);
-        Grid.SetColumn(wiki, 1);
-        two.Children.Add(wiki);
+        two.Children.Add(Side(gap ? "TARKOV.DEV'S RECORD" : "TARKOV.DEV", tdParts, $"{c.TarkovDevFile?["name"]?.GetValue<string>() ?? "tarkov.dev"}, downloaded {Day(c.TarkovDevFile?["downloadedAt"]?.GetValue<string>())} · record {c.Fingerprint}"));
+        if (!gap)
+        {
+            two.ColumnDefinitions.Add(new ColumnDefinition());
+            var wiki = Side("THE WIKI", wikiParts, $"revision {c.WikiRevId}, {Day(c.WikiRevTimestamp)}");
+            wiki.BorderBrush = B("LineBrush");
+            wiki.BorderThickness = new Thickness(1, 0, 0, 0);
+            Grid.SetColumn(wiki, 1);
+            two.Children.Add(wiki);
+        }
         panel.Children.Add(two);
 
-        foreach (var note in c.Notes)
+        // The contradiction in one line: the record's value against its own text, struck where the text rules it out.
+        var contradiction = ReviewFocus.ContradictionOf(c);
+        if (contradiction is { } x)
+        {
+            var said = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, Foreground = B("MutedBrush") };
+            said.Inlines.Add(new Run { Text = $"tarkov.dev's {x.What} " });
+            said.Inlines.Add(new Run
+            {
+                Text = x.Record, Foreground = B(x.RulesOut ? "MutedBrush" : "InkBrush"), FontWeight = FontWeights.SemiBold,
+                TextDecorations = x.RulesOut ? TextDecorations.Strikethrough : TextDecorations.None,
+            });
+            said.Inlines.Add(new Run { Text = x.RulesOut ? "   its own objective text " : "   its own objective text also names " });
+            said.Inlines.Add(new Run { Text = x.Text, Foreground = B("AmberBrush"), FontWeight = FontWeights.SemiBold });
+            said.Inlines.Add(new Run { Text = "   the wiki " });
+            said.Inlines.Add(new Run { Text = c.WikiValue, Foreground = B("InkBrush"), FontWeight = FontWeights.SemiBold });
+            panel.Children.Add(said);
+        }
+        if (Legend(tdParts.Concat(wikiParts).ToList()) is { } legend)
+            panel.Children.Add(legend);
+
+        foreach (var note in c.Notes.Where(n => contradiction is null || !n.StartsWith("tarkov.dev contradicts itself", StringComparison.Ordinal)))
             panel.Children.Add(new Border
             {
                 BorderBrush = B("AmberBrush"), BorderThickness = new Thickness(2, 0, 0, 0), Background = B("LinkSoftBrush"), Padding = new Thickness(10, 5, 10, 5),
@@ -490,40 +650,20 @@ internal sealed partial class ReviewWindow : Window
             panel.Children.Add(Note($"Answered against revision {before.WikiRevId} and record {before.Fingerprint}; now revision {c.WikiRevId}, record {c.Fingerprint}."));
 
         if (_fixing)
-        {
-            _fixBox = new TextBox
-            {
-                PlaceholderText = s.GroupMode ? "the right value for all of them (both wrong)" : "the right value (both wrong)",
-                Text = c.WikiValue, MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left,
-            };
-            _fixBox.KeyDown += (_, e) =>
-            {
-                if (e.Key == VirtualKey.Enter)
-                {
-                    e.Handled = true;
-                    var value = _fixBox.Text;
-                    _host.Focus(FocusState.Programmatic);
-                    Key("left", value);
-                }
-                else if (e.Key == VirtualKey.Escape)
-                {
-                    e.Handled = true;
-                    _fixing = false;
-                    Render();
-                    _host.Focus(FocusState.Programmatic);
-                }
-            };
-            panel.Children.Add(_fixBox);
-            panel.Children.Add(Note("Enter saves the fix · Esc cancels"));
-        }
+            FixBox(panel, s, c);
         else
         {
             var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-            buttons.Children.Add(KeyButton("1", "tarkov.dev", "1"));
-            buttons.Children.Add(KeyButton("2", "the wiki", "2"));
-            if (c.Proposal is not null)
-                buttons.Children.Add(KeyButton("→", "proposal", "right"));
-            buttons.Children.Add(KeyButton("←", "fix", "left"));
+            if (gap)
+                buttons.Children.Add(KeyButton("1", "tarkov.dev is right: the wiki lacks it", "1"));
+            else
+            {
+                buttons.Children.Add(KeyButton("1", "tarkov.dev", "1"));
+                buttons.Children.Add(KeyButton("2", "the wiki", "2"));
+                if (c.Proposal is not null)
+                    buttons.Children.Add(KeyButton("→", "proposal", "right"));
+                buttons.Children.Add(KeyButton("←", "fix", "left"));
+            }
             buttons.Children.Add(KeyButton("↓", "skip", "down"));
             if (s.GroupOf(c) is not null)
                 buttons.Children.Add(KeyButton("G", "decide for the group", "g"));
@@ -533,6 +673,35 @@ internal sealed partial class ReviewWindow : Window
         return row;
     }
 
+    // The fix editor under the lit fact: the wiki's value to change; Enter saves, Esc cancels.
+    private void FixBox(StackPanel panel, ReviewSession s, ReviewClaim c)
+    {
+        _fixBox = new TextBox
+        {
+            PlaceholderText = s.GroupMode ? "the right value for all of them (both wrong)" : "the right value (both wrong)",
+            Text = c.WikiValue, MinWidth = 320, HorizontalAlignment = HorizontalAlignment.Left,
+        };
+        _fixBox.KeyDown += (_, e) =>
+        {
+            if (e.Key == VirtualKey.Enter)
+            {
+                e.Handled = true;
+                var value = _fixBox.Text;
+                _host.Focus(FocusState.Programmatic);
+                Key("left", value);
+            }
+            else if (e.Key == VirtualKey.Escape)
+            {
+                e.Handled = true;
+                _fixing = false;
+                Render();
+                _host.Focus(FocusState.Programmatic);
+            }
+        };
+        panel.Children.Add(_fixBox);
+        panel.Children.Add(Note("Enter saves the fix · Esc cancels"));
+    }
+
     private Border FactLine(ReviewSession s, ReviewClaim c, int index)
     {
         var row = Row(false);
@@ -540,20 +709,19 @@ internal sealed partial class ReviewWindow : Window
         row.Opacity = state is FactState.Decided or FactState.Skipped ? 0.6 : 1;
         // A grid, not a row of auto-sized parts, so a long answer wraps at the card's edge.
         var line = new Grid { ColumnSpacing = 8 };
-        for (var col = 0; col < 3; col++)
-            line.ColumnDefinitions.Add(new ColumnDefinition { Width = col < 2 ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
-        line.Children.Add(new TextBlock
-        {
-            Text = state switch { FactState.Decided => "✓", FactState.Skipped => "↓", FactState.Changed => "!", _ => "·" },
-            Foreground = B(state == FactState.Decided ? "GreenBrush" : "AmberBrush"), Width = 12, FontWeight = FontWeights.SemiBold,
-        });
+        for (var col = 0; col < 4; col++)
+            line.ColumnDefinitions.Add(new ColumnDefinition { Width = col < 3 ? GridLength.Auto : new GridLength(1, GridUnitType.Star) });
+        line.Children.Add(StateMark(state));
         var kind = Eyebrow(c.FactKind, B("InkBrush"));
         Grid.SetColumn(kind, 1);
         line.Children.Add(kind);
+        var badge = Badge(ReviewFocus.KindOf(c));
+        Grid.SetColumn(badge, 2);
+        line.Children.Add(badge);
         var words = Note(state is FactState.Decided or FactState.Skipped or FactState.Changed && s.AnswerOf(c) is { } a
             ? AnswerWords(a)
             : $"tarkov.dev {c.TarkovDevValue} · the wiki {c.WikiValue}");
-        Grid.SetColumn(words, 2);
+        Grid.SetColumn(words, 3);
         line.Children.Add(words);
         row.Child = line;
         row.Tapped += (_, _) =>
@@ -565,24 +733,86 @@ internal sealed partial class ReviewWindow : Window
         return row;
     }
 
+    private static TextBlock StateMark(FactState state) => new()
+    {
+        Text = state switch { FactState.Decided => "✓", FactState.Skipped => "↓", FactState.Changed => "!", _ => "·" },
+        Foreground = B(state == FactState.Decided ? "GreenBrush" : "AmberBrush"), Width = 12, FontWeight = FontWeights.SemiBold,
+    };
+
     private static string AnswerWords(ReviewAnswer a) => a.Answer switch
     {
         ReviewAnswer.Fixed => $"answered: fixed, {a.Value}",
         ReviewAnswer.Skip => "skipped",
-        _ => "answered: " + ReviewSession.Words(a.Answer) + (a.GroupSize is { } n ? $" (for {n} alike)" : ""),
+        _ => "answered: " + ReviewSession.Words(a.Answer)
+             + (a.GroupKey?.StartsWith("record", StringComparison.Ordinal) == true ? " (the whole record)" : a.GroupSize is { } n ? $" (for {n} alike)" : ""),
     };
 
-    private static StackPanel Side(string label, string value, bool differ, string source)
+    // A side's value, its parts marked: Muted what both have, Amber underlined what only this side has, Amber a value that
+    // differs, struck what the quest's own text rules out.
+    private static StackPanel Side(string label, IReadOnlyList<ValuePart> parts, string source)
     {
         var p = new StackPanel { Padding = new Thickness(12, 9, 12, 10), Spacing = 3 };
         p.Children.Add(Eyebrow(label, B("MutedBrush")));
-        p.Children.Add(new TextBlock
+        var value = new TextBlock { FontSize = 15, FontWeight = FontWeights.SemiBold, FontStretch = FontStretch.SemiCondensed, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+        for (var i = 0; i < parts.Count; i++)
         {
-            Text = value, FontSize = 15, FontWeight = FontWeights.SemiBold, FontStretch = FontStretch.SemiCondensed, TextWrapping = TextWrapping.Wrap,
-            Foreground = B(differ ? "AmberBrush" : "InkBrush"), IsTextSelectionEnabled = true,
-        });
+            if (i > 0)
+                value.Inlines.Add(new Run { Text = "; ", Foreground = B("MutedBrush") });
+            value.Inlines.Add(Part(parts[i]));
+        }
+        p.Children.Add(value);
         p.Children.Add(Note(source));
         return p;
+    }
+
+    private static Run Part(ValuePart part) => new()
+    {
+        Text = part.Text,
+        Foreground = B(part.Mark switch
+        {
+            PartMark.Only or PartMark.Differs => "AmberBrush",
+            PartMark.Shared or PartMark.Struck => "MutedBrush",
+            _ => part.Text == "none" ? "MutedBrush" : "InkBrush",
+        }),
+        TextDecorations = part.Mark switch { PartMark.Only => TextDecorations.Underline, PartMark.Struck => TextDecorations.Strikethrough, _ => TextDecorations.None },
+    };
+
+    // What the marks mean, under the values while any is drawn.
+    private static TextBlock? Legend(IReadOnlyList<ValuePart> parts)
+    {
+        var marks = parts.Select(p => p.Mark).ToHashSet();
+        if (!marks.Overlaps([PartMark.Only, PartMark.Shared, PartMark.Struck]))
+            return null;
+        var legend = new TextBlock { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, Foreground = B("MutedBrush") };
+        void Add(ValuePart sample, string words)
+        {
+            if (legend.Inlines.Count > 0)
+                legend.Inlines.Add(new Run { Text = "   " });
+            legend.Inlines.Add(Part(sample));
+            legend.Inlines.Add(new Run { Text = " " + words });
+        }
+        Add(new("Amber, underlined", PartMark.Only), "only this source has it");
+        Add(new("Muted", PartMark.Shared), "both have it");
+        if (marks.Contains(PartMark.Struck))
+            Add(new("Struck", PartMark.Struck), "the quest's own text rules it out");
+        return legend;
+    }
+
+    // A fact's kind as a small badge: the disagreements in Amber, what one source lacks in Muted, a new quest filled.
+    private static Border Badge(FactProblem kind, bool compact = false)
+    {
+        var filled = kind == FactProblem.NewQuest;
+        var brush = B(kind is FactProblem.Disagree or FactProblem.Contradicts or FactProblem.NewQuest ? "AmberBrush" : "MutedBrush");
+        return new Border
+        {
+            BorderBrush = brush, BorderThickness = new Thickness(1), Background = filled ? brush : Transparent(), Padding = new Thickness(5, 0, 5, 1),
+            VerticalAlignment = VerticalAlignment.Center,
+            Child = new TextBlock
+            {
+                Text = (compact ? ReviewFocus.Short(kind) : ReviewFocus.Words(kind)).ToUpperInvariant(), FontSize = 10.5, FontWeight = FontWeights.SemiBold,
+                FontStretch = FontStretch.SemiCondensed, CharacterSpacing = 100, Foreground = filled ? B("GroundBrush") : brush,
+            },
+        };
     }
 
     // The wiki page's own words and pictures for this revision, collapsible, with its credit.
@@ -731,18 +961,23 @@ internal sealed partial class ReviewWindow : Window
     private Grid Bar()
     {
         var bar = new Grid { Background = B("RailBrush"), BorderBrush = B("LineBrush"), BorderThickness = new Thickness(0, 0, 0, 1), Padding = new Thickness(14, 6, 14, 6), ColumnSpacing = 12 };
-        foreach (var w in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
+        foreach (var w in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto })
             bar.ColumnDefinitions.Add(new ColumnDefinition { Width = w });
         var title = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
         title.Children.Add(Eyebrow("REVIEW QUEST FACTS", B("InkBrush")));
         title.Children.Add(Eyebrow("FACTS THE WIKI-CHECK LEFT OPEN", B("MutedBrush")));
         bar.Children.Add(title);
+        // The card and the list of checked quests, as two tabs (L switches; Esc or Enter in the list goes back).
+        _tabs.Children.Add(Tab("CARD", false));
+        _tabs.Children.Add(Tab("LIST · L", true));
+        Grid.SetColumn(_tabs, 1);
+        bar.Children.Add(_tabs);
         _traders.SelectionChanged += (_, _) => Filtered();
         _kinds.SelectionChanged += (_, _) => Filtered();
         ToolTipService.SetToolTip(_traders, "Only this trader's quests (Tab reaches it; Esc goes back to the card)");
         ToolTipService.SetToolTip(_kinds, "Only this kind of fact");
-        Grid.SetColumn(_traders, 1);
-        Grid.SetColumn(_kinds, 2);
+        Grid.SetColumn(_traders, 2);
+        Grid.SetColumn(_kinds, 3);
         bar.Children.Add(_traders);
         bar.Children.Add(_kinds);
         _counter.FontSize = 15;
@@ -750,14 +985,44 @@ internal sealed partial class ReviewWindow : Window
         _counter.FontStretch = FontStretch.SemiCondensed;
         _counter.Foreground = B("AmberBrush");
         _counter.VerticalAlignment = VerticalAlignment.Center;
-        Grid.SetColumn(_counter, 4);
+        Grid.SetColumn(_counter, 5);
         bar.Children.Add(_counter);
         _progress.Background = B("LineBrush");
         _progressFill.Background = B("AmberBrush");
         _progress.Child = _progressFill;
-        Grid.SetColumn(_progress, 5);
+        Grid.SetColumn(_progress, 6);
         bar.Children.Add(_progress);
         return bar;
+    }
+
+    private readonly StackPanel _tabs = new() { Orientation = Orientation.Horizontal, Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
+
+    private Button Tab(string words, bool list)
+    {
+        var tab = new Button
+        {
+            Content = new TextBlock { Text = words, FontSize = 12, FontWeight = FontWeights.SemiBold, FontStretch = FontStretch.SemiCondensed, CharacterSpacing = 100 },
+            Padding = new Thickness(10, 3, 10, 4), Background = Transparent(), BorderThickness = new Thickness(0, 0, 0, 2), IsTabStop = false,
+        };
+        tab.Click += (_, _) =>
+        {
+            ShowList(list);
+            _host.Focus(FocusState.Programmatic);
+        };
+        return tab;
+    }
+
+    // The tabs as the window stands: the shown one in Amber, underlined; the queue's filters only beside the card.
+    private void Tabs()
+    {
+        for (var i = 0; i < _tabs.Children.Count; i++)
+        {
+            var on = (i == 1) == _listShown;
+            var tab = (Button)_tabs.Children[i];
+            tab.BorderBrush = on ? B("AmberBrush") : Transparent();
+            ((TextBlock)tab.Content).Foreground = B(on ? "AmberBrush" : "MutedBrush");
+        }
+        _traders.Visibility = _kinds.Visibility = _progress.Visibility = _listShown ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Filtered()
@@ -867,6 +1132,8 @@ internal sealed partial class ReviewWindow : Window
     public async Task SaveSnapshotAsync(MainWindow window, string folder)
     {
         await window.DevRenderAsync(_host, Path.Combine(folder, "review.png"));
+        if (_listShown)
+            return;
         await SavePicturesSnapshotAsync(folder);
         SaveMapSnapshot(folder);
     }

@@ -152,6 +152,27 @@ internal static class WikiMissing
         new(q.Id, q.Name, PageKind, q.WikiTitle ?? "no wikiLink", "none", MissingOnWiki, WikiCompare.Open,
             [q.WikiTitle is null ? "tarkov.dev: no wikiLink" : "wiki: no page of this title"]);
 
+    /// <summary>Since when each quest of the run before was seen missing from tarkov.dev ("missingSince" of its lines in
+    /// claims.jsonl), by quest id; lines without it, or that aren't claims, are passed over.</summary>
+    public static Dictionary<string, string> SinceOf(IEnumerable<string> previousLines)
+    {
+        var since = new Dictionary<string, string>();
+        foreach (var line in previousLines)
+        {
+            try
+            {
+                if (System.Text.Json.Nodes.JsonNode.Parse(line) is System.Text.Json.Nodes.JsonObject o && o["questId"]?.GetValue<string>() is { } id
+                    && o["missingSince"]?.GetValue<string>() is { } at)
+                    since.TryAdd(id, at);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                // Not a claim's line: nothing to carry.
+            }
+        }
+        return since;
+    }
+
     /// <summary>summary.txt's count lines, a class per line in a fixed order.</summary>
     public static List<string> CountLines(IReadOnlyDictionary<string, int> counts) =>
         new[] { Covered, MissingInTarkovDev, StoryChapter, Historical, Event, Arena, NotAQuest, MissingOnWiki }

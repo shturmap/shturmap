@@ -49,6 +49,10 @@ internal sealed record ReviewClaim(
 
     public bool Open => SettledBy == OpenRule;
 
+    /// <summary>For a quest only the wiki has: since when the wiki-check has seen it missing from tarkov.dev (the first run
+    /// that found it, carried from run to run); null in other runs and in runs before it was kept.</summary>
+    public string? MissingSince { get; init; }
+
     public FactKey Key => new(QuestId, FactKind, Index);
 
     /// <summary>The claims that are decided alike: the same kind of fact with the same pair of values.</summary>
@@ -67,7 +71,10 @@ internal sealed record ReviewClaim(
                 S("wikiTitle"), L("wikiPageId"), L("wikiRevId"), o["wikiRevTimestamp"]?.GetValue<string>(), o["tarkovDevFile"]?.DeepClone(),
                 S("tarkovDevQuestFingerprint"),
                 (o["parseNotes"] as JsonArray ?? []).Select(n => n?.GetValue<string>()).OfType<string>().ToList(),
-                o["proposal"] is JsonValue p && p.TryGetValue<string>(out var proposal) ? proposal : null);
+                o["proposal"] is JsonValue p && p.TryGetValue<string>(out var proposal) ? proposal : null)
+            {
+                MissingSince = o["missingSince"] is JsonValue m && m.TryGetValue<string>(out var since) ? since : null,
+            };
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
@@ -249,9 +256,15 @@ internal sealed class ReviewSession
     public static readonly string[] TraderList =
         ["Prapor", "Therapist", "Skier", "Peacekeeper", "Mechanic", "Ragman", "Jaeger", "Fence", "Lightkeeper", "Ref", "BTR Driver"];
 
-    private static int TraderOrder(string trader) => Array.IndexOf(TraderList, trader) is var i and >= 0 ? i : TraderList.Length;
+    public static int TraderOrder(string trader) => Array.IndexOf(TraderList, trader) is var i and >= 0 ? i : TraderList.Length;
 
     public IReadOnlyList<string> Traders { get; }
+
+    /// <summary>Every claim of the runs, open or settled (the list of checked quests).</summary>
+    public IReadOnlyList<ReviewClaim> Claims => _claims;
+
+    /// <summary>The answers that stand, by fact (claims' and places').</summary>
+    public IReadOnlyDictionary<FactKey, ReviewAnswer> Standing => _answers;
 
     public IReadOnlyList<string> Kinds { get; }
 
@@ -362,6 +375,16 @@ internal sealed class ReviewSession
             Said = "No fact to answer.";
             return false;
         }
+        if (answer == ReviewAnswer.TarkovDev && ReviewFocus.IsNewQuest(lit.QuestId))
+        {
+            Said = "tarkov.dev has no record of this quest: 2 takes this fact, → the whole record, ← fixes it.";
+            return false;
+        }
+        if (answer is ReviewAnswer.Wiki or ReviewAnswer.Fixed && ReviewFocus.IsWikiGap(lit))
+        {
+            Said = "The wiki has no page for this quest: 1 says so, ↓ skips.";
+            return false;
+        }
         if (answer == ReviewAnswer.Fixed && string.IsNullOrWhiteSpace(value))
         {
             Said = "A fix needs the right value.";
@@ -390,11 +413,13 @@ internal sealed class ReviewSession
         return MoveOn();
     }
 
-    /// <summary>→: the claim's own proposal, where it has one.</summary>
+    /// <summary>→: the claim's own proposal, where it has one; on a new quest's card the wiki's whole record.</summary>
     public bool Accept()
     {
         if (LitFact is not { } lit)
             return false;
+        if (ReviewFocus.IsNewQuest(lit.QuestId))
+            return Record(ReviewAnswer.Wiki);
         if (lit.Proposal is not { } proposal)
         {
             Said = "This fact has no proposal: answer with 1, 2 or ←.";
@@ -405,15 +430,61 @@ internal sealed class ReviewSession
             : Answer(ReviewAnswer.Fixed, proposal);
     }
 
-    /// <summary>↓: the lit fact waits for another time; the next one lights.</summary>
+    /// <summary>↓: the lit fact waits for another time; the next one lights. On a new quest's card the whole record waits.</summary>
     public bool Skip()
     {
         if (LitFact is not { } lit)
             return false;
+        if (ReviewFocus.IsNewQuest(lit.QuestId))
+            return Record(ReviewAnswer.Skip);
         GroupMode = false;
         Write([ReviewAnswer.For(lit, ReviewAnswer.Skip, null, _now())]);
         Said = $"{lit.FactKind}: skipped.";
         return MoveOn();
+    }
+
+    /// <summary>The key of a new quest's record answered as a whole: one action (Z takes it back at once).</summary>
+    public static string RecordKey(string questId) => "record\u001f" + questId;
+
+    // A new quest's record as a whole: the wiki's value for every fact not decided yet (accepted), or all of them skipped.
+    private bool Record(string answer)
+    {
+        var q = Current!;
+        var facts = q.Facts.Where(f => StateOf(f) != FactState.Decided).ToList();
+        if (facts.Count == 0)
+        {
+            Said = "Every fact of this record has an answer: Z takes the last back, or answer a fact again.";
+            return false;
+        }
+        var at = _now();
+        GroupMode = false;
+        Write(facts.Select(c => ReviewAnswer.For(c, answer, answer == ReviewAnswer.Wiki ? c.WikiValue : null, at, RecordKey(q.Id), facts.Count)).ToList());
+        Said = answer == ReviewAnswer.Wiki ? $"{q.Name}: the wiki's record is right ({facts.Count} facts)." : $"{q.Name}: skipped.";
+        return MoveOn();
+    }
+
+    /// <summary>The list's Enter: that quest's card, its first waiting fact lit, else its first (an answer can be given
+    /// again; the newest stands). A quest the queue's filters hide brings the queue back to all. False where the quest has
+    /// no open fact.</summary>
+    public bool OpenQuest(string questId)
+    {
+        GroupMode = false;
+        var at = Quests.ToList().FindIndex(q => q.Id == questId);
+        if (at < 0 && (TraderFilter is not null || KindFilter is not null))
+        {
+            TraderFilter = KindFilter = null;
+            Build();
+            at = Quests.ToList().FindIndex(q => q.Id == questId);
+        }
+        if (at < 0)
+        {
+            Said = "Nothing open on this quest: its facts agree or were settled by rule.";
+            return false;
+        }
+        QuestIndex = at;
+        Lit = FirstWaiting(Quests[at]) ?? 0;
+        Said = $"{Quests[at].Name}: its card.";
+        return true;
     }
 
     /// <summary>Z: takes back the last answer (a group's decision as a whole) and lights its fact.</summary>

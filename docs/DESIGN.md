@@ -1143,7 +1143,8 @@ quoting it anywhere new.
   outside the repository, by default the data folder's `wiki-check\<trader>` (`--trader all` runs every trader).
   `--trader all` also looks the other way, into `wiki-check\missing`: the wiki's pages in Category:Quests (and its
   subcategory) and Category:Story chapters that no tarkov.dev quest points to, sorted into missing in tarkov.dev (a
-  trader gives it; its facts become open claims with tarkov.dev's side empty, under the id `wiki:<page id>`), story
+  trader gives it; its facts become open claims with tarkov.dev's side empty, under the id `wiki:<page id>`, each with
+  `missingSince`, the time of the first run that found the quest missing, carried from run to run), story
   chapter (held back by tarkov.dev; settled as such), historical, event, Arena (the other game's) and not a quest, and
   the tarkov.dev quests without a wiki page; category members and revisions only, no pictures.
   Nothing of it reaches players yet: how settled facts reach them is a decision still to come.
@@ -6248,7 +6249,47 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   English in code. `review demo` (a script's) opens it on a made-up run of two quests with made-up pages and two
   generated pictures, written anew into the data folder's `wiki-check-demo`, never the real runs, cache or answers, and
   served to the browser view from a made-up host mapped to that folder, so the replay needs no network
-  (`tools\qa\review-facts`).
+  (`tools\qa\review-facts`). The made-up run also holds a quest with an open fact of each kind, a quest only the wiki
+  has, one without a wiki page, a story chapter, thirty more of a second made-up trader for the list, and two earlier
+  answers (one against an older revision).
+  **The card's focus and the list of checked quests** (owner, 2026-11-20, from a panel of the card's focus, the list,
+  and two questions of the map: option C for the card, option A for the list, places kept inside the map, [ and ]
+  kept). Every open fact carries one kind, read from its claim (`Dev\Review\ReviewFocus`): Sources disagree (Amber
+  outline), tarkov.dev contradicts itself (the claim's note that the record's own objective text says otherwise; Amber
+  outline), Missing in tarkov.dev (tarkov.dev silent; Muted outline), Missing on the wiki (the wiki silent, or no wiki
+  page; Muted outline), New quest, not in tarkov.dev (the missing run's; filled Amber). The card's top says in one
+  sentence, in an Amber-edged line, what to look at for the lit fact ("Check this: Test Map Z only in tarkov.dev, Test
+  Map Y only on the wiki."). In the values, for a list (objective maps, unlocked by, leads to, needed keys) what both
+  sources have is Muted and what only one has Amber and underlined; a single value or number that differs Amber on
+  both sides; a count the record's own text rules out struck, with the record's value against its text and the wiki's
+  in one line under the values; a legend of the marks under them while any is drawn (the answered look stays the
+  dimmed row). A quest only the wiki has gets a card of its own: "NEW QUEST, NOT IN TARKOV.DEV" at its title, "Missing
+  from tarkov.dev since the wiki-check of …" (the run's `missingSince`; before runs kept it, the run's day and "since
+  when isn't recorded yet"), no tarkov.dev column but the wiki's facts as one PROPOSED RECORD (trader, level, loyalty,
+  previous, leads to, objective maps, hand-overs, keys, Kappa, as the run writes them), → accepts the whole record (one
+  action: Z takes it back at once), ↓ skips the whole quest, 2 takes the lit fact alone and ← fixes it (1 says
+  tarkov.dev has no record to be right); the map shows the maps the wiki names with no place, and A adds a place per
+  objective, the page's objectives (the top level of its list) standing in for tarkov.dev's. A tarkov.dev quest
+  without a wiki page: tarkov.dev's record alone, 1 (the wiki lacks it) or ↓. Story chapters are not in the queue.
+  **The list** (`Dev\ReviewWindow.List`, its pure parts `Dev\Review\ReviewList`): a tab beside the card in the bar
+  (CARD, LIST · L; L on the card opens it, Esc or Enter in the list goes back; letters typed in the list go to its
+  search, so L there is a letter), one row per quest of the runs, every one of them, open or not, the new quests, those
+  without a wiki page and the story chapters among them, with its status (Open, New quest, Missing on the wiki, Changed
+  since your answer, Answered, All agree, Story chapter; a mark of its own shape each: filled Amber, filled Ink, an
+  outline, an Amber ring, filled Green, filled grey, an outline), trader, quest, level, OPEN (facts without a decision,
+  skipped ones too), ANSWERED, AGREE (agreed or settled by rule), KINDS PRESENT (the card's badges, compact), LAST
+  ANSWERED and WIKI PAGE (the revision's date); above it the search, the filters by status, trader and kind, and the
+  totals per status. One sort at a time: a click on a column's head, or ← → the column, Shift+← → the other way; ↑ ↓
+  (Page Up/Down, Home, End) move, typing searches the quest's name (Backspace takes a letter back; Esc clears the search
+  first), Enter opens that quest's card, its first waiting fact lit, else its first: an answered fact is answered
+  again, the newest answer stands; a quest the queue's filters hid sets them back to all. A quest with nothing open
+  says so at the foot. Only the rows that fit are drawn ("rows 1–20 of 58" under them), the selected one kept in view;
+  the wheel scrolls. Narrower than all columns need, they leave in this order: WIKI PAGE, LAST ANSWERED, AGREE,
+  ANSWERED, KINDS PRESENT (at 900×560 the first three). It reads the answers and writes nothing; no charts, saved filters,
+  column choices, export, quest text or pictures in the list. A place moved by the keys, dragged or added stops at the
+  map's edges (its bounds). The text under the map has room of its own (a fixed height, its lines trimmed), so the map
+  keeps its size and frame while a place is selected or moved; Esc after A gives the lit objective back to the map's
+  own rule.
 - "What's in this build" shows `dev\changelog.json` beside the app (written by `eng\dev.ps1`: the build's commit
   and time, its commits newest first, with a filter: is a change in this build?), or "No changelog in this build"
   with the app's version and commit.
@@ -6261,13 +6302,16 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   `snapshot <folder>`, `exit`, `note <id or name> <text>` (adds a note to the quest as the field on its card does, for
   the session only; the quest one word or quoted, `\n` in the text a line break), `review open [<data folder>] | demo |
   answer <key> [<value>] | page-key <key> | group | undo | next-quest | picture <n> | off | place select | nudge <right>
-  <up> | save | cancel | wrong | add | drag <fx> <fy> | map next | prev | size <width> <height> | close` (the review
+  <up> | save | cancel | wrong | add | drag <fx> <fy> | map next | prev | list [key <key> | type <text> | filter
+  status|trader|kind <words> | sort <column>] | size <width> <height> | close` (the review
   window, above: opened on the runs of this session's data folder or another, or on the made-up run, whose Test Quest
   Alpha then has a made-up record with two made-up places on Customs from the local data; a key as the window takes
   it, `left` with a value saving that fix; `page-key`, the pictures' browser view given the focus as a click gives it
   and the key pressed in its page; `place`, the map's keys (M, the arrows in metres right and up, Enter, Esc, Del, A),
   `drag` the selected place dragged to those fractions of the map through the code the pointer calls; `map`, ] and [;
-  its size in DIP; a `snapshot` adds its `review.png`, and the browser view's own capture as `pictures.png`)),
+  `list`, the list from the card as L or the card from the list, `list key <key>` a key as the list takes it, `list type
+  <text>` its search typed, `list filter status|trader|kind <words>` a filter's entry (`any` for all), `list sort
+  <column>` a column's head clicked; its size in DIP; a `snapshot` adds its `review.png`, and the browser view's own capture as `pictures.png`)),
   for checks without clicking.
   `DevScript.Verbs` is the one source of truth for the verbs and what each takes (the parser knows no other); this list
   follows it, and `DevToolsTests` fail when a verb there is missing here.
