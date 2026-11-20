@@ -1141,6 +1141,11 @@ quoting it anywhere new.
   taken from the game; unlocks and loyalty levels tarkov.dev leaves empty or gives only as a game variable: the
   wiki's), then by the player's own quest history, opened read-only; the rest stays open. Its output goes to a folder
   outside the repository, by default the data folder's `wiki-check\<trader>` (`--trader all` runs every trader).
+  `--trader all` also looks the other way, into `wiki-check\missing`: the wiki's pages in Category:Quests (and its
+  subcategory) and Category:Story chapters that no tarkov.dev quest points to, sorted into missing in tarkov.dev (a
+  trader gives it; its facts become open claims with tarkov.dev's side empty, under the id `wiki:<page id>`), story
+  chapter (held back by tarkov.dev; settled as such), historical, event, Arena (the other game's) and not a quest, and
+  the tarkov.dev quests without a wiki page; category members and revisions only, no pictures.
   Nothing of it reaches players yet: how settled facts reach them is a decision still to come.
   **The developer's review window shows the wiki's own words and pictures** (owner, 2026-11-18, with option D of the
   review's panel, §8): for the quests with an open claim, the page revision's Objectives and Guide sections and its

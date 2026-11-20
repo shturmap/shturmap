@@ -774,6 +774,173 @@ public class WikiCheckTests
         Assert.Contains("none downloaded", line, StringComparison.Ordinal);
     }
 
+    // ---- the other direction: the wiki's pages tarkov.dev lacks ----
+
+    private static readonly string[] Traders = ["Test Trader", "Other Trader"];
+
+    private const string QuestPage = """
+        {{Infobox quest
+        |given by        =[[Test Trader]]
+        |location        =[[Test Map Y]]
+        }}
+
+        '''{{PAGENAME}}''' is a [[Quests|Quest]] in ''[[Escape from Tarkov]]''.
+
+        ==Objectives==
+        * Do something on [[Test Map Y]]
+        """;
+
+    [Fact]
+    public void A_quest_page_a_trader_gives_is_missing_in_tarkov_dev()
+    {
+        Assert.Equal(WikiMissing.MissingInTarkovDev, WikiMissing.Classify("Test Quest Q", QuestPage, false, Traders));
+        Assert.Equal(WikiMissing.MissingInTarkovDev, WikiMissing.Classify("Test Quest Q", Page, false, Traders));
+        Assert.Equal("Test Trader", WikiMissing.GivenBy(WikiText.Read(QuestPage), Traders));
+    }
+
+    [Fact]
+    public void Story_chapters_historical_event_and_arena_pages_are_kept_apart()
+    {
+        Assert.Equal(WikiMissing.StoryChapter, WikiMissing.Classify("Test Chapter", "Words of a chapter.", true, Traders));
+        Assert.Equal(WikiMissing.StoryChapter, WikiMissing.Classify("Test Chapter", QuestPage, true, Traders));
+        Assert.Equal(WikiMissing.Historical, WikiMissing.Classify("Test Quest Q", "{{Historical content}}\n" + QuestPage, false, Traders));
+        Assert.Equal(WikiMissing.Event, WikiMissing.Classify("Test Quest Q", "{{Event content|Test event}}\n" + QuestPage, false, Traders));
+        var arena = QuestPage.Replace("[[Escape from Tarkov]]", "[[Escape from Tarkov Arena]]", StringComparison.Ordinal);
+        Assert.Equal(WikiMissing.Arena, WikiMissing.Classify("Test Quest Q", arena, false, Traders));
+        // The other game named further down, not in the lead, makes no Arena quest.
+        Assert.Equal(WikiMissing.MissingInTarkovDev, WikiMissing.Classify("Test Quest Q", QuestPage + "\n==Guide==\nSee [[Escape from Tarkov Arena]].", false, Traders));
+    }
+
+    [Fact]
+    public void Lists_overviews_and_pages_without_a_trader_are_not_quests()
+    {
+        // The story category's own overview page is no chapter.
+        Assert.Equal(WikiMissing.NotAQuest, WikiMissing.Classify("Story chapters", "A list of chapters.", true, Traders));
+        Assert.Equal(WikiMissing.NotAQuest, WikiMissing.Classify("Test list", "Just words.", false, Traders));
+        Assert.Equal(WikiMissing.NotAQuest, WikiMissing.Classify("Test list", null, false, Traders));
+        var nobody = QuestPage.Replace("[[Test Trader]]", "[[Test Stranger]]", StringComparison.Ordinal);
+        Assert.Equal(WikiMissing.NotAQuest, WikiMissing.Classify("Test Quest Q", nobody, false, Traders));
+    }
+
+    [Fact]
+    public void A_wiki_only_quest_has_an_id_no_tarkov_dev_id_can_be()
+    {
+        Assert.Equal("wiki:4711", WikiMissing.QuestId(4711));
+        Assert.DoesNotMatch("^[0-9a-f]{24}$", WikiMissing.QuestId(4711));
+    }
+
+    [Fact]
+    public void A_missing_quest_gets_a_claim_per_fact_the_wiki_gives_with_tarkov_devs_side_empty_and_open()
+    {
+        var claims = WikiMissing.MissingClaims(4711, "Test Quest Q", WikiText.Read(Page), Catalogue(), "Test Trader");
+        Assert.All(claims, c =>
+        {
+            Assert.Equal("wiki:4711", c.QuestId);
+            Assert.Equal("Test Quest Q", c.QuestName);
+            Assert.Equal("", c.TarkovDevValue);
+            Assert.Equal(WikiMissing.MissingInTarkovDev, c.Verdict);
+            Assert.Equal(WikiCompare.Open, c.SettledBy);
+        });
+        string Value(string kind) => Assert.Single(claims, c => c.FactKind == kind).WikiValue;
+        Assert.Equal("Test Trader", Value(WikiMissing.TraderKind));
+        Assert.Equal("15", Value(WikiCompare.MinLevel));
+        Assert.Equal("2", Value(WikiCompare.Loyalty));
+        Assert.Equal("3", Value(WikiCompare.LoyaltyQuests));
+        Assert.Equal("Test Quest B (started); Test Quest C (completed)", Value(WikiCompare.UnlockedBy));
+        Assert.Equal("Test Map X; Test Map Y", Value(WikiCompare.Maps));
+        Assert.Equal("Test key", Value(WikiCompare.Keys));
+        Assert.Equal("yes", Value(WikiCompare.Kappa));
+        Assert.Equal("Test widget or Test gadget", Value(WikiCompare.HandOverItem)); // a row with its OR row
+        Assert.Equal("4", Value(WikiCompare.HandOverCount));
+        Assert.DoesNotContain(claims, c => c.FactKind == WikiCompare.LeadsTo); // the page leads nowhere
+    }
+
+    [Fact]
+    public void A_story_chapter_is_settled_as_held_back_with_its_objectives_counted()
+    {
+        var c = WikiMissing.StoryClaim(4712, "Test Chapter", """
+            ==Objectives==
+            * One
+            ** One's part
+            * Two
+            """);
+        Assert.Equal(("wiki:4712", WikiMissing.StoryKind, "", WikiMissing.MissingInTarkovDev, WikiMissing.ByStoryChapter),
+            (c.QuestId, c.FactKind, c.TarkovDevValue, c.Verdict, c.SettledBy));
+        Assert.EndsWith("2 objectives", c.WikiValue, StringComparison.Ordinal);
+        Assert.Equal("story chapter, held back by tarkov.dev", WikiMissing.StoryClaim(4712, "Test Chapter", "No list.").WikiValue);
+    }
+
+    [Fact]
+    public void Pages_tarkov_dev_points_to_by_page_id_title_or_name_are_matched_and_subcategories_left_out()
+    {
+        var cat = Catalogue(Quest(QuestA, "Test Quest A"), Quest(QuestB, "Test Quest B"));
+        var members = new[]
+        {
+            new WikiMember(1, "Test Quest A", false),          // its title
+            new WikiMember(2, "Test Quest B (quest)", false),  // the " (quest)" fallback
+            new WikiMember(3, "Test Redirected", false),       // a wikiLink's page after a redirect, by id
+            new WikiMember(4, "Test Quest Q", false),
+            new WikiMember(4, "Test Quest Q", false),          // listed by two categories
+            new WikiMember(5, "Category:Test subcategory", true),
+        };
+        Assert.Equal(["Test Quest Q"], WikiMissing.Unmatched(members, new HashSet<long> { 3 }, cat).Select(m => m.Title));
+    }
+
+    [Fact]
+    public void A_tarkov_dev_quest_without_a_wiki_page_is_missing_on_the_wiki()
+    {
+        var none = WikiMissing.WikiGap(Quest(QuestA, "Test Quest A") with { WikiTitle = null });
+        Assert.Equal((QuestA, WikiMissing.PageKind, "no wikiLink", WikiMissing.MissingOnWiki, WikiCompare.Open),
+            (none.QuestId, none.FactKind, none.TarkovDevValue, none.Verdict, none.SettledBy));
+        Assert.Equal("Test Quest A", WikiMissing.WikiGap(Quest(QuestA, "Test Quest A")).TarkovDevValue);
+    }
+
+    [Fact]
+    public void Category_members_keep_articles_and_subcategories()
+    {
+        var json = JsonNode.Parse("""
+            {"query":{"categorymembers":[
+              {"pageid":1,"ns":0,"title":"Test Quest A"},{"pageid":2,"ns":14,"title":"Category:Test subcategory"},{"pageid":3,"ns":2,"title":"User:Test"}]}}
+            """);
+        Assert.Equal([new WikiMember(1, "Test Quest A", false), new WikiMember(2, "Category:Test subcategory", true)], WikiApi.Members(json));
+    }
+
+    private sealed class PagedMembers : HttpMessageHandler
+    {
+        public readonly List<string> Forms = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var form = await request.Content!.ReadAsStringAsync(ct);
+            Forms.Add(form);
+            var body = form.Contains("cmcontinue", StringComparison.Ordinal)
+                ? """{"query":{"categorymembers":[{"pageid":2,"ns":0,"title":"Test Quest B"}]}}"""
+                : """{"continue":{"cmcontinue":"page|x|2"},"query":{"categorymembers":[{"pageid":1,"ns":0,"title":"Test Quest A"}]}}""";
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+        }
+    }
+
+    [Fact]
+    public async Task Category_members_are_asked_500_at_a_time_until_the_wiki_has_no_more()
+    {
+        var fake = new PagedMembers();
+        using var client = WikiApi.CreateClient("Shturmap/0.0.0 (test)", fake);
+        var api = new WikiApi(client, Path.Combine(Path.GetTempPath(), $"wiki-check-{Guid.NewGuid():N}"));
+        var members = await api.CategoryMembersAsync("Category:Test", TestContext.Current.CancellationToken);
+        Assert.Equal(["Test Quest A", "Test Quest B"], members.Select(m => m.Title));
+        Assert.Equal(2, api.Requests);
+        Assert.All(fake.Forms, f => Assert.Contains("cmlimit=500", f, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_summary_counts_every_class_zero_included()
+    {
+        var lines = WikiMissing.CountLines(new Dictionary<string, int> { [WikiMissing.MissingInTarkovDev] = 3, [WikiMissing.StoryChapter] = 1 });
+        Assert.Equal(8, lines.Count);
+        Assert.Contains(lines, l => l.Trim().StartsWith(WikiMissing.MissingInTarkovDev, StringComparison.Ordinal) && l.TrimEnd().EndsWith(" 3", StringComparison.Ordinal));
+        Assert.Contains(lines, l => l.Trim().StartsWith(WikiMissing.MissingOnWiki, StringComparison.Ordinal) && l.TrimEnd().EndsWith(" 0", StringComparison.Ordinal));
+    }
+
     private static string RepositoryRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)

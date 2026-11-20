@@ -243,12 +243,12 @@ internal static partial class WikiCompare
     }
 
     // The first number of a line outside its links' words: "Find [[3-(b-TG) stimulant injector]]" gives none.
-    private static int? NumberOutsideLinks(WikiObjectiveLine l) =>
+    internal static int? NumberOutsideLinks(WikiObjectiveLine l) =>
         WikiText.FirstNumber(l.Links.Select(k => k.Shown).Where(s => s.Length > 0).Aggregate(l.Plain, (s, shown) => s.Replace(shown, " ")));
 
-    private static bool IsHandOver(WikiItemRow r) => r.Requirement.Contains("hand", StringComparison.OrdinalIgnoreCase);
+    internal static bool IsHandOver(WikiItemRow r) => r.Requirement.Contains("hand", StringComparison.OrdinalIgnoreCase);
 
-    private static bool HandOverLine(WikiObjectiveLine l) => l.Plain.StartsWith("Hand over", StringComparison.OrdinalIgnoreCase);
+    internal static bool HandOverLine(WikiObjectiveLine l) => l.Plain.StartsWith("Hand over", StringComparison.OrdinalIgnoreCase);
 
     private static Claim Settle(Claim c, QuestHistory? history, Catalogue cat, IReadOnlyList<Needs>? tdNeeds, IReadOnlyList<Needs>? wikiNeeds, string? doubt)
     {

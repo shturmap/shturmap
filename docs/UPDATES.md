@@ -73,7 +73,8 @@ are told the chapters aren't shown (owner, 2026-10-09): the tour's last chapter 
 (`MainWindow.xaml`), the README's and the website's FAQ, and the release notes. Once Shturmap reads them, those lines go.
 
 Then `shturmap-cli wiki-check --trader all` (DESIGN.md §3): every trader's PvE quests against their wiki pages, into
-the data folder's `wiki-check`, with the pictures of pages that have open claims listed (their addresses and credits);
+the data folder's `wiki-check`, with the pictures of pages that have open claims listed (their addresses and credits),
+and the wiki's quests tarkov.dev lacks in `wiki-check\missing` (its summary.txt counts them by class);
 the developer view's review window
 (PLAY, QUEST FACTS) then shows what is open, and "CHANGED SINCE YOUR ANSWER" where a page or a quest record changed.
 

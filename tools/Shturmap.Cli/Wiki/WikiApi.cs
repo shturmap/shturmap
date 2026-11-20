@@ -8,6 +8,9 @@ namespace Shturmap.Cli.Wiki;
 /// revision before it, and when it was saved.</summary>
 internal sealed record WikiRevision(string Asked, string Title, long PageId, long RevId, long ParentId, DateTimeOffset Timestamp);
 
+/// <summary>A member of a wiki category: an article, or a subcategory ("Category:…").</summary>
+internal sealed record WikiMember(long PageId, string Title, bool Subcategory);
+
 /// <summary>A revision's source as kept in the cache, with when it was read from the wiki.</summary>
 internal sealed record WikiPageSource(string Title, long PageId, long RevId, long ParentId, DateTimeOffset Timestamp, DateTimeOffset ReadAt, string Content);
 
@@ -78,6 +81,38 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
         }
         return found;
     }
+
+    /// <summary>The API's list=categorymembers takes up to 500 members per request.</summary>
+    public const int MembersBatch = 500;
+
+    /// <summary>The articles and subcategories of a category ("Category:Quests"), with their page ids, every page of
+    /// the answer followed (cmcontinue).</summary>
+    public async Task<List<WikiMember>> CategoryMembersAsync(string category, CancellationToken ct = default)
+    {
+        var found = new List<WikiMember>();
+        string? next = null;
+        do
+        {
+            var query = new Dictionary<string, string>
+            {
+                ["action"] = "query", ["list"] = "categorymembers", ["cmtitle"] = category, ["cmtype"] = "page|subcat", ["cmnamespace"] = "0|14",
+                ["cmprop"] = "ids|title|type", ["cmlimit"] = MembersBatch.ToString(System.Globalization.CultureInfo.InvariantCulture), ["format"] = "json", ["formatversion"] = "2",
+            };
+            if (next is not null)
+                query["cmcontinue"] = next;
+            var json = await QueryAsync(query, ct);
+            found.AddRange(Members(json));
+            next = json?["continue"]?["cmcontinue"]?.GetValue<string>();
+        }
+        while (next is not null);
+        return found;
+    }
+
+    /// <summary>Reads a categorymembers answer: articles (namespace 0) and subcategories (14).</summary>
+    internal static IEnumerable<WikiMember> Members(JsonNode? json) =>
+        (json?["query"]?["categorymembers"]?.AsArray() ?? []).OfType<JsonNode>()
+            .Where(m => m["ns"]?.GetValue<int>() is 0 or 14 && m["title"] is not null && m["pageid"] is not null)
+            .Select(m => new WikiMember(m["pageid"]!.GetValue<long>(), m["title"]!.GetValue<string>(), m["ns"]!.GetValue<int>() == 14));
 
     /// <summary>Reads the ids answer: each asked title through the wiki's normalisation and redirects to its page.</summary>
     internal static IEnumerable<WikiRevision> Revisions(JsonNode? json, IEnumerable<string> asked)

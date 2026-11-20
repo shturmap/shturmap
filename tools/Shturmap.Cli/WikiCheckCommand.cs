@@ -19,7 +19,8 @@ namespace Shturmap.Cli;
 /// it must lie outside the repository: page sources and claims are the wiki's and tarkov.dev's data, never committed.
 /// For the quests with an open claim it lists the pictures their pages' Objectives and Guide sections show, with their
 /// credits, without downloading them (WikiPictures), and keeps the site's licence once. The quest history is read from the data folder's shturmap.db, opened
-/// read only.
+/// read only. With "all" it also writes, to the out folder's missing folder, the wiki's quest pages and story chapters
+/// no tarkov.dev quest points to and the tarkov.dev quests without a wiki page (WikiMissing).
 /// </summary>
 internal static class WikiCheckCommand
 {
@@ -85,6 +86,97 @@ internal static class WikiCheckCommand
                 Console.WriteLine($"== {traders[i]}");
             await RunTraderAsync(traders[i], outs[i], paths, data, quests, cat, tarkovDevFile, pictures);
         }
+        if (traders.Count > 1)
+        {
+            Console.WriteLine("== wiki pages tarkov.dev lacks");
+            await RunMissingAsync(WikiCheckPlan.OutFolder(Arg("--out"), paths.Root, WikiMissing.Folder, true), paths, quests, cat, tarkovDevFile);
+        }
+    }
+
+    // A line of claims.jsonl: the claim with where each side's value came from.
+    private static JsonObject ClaimLine(Claim c, string trader, WikiPageSource? source, JsonObject tarkovDevFile, string fingerprint) => new()
+    {
+        ["questId"] = c.QuestId, ["questName"] = c.QuestName, ["trader"] = trader, ["factKind"] = c.FactKind,
+        ["tarkovDevValue"] = c.TarkovDevValue, ["wikiValue"] = c.WikiValue, ["verdict"] = c.Verdict, ["settledBy"] = c.SettledBy,
+        ["wikiTitle"] = source?.Title ?? "", ["wikiPageId"] = source?.PageId ?? 0, ["wikiRevId"] = source?.RevId ?? 0,
+        ["wikiRevTimestamp"] = source?.Timestamp.ToString("O"), ["wikiReadAt"] = source?.ReadAt.ToString("O"),
+        ["tarkovDevFile"] = tarkovDevFile.DeepClone(), ["tarkovDevQuestFingerprint"] = fingerprint,
+        ["parseNotes"] = new JsonArray([.. c.Notes.Select(n => (JsonNode)n)]),
+    };
+
+    // The other direction (WikiMissing): the wiki's quest pages and story chapters no tarkov.dev quest points to, and
+    // the tarkov.dev quests the wiki has no page for. Asks the wiki for category members and revisions only.
+    private static async Task RunMissingAsync(string outFolder, Shturmap.Session.AppPaths paths, List<TdQuest> quests, Catalogue cat, JsonObject tarkovDevFile)
+    {
+        var wiki = new WikiApi(WikiApi.CreateClient(CachedHttp.UserAgent), Path.Combine(paths.CacheRoot, "wiki"));
+        var listed = await wiki.CategoryMembersAsync(WikiMissing.QuestsCategory);
+        foreach (var sub in listed.Where(m => m.Subcategory).ToList())
+            listed.AddRange(await wiki.CategoryMembersAsync(sub.Title));
+        var story = await wiki.CategoryMembersAsync(WikiMissing.StoryCategory);
+        var inStory = story.Where(m => !m.Subcategory).Select(m => m.PageId).ToHashSet();
+        var members = listed.Concat(story).Where(m => !m.Subcategory).DistinctBy(m => m.PageId).ToList();
+
+        // tarkov.dev's pages, through the wiki's redirects, so a member is matched by page id.
+        var tdRevisions = await wiki.RevisionIdsAsync(quests.Select(q => q.WikiTitle).OfType<string>().ToList());
+        var covered = tdRevisions.Select(r => r.PageId).ToHashSet();
+        var unmatched = WikiMissing.Unmatched(members, covered, cat);
+        var revisions = await wiki.RevisionIdsAsync(unmatched.Select(m => m.Title).ToList());
+        var sources = (await wiki.SourcesAsync(revisions)).ToDictionary(s => s.PageId);
+
+        var traders = cat.TraderNames.Values.ToList();
+        var counts = new Dictionary<string, int> { [WikiMissing.Covered] = members.Count - unmatched.Count };
+        var byClass = new Dictionary<string, List<string>>();
+        var claims = new List<Claim>();
+        Directory.CreateDirectory(outFolder);
+        var json = new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+        await using (var lines = new StreamWriter(Path.Combine(outFolder, "claims.jsonl"), false, new UTF8Encoding(false)))
+        {
+            foreach (var m in unmatched.OrderBy(m => m.Title, StringComparer.Ordinal))
+            {
+                var source = sources.GetValueOrDefault(m.PageId);
+                var page = source is null ? null : WikiText.Read(source.Content);
+                var kind = WikiMissing.Classify(m.Title, source?.Content, inStory.Contains(m.PageId), traders);
+                counts[kind] = counts.GetValueOrDefault(kind) + 1;
+                (byClass.TryGetValue(kind, out var titles) ? titles : byClass[kind] = []).Add(m.Title);
+                var (found, trader) = kind switch
+                {
+                    WikiMissing.MissingInTarkovDev => (WikiMissing.MissingClaims(m.PageId, m.Title, page!, cat, WikiMissing.GivenBy(page!, traders)!), WikiMissing.GivenBy(page!, traders)!),
+                    WikiMissing.StoryChapter when source is not null => ([WikiMissing.StoryClaim(m.PageId, m.Title, source.Content)], ""),
+                    _ => (new List<Claim>(), ""),
+                };
+                foreach (var c in found)
+                {
+                    claims.Add(c);
+                    await lines.WriteLineAsync(ClaimLine(c, trader, source, tarkovDevFile, "").ToJsonString(json));
+                }
+            }
+            var asked = tdRevisions.Select(r => r.Asked).ToHashSet();
+            foreach (var q in quests.Where(q => q.WikiTitle is null || !asked.Contains(q.WikiTitle)).OrderBy(q => q.Name, StringComparer.Ordinal))
+            {
+                var c = WikiMissing.WikiGap(q);
+                counts[WikiMissing.MissingOnWiki] = counts.GetValueOrDefault(WikiMissing.MissingOnWiki) + 1;
+                (byClass.TryGetValue(WikiMissing.MissingOnWiki, out var titles) ? titles : byClass[WikiMissing.MissingOnWiki] = []).Add(q.Name);
+                claims.Add(c);
+                await lines.WriteLineAsync(ClaimLine(c, q.TraderId is { } t ? cat.TraderNames.GetValueOrDefault(t, t) : "", null, tarkovDevFile, q.Fingerprint).ToJsonString(json));
+            }
+        }
+
+        var summary = new StringBuilder();
+        summary.AppendLine($"wiki-check, wiki pages tarkov.dev lacks: {members.Count} pages in {WikiMissing.QuestsCategory} (with {listed.Count(m => m.Subcategory)} subcategories) "
+                           + $"and {WikiMissing.StoryCategory}, {quests.Count} tarkov.dev quests, {wiki.Requests} wiki requests (category members and revisions)");
+        summary.AppendLine($"tarkov.dev: {tarkovDevFile["name"]}, downloaded {tarkovDevFile["downloadedAt"]}, ETag {tarkovDevFile["etag"]}");
+        summary.AppendLine($"claims: {claims.Count}");
+        summary.AppendLine();
+        summary.AppendLine("By class:");
+        foreach (var line in WikiMissing.CountLines(counts))
+            summary.AppendLine(line);
+        summary.AppendLine();
+        var missing = byClass.GetValueOrDefault(WikiMissing.MissingInTarkovDev) ?? [];
+        summary.AppendLine($"Missing in tarkov.dev ({missing.Count}{(missing.Count > 30 ? ", the first 30" : "")}): {string.Join("; ", missing.Take(30))}");
+        summary.AppendLine($"Story chapters ({byClass.GetValueOrDefault(WikiMissing.StoryChapter)?.Count ?? 0}): {string.Join("; ", byClass.GetValueOrDefault(WikiMissing.StoryChapter) ?? [])}");
+        await File.WriteAllTextAsync(Path.Combine(outFolder, "summary.txt"), summary.ToString(), new UTF8Encoding(false));
+        Console.Write(summary.ToString());
+        Console.WriteLine($"Written: {Path.Combine(outFolder, "claims.jsonl")}, summary.txt");
     }
 
     private static async Task RunTraderAsync(string traderName, string outFolder, Shturmap.Session.AppPaths paths, GameData data, List<TdQuest> quests,
@@ -140,16 +232,7 @@ internal static class WikiCheckCommand
                 foreach (var c in WikiCompare.Compare(q, page, cat, history))
                 {
                     claims.Add(c);
-                    var line = new JsonObject
-                    {
-                        ["questId"] = c.QuestId, ["questName"] = c.QuestName, ["trader"] = trader.Name, ["factKind"] = c.FactKind,
-                        ["tarkovDevValue"] = c.TarkovDevValue, ["wikiValue"] = c.WikiValue, ["verdict"] = c.Verdict, ["settledBy"] = c.SettledBy,
-                        ["wikiTitle"] = source.Title, ["wikiPageId"] = source.PageId, ["wikiRevId"] = source.RevId,
-                        ["wikiRevTimestamp"] = source.Timestamp.ToString("O"), ["wikiReadAt"] = source.ReadAt.ToString("O"),
-                        ["tarkovDevFile"] = tarkovDevFile.DeepClone(), ["tarkovDevQuestFingerprint"] = q.Fingerprint,
-                        ["parseNotes"] = new JsonArray([.. c.Notes.Select(n => (JsonNode)n)]),
-                    };
-                    await lines.WriteLineAsync(line.ToJsonString(json));
+                    await lines.WriteLineAsync(ClaimLine(c, trader.Name, source, tarkovDevFile, q.Fingerprint).ToJsonString(json));
                 }
             }
         }
