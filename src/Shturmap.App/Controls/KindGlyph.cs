@@ -14,7 +14,7 @@ public sealed partial class KindGlyph : Grid
         nameof(Kind), typeof(ObjectiveKind), typeof(KindGlyph), new PropertyMetadata(ObjectiveKind.Trader, (d, _) => ((KindGlyph)d).Update()));
 
     public static readonly DependencyProperty BrushProperty = DependencyProperty.Register(
-        nameof(Brush), typeof(Brush), typeof(KindGlyph), new PropertyMetadata(null, (d, _) => ((KindGlyph)d).Update()));
+        nameof(Brush), typeof(Brush), typeof(KindGlyph), new PropertyMetadata(null, (d, _) => ((KindGlyph)d).Recolour()));
 
     public KindGlyph()
     {
@@ -52,12 +52,25 @@ public sealed partial class KindGlyph : Grid
             Stretch = Stretch.Uniform,
             Width = 15,
             Height = 15,
-            Fill = Brush ?? (Brush)Application.Current.Resources["InkBrush"],
+            Fill = FillBrush(),
         };
         ToolTipService.SetToolTip(this, QuestTaxonomy.Tip(Kind));
         Children.Add(icon);
         _icon = icon;
         Breathe(_scale?.ScaleX ?? 1, _opacity);
+    }
+
+    private Brush FillBrush() => Brush ?? (Brush)Application.Current.Resources["InkBrush"];
+
+    // A new brush only recolours the shape; its tooltip stays. A highlighted row puts its glyph's brush back as it leaves
+    // the window, and a tooltip set on a glyph leaving the window can throw: Shturmap closed when a task was unticked
+    // (Sentry SHTURMAP-9).
+    private void Recolour()
+    {
+        if (_icon is null)
+            Update();
+        else
+            _icon.Fill = FillBrush();
     }
 
     private Microsoft.UI.Xaml.Shapes.Path? _icon;
