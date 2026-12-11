@@ -68,7 +68,8 @@ Shturmap reads only files the game writes for the player, plus public community 
 - screenshot **file names** in `Documents\Escape from Tarkov\Screenshots`, for positions; of a screenshot taken in
   a raid, **the top right corner of its picture**, for the game's extract list; and of a screenshot taken in the
   menus, **the item grids its picture shows**, for the items the active quests need (both below; the player can turn
-  each off, and no other part of any picture is looked at);
+  each off, and no other part of any picture is looked at); **Redesign** (owner, 2026-12-11): the player may choose
+  the screenshots folder (CHOOSE SCREENSHOTS FOLDER…); docs/REDESIGN.md §8 binds until built;
 - `application_*.log` and `push-notifications_*.log` in the game's `Logs` folder, with shared read access;
 - `Control.ini` and `Game.ini`, read-only.
 
@@ -1233,6 +1234,8 @@ quoting it anywhere new.
    2026-10-31 and 2026-11-01; "Halloween", *What moves*, *The reactions*). (Until 2026-10-04 this also said "primary text
    ≥ 14 px, numbers in a monospaced face"; the app never kept to either, and the owner dropped the rule: "the 14px rule
    is not necessary".)
+   **Redesign** (owner, 2026-12-11): more motion where the window changes (lists, cards, Plan to raid, the desk);
+   docs/REDESIGN.md §6 binds until built.
 3. **One window, three states** (owner, 2026-10-19: "one raid planning view and one stash desk view"; from a panel:
    A1; until then "One window, two states", *Plan* and *Raid*). *Plan* or *Desk* while in the menus, *Raid* while
    loading or in a raid. The switch to *Raid* and back to *Plan* is automatic, from the desk too: a raid loading always
@@ -1532,6 +1535,10 @@ quoting it anywhere new.
 
 ### Design system
 
+**Redesign** (owner, 2026-12-11): Field kit. Its colours, type, shapes, grounds and motions in docs/REDESIGN.md bind
+for the app until built, and replace the values below as each part lands; the website, README and brand keep this
+section's values until a later decision.
+
 One set of colours, type, shapes, motion, icons and words for the app, the map, the README, the website and the
 release notes (owner, 2026-10-02: "make sure the colours, fonts and general design are consistent in the app, the
 readme and the future website"; written down 2026-10-03). The sections below ("Visual language", "Logo", "Map
@@ -1725,6 +1732,9 @@ notes: plain Markdown, the same words. A change to the design system changes thi
 website's CSS together, and `DesignTokenTests` check the colours.
 
 ### Visual language
+
+**Redesign** (owner, 2026-12-11): the look below gives way to Field kit (chem-light yellow for quests, grounds per
+group, the map artwork tinted, quest markers as square tags); docs/REDESIGN.md binds until built.
 
 The game's own UI, pared down: what a Tarkov player already reads at a glance, with nothing added for show.
 No stock Windows look (no Mica, no rounded Fluent controls, no pills).
@@ -2239,6 +2249,9 @@ through the same timer and player, at its real volume.
   **gear** (settings, `E713`, Ctrl+,). Owner, 2026-10-03: "It's not clear that the settings are with the
   questionmark on the top right. It should probably be a questionmark for the help and then a settings button next
   to it", and "there should be a separate feedback/bugreport button".
+  **Redesign** (owner, 2026-12-11): a mode chip after the mode, and the inputs shown only while one is missing, with
+  help on how to fix it (neutral words while it is still looked for or loading, the help per failure);
+  docs/REDESIGN.md §8 and §9 bind until built.
   The mode is a plain label from the game's log, with no chooser (owner, 2026-10-03, replacing a PvE/PvP/Seasonal
   dropdown). Evidence: every session in the study's application logs (a few dozen over seven weeks) has `Session
   mode: Pve | Regular | PvpSeason` 8–11 s after the game starts, a switch within a session writes a new line (seen
@@ -3994,6 +4007,9 @@ through the same timer and player, at its real volume.
 
 ### Map drawing
 
+**Redesign** (owner, 2026-12-11): quest markers become square tags, the artwork is tinted into the olive ground and
+the grid names every square; docs/REDESIGN.md §5 binds until built.
+
 Rules from a cartography review of the map (2026-10-02; the owner approved its twelve changes, with the change to
 spawns below).
 
@@ -5134,6 +5150,9 @@ Shturmap, and a full pass over the stash is the reset for those. The surface:
 
 Cards behave like the nested tooltips in Crusader Kings III:
 
+**Redesign** (owner, 2026-12-11): a card on a rail row or map marker opens at 0.43 s, readable at 0.65 s, and opens,
+switches and closes with the motions of docs/REDESIGN.md §6 and §7, which bind until built.
+
 1. **Hover**: rest the pointer on a quest, key or item for 0.65 s on a rail row or map marker (the study log: 62 %
    of cards opened from lists closed within a second, opened by a pointer passing over), 0.4 s on a row on a card,
    and its card appears beside it, solid (owner, 2026-11-01: "we currently have the semi-opaque mode and then when
@@ -5194,7 +5213,9 @@ need cell or a glyph on a folded Plan card, is not a row: its row is). A card th
 (its hover card) opens with the row already in view, without motion; a card already open, and the rail, scroll with
 the scroll view's own short animation, at once with Windows' animation effects off. Only the pointer on the map moves a
 list: in a list or on a card it moves none, since a list never moves under the pointer, and the rail or a card moving
-beside the row being read would lose the reader's place. When the light goes, the list stays where it took it, but for
+beside the row being read would lose the reader's place. **Redesign** (owner, 2026-12-11): the player's own picks,
+unpicks, ticks and unticks re-order a list under the pointer; other re-orders still wait for the pointer to leave;
+docs/REDESIGN.md §6 binds until built. When the light goes, the list stays where it took it, but for
 the rail in a raid: there, as the light from the map goes out (the pointer off the map's places, nothing lit from the
 map any more), the rail goes back to where it stood before the light moved it, so the raid card's glance, NEXT and EXIT,
 stands in view again (principle 2; a UI check of 2026-11-01 found the rail left scrolled past them once the pointer had
@@ -6672,6 +6693,9 @@ restart. A failure that won't pass by itself (data in a shape Shturmap can't rea
 asked for again in that session.
 When the game language's texts arrive late (below), the sources load again in that language: station names are
 part of the texts.
+
+**Redesign** (owner, 2026-12-11): the data help's TRY AGAIN NOW asks at once, besides the schedule below;
+docs/REDESIGN.md §8 binds until built.
 
 **Asking again** (`RetrySchedule`; owner, 2026-10-04: no unnecessary load on tarkov.dev). After a failure that may pass,
 tarkov.dev is asked again after 2, 4, 8 and 16 minutes, then every 30 minutes for as long as it fails; a success, or the
