@@ -170,6 +170,23 @@ public class SafetyTests
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
     }
 
+    // The game's own scene files are read by the developer CLI's zones command alone (owner, 2026-12-11; docs/DESIGN.md
+    // §2): its reader lives in tools\Shturmap.Cli\Zones, and nothing the app ships names it or the files it reads.
+    private static readonly string[] SceneReading =
+        ["globalgamemanagers", "ScenesPreset", "UnityFS", "EscapeFromTarkov_Data", "Shturmap.Cli.Zones", "SceneZones", "SerializedFile"];
+
+    [Fact]
+    public void Shipped_code_never_reads_the_games_scene_files()
+    {
+        var src = Path.Combine(RepositoryRoot(), "src");
+        var violations = Lines(src)
+            .SelectMany(l => SceneReading.Where(token => l.Text.Contains(token, StringComparison.Ordinal))
+                .Select(token => $"{Path.GetRelativePath(src, l.File)}:{l.Line} names {token}: the game's scene files are the zones command's (tools)"))
+            .ToList();
+        Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
+        Assert.True(File.Exists(Path.Combine(RepositoryRoot(), "tools", "Shturmap.Cli", "Zones", "SceneZones.cs")), "the scene reader moved: point this test at it");
+    }
+
     // The shipped code's lines, comments left out.
     private static IEnumerable<(string File, int Line, string Text)> Lines(string src) =>
         Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)

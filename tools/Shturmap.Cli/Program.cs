@@ -78,6 +78,9 @@ switch (command)
     case "wiki-check":
         await Shturmap.Cli.WikiCheckCommand.RunAsync(args.Skip(1).ToList());
         break;
+    case "zones":
+        Shturmap.Cli.ZonesCommand.Run(args.Skip(1).ToList());
+        break;
     case "ocr-compare":
         await Shturmap.Cli.Ocr.OcrSpike.RunAsync(args.Skip(1).ToList());
         break;
@@ -178,6 +181,12 @@ switch (command)
                                             and the pictures of pages with open claims listed in its images folder
                                             (their addresses and credits, not the pictures); the quest
                                             history read only
+            shturmap-cli zones [--verify] [--install <folder>]  the quest zones in the installed game's scene files
+                                            (read-only, only while the game is closed) against tarkov.dev's in the
+                                            shared cache and the previous run: zones.jsonl, diff.jsonl, manifest.json
+                                            and summary.txt in the data folder's zones folder, the previous run's in
+                                            zones\runs; files unchanged by size and last write (--verify: and SHA-256)
+                                            reuse the previous zones without reading a scene
             shturmap-cli study [on|off]      developer builds: show or set the "Keep a study log" switch (Shturmap closed)
 
             --data <folder>                  any command: that data folder instead of %LOCALAPPDATA%\Shturmap-dev;

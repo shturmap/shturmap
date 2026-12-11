@@ -20,6 +20,12 @@
     <Compile Include="..\..\tools\Shturmap.Cli\Wiki\*.cs" LinkBase="Wiki" />
   </ItemGroup>
 
+  <!-- The developer CLI's zones command (tools\Shturmap.Cli\Zones): its reader of the game's scene files and its
+       comparisons, Windows-free, compiled in here as they are and tested on made-up bytes only. -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\Shturmap.Cli\Zones\*.cs" LinkBase="Zones" />
+  </ItemGroup>
+
   <!-- The developer view's review of quest facts (src\Shturmap.App\Dev\Review): its pure parts, Windows-free, compiled in
        here as they are; like every Dev file they are wholly inside #if DEVTOOLS, so a Release build of the tests has none. -->
   <ItemGroup>

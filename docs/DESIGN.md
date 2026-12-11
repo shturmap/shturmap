@@ -878,6 +878,28 @@ since 2026-11-01 an item's on the stash desk's card, the item file's `wikiLink`;
 one is offered only when it is an https address on the Escape from Tarkov wiki (`OutsideLink`); anything else in
 that field is no link, since a click would start whatever program Windows has registered for it.
 
+**The game's scene files are read by a developer command, never by the app** (owner, 2026-12-11). The developer CLI's
+`zones` reads the quest zones (their ids and boxes) out of the installed game's scene files, to check tarkov.dev's
+objective places against the game's own. It is kept this narrow (`tools\Shturmap.Cli\Zones`):
+
+- **Which files:** `globalgamemanagers` (the build's scene list), the map preset bundles in
+  `StreamingAssets\Windows\maps`, the `level` files those presets name, and `ConsistencyInfo` for the install's
+  version. Not `GameAssembly.dll`, `il2cpp_data`, `globalgamemanagers.assets`, BattlEye, `Logs` or anything of the
+  player's.
+- **How:** only while the game is closed. The command looks for `EscapeFromTarkov.exe` by name in the process list,
+  refuses while it runs, and never opens, asks or touches the process. Each file is opened read-only, shared for
+  reading, writing and deleting, and is never mapped, locked, copied or changed. Nothing is written under the install.
+  Its output goes to the data folder's `zones`, outside the repository.
+- **What is kept:** per zone, its id, the GameObject's name, the box's world center, size, axes and corners, and where
+  it came from (level, object ids), plus a manifest with every file's size, last write and SHA-256. No art, no game
+  file and no dump goes into the repository or its tests; tests draw their own bytes.
+- **Never in the app:** a release has none of it. `SafetyTests` fails if `src/` names the scene files or the reader.
+
+The risk is named: BSG's licence (4.3.4, below) and its terms very likely forbid extracting data from the game's
+files, more plainly than they forbid reading logs or screenshots. The owner accepted that for a developer's own install
+(2026-12-11). The anti-cheat risk is judged low: no process is touched and the game is closed. Corrected places are to
+reach players through Shturmap's own corrections file (owner, 2026-12-11), which is still to be built.
+
 BSG's licence agreement, read literally, covers all companion tools: 4.3.4 (text of 2026-06-15) forbids "outside
 software that captures, collects, counts or otherwise 'retrieves' information reproduced or stored by the Game
 Launcher Application or the Game", unless BSG permits it "at its own exclusive and absolute discretion"; no tool has
@@ -885,7 +907,8 @@ been permitted. The owner accepted that residual risk. Do not widen the boundary
 extract list's corner of a screenshot (above, 2026-10-05), the item grids of a menu screenshot (2026-10-11), the
 operational tasks' table (2026-10-19), those grids against the whole catalogue for the stash desk (2026-10-19; its
 reading and view built, step B) and the item grids of an in-raid screenshot that shows an inventory screen, for the
-in-raid glance (2026-10-19; its reading and its plate built the same day).
+in-raid glance (2026-10-19; its reading and its plate built the same day), and the developer CLI's reading of the
+game's scene files (2026-12-11).
 
 What players accept and what they don't (web research of 2026-10-03: a dozen screenshot-position tools, BSG's
 pages and licence, about a dozen Reddit threads). BSG documents the coordinates in screenshot names itself (support
@@ -6116,6 +6139,24 @@ committing app changes (CLAUDE.md).
   by whoever fixes Shturmap). `shturmap-cli drift [mode]` prints the same report for the cache against the kept snapshot
   by hand (docs/UPDATES.md, step 1; `--keep`, `--save <file>`, or two snapshot files against each other). A release has
   none of it (`#if DEVTOOLS`; the comparison itself is a plain class of the data layer, as `GameBuild` is).
+- **The game's quest zones** (owner, 2026-12-11; §2). `shturmap-cli zones [--verify] [--install <folder>]` reads, with
+  the game closed, the build's scene list, the map preset bundles' scene paths and, in the levels they name, the
+  MonoBehaviours of the four zone scripts (by their PathIDs in `globalgamemanagers.assets`; the scenes carry no type
+  trees, so the reader knows the native layouts of GameObject, Transform, BoxCollider and the zone's first string). It
+  writes to the data folder's `zones`:
+  - `zones.jsonl`: one line per zone volume: map, id with its exact bytes, families, world center, size, axes, corners,
+    top and bottom, and source.
+  - `manifest.json`: run times, game version, Unity version, and every file read with its size, last write and
+    SHA-256, plus the tarkov.dev cache files compared against with their fetch time and SHA-256.
+  - `diff.jsonl` and `summary.txt`: against tarkov.dev's PvE and regular zones from the shared cache (same place within
+    1 cm, position or shape differs with metres, only in the game files, only in tarkov.dev) and against the previous
+    run (new, moved, gone).
+
+  The previous run's files move to `zones\runs\<time>`. A run whose files kept their size and last write (and, with
+  `--verify`, their SHA-256) reuses the last reading without opening a scene, and redoes only the comparison when
+  tarkov.dev's cache changed. The first run (2026-12-11) read 3.33 GB in about 5 s; a reused run takes under a second.
+  The four script PathIDs are constants: after a game patch, a summary with no or fewer zones means they moved
+  (docs/UPDATES.md, step 4.11).
 - **The icon.** `brand\build.cs` makes `Shturmap-dev.ico`: the same mark, only recoloured, on the app's "kept" cyan
   (#3FD2E0) plate with the Ш in the plate's dark. `Logo.Dev` picks the variant; `.\eng\dotnet.ps1 run brand\build.cs
   -- dev-panel <png>` draws all three candidates beside the release icon (a cyan plate, a cyan band across the foot,
