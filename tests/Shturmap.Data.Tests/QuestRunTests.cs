@@ -23,7 +23,7 @@ public sealed class QuestRunTests
         Assert.Equal(4, first.Items.Count(i => i.Key.Contains("task:")));
         Assert.Equal(5, first.Items.Count(i => i.Source == "wiki"));
         Assert.Equal(2, first.Items.Count(i => i.Source == "history"));
-        Assert.Single(first.Items.Where(i => i.Source == "game"));
+        Assert.Single(first.Items, i => i.Source == "game");
         Assert.Equal(first.Items.Count, f.Lines().Count);
         Assert.Equal(1, f.Wiki.PageRequests);
         Assert.Equal(1, f.Wiki.IndexRequests);
@@ -191,6 +191,141 @@ public sealed class QuestRunTests
         Assert.Equal("game", Assert.Single(f.Lines().Skip(count)).Source);
     }
 
+    [Fact]
+    public async Task Unchanged_facts_are_carried_without_appending_a_decision()
+    {
+        using var f = new Fixture();
+        var first = await f.Run();
+        var facts = File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "facts.jsonl"));
+        var decisions = File.ReadAllLines(Path.Combine(f.Root, "quest-run", "decisions.jsonl")).Length;
+        Assert.True(decisions > 0);
+        var second = await f.Run();
+        Assert.Equal(0, second.FactsExtracted);
+        Assert.Equal(first.FactsExtracted, second.FactsCarried);
+        Assert.Equal(facts, File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "facts.jsonl")));
+        Assert.Equal(decisions, File.ReadAllLines(Path.Combine(f.Root, "quest-run", "decisions.jsonl")).Length);
+    }
+
+    [Fact]
+    public async Task One_changed_source_value_appends_exactly_one_decision_with_the_objective_or_fact_key()
+    {
+        using var f = new Fixture();
+        await f.Run();
+        var path = Path.Combine(f.Root, "quest-run", "decisions.jsonl");
+        var count = File.ReadAllLines(path).Length;
+        var tasks = Path.Combine(f.DataCache, "pve_tasks.json");
+        var body = JsonNode.Parse(File.ReadAllText(tasks))!;
+        body["data"]!["tasks"]!["quest-a"]!["minPlayerLevel"] = 8;
+        File.WriteAllText(tasks, body.ToJsonString());
+        await f.Run();
+        var change = JsonSerializer.Deserialize<QuestFact>(Assert.Single(File.ReadAllLines(path).Skip(count)), QuestRunReader.Json)!;
+        Assert.Equal(WikiCompare.MinLevel, change.Kind);
+        Assert.Equal(8, change.Result.Value!.GetValue<int>());
+        Assert.Equal(1, change.Since);
+        Assert.Equal(1, change.Previous!.Run);
+    }
+
+    [Fact]
+    public async Task A_new_revision_with_the_same_facts_does_not_append_decisions()
+    {
+        using var f = new Fixture();
+        await f.Run();
+        var path = Path.Combine(f.Root, "quest-run", "decisions.jsonl");
+        var before = File.ReadAllBytes(path);
+        f.Wiki.Revision = 102;
+        await f.Run();
+        Assert.Equal(before, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public async Task As_of_reextracts_byte_identical_facts_without_reading_live_inputs_or_appending_logs()
+    {
+        using var f = new Fixture();
+        var first = await f.Run();
+        var original = File.ReadAllBytes(first.FactsPath!);
+        var bodyPath = Path.Combine(f.DataCache, "pve_tasks.json");
+        var body = JsonNode.Parse(File.ReadAllText(bodyPath))!;
+        body["data"]!["tasks"]!["quest-a"]!["minPlayerLevel"] = 8;
+        File.WriteAllText(bodyPath, body.ToJsonString());
+        await f.Run();
+        var second = File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "facts.jsonl"));
+        var decisions = File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "decisions.jsonl"));
+        var sources = File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "sources.jsonl"));
+        Directory.Delete(f.DataCache, true);
+        Directory.Delete(Path.Combine(f.Root, "zones"), true);
+        foreach (var database in Directory.GetFiles(f.Root, "*.db"))
+            File.Delete(database);
+        var requests = f.Wiki.Total;
+        var refreshes = f.Refreshes;
+        var zones = f.ZoneReads;
+        await f.Run(offline: true, asOf: 1);
+        Assert.Equal(original, File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "facts.jsonl")));
+        await f.Run(offline: true, asOf: 2);
+        Assert.Equal(second, File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "facts.jsonl")));
+        Assert.Equal(decisions, File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "decisions.jsonl")));
+        Assert.Equal(sources, File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "sources.jsonl")));
+        Assert.Equal(requests, f.Wiki.Total);
+        Assert.Equal(refreshes, f.Refreshes);
+        Assert.Equal(zones, f.ZoneReads);
+        Assert.Equal(2, Directory.GetDirectories(Path.Combine(f.Root, "quest-run", "runs")).Length);
+    }
+
+    [Fact]
+    public async Task Parser_or_rules_changes_recompute_cached_sources_without_requests()
+    {
+        using var f = new Fixture();
+        var first = await f.Run();
+        var path = Path.Combine(f.Root, "quest-run", "runs", "1", "manifest.json");
+        var manifest = JsonNode.Parse(File.ReadAllText(path))!;
+        manifest["parserVersion"] = QuestRunFacts.ParserVersion - 1;
+        manifest["rulesVersion"] = QuestRunRules.RulesVersion - 1;
+        File.WriteAllText(path, manifest.ToJsonString());
+        var requests = f.Wiki.Total;
+        var refreshes = f.Refreshes;
+        var zones = f.ZoneReads;
+        var run = await f.Run();
+        Assert.Equal(0, run.Requests);
+        Assert.Equal(requests, f.Wiki.Total);
+        Assert.Equal(refreshes, f.Refreshes);
+        Assert.Equal(zones, f.ZoneReads);
+        Assert.Equal(first.FactCounts.Keys, run.FactCounts.Keys);
+        Assert.True(run.FactsExtracted > 0);
+    }
+
+    [Fact]
+    public async Task History_verdicts_and_summed_track_record_are_saved_in_the_manifest()
+    {
+        using var f = new Fixture();
+        f.Wiki.ContentA = "{{Infobox quest\n|previous = [[Test B]]\n}}\n==Objectives==\n* Test\n";
+        f.AddObservation("dev", 2, "quest-b", "Completed", "Log", "2026-01-02T00:00:00Z");
+        var first = await f.Run();
+        Assert.Equal(1, first.TrackRecord[WikiCompare.UnlockedBy].HistoryTarkovDev);
+        Assert.Equal(0, first.TrackRecord[WikiCompare.UnlockedBy].HistoryWiki);
+        var second = await f.Run();
+        Assert.Equal(1, second.TrackRecord[WikiCompare.UnlockedBy].HistoryTarkovDev);
+        Assert.Equal(2, second.TrackRecordTotal[WikiCompare.UnlockedBy].HistoryTarkovDev);
+        Assert.Contains("summed wiki 0, tarkov.dev 2", File.ReadAllText(Path.Combine(f.Root, "quest-run", "summary.txt")));
+    }
+
+    [Fact]
+    public async Task Standing_owner_answers_are_snapshotted_and_replayed()
+    {
+        using var f = new Fixture();
+        var first = await f.Run();
+        var fact = QuestRunFacts.ReadFacts(first.FactsPath).Single(f => f.Quest == "quest-a" && f.Kind == WikiCompare.MinLevel && f.Modes.Contains("pve"));
+        File.WriteAllText(Path.Combine(f.Root, "quest-run", "answers.jsonl"), new JsonObject
+        {
+            ["fact"] = fact.Fact, ["value"] = 12, ["pinned"] = true,
+        }.ToJsonString() + "\n");
+        var second = await f.Run();
+        var decided = QuestRunFacts.ReadFacts(second.FactsPath).Single(f => f.Fact == fact.Fact);
+        Assert.Equal("R0 owner", decided.Rule);
+        Assert.Equal(12, decided.Result.Value!.GetValue<int>());
+        File.Delete(Path.Combine(f.Root, "quest-run", "answers.jsonl"));
+        await f.Run(offline: true, asOf: 2);
+        Assert.Equal(File.ReadAllBytes(second.FactsPath!), File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "facts.jsonl")));
+    }
+
     private sealed class Fixture : IDisposable
     {
         public string Root { get; } = Path.Combine(Path.GetTempPath(), $"quest-run-{Guid.NewGuid():N}");
@@ -231,24 +366,25 @@ public sealed class QuestRunTests
             _wiki = new WikiApi(_client, Path.Combine(Root, "cache", "wiki"));
         }
 
-        public Task<QuestRunManifest> Run(bool offline = false) => new QuestRunReader(Root, DataCache, _wiki,
+        public Task<QuestRunManifest> Run(bool offline = false, int? asOf = null) => new QuestRunReader(Root, DataCache, _wiki,
             () => { Refreshes++; return RefreshData?.Invoke() ?? Task.FromResult(0); },
             () => { ZoneReads++; return new ZoneReading(Path.Combine(Root, "zones", "manifest.json"), "zones reused"); },
-            _databases).RunAsync(offline);
+            _databases).RunAsync(offline, asOf);
 
         public List<SourceItem> Lines() => File.ReadAllLines(Path.Combine(Root, "quest-run", "sources.jsonl"))
             .Select(l => JsonSerializer.Deserialize<SourceItem>(l, QuestRunReader.Json)!).ToList();
 
-        public void AddObservation(string database, int id, string quest, string state, string source)
+        public void AddObservation(string database, int id, string quest, string state, string source, string at = "2026-01-01T00:00:00Z")
         {
             using var db = new SqliteConnection($"Data Source={_databases[database]};Pooling=False");
             db.Open();
             using var cmd = db.CreateCommand();
-            cmd.CommandText = "INSERT INTO observations VALUES ($id, 'Pve', $quest, $state, $source, '2026-01-01T00:00:00Z')";
+            cmd.CommandText = "INSERT INTO observations VALUES ($id, 'Pve', $quest, $state, $source, $at)";
             cmd.Parameters.AddWithValue("$id", id);
             cmd.Parameters.AddWithValue("$quest", quest);
             cmd.Parameters.AddWithValue("$state", state);
             cmd.Parameters.AddWithValue("$source", source);
+            cmd.Parameters.AddWithValue("$at", at);
             cmd.ExecuteNonQuery();
         }
 
@@ -284,6 +420,7 @@ public sealed class QuestRunTests
     private sealed class FakeWiki : HttpMessageHandler
     {
         public int Revision { get; set; } = 101;
+        public string? ContentA { get; set; }
         public int PageRequests { get; private set; }
         public int IndexRequests { get; private set; }
         public int CategoryRequests { get; private set; }
@@ -323,11 +460,11 @@ public sealed class QuestRunTests
             return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
         }
 
-        private static JsonObject Page(int revision, bool content)
+        private JsonObject Page(int revision, bool content)
         {
             var r = new JsonObject { ["revid"] = revision, ["parentid"] = revision - 1, ["timestamp"] = "2026-01-01T00:00:00Z" };
             if (content)
-                r["slots"] = new JsonObject { ["main"] = new JsonObject { ["content"] = $"Invented source {revision}" } };
+                r["slots"] = new JsonObject { ["main"] = new JsonObject { ["content"] = revision < 200 && ContentA is not null ? ContentA : $"Invented source {revision}" } };
             return new JsonObject { ["pageid"] = revision < 200 ? 1 : revision < 300 ? 2 : 3, ["title"] = revision < 200 ? "Test A" : revision < 300 ? "Test B" : "Test Extra", ["revisions"] = new JsonArray(r) };
         }
     }

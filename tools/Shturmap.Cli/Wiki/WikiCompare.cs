@@ -1,4 +1,6 @@
 using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 
 namespace Shturmap.Cli.Wiki;
@@ -6,7 +8,21 @@ namespace Shturmap.Cli.Wiki;
 /// <summary>One fact of one quest as both sources give it, how they compare and which rule settled it. Values are
 /// short facts (names, numbers, yes or no), never the wiki's sentences.</summary>
 internal sealed record Claim(string QuestId, string QuestName, string FactKind, string TarkovDevValue, string WikiValue,
-    string Verdict, string SettledBy, IReadOnlyList<string> Notes);
+    string Verdict, string SettledBy, IReadOnlyList<string> Notes)
+{
+    public string? Target { get; init; }
+    public string? WikiItemKey { get; init; }
+    public JsonNode? TarkovDevFact { get; init; }
+    public JsonNode? WikiFact { get; init; }
+    public IReadOnlyList<WikiNeed> TarkovDevNeeds { get; init; } = [];
+    public IReadOnlyList<WikiNeed> WikiNeeds { get; init; } = [];
+    public string? TarkovDevRuledOut { get; init; }
+    public string? WikiRuledOut { get; init; }
+}
+
+internal sealed record WikiNeed(string Quest, string Prerequisite, string State,
+    IReadOnlyList<WikiAlternative>? Alternatives = null);
+internal sealed record WikiAlternative(string QuestId, string State);
 
 /// <summary>
 /// Compares a quest's facts from tarkov.dev with its wiki page, and settles each claim by the first rule that applies:
@@ -32,11 +48,14 @@ internal static partial class WikiCompare
     // The kinds the wiki fills where tarkov.dev has nothing (or only a global variable).
     private static readonly HashSet<string> Unlocks = [UnlockedBy, LeadsTo, Loyalty, LoyaltyQuests, MinLevel];
 
-    /// <summary>A claim's side that the history tests: one prerequisite, or a full group of alternatives.</summary>
-    private sealed record Needs(string Quest, string Prerequisite, string State,
-        IReadOnlyList<(string QuestId, string State)>? Alternatives = null);
+    private static JsonNode? Value<T>(T value) => JsonSerializer.SerializeToNode(value);
+    private static JsonArray Set(IEnumerable<string> values) => new([.. values.Distinct().Order(StringComparer.Ordinal).Select(v => (JsonNode)v)]);
+    private static JsonArray Requirements(IEnumerable<(string Key, string State)> values) => new([.. values.Distinct()
+        .OrderBy(v => v.Key, StringComparer.Ordinal).ThenBy(v => v.State, StringComparer.Ordinal)
+        .Select(v => (JsonNode)new JsonArray(v.Key, v.State))]);
 
-    public static List<Claim> Compare(TdQuest q, WikiQuestPage page, Catalogue cat, QuestHistory? history = null)
+    public static List<Claim> Compare(TdQuest q, WikiQuestPage page, Catalogue cat, QuestHistory? history = null,
+        IReadOnlyDictionary<string, WikiQuestPage>? pages = null, bool allFacts = false)
     {
         var claims = new List<Claim>();
         // Quests tarkov.dev keeps apart on one wiki page (one per faction, say): each is compared by its own id, and
@@ -45,12 +64,17 @@ internal static partial class WikiCompare
         var variantNote = variants.Count > 1 ? $"variant {variants.FindIndex(v => v.Id == q.Id) + 1} of {variants.Count}: tarkov.dev has {variants.Count} quests for this wiki page" : null;
         var contradictions = q.Objectives.Select(o => (o.Id, Note: Contradiction(o, cat))).Where(c => c.Note is not null).ToList();
         void Add(string kind, string td, string wiki, string verdict, List<string>? notes = null,
-            IReadOnlyList<Needs>? tdNeeds = null, IReadOnlyList<Needs>? wikiNeeds = null, string? doubt = null)
+            IReadOnlyList<WikiNeed>? tdNeeds = null, IReadOnlyList<WikiNeed>? wikiNeeds = null, string? doubt = null,
+            JsonNode? tdValue = null, JsonNode? wikiValue = null, string? target = null, string? wikiItemKey = null)
         {
             notes ??= [];
             if (variantNote is not null)
                 notes.Insert(0, variantNote);
-            claims.Add(Settle(new Claim(q.Id, q.Name, kind, td, wiki, verdict, "", notes), history, cat, tdNeeds, wikiNeeds, doubt));
+            claims.Add(Settle(new Claim(q.Id, q.Name, kind, td, wiki, verdict, "", notes)
+            {
+                Target = target, WikiItemKey = wikiItemKey, TarkovDevFact = tdValue, WikiFact = wikiValue,
+                TarkovDevNeeds = tdNeeds ?? [], WikiNeeds = wikiNeeds ?? [],
+            }, history, cat, tdNeeds, wikiNeeds, doubt));
         }
 
         // Unlocked by: tarkov.dev's prerequisites against the infobox's "previous". A quest counts by its page (the
@@ -88,10 +112,11 @@ internal static partial class WikiCompare
                 notes.Add("wiki lists a subset");
             Add(UnlockedBy, Join(tdReq.Select(r => $"{r.Name} ({r.State})").Distinct()), Join(wikiReq.Select(r => $"{r.Name} ({r.State})").Distinct()),
                 verdict, notes,
-                tdReq.Where(r => !wikiSet.Contains((r.Key, r.State))).Select(r => new Needs(q.Id, r.Id, r.State)).ToList(),
+                tdReq.Where(r => allFacts || !wikiSet.Contains((r.Key, r.State))).Select(r => new WikiNeed(q.Id, r.Id, r.State)).ToList(),
                 page.PreviousHasAlternatives && wikiReq.Count > 0
-                    ? [new Needs(q.Id, "", "", wikiReq.Select(r => (r.Id, r.State)).ToList())]
-                    : wikiReq.Where(r => r.Id.Length > 0 && !tdSet.Contains((r.Key, r.State))).Select(r => new Needs(q.Id, r.Id, r.State)).ToList());
+                    ? [new WikiNeed(q.Id, "", "", wikiReq.Select(r => new WikiAlternative(r.Id, r.State)).ToList())]
+                    : wikiReq.Where(r => r.Id.Length > 0 && (allFacts || !tdSet.Contains((r.Key, r.State)))).Select(r => new WikiNeed(q.Id, r.Id, r.State)).ToList(),
+                tdValue: Requirements(tdSet), wikiValue: Requirements(wikiSet));
         }
 
         // Leads to: the infobox's "leads to" against the quests that name this one as a prerequisite, each by its page.
@@ -103,6 +128,14 @@ internal static partial class WikiCompare
             string NameOf(string key) => key.StartsWith("wiki:", StringComparison.Ordinal) ? key[5..] : cat.QuestName(key);
             string StateFor(string next) =>
                 cat.Quests.TryGetValue(next, out var n) && n.Requires.FirstOrDefault(r => r.QuestId == q.Id) is { } r ? r.State : "completed";
+            WikiNeed NeedFor(string next, string state)
+            {
+                var title = cat.Quests.GetValueOrDefault(next)?.WikiTitle;
+                if (title is not null && pages?.GetValueOrDefault(title) is { PreviousHasAlternatives: true } other)
+                    return new WikiNeed(next, "", "", other.Previous.Select(p =>
+                        new WikiAlternative(cat.QuestByTitle(p.Title) ?? "", p.State)).ToList());
+                return new WikiNeed(next, q.Id, state);
+            }
             var notes = new List<string>();
             var verdict = VerdictOf(tdNext.ToHashSet(), wikiNext.ToHashSet());
             if (verdict == Differ && OnePart(tdNext.ToHashSet(), variants.Select(TdNext), wikiNext.ToHashSet()))
@@ -114,24 +147,27 @@ internal static partial class WikiCompare
                 notes.Add("wiki lists a subset");
             if (tdNext.Count > 0 || wikiNext.Count > 0)
                 Add(LeadsTo, Join(tdNext.Select(NameOf)), Join(wikiNext.Select(NameOf)), verdict, notes,
-                    tdIds.Where(n => !wikiNext.Contains(cat.Canonical(n))).Select(n => new Needs(n, q.Id, StateFor(n))).ToList(),
-                    wikiNext.Except(tdNext).Where(n => !n.StartsWith("wiki:", StringComparison.Ordinal)).Select(n => new Needs(n, q.Id, "completed")).ToList());
+                    tdIds.Where(n => allFacts || !wikiNext.Contains(cat.Canonical(n))).Select(n => new WikiNeed(n, q.Id, StateFor(n))).ToList(),
+                    (allFacts ? wikiNext : wikiNext.Except(tdNext)).Where(n => !n.StartsWith("wiki:", StringComparison.Ordinal)).Select(n => NeedFor(n, "completed")).ToList(),
+                    tdValue: Set(tdNext), wikiValue: Set(wikiNext));
         }
 
         // Loyalty level and "LL quests".
         if (q.TraderLevel is not null || page.LoyaltyLevel is not null)
         {
             var td = q.TraderLevel?.ToString() ?? (q.Variables.Count > 0 ? "none (global variable only)" : "none");
-            Add(Loyalty, td, page.LoyaltyLevel?.ToString() ?? "none", VerdictOf(q.TraderLevel, page.LoyaltyLevel));
+            Add(Loyalty, td, page.LoyaltyLevel?.ToString() ?? "none", VerdictOf(q.TraderLevel, page.LoyaltyLevel), tdValue: Value(q.TraderLevel), wikiValue: Value(page.LoyaltyLevel));
         }
         var variable = q.Variables.FirstOrDefault();
         if (variable is not null || page.LoyaltyQuests is not null)
             Add(LoyaltyQuests, variable is null ? "none" : $"{variable.Value} ({variable.VariableId})", page.LoyaltyQuests?.ToString() ?? "none",
-                VerdictOf(variable?.Value, page.LoyaltyQuests), q.Variables.Count > 1 ? [$"tarkov.dev: {q.Variables.Count} global variables"] : null);
+                VerdictOf(variable?.Value, page.LoyaltyQuests), q.Variables.Count > 1 ? [$"tarkov.dev: {q.Variables.Count} global variables"] : null,
+                tdValue: Value(variable?.Value), wikiValue: Value(page.LoyaltyQuests));
 
         // Min level, where the wiki gives one.
-        if (page.MinLevel is { } level)
-            Add(MinLevel, q.MinLevel > 0 ? q.MinLevel.ToString() : "none", level.ToString(), VerdictOf(q.MinLevel > 0 ? q.MinLevel : null, level));
+        if (page.MinLevel is not null || allFacts && q.MinLevel > 0)
+            Add(MinLevel, q.MinLevel > 0 ? q.MinLevel.ToString() : "none", page.MinLevel?.ToString() ?? "none", VerdictOf(q.MinLevel > 0 ? q.MinLevel : null, page.MinLevel),
+                tdValue: Value(q.MinLevel > 0 ? (int?)q.MinLevel : null), wikiValue: Value(page.MinLevel));
 
         // Objective maps: the maps of all objectives against the infobox's location and the maps the objectives link.
         {
@@ -157,12 +193,19 @@ internal static partial class WikiCompare
                 verdict = Agree;
                 notes.Add("tarkov.dev's variants together hold the wiki's maps");
             }
-            if (tdMaps.Count > 0 || wikiMaps.Count > 0)
-                Add(Maps, Join(tdMaps.Order()), Join(wikiMaps.Order()), verdict, notes, doubt: contradictions.FirstOrDefault().Note);
+            if (allFacts)
+                notes.AddRange(page.Location.Where(t => !cat.IsMap(t)).Select(t => "wiki: unresolved map " + t));
+            if (tdMaps.Count > 0 || wikiMaps.Count > 0 || allFacts && page.Location.Count > 0)
+                Add(Maps, Join(tdMaps.Order()), Join(wikiMaps.Order()), verdict, notes, doubt: contradictions.FirstOrDefault().Note,
+                    tdValue: Set(tdMaps.Select(MapId)), wikiValue: Set(wikiMaps.Select(MapId).Concat(
+                        allFacts ? page.Location.Where(t => !cat.IsMap(t)).Select(t => "wiki:" + t) : [])));
+            string MapId(string title) => cat.MapTitles.OrderBy(m => m.Key, StringComparer.Ordinal)
+                .FirstOrDefault(m => string.Equals(m.Value, title, StringComparison.OrdinalIgnoreCase)).Key ?? "wiki:" + title;
         }
 
-        HandOvers(q, page, cat, (kind, td, wiki, verdict, notes, objective) =>
-            Add(kind, td, wiki, verdict, notes, doubt: contradictions.FirstOrDefault(c => c.Id == objective).Note));
+        HandOvers(q, page, cat, (kind, td, wiki, verdict, notes, objective, tdValue, wikiValue, wikiItemKey) =>
+            Add(kind, td, wiki, verdict, notes, doubt: contradictions.FirstOrDefault(c => c.Id == objective).Note,
+                tdValue: tdValue, wikiValue: wikiValue, target: objective, wikiItemKey: wikiItemKey), allFacts);
 
         // Needed keys: tarkov.dev's against the keys the items table and the objectives name, without the ones handed
         // over (a key or keycard can be a hand-over item).
@@ -179,20 +222,22 @@ internal static partial class WikiCompare
             var notes = wikiKeys.Where(k => k.Ids.Count == 0).Select(k => $"wiki: key {k.Title} not found in tarkov.dev's items").ToList();
             if (tdKeys.Count > 0 || wikiIds.Count > 0)
                 Add(Keys, Join(tdKeys.Select(cat.ItemName).Order()), Join(wikiIds.Select(k => k.StartsWith("wiki:", StringComparison.Ordinal) ? k[5..] : cat.ItemName(k)).Order()),
-                    VerdictOf(tdKeys, wikiIds), notes);
+                    VerdictOf(tdKeys, wikiIds), notes, tdValue: Set(tdKeys), wikiValue: Set(wikiIds));
         }
 
-        if (page.Kappa is { } kappa)
-            Add(Kappa, YesNo(q.Kappa), YesNo(kappa), q.Kappa == kappa ? Agree : Differ, page.Historical ? ["wiki: historical content"] : null);
-        if (page.Lightkeeper is { } lk)
-            Add(Lightkeeper, YesNo(q.Lightkeeper), YesNo(lk), q.Lightkeeper == lk ? Agree : Differ);
+        if (allFacts || page.Kappa is not null)
+            Add(Kappa, YesNo(q.Kappa), page.Kappa is { } kappa ? YesNo(kappa) : "none", page.Kappa is null ? WikiSilent : q.Kappa == page.Kappa ? Agree : Differ,
+                page.Historical ? ["wiki: historical content"] : null, tdValue: Value(q.Kappa), wikiValue: Value(page.Kappa));
+        if (allFacts || page.Lightkeeper is not null)
+            Add(Lightkeeper, YesNo(q.Lightkeeper), page.Lightkeeper is { } lk ? YesNo(lk) : "none", page.Lightkeeper is null ? WikiSilent : q.Lightkeeper == page.Lightkeeper ? Agree : Differ,
+                tdValue: Value(q.Lightkeeper), wikiValue: Value(page.Lightkeeper));
         return claims;
     }
 
     // Each hand-over objective against the wiki's row for its item: the items table's, else an objective line that
     // links the item; then the wiki's hand-over rows no objective took.
     private static void HandOvers(TdQuest q, WikiQuestPage page, Catalogue cat,
-        Action<string, string, string, string, List<string>?, string?> add)
+        Action<string, string, string, string, List<string>?, string?, JsonNode?, JsonNode?, string?> add, bool allFacts)
     {
         var rows = page.Items.ToList();
         var used = new HashSet<WikiItemRow>();
@@ -231,18 +276,29 @@ internal static partial class WikiCompare
                 if (unnamed)
                     notes.Add("wiki: a hand-over line names no item by link");
                 var anyHandOver = handOverRows.Count > 0 || page.Objectives.Any(HandOverLine);
-                add(HandOverItem, tdName, "none", anyHandOver && !unnamed ? Differ : WikiSilent, notes, o.Id);
+                add(HandOverItem, tdName, "none", anyHandOver && !unnamed ? Differ : WikiSilent, notes, o.Id, Set(o.ItemIds), anyHandOver && !unnamed ? new JsonArray() : null, null);
                 continue;
             }
             var wikiName = row is not null ? Names(row.Items.Select(l => l.Target)) : Names(line!.Links.Where(k => cat.Names(k.Target, items)).Select(k => k.Target));
-            add(HandOverItem, tdName, wikiName, Agree, notes, o.Id);
+            var wikiItems = row?.Items ?? line!.Links.Where(k => cat.Names(k.Target, items)).ToList();
+            var resolved = wikiItems.SelectMany(l => (cat.ResolveItem(l.Target).FirstOrDefault(items.Contains) ?? cat.ResolveItem(l.Target).FirstOrDefault()) is { } id
+                ? new[] { id } : cat.Names(l.Target, items) ? o.ItemIds : new[] { "wiki:" + l.Target });
+            add(HandOverItem, tdName, wikiName, Agree, notes, o.Id, Set(o.ItemIds), Set(resolved), null);
             if (o.Count is { } c)
-                add(HandOverCount, c.ToString(), count?.ToString() ?? "none", VerdictOf(c, count), null, o.Id);
+                add(HandOverCount, c.ToString(), count?.ToString() ?? "none", VerdictOf(c, count), null, o.Id, Value(c), Value(count), null);
             if (o.Type == "giveItem" && o.FoundInRaid is { } f)
-                add(HandOverFir, YesNo(f), fir is { } w ? YesNo(w) : "none", fir is null ? WikiSilent : f == fir ? Agree : Differ, null, o.Id);
+                add(HandOverFir, YesNo(f), fir is { } w ? YesNo(w) : "none", fir is null ? WikiSilent : f == fir ? Agree : Differ, null, o.Id, Value(f), Value(fir), null);
         }
         foreach (var r in handOverRows.Where(r => !used.Contains(r)))
-            add(HandOverItem, "none", Names(r.Items.Select(l => l.Target)), TarkovDevSilent, null, null);
+        {
+            var ids = Set(r.Items.Select(l => cat.ResolveItem(l.Target).FirstOrDefault() ?? "wiki:" + l.Target));
+            var key = "wiki:" + TdQuest.FingerprintOf(ids);
+            add(HandOverItem, "none", Names(r.Items.Select(l => l.Target)), TarkovDevSilent, null, null, null, ids, key);
+            if (allFacts && r.Amount is { } amount)
+                add(HandOverCount, "none", amount.ToString(), TarkovDevSilent, null, null, null, Value(amount), key);
+            if (allFacts && r.FoundInRaid is { } fir)
+                add(HandOverFir, "none", YesNo(fir), TarkovDevSilent, null, null, null, Value(fir), key);
+        }
     }
 
     // The first number of a line outside its links' words: "Find [[3-(b-TG) stimulant injector]]" gives none.
@@ -253,21 +309,19 @@ internal static partial class WikiCompare
 
     internal static bool HandOverLine(WikiObjectiveLine l) => l.Plain.StartsWith("Hand over", StringComparison.OrdinalIgnoreCase);
 
-    private static Claim Settle(Claim c, QuestHistory? history, Catalogue cat, IReadOnlyList<Needs>? tdNeeds, IReadOnlyList<Needs>? wikiNeeds, string? doubt)
+    private static Claim Settle(Claim c, QuestHistory? history, Catalogue cat, IReadOnlyList<WikiNeed>? tdNeeds, IReadOnlyList<WikiNeed>? wikiNeeds, string? doubt)
     {
-        if (c.Verdict == Agree)
-            return c with { SettledBy = ByAgree };
         // The history first where it rules out a side: it outweighs the rule by kind, which only says which source
         // is usually right.
         var notes = c.Notes.ToList();
         string? tdOut = null, wikiOut = null;
         if (history is not null)
         {
-            string? RulesOut(Needs n)
+            string? RulesOut(WikiNeed n)
             {
                 if (n.Alternatives is null)
                     return history.Disproves(n.Quest, n.Prerequisite, n.State, cat.QuestName);
-                var reason = history.DisprovesAlternatives(n.Quest, n.Alternatives, cat.QuestName, out var firstCompleted);
+                var reason = history.DisprovesAlternatives(n.Quest, n.Alternatives.Select(a => (a.QuestId, a.State)).ToList(), cat.QuestName, out var firstCompleted);
                 if (firstCompleted is not null)
                     notes.Add(firstCompleted);
                 return reason;
@@ -279,6 +333,9 @@ internal static partial class WikiCompare
             if (wikiOut is not null)
                 notes.Add($"{wikiOut} (rules out the wiki)");
         }
+        c = c with { TarkovDevRuledOut = tdOut, WikiRuledOut = wikiOut };
+        if (c.Verdict == Agree)
+            return c with { SettledBy = ByAgree };
         var by = (c.Verdict, tdOut, wikiOut) switch
         {
             (_, not null, null) or (_, null, not null) => ByHistory,

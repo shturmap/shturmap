@@ -12,12 +12,23 @@ internal static class QuestRunCommand
     {
         if (args.Contains("--help"))
         {
-            Console.WriteLine("Usage: quest-run [--offline] [--data <folder outside the repository>]");
+            Console.WriteLine("Usage: quest-run [--offline [--as-of <run>]] [--data <folder outside the repository>]");
             return;
         }
-        if (args.Any(a => a != "--offline"))
+        int? asOf = null;
+        var valid = true;
+        for (var i = 0; i < args.Count; i++)
         {
-            Console.WriteLine("Usage: quest-run [--offline] [--data <folder outside the repository>]");
+            if (args[i] == "--offline")
+                continue;
+            if (args[i] == "--as-of" && i + 1 < args.Count && int.TryParse(args[++i], out var number) && number > 0 && asOf is null)
+                asOf = number;
+            else
+                valid = false;
+        }
+        if (!valid || asOf is not null && !args.Contains("--offline"))
+        {
+            Console.WriteLine("Usage: quest-run [--offline [--as-of <run>]] [--data <folder outside the repository>]");
             Environment.ExitCode = 1;
             return;
         }
@@ -48,7 +59,7 @@ internal static class QuestRunCommand
         };
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
             Refresh, ZonesCommand.ReadForQuestRun, databases);
-        await reader.RunAsync(args.Contains("--offline"));
+        await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
     }
 

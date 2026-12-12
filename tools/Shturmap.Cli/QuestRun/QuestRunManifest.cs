@@ -25,9 +25,8 @@ internal sealed class QuestRunManifest
     public double DurationSeconds { get; set; }
     public bool Offline { get; init; }
     public int ReaderVersion { get; init; } = 1;
-    // These versions reserve the manifest fields for the later extraction and decision slices.
-    public int ParserVersion { get; init; } = 1;
-    public int RulesVersion { get; init; } = 1;
+    public int ParserVersion { get; init; } = QuestRunFacts.ParserVersion;
+    public int RulesVersion { get; init; } = QuestRunRules.RulesVersion;
     public string CliVersion { get; init; } = typeof(QuestRunManifest).Assembly.GetName().Version?.ToString() ?? "0";
     public string? GameVersion { get; set; }
     public string? UnityVersion { get; set; }
@@ -42,5 +41,14 @@ internal sealed class QuestRunManifest
     public List<SourceItem> Items { get; init; } = [];
     public Dictionary<string, int> Counts { get; init; } = [];
     public List<string> Notes { get; init; } = [];
+    public string? FactsPath { get; set; }
+    public string? PreviousFactsPath { get; set; }
+    public string? PreviousManifestPath { get; set; }
+    public int FactsExtracted { get; set; }
+    public int FactsCarried { get; set; }
+    public int FactsChanged { get; set; }
+    public Dictionary<string, Dictionary<string, int>> FactCounts { get; set; } = [];
+    public Dictionary<string, FactTrack> TrackRecord { get; set; } = [];
+    public Dictionary<string, FactTrack> TrackRecordTotal { get; set; } = [];
     public WikiIndex? WikiIndex { get; set; }
 }

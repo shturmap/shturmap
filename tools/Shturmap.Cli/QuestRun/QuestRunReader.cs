@@ -10,7 +10,7 @@ using Shturmap.Cli.Wiki;
 
 namespace Shturmap.Cli.QuestRun;
 
-/// <summary>S1–S5 only: immutable source copies, changed-item provenance, and a manifest of every input used.</summary>
+/// <summary>Source snapshots, fact extraction and decisions, and a manifest of every input used.</summary>
 internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi wiki, Func<Task<int>> refreshData,
     Func<ZoneReading> readZones, IReadOnlyDictionary<string, string> databases)
 {
@@ -24,11 +24,24 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
     private static string Hash(byte[] value) => Convert.ToHexStringLower(SHA256.HashData(value));
     private static string Id(SourceItem item) => item.Source + ":" + item.Key;
 
-    public async Task<QuestRunManifest> RunAsync(bool offline)
+    public async Task<QuestRunManifest> RunAsync(bool offline, int? asOf = null)
     {
         var root = Path.Combine(dataRoot, "quest-run");
         if (WikiCheckPlan.InsideRepository(root))
             throw new InvalidOperationException("The data folder is inside the repository; give another with --data.");
+        if (asOf is { } replayNumber)
+        {
+            if (!offline || replayNumber < 1)
+                throw new ArgumentException("--as-of requires --offline and a positive run replayNumber.");
+            var saved = JsonSerializer.Deserialize<QuestRunManifest>(File.ReadAllText(Path.Combine(root, "runs", replayNumber.ToString(CultureInfo.InvariantCulture), "manifest.json")), Json)!;
+            var baseline = saved.PreviousManifestPath is { } priorPath ? JsonSerializer.Deserialize<QuestRunManifest>(File.ReadAllText(priorPath), Json) : null;
+            saved.FactsCarried = saved.FactsExtracted = 0;
+            QuestRunFacts.Process(root, saved, baseline, replay: true);
+            var replaySummary = new StringBuilder($"quest-run {replayNumber}: offline recomputation, 0 requests{Environment.NewLine}");
+            QuestRunFacts.Summary(replaySummary, saved);
+            File.WriteAllText(Path.Combine(root, "summary.txt"), replaySummary.ToString(), new UTF8Encoding(false));
+            return saved;
+        }
         var watch = Stopwatch.StartNew();
         var runs = Path.Combine(root, "runs");
         var numbers = Directory.Exists(runs) ? Directory.GetDirectories(runs).Select(Path.GetFileName)
@@ -41,6 +54,18 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         var runFolder = Path.Combine(runs, manifest.Run.ToString(CultureInfo.InvariantCulture));
         Directory.CreateDirectory(runFolder);
         var changes = new List<SourceItem>();
+        manifest.FactsPath = Path.Combine(runFolder, "facts.jsonl");
+        manifest.PreviousFactsPath = previous?.FactsPath;
+        manifest.PreviousManifestPath = previous is null ? null : Path.Combine(runs, previousNumber.ToString(CultureInfo.InvariantCulture), "manifest.json");
+        if (previous is not null && (previous.ParserVersion != QuestRunFacts.ParserVersion || previous.RulesVersion != QuestRunRules.RulesVersion))
+        {
+            manifest.Items.AddRange(previous.Items);
+            manifest.WikiIndex = previous.WikiIndex;
+            manifest.GameVersion = previous.GameVersion;
+            manifest.UnityVersion = previous.UnityVersion;
+            manifest.Notes.Add("parser or rules version changed: recomputed from the previous manifest's cache, no requests");
+            return Finish(root, runFolder, manifest, previous, changes, watch);
+        }
 
         SourceItem Use(SourceItem item)
         {
@@ -233,6 +258,29 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         if (historyRows.Count > 0)
             File.WriteAllLines(Path.Combine(runFolder, "history.jsonl"), historyRows.Select(r => JsonSerializer.Serialize(r, Json)), new UTF8Encoding(false));
 
+        foreach (var (key, path) in new Dictionary<string, string>
+        {
+            ["review answers"] = Path.Combine(dataRoot, "wiki-check", "answers.jsonl"),
+            ["quest-run answers"] = Path.Combine(root, "answers.jsonl"),
+        })
+        {
+            // An empty snapshot also records a removed answer file, so old standing answers do not survive deletion.
+            var text = File.Exists(path) ? File.ReadAllText(path) : "";
+            var hash = Hash(text);
+            var kept = Path.Combine(root, "owner", $"{Hash(key)[..16]}.{hash[..16]}.jsonl");
+            KeepText(kept, text);
+            Use(new SourceItem("owner", key, hash, hash, kept, manifest.StartedAt, manifest.Run)
+            {
+                Count = text.Split('\n').Count(l => l.Trim().Length > 0),
+            });
+        }
+        return Finish(root, runFolder, manifest, previous, changes, watch);
+    }
+
+    private static QuestRunManifest Finish(string root, string runFolder, QuestRunManifest manifest,
+        QuestRunManifest? previous, List<SourceItem> changes, Stopwatch watch)
+    {
+        QuestRunFacts.Process(root, manifest, previous);
         manifest.Requests = manifest.DataRequests + manifest.WikiRequests;
         manifest.Changed = changes.Count;
         foreach (var group in manifest.Items.GroupBy(i => i.Source))
@@ -242,14 +290,15 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         File.AppendAllLines(Path.Combine(root, "sources.jsonl"), changes.Select(i => JsonSerializer.Serialize(i, Json)), new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(runFolder, "manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions(Json) { WriteIndented = true }), new UTF8Encoding(false));
         var summary = new StringBuilder();
-        summary.AppendLine($"quest-run {manifest.Run}: S1–S5, {manifest.Requests} requests, {manifest.DurationSeconds:0.0} s");
-        foreach (var source in new[] { "tarkov.dev", "wiki", "game", "history" })
+        summary.AppendLine($"quest-run {manifest.Run}: S1–S6, S8, {manifest.Requests} requests, {manifest.DurationSeconds:0.0} s");
+        foreach (var source in new[] { "tarkov.dev", "wiki", "game", "history", "owner" })
         {
             var total = manifest.Items.Count(i => i.Source == source);
             var firstRead = changes.Count(i => i.Source == source && i.Previous is null);
             var moved = changes.Count(i => i.Source == source && i.Previous is not null);
             summary.AppendLine($"{source}: {total} items used, {firstRead} first read, {moved} changed, {total - firstRead - moved} skipped unchanged");
         }
+        QuestRunFacts.Summary(summary, manifest);
         foreach (var note in manifest.Notes)
             summary.AppendLine(note);
         File.WriteAllText(Path.Combine(runFolder, "summary.txt"), summary.ToString(), new UTF8Encoding(false));
