@@ -50,7 +50,8 @@ messages, release notes, issues or builds:
   or nearly, in tracked files, code comments, tests, commit messages, release notes or issues. Older quotes in
   DESIGN.md, NEXT.md, comments and commits are no model to copy.
 - Copyrighted data: no full quest texts/dumps (one-line test objectives only, DESIGN.md §3), tarkov.dev payloads or
-  Battlestate art.
+  Battlestate art. Wiki-derived facts and raid briefs only in Shturmap's corrections file, under CC BY-NC-SA 4.0 with
+  the wiki's credit (owner, 2026-12-12).
 
 Before each commit, read `git diff --cached` for all of this. `RepositoryScanTests` catches token shapes, DSNs, private
 keys, private workspace links, user-folder paths, emails and real-looking screenshot/log dates, not everything. Every

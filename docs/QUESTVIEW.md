@@ -338,8 +338,10 @@ built after that file exists. Count progress on an objective (the mock-up's "2 o
 Shturmap reads carries it *(build ruling)*. A stash screenshot read while the quest view is on screen opens the desk
 as it does from Plan, and closing the desk returns to the quest view *(build ruling)*.
 
-**Still open** (none is an owner decision yet; a builder does not settle them):
-- Where the raid briefs live and how they reach a player's build, given that the repository keeps wiki text out.
+The raid briefs live in the same corrections file, under CC BY-NC-SA 4.0 with the wiki's credit, and reach players
+with it (owner, 2026-12-12): the one place in the repository that holds wiki-derived text.
+
+**Still open** (not an owner decision yet; a builder does not settle it):
 - How pictures are fetched and kept (the wiki's image host refuses non-browser clients; the review window loads them
   in a browser view and writes no picture file), and the requests and bytes per player of fetching before a raid
   (DESIGN.md §3, the rule before anything that downloads more).
