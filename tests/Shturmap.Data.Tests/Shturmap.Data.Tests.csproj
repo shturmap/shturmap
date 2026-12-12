@@ -26,6 +26,11 @@
     <Compile Include="..\..\tools\Shturmap.Cli\Zones\*.cs" LinkBase="Zones" />
   </ItemGroup>
 
+  <!-- quest-run's S1–S5 provenance and skip logic; the Windows command adapter stays in the CLI. -->
+  <ItemGroup>
+    <Compile Include="..\..\tools\Shturmap.Cli\QuestRun\*.cs" Exclude="..\..\tools\Shturmap.Cli\QuestRun\*.Windows.cs" LinkBase="QuestRun" />
+  </ItemGroup>
+
   <!-- The developer view's review of quest facts (src\Shturmap.App\Dev\Review): its pure parts, Windows-free, compiled in
        here as they are; like every Dev file they are wholly inside #if DEVTOOLS, so a Release build of the tests has none. -->
   <ItemGroup>

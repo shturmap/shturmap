@@ -1,0 +1,334 @@
+using System.IO.Compression;
+using System.Net;
+using Shturmap.Core.Logs;
+using Shturmap.Data.TarkovDev;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Microsoft.Data.Sqlite;
+using Shturmap.Cli.QuestRun;
+using Shturmap.Cli.Wiki;
+using Shturmap.Data.Http;
+
+namespace Shturmap.Data.Tests;
+
+// Only invented quests, pages, revisions and observations. No installed game or personal database is read.
+public sealed class QuestRunTests
+{
+    [Fact]
+    public async Task First_run_records_every_item_and_an_unchanged_run_requests_no_page()
+    {
+        using var f = new Fixture();
+        var first = await f.Run();
+        Assert.Equal(15, first.Items.Count(i => i.Source == "tarkov.dev" && !i.Key.Contains("task:")));
+        Assert.Equal(4, first.Items.Count(i => i.Key.Contains("task:")));
+        Assert.Equal(5, first.Items.Count(i => i.Source == "wiki"));
+        Assert.Equal(2, first.Items.Count(i => i.Source == "history"));
+        Assert.Single(first.Items.Where(i => i.Source == "game"));
+        Assert.Equal(first.Items.Count, f.Lines().Count);
+        Assert.Equal(1, f.Wiki.PageRequests);
+        Assert.Equal(1, f.Wiki.IndexRequests);
+        Assert.Equal(1, f.Wiki.CategoryRequests);
+        Assert.Equal(1, f.Wiki.StoryRequests);
+        foreach (var file in QuestRunFiles.All)
+        {
+            var item = first.Items.Single(i => i.Source == "tarkov.dev" && i.Key == file.Key);
+            using var gzip = new GZipStream(File.OpenRead(item.Path), CompressionMode.Decompress);
+            using var reader = new StreamReader(gzip);
+            var body = await reader.ReadToEndAsync();
+            Assert.Equal(File.ReadAllText(Path.Combine(f.DataCache, file.CacheName)), body);
+            Assert.Equal(QuestRunReader.Hash(body), item.Hash);
+        }
+        var count = f.Lines().Count;
+        var second = await f.Run();
+        Assert.Equal(count, f.Lines().Count);
+        Assert.Equal(1, f.Wiki.PageRequests);
+        Assert.Equal(first.Items.Count, second.Items.Count);
+        Assert.Equal(0, second.Changed);
+        Assert.False(File.Exists(Path.Combine(f.Root, "quest-run", "runs", "2", "history.jsonl")));
+        Assert.All(second.Items, item => Assert.True(File.Exists(item.Path)));
+    }
+
+    [Fact]
+    public async Task A_new_wiki_revision_fetches_only_that_page_and_names_the_previous_revision()
+    {
+        using var f = new Fixture();
+        await f.Run();
+        f.Wiki.Revision = 102;
+        var count = f.Lines().Count;
+        await f.Run();
+        var change = Assert.Single(f.Lines().Skip(count));
+        Assert.Equal("page:1", change.Key);
+        Assert.Equal("101", change.Previous);
+        Assert.Equal("102", change.Revision);
+        Assert.Equal("101", change.Parent);
+        Assert.Equal(["101|201|301", "102"], f.Wiki.RequestedPages);
+    }
+
+    [Fact]
+    public async Task A_changed_tasks_file_logs_only_the_quest_whose_fingerprint_moved()
+    {
+        using var f = new Fixture();
+        await f.Run();
+        var count = f.Lines().Count;
+        var path = Path.Combine(f.DataCache, "pve_tasks.json");
+        var json = JsonNode.Parse(File.ReadAllText(path))!;
+        json["data"]!["tasks"]!["quest-a"]!["minPlayerLevel"] = 8;
+        File.WriteAllText(path, json.ToJsonString());
+        await f.Run();
+        var changes = f.Lines().Skip(count).ToList();
+        Assert.Equal(["pve/task:quest-a", "pve/tasks"], changes.Select(i => i.Key).Order(StringComparer.Ordinal));
+        Assert.All(changes, c => Assert.NotNull(c.Previous));
+        Assert.Equal(2, Directory.GetFiles(Path.Combine(f.Root, "quest-run", "tarkov-dev"), "pve_tasks.*.json.gz").Length);
+    }
+
+    [Fact]
+    public async Task History_hash_skips_unchanged_log_rows_and_ignores_other_sources()
+    {
+        using var f = new Fixture();
+        await f.Run();
+        var count = f.Lines().Count;
+        f.AddObservation("dev", 2, "quest-b", "Active", "Screen");
+        await f.Run();
+        Assert.Equal(count, f.Lines().Count);
+        f.AddObservation("dev", 3, "quest-b", "Active", "Log");
+        var run = await f.Run();
+        var changed = Assert.Single(f.Lines().Skip(count));
+        Assert.Equal("db:dev", changed.Key);
+        Assert.Equal(2, changed.Count);
+        Assert.NotNull(changed.Previous);
+        var rows = File.ReadAllLines(Path.Combine(f.Root, "quest-run", "runs", "3", "history.jsonl"));
+        Assert.Equal(2, rows.Length);
+        Assert.All(rows, row => Assert.Equal("dev", JsonNode.Parse(row)!["database"]!.GetValue<string>()));
+        Assert.Equal(1, run.Items.Single(i => i.Key == "db:release").Run);
+    }
+
+    [Fact]
+    public async Task Offline_makes_no_request_and_reports_sources_it_could_not_refresh()
+    {
+        using var f = new Fixture();
+        await f.Run();
+        var requests = f.Wiki.Total;
+        var refreshes = f.Refreshes;
+        var zones = f.ZoneReads;
+        var run = await f.Run(offline: true);
+        Assert.Equal(requests, f.Wiki.Total);
+        Assert.Equal(refreshes, f.Refreshes);
+        Assert.Equal(zones, f.ZoneReads);
+        Assert.Equal(0, run.Requests);
+        Assert.Equal(0, run.Changed);
+        Assert.Contains(run.Notes, n => n.Contains("wiki index not refreshed"));
+        Assert.Contains(run.Notes, n => n.Contains("tarkov.dev not refreshed"));
+    }
+
+    [Fact]
+    public async Task Offline_without_a_cache_lists_missing_files_and_never_asks_the_network()
+    {
+        using var f = new Fixture();
+        Directory.Delete(f.DataCache, true);
+        var run = await f.Run(offline: true);
+        Assert.Equal(0, f.Wiki.Total);
+        Assert.Equal(0, f.Refreshes);
+        Assert.Contains(run.Notes, n => n.Contains("pve/tasks: not cached"));
+        Assert.Contains(run.Notes, n => n.Contains("no cached wiki index"));
+    }
+
+    [Fact]
+    public async Task The_repository_guard_runs_before_any_source_is_read()
+    {
+        using var f = new Fixture();
+        File.WriteAllText(Path.Combine(f.Root, "Shturmap.slnx"), "");
+        await Assert.ThrowsAsync<InvalidOperationException>(() => f.Run());
+        Assert.Equal(0, f.Refreshes);
+        Assert.Equal(0, f.Wiki.Total);
+    }
+
+    [Fact]
+    public async Task The_existing_loader_and_cache_fetch_all_files_once_and_revalidate_with_ETags()
+    {
+        using var f = new Fixture();
+        using var handler = new FakeData(f.DataCache);
+        using var client = CachedHttp.CreateClient(handler);
+        var loader = new GameDataLoader(new CachedHttp(client, f.DataCache));
+        f.RefreshData = async () =>
+        {
+            var start = handler.Requests;
+            await loader.LoadAsync(GameMode.Pve, "en");
+            await loader.LoadAsync(GameMode.Pvp, "en");
+            return handler.Requests - start;
+        };
+        var first = await f.Run();
+        Assert.Equal(15, first.DataRequests);
+        var second = await f.Run();
+        Assert.Equal(0, second.DataRequests);
+        var metaPath = Path.Combine(f.DataCache, "pve_tasks.json.meta.json");
+        var meta = JsonNode.Parse(File.ReadAllText(metaPath))!;
+        meta["FetchedAt"] = DateTimeOffset.UtcNow.AddHours(-2);
+        File.WriteAllText(metaPath, meta.ToJsonString());
+        var third = await f.Run();
+        Assert.Equal(1, third.DataRequests);
+        Assert.Equal(1, handler.ConditionalRequests);
+        Assert.Equal(0, third.Changed);
+        Assert.Equal("\"invented\"", third.Items.Single(i => i.Key == "pve/tasks").ETag);
+    }
+
+    [Fact]
+    public async Task A_new_zone_comparison_time_does_not_change_the_game_source()
+    {
+        using var f = new Fixture();
+        await f.Run();
+        var path = Path.Combine(f.Root, "zones", "manifest.json");
+        var json = JsonNode.Parse(File.ReadAllText(path))!;
+        json["comparedAt"] = "2026-01-02T00:00:00Z";
+        json["reused"] = true;
+        File.WriteAllText(path, json.ToJsonString());
+        var count = f.Lines().Count;
+        var run = await f.Run();
+        Assert.Equal(count, f.Lines().Count);
+        Assert.Equal(1, run.Items.Single(i => i.Source == "game").Run);
+        json["gameVersion"] = "test-update";
+        File.WriteAllText(path, json.ToJsonString());
+        await f.Run();
+        Assert.Equal("game", Assert.Single(f.Lines().Skip(count)).Source);
+    }
+
+    private sealed class Fixture : IDisposable
+    {
+        public string Root { get; } = Path.Combine(Path.GetTempPath(), $"quest-run-{Guid.NewGuid():N}");
+        public string DataCache => Path.Combine(Root, "cache", "tarkov-dev");
+        public FakeWiki Wiki { get; } = new();
+        public int Refreshes { get; private set; }
+        public Func<Task<int>>? RefreshData { get; set; }
+        public int ZoneReads { get; private set; }
+        private readonly HttpClient _client;
+        private readonly WikiApi _wiki;
+        private readonly Dictionary<string, string> _databases;
+
+        public Fixture()
+        {
+            Directory.CreateDirectory(DataCache);
+            foreach (var file in QuestRunFiles.All)
+            {
+                var body = file.Key.EndsWith("/tasks", StringComparison.Ordinal)
+                    ? """{"data":{"tasks":{"quest-a":{"id":"quest-a","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_A","minPlayerLevel":1},"quest-b":{"id":"quest-b","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_B","minPlayerLevel":2}}}}"""
+                    : file.Key == "maps" ? "[]" : "{}";
+                File.WriteAllText(Path.Combine(DataCache, file.CacheName), body);
+            }
+            var zones = Path.Combine(Root, "zones");
+            Directory.CreateDirectory(zones);
+            File.WriteAllText(Path.Combine(zones, "manifest.json"), """{"reader":1,"gameVersion":"test","unityVersion":"test-unity","files":[],"reused":false}""");
+            File.WriteAllText(Path.Combine(zones, "zones.jsonl"), "{\"id\":\"invented-zone\"}\n");
+            _databases = new Dictionary<string, string> { ["release"] = Path.Combine(Root, "release.db"), ["dev"] = Path.Combine(Root, "dev.db") };
+            foreach (var (name, path) in _databases)
+            {
+                using var db = new SqliteConnection($"Data Source={path};Pooling=False");
+                db.Open();
+                using var cmd = db.CreateCommand();
+                cmd.CommandText = "CREATE TABLE observations (id INTEGER PRIMARY KEY, mode TEXT, quest_id TEXT, state TEXT, source TEXT, observed_at TEXT)";
+                cmd.ExecuteNonQuery();
+                AddObservation(name, 1, "quest-a", "Active", "Log");
+            }
+            _client = WikiApi.CreateClient(CachedHttp.UserAgent, Wiki);
+            _wiki = new WikiApi(_client, Path.Combine(Root, "cache", "wiki"));
+        }
+
+        public Task<QuestRunManifest> Run(bool offline = false) => new QuestRunReader(Root, DataCache, _wiki,
+            () => { Refreshes++; return RefreshData?.Invoke() ?? Task.FromResult(0); },
+            () => { ZoneReads++; return new ZoneReading(Path.Combine(Root, "zones", "manifest.json"), "zones reused"); },
+            _databases).RunAsync(offline);
+
+        public List<SourceItem> Lines() => File.ReadAllLines(Path.Combine(Root, "quest-run", "sources.jsonl"))
+            .Select(l => JsonSerializer.Deserialize<SourceItem>(l, QuestRunReader.Json)!).ToList();
+
+        public void AddObservation(string database, int id, string quest, string state, string source)
+        {
+            using var db = new SqliteConnection($"Data Source={_databases[database]};Pooling=False");
+            db.Open();
+            using var cmd = db.CreateCommand();
+            cmd.CommandText = "INSERT INTO observations VALUES ($id, 'Pve', $quest, $state, $source, '2026-01-01T00:00:00Z')";
+            cmd.Parameters.AddWithValue("$id", id);
+            cmd.Parameters.AddWithValue("$quest", quest);
+            cmd.Parameters.AddWithValue("$state", state);
+            cmd.Parameters.AddWithValue("$source", source);
+            cmd.ExecuteNonQuery();
+        }
+
+        public void Dispose()
+        {
+            _client.Dispose();
+            Directory.Delete(Root, true);
+        }
+    }
+
+    private sealed class FakeData(string cache) : HttpMessageHandler
+    {
+        private int _requests;
+        public int Requests => _requests;
+        public int ConditionalRequests { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Interlocked.Increment(ref _requests);
+            if (request.Headers.IfNoneMatch.Count > 0)
+            {
+                ConditionalRequests++;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.NotModified));
+            }
+            var key = request.RequestUri!.Host == "raw.githubusercontent.com" ? "tarkov-dev_maps.json"
+                : request.RequestUri.AbsolutePath.TrimStart('/').Replace('/', '_') + ".json";
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(File.ReadAllText(Path.Combine(cache, key))) };
+            response.Headers.ETag = new System.Net.Http.Headers.EntityTagHeaderValue("\"invented\"");
+            return Task.FromResult(response);
+        }
+    }
+
+    private sealed class FakeWiki : HttpMessageHandler
+    {
+        public int Revision { get; set; } = 101;
+        public int PageRequests { get; private set; }
+        public int IndexRequests { get; private set; }
+        public int CategoryRequests { get; private set; }
+        public int StoryRequests { get; private set; }
+        public int Total => PageRequests + IndexRequests + CategoryRequests + StoryRequests;
+        public List<string> RequestedPages { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var form = (await request.Content!.ReadAsStringAsync(ct)).Split('&').Select(p => p.Split('=', 2))
+                .ToDictionary(p => Uri.UnescapeDataString(p[0]), p => Uri.UnescapeDataString(p[1].Replace('+', ' ')));
+            string body;
+            if (form.TryGetValue("cmtitle", out var category))
+            {
+                if (category == WikiMissing.StoryCategory)
+                {
+                    StoryRequests++;
+                    body = """{"query":{"categorymembers":[]}}""";
+                }
+                else
+                {
+                    CategoryRequests++;
+                    body = """{"query":{"categorymembers":[{"pageid":1,"ns":0,"title":"Test A"},{"pageid":2,"ns":0,"title":"Test B"},{"pageid":3,"ns":0,"title":"Test Extra"}]}}""";
+                }
+            }
+            else if (form.TryGetValue("revids", out var ids))
+            {
+                PageRequests++;
+                RequestedPages.Add(ids);
+                body = new JsonObject { ["query"] = new JsonObject { ["pages"] = new JsonArray([.. ids.Split('|').Select(id => (JsonNode)Page(int.Parse(id), content: true))]) } }.ToJsonString();
+            }
+            else
+            {
+                IndexRequests++;
+                body = new JsonObject { ["query"] = new JsonObject { ["pages"] = new JsonArray(Page(Revision, false), Page(201, false), Page(301, false)) } }.ToJsonString();
+            }
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body) };
+        }
+
+        private static JsonObject Page(int revision, bool content)
+        {
+            var r = new JsonObject { ["revid"] = revision, ["parentid"] = revision - 1, ["timestamp"] = "2026-01-01T00:00:00Z" };
+            if (content)
+                r["slots"] = new JsonObject { ["main"] = new JsonObject { ["content"] = $"Invented source {revision}" } };
+            return new JsonObject { ["pageid"] = revision < 200 ? 1 : revision < 300 ? 2 : 3, ["title"] = revision < 200 ? "Test A" : revision < 300 ? "Test B" : "Test Extra", ["revisions"] = new JsonArray(r) };
+        }
+    }
+}

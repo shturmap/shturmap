@@ -78,6 +78,9 @@ switch (command)
     case "wiki-check":
         await Shturmap.Cli.WikiCheckCommand.RunAsync(args.Skip(1).ToList());
         break;
+    case "quest-run":
+        await Shturmap.Cli.QuestRun.QuestRunCommand.RunAsync(args.Skip(1).ToList());
+        break;
     case "zones":
         Shturmap.Cli.ZonesCommand.Run(args.Skip(1).ToList());
         break;
@@ -181,6 +184,9 @@ switch (command)
                                             and the pictures of pages with open claims listed in its images folder
                                             (their addresses and credits, not the pictures); the quest
                                             history read only
+            shturmap-cli quest-run [--offline]  read both modes, the wiki index and changed pages, game zones and both
+                                            histories; source provenance, per-run manifest and summary in the data
+                                            folder's quest-run folder, outside the repository; --offline uses caches
             shturmap-cli zones [--verify] [--install <folder>]  the quest zones in the installed game's scene files
                                             (read-only, only while the game is closed) against tarkov.dev's in the
                                             shared cache and the previous run: zones.jsonl, diff.jsonl, manifest.json
