@@ -1535,9 +1535,10 @@ quoting it anywhere new.
 
 ### Design system
 
-**Redesign** (owner, 2026-12-11): Field kit. Its colours, type, shapes, grounds and motions in docs/REDESIGN.md bind
-for the app until built, and replace the values below as each part lands; the website, README and brand keep this
-section's values until a later decision.
+**Redesign**: the 2026-12-11 layout, grouping and motion stay; neutral greys, Segoe UI Variable Text / Display,
+plain ruled heads and monochrome artwork replace the former look for quieter reading (owner, 2026-12-12).
+The app's colours, type, shapes, grounds and motions in docs/REDESIGN.md bind until built, and replace the values
+below as each part lands; the website, README and brand keep this section's values until a later decision.
 
 One set of colours, type, shapes, motion, icons and words for the app, the map, the README, the website and the
 release notes (owner, 2026-10-02: "make sure the colours, fonts and general design are consistent in the app, the
@@ -1733,8 +1734,10 @@ website's CSS together, and `DesignTokenTests` check the colours.
 
 ### Visual language
 
-**Redesign** (owner, 2026-12-11): the look below gives way to Field kit (chem-light yellow for quests, grounds per
-group, the map artwork tinted, quest markers as square tags); docs/REDESIGN.md binds until built.
+**Redesign**: the look below gives way to neutral greys, plain sentence-case Segoe UI Variable Text / Display,
+flat grounds per group with ruled heads, monochrome artwork and square quest tags (owner, 2026-12-12), keeping
+routine information quiet. Unpicked tags, NEXT distance and the ordinary raid clock are neutral; pick colours stay.
+The existing layout, behaviour and timings stay; docs/REDESIGN.md binds until built.
 
 The game's own UI, pared down: what a Tarkov player already reads at a glance, with nothing added for show.
 No stock Windows look (no Mica, no rounded Fluent controls, no pills).
@@ -4007,8 +4010,9 @@ through the same timer and player, at its real volume.
 
 ### Map drawing
 
-**Redesign** (owner, 2026-12-11): quest markers become square tags, the artwork is tinted into the olive ground and
-the grid names every square; docs/REDESIGN.md §5 binds until built.
+**Redesign**: quest markers become square tags and the grid names every square (owner, 2026-12-11); the artwork
+becomes monochrome and unpicked tags neutral grey so geography does not compete with semantic colours (owner,
+2026-12-12). Picked tags retain their eight colours; shapes and placement stay. docs/REDESIGN.md §5 binds until built.
 
 Rules from a cartography review of the map (2026-10-02; the owner approved its twelve changes, with the change to
 spawns below).

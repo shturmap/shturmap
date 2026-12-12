@@ -1,7 +1,9 @@
-# Shturmap redesign: Field kit
+# Shturmap redesign: restyled
 
-The redesign approved on 2026-12-11 (owner, 2026-12-11, after three rounds of a clickable mock-up). This document
-binds for the redesign until each part is built; as a part lands, its text moves into docs/DESIGN.md §4 and leaves
+The redesign approved on 2026-12-11 (owner, 2026-12-11, after three rounds of a clickable mock-up), with its look
+replaced by neutral greys, plain type and flat grounds for quieter reading (owner, 2026-12-12). Layout, structure,
+behaviour, motion and timings retain the earlier approval. This document binds for the redesign until each part is
+built; as a part lands, its text moves into docs/DESIGN.md §4 and leaves
 here. Where this document and DESIGN.md disagree, this one wins for the redesign, and every such place is marked
 **Departs from DESIGN.md**, with the section named.
 
@@ -10,16 +12,17 @@ here. Where this document and DESIGN.md disagree, this one wins for the redesign
 the principles, the cue of principle 11, the linked highlight's rules, the cards' behaviour, the map's symbols, their
 meanings and placement rules, the squad grid, and every section and its order.
 
-The visual reference is the v3 mock-up kept by the owner. It is a reference for the look, not for behaviour: what it
-fakes is listed at the end. A guide-level choice made while settling this spec for building is marked *(build
+The visual reference is the restyled mock-up (v5) kept by the owner, with its default neutral unpicked quest
+markers, NEXT distance and raid clock (owner, 2026-12-12): ordinary objectives, distance and time do not call for
+action. It is a reference for the look, not for behaviour: what it fakes is listed at the end. A guide-level choice made while settling this spec for building is marked *(build
 ruling)*; it is not an owner decision.
 
 ## 1. What changes, in short
 
-- The look: Field kit, an olive and canvas palette with one signal colour, chem-light yellow, for quests (§2);
-  Bahnschrift for labels, titles and figures, Segoe UI Variable for running text (§3).
-- Grouping: no box around every row; each group stands on a ground of its own under a tape head (§4).
-- The map artwork is tinted into the olive ground; quest markers become square tags (§5).
+- The look: neutral greys for information; colour reserved for picked quests, map extracts and transits, danger
+  and attention (§2); Segoe UI Variable Text for words and labels, Display for titles and figures (§3).
+- Grouping: no box around every row; each group stands on a ground of its own under a plain ruled head (§4).
+- The map artwork becomes monochrome; quest markers become square tags (§5).
 - Motion where today a change jumps from one frame to the next: lists re-order by moving, the quest card unrolls
   beside its row, the Plan card becomes the raid card, the stash desk slides over the map (§6).
 - Cards open earlier on a rest, so they are readable when today's wait is up (§7).
@@ -32,86 +35,136 @@ ruling)*; it is not an owner decision.
 
 ## 2. Colours
 
-Each colour keeps one meaning. The token names stay; their values change. **Departs from DESIGN.md**, "Design system",
-*Colours* (the values) and "Visual language" (gold as the one accent).
+Each colour keeps one meaning. Neutral greys carry information; the few hues distinguish picks, map symbols, danger
+and action (owner, 2026-12-12), so routine information does not compete for attention. **Departs from DESIGN.md**,
+"Design system", *Colours* (the values and the narrowed roles) and "Visual language" (gold as the one accent).
 
-| token | hex | role (unchanged unless said) |
+| token | hex | role |
 | --- | --- | --- |
-| `Ground` | `#191B15` | the page and the map behind everything; dark collars and halos |
-| `Rail` | `#1E2119` | the rail and the status bar; the gaps between and inside groups (§4) |
-| `Panel` | `#252920` | the ground of a group (§4), cards, flyouts, tooltips |
-| `Raised` | `#2E3328` | the selected or expanded thing (the open NEXT RAID row, PLAN \| DESK's chosen half); the raid card's head |
-| `Line` | `#363B2E` | hairlines |
-| `LineStrong` | `#535A45` | the stronger hairline; frames; a mode chip's frame outside a raid |
-| `Cell` | `#2E3328` | the inventory cell behind item icons (the same value as `Raised`) |
-| `Ink` | `#E6E1CC` | text; map labels; spawn rings, locks, switches, loose spots; the squad grid as DESIGN.md draws it |
-| `Muted` | `#99977F` | secondary text; what happens after the raid or at a trader; done objectives |
-| `Amber` | `#F2D737` | the one accent, now chem-light yellow: quests, objectives, distances, "on"; the desk's keep notch |
-| `AmberInk` (new) | `#1A1700` | glyphs and text on the accent (a quest marker's glyph, a ticked box's check) |
-| `AmberHover` | `#F6E26A` | the accent under the pointer |
-| `AmberHi` | `#FAEB9C` | focus rings (a `Ground` line inside) |
-| `AmberDeep` | `#D4BB1E` | the accent pressed |
-| `Green` | `#7CC35A` | PMC extracts, success, an input that works |
-| `Teal` | `#55B9B0` | Scav extracts |
-| `Khaki` | `#C9C08A` | extracts for both sides (the split triangle) |
-| `Violet` | `#B18FE0` | transits |
-| `Red` | `#F0603A` | bosses, danger, the raid's last ten minutes; a missing input (§8) |
-| `Sand` | `#FFFFFF` | the player: marker, trail, ping, edge badge, the player's reference, and nothing else |
-| `Tape` (new) | `#E3DCC0` | the tape behind a group's head (§4), and nothing else |
-| `TapeInk` (new) | `#1E2119` | a head's words on the tape |
-| `SheetPanel` | `#22261C` | the map sheet's panel (maps without artwork) |
-| `SheetMinor` | `#2B3023` | the map sheet's 10 m lines |
-| `Pick1`–`Pick8` | unchanged | the picks: today's eight (§10) |
+| `Ground` | `#1A1A1A` | the page; dark collars and halos; opaque map overlays and cue band |
+| `Rail` | `#1E1E1E` | the rail, status bar and gaps between and inside groups |
+| `Panel` | `#222222` | groups, cards, flyouts, tooltips; desk item cells |
+| `Raised` | `#2A2A2A` | selected surfaces, picked Plan rows, raid head; portrait grounds |
+| `Line` | `#383838` | hairlines; plain section rules; PLAN \| DESK, MAP list, map buttons, portraits and desk cell edges |
+| `LineStrong` | `#777777` | stronger control edges, card frames; open NEXT RAID row's left bar; pinned card outline |
+| `Cell` | `#2A2A2A` | need and inventory cells outside the desk (same value as `Raised`) |
+| `Ink` | `#CACACA` | primary words, map labels, spawn rings, locks, switches, loose spots; the squad grid |
+| `Muted` | `#A0A0A0` | secondary words, done objectives, healthy input squares and words |
+| `Amber` | `#BABABA` | neutral objectives, figures, selected controls, ticks and keep notches; unpicked quest tags |
+| `AmberInk` (new) | `#1A1A1A` | text and glyphs on neutral filled controls and quest tags |
+| `AmberHover`, `AmberHi`, `AmberDeep` | `#BABABA` | neutral link hover, focus ring and pressed accent; grounds supply control state differences |
+| `Attention` (new) | `#C5AB7C` | recovery action; NEXT label briefly after its objective changes |
+| `Green` | `#93B394` | PMC extract shapes on the map |
+| `Teal` | `#86ACB0` | Scav extract shapes on the map |
+| `Khaki` | `#B1AA8D` | both-side extracts on the map (the split triangle) |
+| `Violet` | `#A69AB8` | transits on the map |
+| `Red` | `#D58E7F` | danger: bosses, missing inputs and the raid's last ten minutes |
+| `Sand` | `#D6D6D6` | the player: marker, trail, ping, edge badge and reference |
+| `SheetPanel` | `#272727` | map sheets without artwork (the mock-up's land ground) |
+| `SheetMinor` | `#464646` | map sheet's 10 m lines (the mock-up's grid grey) |
+| `Pick1`–`Pick8` | unchanged | one colour per picked quest (§10) |
 | `Kept`, `Pumpkin` | unchanged | the dev build's icon plate; Halloween |
 
-The brand, logo, light-logo and website tokens (`LightGround` … `WebTealText`) stay as they are.
+**Resource names** *(build ruling)*: keep the existing names, including `Amber` and `Sand`, with the values above;
+this avoids renaming their XAML, brush and map references. Their roles here, rather than their old colour names,
+bind. `AmberHover`, `AmberHi` and `AmberDeep` map to `SystemAccentColorLight1`, `SystemAccentColorLight2` and
+`SystemAccentColorDark1`; `Amber` maps to `AmberColor` and `SystemAccentColor`. All four are the same neutral grey:
+v5 has one neutral accent, not four shades. Use `AmberHi` for the 2 DIP focus ring, with `Ground` inside. Add
+`AttentionColor` / `AttentionBrush` for action; do not make it the system accent. Healthy inputs use `Muted`, not
+`Green`. `Tape` and `TapeInk` are no longer needed: section heads use `Panel`, `Muted` and `Line`. The brand, logo,
+light-logo and website tokens (`LightGround` … `WebTealText`) stay as they are.
+
+**Colour budget** (owner, 2026-12-12):
+
+| colour | its one meaning | where it appears |
+| --- | --- | --- |
+| neutral greys (`Ground` through `AmberHi`, and sheet greys) | information and control state | grounds, rules, words, objectives, ticks, healthy inputs, prices, totals, keep notches; unpicked map tags; NEXT and EXIT distances and ordinary raid clock |
+| `Pick1`–`Pick8` | a picked quest's identity, never its type | its row bar, pen, map tag, ring, name and guide; one colour per quest |
+| `Green` | PMC exit | map extract shape only |
+| `Teal` | Scav exit | map extract shape only |
+| `Khaki` | exit for both sides | map split triangle only |
+| `Violet` | transit | map diamond only |
+| `Red` | danger | bosses; missing input's frame, warning sign and fill; help's top edge; last-ten-minutes clock warning retained |
+| `Attention` | act now or a changed target | enabled recovery action that restores tracking; NEXT label for 2 s after its objective changes |
+| `Sand` | the player | player marker, trail, ping, edge badge and reference only |
+| `Kept`, `Pumpkin` | dev build; Halloween | their existing uses only |
+
+Unpicked map tags, NEXT's distance and the ordinary raid clock stay `Amber`, neutral (owner, 2026-12-12), because
+these persistent readouts carry information rather than a request to act. EXIT labels and all exit distances in the
+rail are neutral too; extract-side hues are confined to the map. A disabled recovery action returns to `Raised`,
+`Muted` words and `LineStrong` edge. The NEXT label's 2 s colour cue does not change §6's motion or any wait; effects
+off keep the colour cue.
 
 **Tests** *(build ruling)*: `DesignTokenTests` read one app table, DESIGN.md's table with this section's values in
 place of the listed ones, and check App.xaml, every XAML and code colour literal and `Palette` against it as today;
-the website's CSS and `brand\build.cs` stay checked against DESIGN.md's table. Black and white at an alpha for the
-canvas weave and the two shadows (below, §4, §6) are allowed primitives, not tokens.
+the website's CSS and `brand\build.cs` stay checked against DESIGN.md's table. Black at an alpha for the shadows
+(§4, §6) is an allowed primitive, not a token.
 
-**Alphas** (DESIGN.md's lower-alpha rule stands): the linked highlight is the accent at 18 % behind the very thing
-pointed at and 9 % behind what belongs to it; a picked row's tint is its pick colour at 12 % with a 3 DIP bar of it at
-the row's left; a missing input's fill is `Red` at 14 % (24 % under the pointer, 34 % pressed).
+**Alphas and layers**: the linked fill is neutral `Amber` at 8 % (`rgba(186,186,186,.08)` in v5); what belongs to the
+pointed-at thing keeps the lower-alpha rule, at 4 % *(build ruling: retain the existing half-strength relation)*.
+The base is `Panel`, or `Raised` for an open NEXT RAID row or picked Plan row. Picked Plan rows replace the former
+12 % pick tint with `Raised`, retaining the 3 DIP pick-colour bar and pen; the linked fill lies over that base. A
+missing input's fill remains `Red` at 14 % (24 % under the pointer, 34 % pressed). Map collars remain `Ground` at 75 %.
 
-**What lies over what** *(build ruling)*: a row's base is its group's ground (`Panel`), or `Raised` for the open NEXT
-RAID row; a pick's tint lies over the base, and the linked highlight's tint over the pick's, so both read; the pick's
-bar stays at the row's left in every state.
+**Flat grounds.** Flat `Rail` replaces the canvas weave on rail and status bar; neither carries a texture. Portraits
+use flat `Raised`. The artwork is monochrome (§5); Shturmap's symbols stay outside its filter.
 
-**The canvas.** The rail and the status bar carry a faint canvas weave over `Rail`: two sets of diagonal lines, 2 DIP
-wide every 5 DIP, at 45° in white at 1.2 % and at −45° in black at 5 %. Nothing else is textured.
+**Measured contrast and brightness.** In the v5 browser audit, 19,174 settled text runs had no failures against
+4.5:1 for body words and 3:1 for figures; the minimum app ratio was 5.434:1 (`Ink` over the pressed missing-input
+fill, approximately `#5C443F`). `Muted` on `Raised` measured 5.489:1, neutral figures on `Raised` 7.396:1,
+`Ground` on the recovery action 7.865:1, and the lowest pick text on `Panel` 6.389:1 (`Pick2`). Map label measurements
+use their opaque dark halo as the ground; transparent fills are composited. Existing transitional fades pass through
+lower contrast and are not settled colours. These are mock-up measurements, not Windows rendering or game-artwork
+validation; actual second-monitor use at night and colour-vision performance are unverified.
+
+In the native 1600 × 900 raid frame, the brightest 160 × 90 rectangle (1 % of the frame), including words and
+symbols, had mean linear-sRGB relative luminance 0.09641. `Raised` is 0.02315 and `Panel` 0.01600. This measures
+relative luminance, not a monitor's physical brightness.
 
 **Light and dark.** Dark only. **Contrast themes** are not part of this change. The mock-up checked that no meaning
-rests on colour alone: every coloured thing also has its own shape or words.
+rests on colour alone: every coloured thing also has its own shape or words. Its contrast-theme review switch is
+not a new app feature.
 
 ## 3. Type
 
-**Departs from DESIGN.md**, "Design system", *Type*, and "Visual language", *Type* (Bahnschrift everywhere; the role
-sizes). Bahnschrift stays for everything set in capitals, for titles and for figures; running text, tooltips and text
-fields move to Segoe UI Variable Text. Both ship with Windows. Sizes are DIP at 100 % and follow the text size as today
-(DESIGN.md §4, *Text size*). Sizes on the map stay as DESIGN.md has them; only their families follow this table.
+**Departs from DESIGN.md**, "Design system", *Type*, and "Visual language", *Type* (families, stretch, case and role
+sizes). Segoe UI Variable Text carries words and labels; Segoe UI Variable Display carries titles and figures
+(owner, 2026-12-12), for plain, readable words without the former condensed capitals. Both are system fonts; nothing
+is embedded. The mock-up's fallback stacks are `"Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif` and
+`"Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif`; use Segoe UI as the app fallback. `UiFont` becomes
+Segoe UI Variable Text; titles and figures use the Display family explicitly.
 
-| role (today's style) | family, stretch, weight | size | case, tracking |
+Sizes are DIP at 100 % (CSS px in the mock-up), following today's text-size setting (DESIGN.md §4, *Text size*).
+Every role has normal stretch (100 %), no forced uppercase and zero added tracking unless noted. Sentence case
+replaces styled capitals; established abbreviations, grid references and the brand keep their spelling. Figures keep
+tabular numerals. Sizes on the map stay as DESIGN.md has them; only their families follow these roles.
+
+| role (today's style) | family, weight | size | colour or exception |
 | --- | --- | --- | --- |
-| body: the implicit text style, objective lines, card text, tooltips, text fields | Segoe UI Variable Text, regular | 13 | as written |
-| names in rows and on cards (quests, items, maps in lists) | Segoe UI Variable Text, semibold | 13 | as written |
-| note, secondary (`NoteText`: synopses, facts, hints) | Segoe UI Variable Text, regular, `Muted` | 12 | as written |
-| section head (`EyebrowText`; on the tape, §4) | Bahnschrift, normal, bold, `TapeInk` | 10.5 | uppercase, 0.10 em |
-| status word (`StatusText`, `StatusBarText`) | Bahnschrift, normal, semibold | 11.5 | uppercase, 0.10 em |
-| small capitals (directions, AT THE END, a card's state line, WIKI PAGE ↗, buttons' words) | Bahnschrift, normal, semibold | 10.5 | uppercase, 0.10 em |
-| title (`TitleText`: the open card's map name, the raid card's map name) | Bahnschrift, condensed (75 %), bold | 17 | uppercase, 0.05 em |
-| a quest card's or item card's name | Bahnschrift, condensed, bold | 16 | as written |
-| a NEXT RAID row's map name | Bahnschrift, condensed, bold | 15 | uppercase, 0.06 em |
-| PLAN \| DESK | Bahnschrift, condensed, bold | 14 | uppercase, 0.16 em |
-| figure (`FigureText`: counts, distances in rows) | Bahnschrift, normal, bold, `Amber`, tabular figures | 14 | — |
-| the glance's distances (NEXT, EXIT) | Bahnschrift, condensed, bold, tabular | 26 | — |
-| the raid clock's minutes | Bahnschrift, condensed, bold; `Ink`, `Red` in the last ten minutes as today | 54 | — |
-| an item card's price | Bahnschrift, normal, bold, `Amber` | 26 | — |
-| the brand in the status bar | Bahnschrift, condensed, bold | 11 | uppercase, 0.22 em |
+| body: implicit text style, objective lines, card text, tooltips, text fields | Segoe UI Variable Text, regular (400) | 13 | `Ink` |
+| names in rows (quests, items) | Segoe UI Variable Text, semibold (600) | 13 | `Ink` |
+| note, secondary (`NoteText`: synopses, facts, hints) | Segoe UI Variable Text, regular (400) | 12 | `Muted` |
+| section head (`EyebrowText`) | Segoe UI Variable Text, semibold (600) | 10.5 | `Muted` |
+| status word (`StatusText`, `StatusBarText`) | Segoe UI Variable Text, semibold (600) | 11.5 | per state |
+| directions, AT THE END, WIKI PAGE ↗ | Segoe UI Variable Text, semibold (600) | 10.5 | per role |
+| a quest card's state line | Segoe UI Variable Text, semibold (600) | 10 | neutral `Amber` |
+| buttons' words | Segoe UI Variable Text, semibold (600) | 11 | per state |
+| title (`TitleText`: the open card's and raid card's map name) | Segoe UI Variable Display, semibold (600) | 17 | `Ink` |
+| a quest card's or item card's name | Segoe UI Variable Display, semibold (600) | 16 | `Ink` |
+| a NEXT RAID row's map name | Segoe UI Variable Display, semibold (600) | 15 | `Ink` |
+| PLAN \| DESK | Segoe UI Variable Display, semibold (600) | 14 | chosen `Ink`, otherwise `Muted` |
+| figure (`FigureText`: counts, distances in rows) | Segoe UI Variable Display, semibold (600), tabular | 14 | neutral `Amber` |
+| the glance's distances (NEXT, EXIT) | Segoe UI Variable Display, semibold (600), tabular | 26 | neutral `Amber` |
+| the raid clock's minutes | Segoe UI Variable Display, semibold (600), tabular | 54 | neutral `Amber`; `Red` in the last ten minutes as today |
+| an item card's price | Segoe UI Variable Display, semibold (600) | 26 | neutral `Amber` |
+| the brand in the status bar | Segoe UI Variable Display, semibold (600) | 11 | uppercase spelling, 0.22 em tracking retained |
+| mode chip | Segoe UI Variable Text, bold (700) | 11 | per §9 |
+| input help's title | Segoe UI Variable Display, bold (700) | 15 | `Ink` |
 
 The clock's MIN LEFT, MIN IN and its other words keep their sizes and colours. The cue's sizes (13 / 48 / 15) and the
-tour's band stay; their titles are Bahnschrift condensed bold.
+tour's band stay; their titles use Segoe UI Variable Display semibold at normal stretch. The cue's eyebrow uses
+Segoe UI Variable Text bold (700), neutral `Amber`, with no added tracking. These are style changes, not new texts:
+§11's source strings stay as written, without the former uppercase transformation.
 
 ## 4. Shapes, grounds and grouping
 
@@ -122,7 +175,8 @@ gives way to grounds: one surface per group, which keeps what belongs together t
 
 - **Corners**: controls 2 DIP (buttons, cells, the PLAN | DESK frame, the MAP list, map buttons, floor list); cards and
   flyouts 3 DIP. No pills, no Mica.
-- **Shadows**: only two: a tape's (below) and a travelling row's (§6). Nothing else in the window casts one.
+- **Shadows**: quest cards and input help use (0, 6 DIP, blur 18, black at 30 %), as in v5; a travelling row
+  keeps §6's shadow. No section head casts one.
 - **Groups**, every section in its order and with its content as today, each on its own ground: in Plan, NEXT RAID's
   rows, PICKED, OPERATIONAL, COMPLETE, PROGRESS, BRING and ANY MAP; while a raid loads, CHECK YOUR KIT and BRING; in a
   raid, the NEXT and EXIT pair, the ways out under ALL n ↓, PICKED, OPERATIONAL, COMPLETE, PROGRESS (FIND IN RAID for a
@@ -133,44 +187,57 @@ gives way to grounds: one surface per group, which keeps what belongs together t
   and below and 10 DIP either side; the group's last row has 10 DIP below in all. Pieces inside a group are cut by a
   3 DIP band of `Rail`: one quest's block from the next in the raid card (a quest's block is its head and its objective
   lines, one ground), NEXT from EXIT, and where a later effort group starts in COMPLETE (today's hairline).
-- **A group's head**: the head's words on a strip of `Tape`, 1 DIP above, 7 DIP either side, none below; strip and words
-  together turned −0.6° about their centre; a sharp shadow (no blur) 1 DIP right and 1 DIP down in black at 35 %. The
-  ground starts at the tape's vertical middle, and the group's first row follows the tape directly. An action at the
-  head's right (CLEAR PICKS) stays words in the accent, off the tape.
+- **A group's head**: plain `Muted` words on `Panel`, with a 1 DIP `Line` rule across the top (owner, 2026-12-12),
+  replacing the tape, its rotation and sharp shadow so ornament does not lead the eye. Keep the existing head's
+  place and group spacing: 10 DIP either side, 4 DIP below; words retain 1 DIP above and 7 DIP either side, none
+  below, without a painted strip. Desk heads keep 12 DIP either side and 6 DIP below. An action at the right
+  (CLEAR PICKS) stays words in neutral `Amber`.
 - **The open map's card in Plan**: its head (the map's name, the summary, raid length and bosses) stands on the rail,
   without a ground; its groups follow.
 - **The raid card**: its head (the map's name, the side, the clock and the rule) on `Raised`, 12 DIP top, 14 DIP either
   side, 10 DIP at its foot; the summary and bosses under it on the rail; then its groups.
 - **Cards and flyouts** (quest, item, the input help): `Panel`, a 1 DIP `LineStrong` frame, 3 DIP corners; a held or
-  pinned card keeps its 1.5 DIP accent frame.
-- **PLAN | DESK**: a 1 DIP `LineStrong` frame; the chosen half on `Raised`, its word in `Amber` as today, the other in
-  `Muted`; a 4 DIP accent bar along the chosen half's foot (§6 moves it).
-- **The open NEXT RAID row**: `Raised`, with the 3 DIP accent bar at its left, as today.
+  pinned card keeps its 1.5 DIP outline: held quest card in neutral `Amber`, pinned item card in `LineStrong`.
+- **PLAN | DESK**: a 1 DIP `Line` frame; the chosen half on `Raised`, its word in `Ink`, the other in
+  `Muted`; a 4 DIP neutral `Amber` bar along the chosen half's foot (§6 moves it).
+- **The open NEXT RAID row**: `Raised`, with a 3 DIP `LineStrong` bar at its left.
 - **Item cells, need cells**: `Cell`, 1 DIP `LineStrong`, 2 DIP corners; a key's cell keeps its 2 DIP ink bar at its
-  foot. In rows the cells' frames are left out.
-- **Trader portraits**: grey (no colour), in their thin frame.
+  foot. In rows the cells' frames are left out. Desk cells use `Panel` with a 1 DIP `Line` frame; empty cells
+  are transparent.
+- **Trader portraits**: grey (no colour), on flat `Raised`, in a thin `Line` frame.
+- **Icons**: the mock-up's strokes are 1.7 DIP with round caps, replacing square-ended heavy strokes; the app keeps
+  Segoe Fluent Icons and the map glyphs. No ornamental rotation remains, including on the mode chip (§9).
 
 ## 5. The map
 
-- **The artwork is tinted into the olive ground** (owner, 2026-12-11, from two ways: tinted, or receded as today with
-  only Shturmap's own drawing changed). **Departs from DESIGN.md**, "Visual language", *Map artwork recedes*: the 38 %
-  colour, 85 % brightness and the amber-clearing filter (`ArtworkColors`) give way to one tint. Each artwork pixel's
-  lightness `y = 0.33 R + 0.50 G + 0.17 B` (sRGB values 0–1, alpha kept) becomes `R = 0.06 + 0.72 y`,
-  `G = 0.07 + 0.75 y`, `B = 0.05 + 0.55 y`: black becomes `#0F120D`, white `#C7D199`. No hue of the artwork is left to
-  compete with a symbol, so the amber-clearing step goes.
+- **The artwork is monochrome** (owner, 2026-12-12), so geography remains readable without competing hues.
+  **Departs from DESIGN.md**, "Visual language", *Map artwork recedes*: the 38 % colour, 85 % brightness and
+  amber-clearing filter (`ArtworkColors`) give way to a neutral transform. Each artwork pixel's lightness
+  `y = 0.33 R + 0.50 G + 0.17 B` (sRGB values 0–1, alpha kept) becomes
+  `R = G = B = 0.04 + 0.51 y`: black becomes approximately `#0A0A0A`, white `#8C8C8C`. This replaces the olive tint;
+  the amber-clearing step goes. Apply the filter to artwork only, never Shturmap's symbols or labels.
 - **Maps without artwork** (sheets) draw on `SheetPanel` with `SheetMinor` lines.
 - **The squad grid** stays as DESIGN.md draws it ("Map drawing", *The grid*: lines, keypad, strips, the reference in
   every square with its halo and omissions, the player's reference), in `Ink` as today.
 - **Quest markers are square tags** (**departs from DESIGN.md**, "Map drawing": quest markers are discs). Every quest
   objective's marker takes the square, joined and tabbed ones and places it may be among them: a 26 DIP square of the
-  accent, the type glyph 16 DIP in `AmberInk` at its centre, on a 34 DIP square collar of `Ground` at 75 %. A picked
+  neutral `Amber`, the type glyph 16 DIP in `AmberInk` at its centre, on a 34 DIP square collar of `Ground` at 75 %. A picked
   quest's tag takes its pick colour, with a 1.5 DIP ring of it as a 32 DIP square (3 DIP outside the tag's edge, on the
   collar), and its name in the pick colour on the labels' usual halo. A done objective's marker is a 16 DIP square in
   `Muted` with its check, where today's small disc is. The visible square is the hit area and the layout bound (repel,
   labels, leaders); badges keep their places at the square's corners (floor upper right, count lower right, OPT upper
   left) and their sizes; overlap priority is unchanged. Extracts, transits, bosses, spawns, locks, the "?" plate and
   the floor badges keep their shapes; their colours follow §2.
-- **The player** is `Sand`, now white; the pointed-at objective's rings are the accent, as today.
+- **The player** is neutral `Sand`; the pointed-at objective's rings are neutral `Amber`, as today; a picked quest's
+  guide keeps its pick colour.
+- **Labels and overlays**: map labels, square references and scale text keep opaque `Ground` halos so they can be
+  read over the drawing. Map controls, floor list, YOU readout and cue band use opaque `Ground`; artwork credits
+  use `SheetPanel`. Grid drawing, omissions and placement stay as DESIGN.md specifies.
+- **Mock-up drawing colours**, not a new cartography system: land `#272727` (`SheetPanel`), water `#282828`, water
+  edge `#484848`, road `#474747`, road edge `#252525`, buildings `#363636`, building edges `#4F4F4F`, vegetation
+  `#2D2D2D`, grid `#464646` (`SheetMinor`), contours `#353535`, labels `#CACACA` (`Ink`), halos `#1A1A1A`
+  (`Ground`). The invented drawing's individual road and building paints are reference values, not app resources:
+  real community artwork uses the single transform above.
 
 ## 6. Motion
 
@@ -245,7 +312,7 @@ attention).
   - all found: nothing at the status bar's right but the three buttons;
   - one or more on its way and none missing: only those, each its word in `Muted` with today's tooltip, no light, no
     help;
-  - one or more missing: all three, in their order. A found one is its square light in `Green` and its word (LOGS,
+  - one or more missing: all three, in their order. A found one is its square light in `Muted` and its word (LOGS,
     SCREENSHOTS, DATA), as today; one on its way, its word in `Muted`; a missing one is a button (below);
   - a menu screenshot being read while all are found: only SCREENSHOTS · READING (DESIGN.md, *Status bar*), standing
     aside when the reading is done; with one missing, the screenshots input of the three says READING as today.
@@ -259,10 +326,12 @@ attention).
   the three buttons never give way.
 - **The help**: a flyout under its input, its right edge on the input's right edge, kept 8 DIP inside the window, 360
   DIP wide, no taller than the room less 16 DIP (then its text scrolls inside); text wraps. `Panel`, a 1 DIP
-  `LineStrong` frame with a 2 DIP `Red` top edge, 3 DIP corners: the sign and the problem as its title (Bahnschrift
-  condensed bold 15), one line of what it means (`Muted`, 12.5), numbered steps (13), and its buttons (30 DIP high,
-  Bahnschrift semibold 11 uppercase). An action is filled with `Ink`, words in `Ground`; CLOSE is always a plain
-  button. The first button has the focus when the help opens; Tab and Shift+Tab move between its buttons as in any
+  `LineStrong` frame with a 2 DIP `Red` top edge, 3 DIP corners: the sign and the problem as its title (Segoe UI Variable
+  Display bold 700, 15), one line of what it means (`Muted`, 12.5), numbered steps (13), and its buttons (30 DIP high,
+  Segoe UI Variable Text semibold 600, 11, sentence case). A recovery action that restores tracking is filled with
+  `Attention`, words in `Ground`; disabled, `Raised` with `Muted` words and a `LineStrong` edge. REPORT IT… and
+  CLOSE are plain buttons. The first
+  button has the focus when the help opens; Tab and Shift+Tab move between its buttons as in any
   dialog. One help at a time. Esc, CLOSE, a click outside it or another click on its input close it and give the focus
   back to the input. It never opens by itself.
 - **Recovery**: when its input is found again while the help is open, the help closes; if the focus was in it, the
@@ -298,48 +367,56 @@ attention).
 ## 9. Per screen, against today
 
 - **Status bar**: the brand, the mode, then a **mode chip** naming the window's state (new): PLAN, STASH DESK, LOADING,
-  IN RAID; Bahnschrift bold 11, uppercase, 3 × 8 DIP padding, 2 DIP corners. While a raid loads and in a raid it is
-  filled with `Ink`, words in `Ground`, turned −1°; otherwise a 1 DIP `LineStrong` frame with `Muted` words. Then the
+  IN RAID; Segoe UI Variable Text bold 700, 11, sentence case, 3 × 8 DIP padding, 2 DIP corners. While a raid loads
+  and in a raid it is filled with `Raised`, words in `Ink`, without rotation; otherwise a 1 DIP `LineStrong` frame
+  with `Muted` words. Then the
   raid state without the words the chip now says ("CUSTOMS · PMC · 27 MIN" where today it says "IN RAID · CUSTOMS ·
   PMC · 27 MIN"; the map's name alone while one loads; NOT IN A RAID outside one), its parts left out where unknown as
   today; the last fix as today; the inputs (§8); the three buttons. No line under the bar.
-- **Plan**: grounds and tape heads (§4); picked rows tinted (§2) with the pen lit in the pick colour; the open row on
-  `Raised` with its bar; PLAN | DESK's bar; lists move (§6); cards unroll (§6, §7).
-- **Raid**: the raid card's head on `Raised`, the clock at 54 condensed; NEXT and EXIT as one ground, distances at 26
-  condensed; EXIT's label and distance and every way out's distance in its kind's colour, as today; each quest's block
+- **Plan**: grounds and plain ruled heads (§4); picked rows on `Raised` (§2) with the pen lit in the pick colour;
+  the open row on `Raised` with its bar; PLAN | DESK's bar; lists move (§6); cards unroll (§6, §7).
+- **Raid**: the raid card's head on `Raised`, the clock at 54, normal stretch, neutral `Amber` except for today's
+  `Red` last-ten-minutes warning; NEXT and EXIT as one ground, distances at 26, normal stretch, neutral `Amber`;
+  EXIT's label and distance and every way out's distance neutral too; each quest's block
   a piece of its group's ground; picked blocks with the pick colour's bar at the head; the change from Plan under the
   cue (§6).
 - **Quest card and item card**: `Panel`, 3 DIP corners, 40 DIP portrait or item cell; the pen at a quest card's head's
-  right, lit in the pick colour when picked; ticks are 15 DIP boxes, the accent with an `AmberInk` check when ticked.
+  right, lit in the pick colour when picked; ticks are 15 DIP boxes, neutral `Amber` with an `AmberInk` check when ticked.
   Open, switch and close as §6.
-- **Stash desk**: each region on its ground with its tape head; cells per §4; prices in `Ink`, the head's totals in the
-  accent; the desk slides in (§6). The desk's own moves (DESIGN.md, "Design system", *Motion*: cells coming in, totals
+- **Stash desk**: each region on its ground with its plain ruled head; cells per §4; prices in `Ink`, the head's
+  totals in neutral `Amber`; the desk slides in (§6). The desk's own moves (DESIGN.md, "Design system", *Motion*: cells coming in, totals
   counting, the copy's flash, the sweep) stay, in the new colours.
 - **Map**: §5.
 
 ## 10. Pick colours
 
 Today's eight (`Pick1`–`Pick8`, ColorBrewer Set3, a set made for telling categories apart) stay (owner, 2026-12-11).
-A Field kit set measured further apart was offered and not taken.
+A different set measured further apart was not adopted (owner, 2026-12-11); the eight pastels remain the
+quest-identity colours in the restyled look (owner, 2026-12-12).
 
-**Known limit**, measured against Field kit's colours with CIEDE2000 (ΔE₀₀) and the common colour-vision deficiencies
+**Known limit of the former palette**, measured against Field kit's colours with CIEDE2000 (ΔE₀₀) and the common
+colour-vision deficiencies
 simulated (Machado, Oliveira and Fernandes 2009, full severity): with normal vision the closest is `Pick1` to the Scav
 extracts' teal (8.6), then `Pick4` to PMC green (9.5) and `Pick2` to danger (10.5). With protanopia `Pick8` and PMC
 green are 1.4 apart; with deuteranopia `Pick4` and `Pick8` are 1.7 apart and `Pick2` and PMC green 2.9. `Pick1` and
 `Pick2`, the two a map hands out first, stay far apart in every vision (49.4 normal, 19.5 protanopia, 23.9
-deuteranopia, 57.6 tritanopia). The limit is recorded, not a reason to change the set.
+deuteranopia, 57.6 tritanopia). The limit is recorded, not a reason to change the set. These are historical
+measurements of the former
+semantic colours, not a colour-vision validation of §2's replacement values.
 
 **Contrast on the map** comes from the marker's collar (§5): `Ground` at 75 %, 4 DIP beyond the tag on every side,
-under every pick's tag and ring. Composited over the tint's lightest value (`#C7D199`) that collar is `#444836`, and
-every pick stands at least 3.76:1 against it (`Pick2` the lowest), above the 3:1 asked of graphics; over the tint's
-darkest value the lowest is 7.1:1. In the rail every pick stands at least 4.47:1 against `Rail` and `Panel`. A pick's
-name on the map stands on the labels' usual dark halo.
+under every pick's tag and ring. Composited over the monochrome artwork's lightest value (0.55 sRGB, approximately
+`#8C8C8C`), that collar is approximately `#373737`, and every pick stands at least 4.81:1 against it (`Pick2` the
+lowest), above the 3:1 asked of graphics; over the darkest artwork value (0.04 sRGB) the lowest is 7.26:1. These
+ratios use unrounded filter endpoints and compositing. In the rail every pick stands at least 6.389:1 against
+`Rail` and `Panel`; picked Plan rows now stand on `Raised`, where the minimum is 5.764:1. A pick's name on the map
+stands on the labels' usual dark halo.
 
 ## 11. Texts
 
 New and changed English texts. Each goes into its `<Name>Texts.resx` and every supported and in-translation language
-(docs/LANGUAGES.md). Words in capitals are set so by style; the source text is as written here. Texts named as
-today's are reused as they are.
+(docs/LANGUAGES.md). The source text is as written here; the restyled look uses sentence case, retaining
+established abbreviations. Texts named as today's are reused as they are.
 
 | where | text |
 | --- | --- |
@@ -383,17 +460,23 @@ tooltips, the cue's words and every other text stay as they are.
 
 ## 12. What the mock-up fakes
 
-The v3 mock-up kept by the owner is a single page with invented data. It fakes:
+The restyled mock-up (v5) kept by the owner is a single page with invented data. It fakes:
 
 - all data: an invented map, traders, quests, items and prices; no game map is shown;
-- the map's artwork: an invented drawing in artwork-like colours stands in for community artwork, then tinted; no pan
-  or zoom; its squad grid is drawn simply (§5: DESIGN.md's grid stays);
+- the map's artwork: an invented drawing stands in for community artwork, then made monochrome; no pan or zoom; its squad grid is drawn simply (§5: DESIGN.md's grid stays);
 - the RAID LOADING cue: drawn simply (its title rises instead of decoding letter by letter), and loading and the raid
   are one step;
 - item pictures (line drawings) and trader portraits (grey letters);
 - its own line icons in place of Segoe Fluent Icons and the map's glyphs, which stay as they are;
 - the window frame, drawn;
-- the input help's actions and its data variants: its buttons do nothing; §8 says what they do;
+- the input help's actions and its data variants: folder recovery and retry are simulated, without real pickers,
+  downloads or failures; §8 says what the app does;
 - the "heading for the card" grace (`CardAim`), left out;
 - its own review switches (window size, text size, contrast theme, effects, a slow ×4 speed), which are not part of
   the app.
+
+The design pane's alternative attention-coloured quest tags and readouts are comparisons only; the neutral defaults
+bind (§2). Synthetic recovery buttons do not validate real folder selection or downloads. The mock-up's retry line
+says every five minutes and its replacement of a held card on a rest is incomplete: §8's retry schedule, §11's texts
+and §7's held-card timing bind. Neither the review's contrast-theme switch nor its enlarged-text scroll bounds adds
+behaviour to this look change. The ordinary neutral clock does not remove today's last-ten-minutes danger warning.
