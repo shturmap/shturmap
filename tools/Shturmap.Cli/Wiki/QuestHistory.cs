@@ -56,6 +56,22 @@ internal sealed class QuestHistory
     /// quest was seen started and the prerequisite seen at all.</summary>
     public bool CanJudge(string quest, string prerequisite) => _started.ContainsKey(quest) && _seen.Contains(prerequisite);
 
+    /// <summary>An "or" group is ruled out only when every alternative is ruled out. Unknown alternatives may
+    /// predate the history. The note names the first alternative seen completed, without giving its time.</summary>
+    public string? DisprovesAlternatives(string quest, IReadOnlyList<(string QuestId, string State)> alternatives,
+        Func<string, string> name, out string? firstCompleted)
+    {
+        firstCompleted = null;
+        if (!_started.TryGetValue(quest, out var started) || alternatives.Count == 0)
+            return null;
+        var first = alternatives.Where(p => _completed.ContainsKey(p.QuestId)).OrderBy(p => _completed[p.QuestId])
+            .Select(p => p.QuestId).FirstOrDefault();
+        if (first is not null)
+            firstCompleted = $"history: first alternative seen completed: {name(first)} ({(_completed[first] <= started ? "by the time" : "after")} {name(quest)} started)";
+        var reasons = alternatives.Select(p => Disproves(quest, p.QuestId, p.State, name)).ToList();
+        return reasons.All(r => r is not null) ? string.Join("; ", reasons) : null;
+    }
+
     /// <summary>
     /// Why the history rules out "<paramref name="quest"/> needs <paramref name="prerequisite"/> in
     /// <paramref name="state"/>" ("completed" or "started"), or null where it doesn't. Only a quest seen started can

@@ -464,6 +464,80 @@ public class WikiCheckTests
 
     private static readonly DateTime Day = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
 
+    private const string AlternativePage = "{{Infobox quest\n|previous =[[Test Quest B]]<br/>or<br/>[[Test Quest C]]\n}}\n==Objectives==\n* x\n";
+
+    [Theory]
+    [InlineData(-1, 1, "Test Quest B")]
+    [InlineData(1, -1, "Test Quest C")]
+    [InlineData(-2, -1, "Test Quest B")]
+    public void One_alternative_completed_before_the_start_keeps_the_wiki_and_names_the_first(int bHours, int cHours, string first)
+    {
+        var a = Quest(QuestA, "Test Quest A", variables: [new TdVariable("eeeeeeeeeeeeeeeeeeeeee01", ">=", 3)]);
+        var history = new QuestHistory([(QuestA, "Active", Day), (QuestB, "Completed", Day.AddHours(bHours)), (QuestC, "Completed", Day.AddHours(cHours))]);
+        var claim = Of(WikiCompare.Compare(a, WikiText.Read(AlternativePage), Catalogue(a, Quest(QuestB, "Test Quest B"), Quest(QuestC, "Test Quest C")), history), WikiCompare.UnlockedBy);
+        Assert.Equal((WikiCompare.TarkovDevSilent, WikiCompare.ByWiki), (claim.Verdict, claim.SettledBy));
+        Assert.Contains($"history: first alternative seen completed: {first} (by the time Test Quest A started)", claim.Notes);
+        Assert.DoesNotContain(claim.Notes, n => n.Contains("rules out", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Alternatives_all_completed_after_the_start_rule_out_the_wiki()
+    {
+        var a = Quest(QuestA, "Test Quest A");
+        var history = new QuestHistory([(QuestA, "Active", Day), (QuestB, "Completed", Day.AddHours(2)), (QuestC, "Completed", Day.AddHours(1))]);
+        var claim = Of(WikiCompare.Compare(a, WikiText.Read(AlternativePage), Catalogue(a, Quest(QuestB, "Test Quest B"), Quest(QuestC, "Test Quest C")), history), WikiCompare.UnlockedBy);
+        Assert.Equal((WikiCompare.TarkovDevSilent, WikiCompare.ByHistory), (claim.Verdict, claim.SettledBy));
+        Assert.Contains("history: first alternative seen completed: Test Quest C (after Test Quest A started)", claim.Notes);
+        Assert.Contains(claim.Notes, n => n.Contains("Test Quest B completed after Test Quest A started", StringComparison.Ordinal)
+            && n.Contains("Test Quest C completed after Test Quest A started", StringComparison.Ordinal)
+            && n.EndsWith("(rules out the wiki)", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    public void An_unknown_alternative_keeps_the_history_from_ruling_out_the_wiki(bool sawB, bool knowsC)
+    {
+        var a = Quest(QuestA, "Test Quest A");
+        var observations = new List<(string, string, DateTime)> { (QuestA, "Active", Day) };
+        if (sawB)
+            observations.Add((QuestB, "Completed", Day.AddHours(1)));
+        var quests = new List<TdQuest> { a, Quest(QuestB, "Test Quest B") };
+        if (knowsC)
+            quests.Add(Quest(QuestC, "Test Quest C"));
+        var claim = Of(WikiCompare.Compare(a, WikiText.Read(AlternativePage), Catalogue(quests.ToArray()), new QuestHistory(observations)), WikiCompare.UnlockedBy);
+        Assert.Equal((WikiCompare.TarkovDevSilent, WikiCompare.ByWiki), (claim.Verdict, claim.SettledBy));
+        Assert.DoesNotContain(claim.Notes, n => n.Contains("rules out", StringComparison.Ordinal));
+        if (!sawB)
+            Assert.DoesNotContain(claim.Notes, n => n.StartsWith("history:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void An_alternative_shared_with_tarkov_dev_still_counts_for_the_wikis_group()
+    {
+        var a = Quest(QuestA, "Test Quest A", requires: [new TdRequirement(QuestB, ["complete"])]);
+        var history = new QuestHistory([(QuestA, "Active", Day), (QuestB, "Completed", Day.AddHours(-1)), (QuestC, "Completed", Day.AddHours(1))]);
+        var claim = Of(WikiCompare.Compare(a, WikiText.Read(AlternativePage), Catalogue(a, Quest(QuestB, "Test Quest B"), Quest(QuestC, "Test Quest C")), history), WikiCompare.UnlockedBy);
+        Assert.Equal((WikiCompare.Differ, WikiCompare.Open), (claim.Verdict, claim.SettledBy));
+        Assert.Contains("history: first alternative seen completed: Test Quest B (by the time Test Quest A started)", claim.Notes);
+        Assert.DoesNotContain(claim.Notes, n => n.Contains("rules out", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("previous", WikiCompare.UnlockedBy, "Test Quest B completed after Test Quest A started")]
+    [InlineData("leads to", WikiCompare.LeadsTo, "Test Quest A completed after Test Quest B started")]
+    public void A_plain_wiki_prerequisite_is_still_ruled_out_by_the_history(string field, string kind, string reason)
+    {
+        var a = Quest(QuestA, "Test Quest A");
+        var page = WikiText.Read("{{Infobox quest\n|" + field + " =[[Test Quest B]]\n}}\n==Objectives==\n* x\n");
+        var history = new QuestHistory([(QuestA, "Active", Day), (QuestB, "Active", Day),
+            (QuestA, "Completed", Day.AddHours(1)), (QuestB, "Completed", Day.AddHours(1))]);
+        var claim = Of(WikiCompare.Compare(a, page, Catalogue(a, Quest(QuestB, "Test Quest B")), history), kind);
+        Assert.Equal((WikiCompare.TarkovDevSilent, WikiCompare.ByHistory), (claim.Verdict, claim.SettledBy));
+        Assert.Equal($"history: {reason} (rules out the wiki)", Assert.Single(claim.Notes));
+    }
+
     [Fact]
     public void The_history_rules_out_a_prerequisite_completed_after_the_quest_started()
     {

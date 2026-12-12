@@ -32,8 +32,9 @@ internal static partial class WikiCompare
     // The kinds the wiki fills where tarkov.dev has nothing (or only a global variable).
     private static readonly HashSet<string> Unlocks = [UnlockedBy, LeadsTo, Loyalty, LoyaltyQuests, MinLevel];
 
-    /// <summary>A claim's side that the history tests: the quest, each prerequisite and the state it names.</summary>
-    private sealed record Needs(string Quest, string Prerequisite, string State);
+    /// <summary>A claim's side that the history tests: one prerequisite, or a full group of alternatives.</summary>
+    private sealed record Needs(string Quest, string Prerequisite, string State,
+        IReadOnlyList<(string QuestId, string State)>? Alternatives = null);
 
     public static List<Claim> Compare(TdQuest q, WikiQuestPage page, Catalogue cat, QuestHistory? history = null)
     {
@@ -88,7 +89,9 @@ internal static partial class WikiCompare
             Add(UnlockedBy, Join(tdReq.Select(r => $"{r.Name} ({r.State})").Distinct()), Join(wikiReq.Select(r => $"{r.Name} ({r.State})").Distinct()),
                 verdict, notes,
                 tdReq.Where(r => !wikiSet.Contains((r.Key, r.State))).Select(r => new Needs(q.Id, r.Id, r.State)).ToList(),
-                wikiReq.Where(r => r.Id.Length > 0 && !tdSet.Contains((r.Key, r.State))).Select(r => new Needs(q.Id, r.Id, r.State)).ToList());
+                page.PreviousHasAlternatives && wikiReq.Count > 0
+                    ? [new Needs(q.Id, "", "", wikiReq.Select(r => (r.Id, r.State)).ToList())]
+                    : wikiReq.Where(r => r.Id.Length > 0 && !tdSet.Contains((r.Key, r.State))).Select(r => new Needs(q.Id, r.Id, r.State)).ToList());
         }
 
         // Leads to: the infobox's "leads to" against the quests that name this one as a prerequisite, each by its page.
@@ -260,8 +263,17 @@ internal static partial class WikiCompare
         string? tdOut = null, wikiOut = null;
         if (history is not null)
         {
-            tdOut = (tdNeeds ?? []).Select(n => history.Disproves(n.Quest, n.Prerequisite, n.State, cat.QuestName)).FirstOrDefault(r => r is not null);
-            wikiOut = (wikiNeeds ?? []).Select(n => history.Disproves(n.Quest, n.Prerequisite, n.State, cat.QuestName)).FirstOrDefault(r => r is not null);
+            string? RulesOut(Needs n)
+            {
+                if (n.Alternatives is null)
+                    return history.Disproves(n.Quest, n.Prerequisite, n.State, cat.QuestName);
+                var reason = history.DisprovesAlternatives(n.Quest, n.Alternatives, cat.QuestName, out var firstCompleted);
+                if (firstCompleted is not null)
+                    notes.Add(firstCompleted);
+                return reason;
+            }
+            tdOut = (tdNeeds ?? []).Select(RulesOut).FirstOrDefault(r => r is not null);
+            wikiOut = (wikiNeeds ?? []).Select(RulesOut).FirstOrDefault(r => r is not null);
             if (tdOut is not null)
                 notes.Add($"{tdOut} (rules out tarkov.dev)");
             if (wikiOut is not null)
