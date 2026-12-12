@@ -50,6 +50,11 @@ nothing between players (§2, "Never share a position"): the player says the ref
 their own Shturmap, whose grid is the same on every install.
 And one for the time of year: Halloween, its decoration, its bats and its sounds, which go by themselves after 2 November
 (owner, 2026-10-31; §4, "Halloween").
+**Quest view** (owner, 2026-12-11; approved from its mock-up, owner, 2026-12-12): one more, for planning by quest:
+a third view out of a raid, QUESTS beside PLAN | DESK, with every quest in a list, a search, a web of what a quest
+needs and leads to, the way to an unlock, Kappa or Lightkeeper with their progress, and a quest's details; in a raid
+the rail shows the nearest quest's brief, objectives, gear and pictures by itself, with no click needed.
+docs/QUESTVIEW.md binds until built.
 
 **Not goals** (declined on purpose; don't add them): hideout tracking, loot or container maps beyond what quests
 need, item scanning by hotkey, ammo charts, squad sharing (Shturmap sending, syncing or showing other players'
@@ -1193,6 +1198,14 @@ quoting it anywhere new.
   the CLI's downloads with 403 Forbidden: Cloudflare's challenge to clients that aren't browsers, which Shturmap does not
   evade (no other User-Agent, referrer or borrowed cookies); a picture the view can't load lets that check run once per
   card in the view itself, as in a browser.
+  **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
+  of an objective's place are shown to players, each with its caption, author and licence (the wiki's CC BY-NC-SA or
+  the file's own) and a larger view, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid
+  brief of two or three lines per quest, written by a model in the developer check from the quest's wiki page, never
+  by the player app, is shown to players with the credit "From the wiki · CC BY-NC-SA" and a source mark per line
+  naming the wiki section it came from (owner, 2026-12-12). Both are exceptions to *Not used* above (text from the
+  wiki) and to "Nothing of it reaches players yet"; how the briefs and pictures reach a build, and the pictures'
+  requests and bytes per player (the rule above), are still to be settled before building.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.
@@ -1224,6 +1237,9 @@ quoting it anywhere new.
 
 1. **No clicks in a raid.** Shturmap follows the game: the logs decide the view, the map, the mode and the side;
    screenshots move the player. Nothing in a raid requires input. Defaults must be right without configuration.
+   **Quest view** (owner, 2026-12-12): in a raid its details open by themselves and follow the nearest open objective
+   (a change needs another at least 15 m and 15 % nearer); pinning a quest, unpinning and closing are optional, and
+   nothing in a raid needs them. docs/QUESTVIEW.md §8 binds until built.
 2. **Glanceable from a second monitor.** High contrast on a dark ground, the important line first and largest (the
    glance's distances), sizes by the type roles ("Design system"). No animation beyond what helps the eye follow a
    change, the raid replay at a raid's end (§1's exception), and the tour (§1's second exception, owner, 2026-10-09:
@@ -1250,6 +1266,9 @@ quoting it anywhere new.
    the panel's T3: "I want to put an exception to the design for the tour"): at a first start and when the player
    opens it from help (What's New no longer opens it: owner, 2026-10-27, D4 B), never in a raid, and Esc ends it from
    its first frame (*The tour*).
+   **Quest view** (owner, 2026-12-11; approved 2026-12-12): out of a raid a third view, PLAN | DESK | QUESTS, three
+   words in the one frame, chosen by the player only; in a raid the quest view's strip of the raid's quests (one tab
+   each) pins one. docs/QUESTVIEW.md §2 and §8 bind until built.
 4. **Minimal surface.** Every control earns its place. Prefer an automatic behaviour over a button, a sensible
    default over a setting. Messages are one line and dismiss themselves.
 5. **Clear requirements.** What a raid needs (keys, items to bring) is shown before the raid, unprompted, and next
@@ -2655,6 +2674,12 @@ through the same timer and player, at its real volume.
     cell pointed at, then the pinned ones newest on top, at the rail's foot while a cell is pointed at (step C,
     2026-10-19; the UI QA passes of 2026-10-19), PLAN | DESK at its head above the MAP list (*The stash desk*, below).
     Plan's rows, its hint and ANY MAP stand aside meanwhile; the update band pinned under MAP stays.
+  - **Quest view in a raid** (owner, 2026-12-12, layout A from a mock-up of four): the rail is 440 px for the whole
+    raid, so the map keeps one width; while the quest view's details are open (by themselves at the raid's start),
+    they take the place of the raid card's lists under its head, NEXT and EXIT, and closing them brings the lists
+    back. Each quest's head in the raid card gets a book button that pins the quest's details; its name still holds the
+    quest card.
+    docs/QUESTVIEW.md §8 binds until built.
   - *Raid*: **the map's Plan card, live** (owner, 2026-10-01: the raid view must not be a different screen with a
     different logic). THIS RAID holds one card in the expanded Plan card's look: the map's name, the same summary
     line ("Complete 5 quests · progress 1 more"), the bosses with their spawn chances, and, right under the map's name,
@@ -4908,6 +4933,9 @@ until 2026-10-09 in small letters, beside the raid card's capitals); BRING (keys
 UNLOCKS (the quests it opens); a link to the wiki page; NOTES, the player's own words (*Notes*, below). Nothing else:
 no rewards, no guides. An operational task (a daily or weekly) gets no card: the data has nothing of it, its trader
 isn't read, and its rewards are never read (owner, 2026-10-19; "Screen anatomy", *Operational tasks*).
+**Quest view** (owner, 2026-12-11; approved 2026-12-12): the card's foot adds "In the quest web →" after the wiki link,
+opening the quest view at that quest; the card itself stays as above. The quest view's details (not the card) also
+show a quest's trader unlocks and its raid brief. docs/QUESTVIEW.md §2 and §7 bind until built.
 The state line is in the accent while the quest is active ("on") and muted for every other state. It was green,
 which on the map and in the rail is a PMC extract (one colour, one meaning; the review of 2026-10-04, B2).
 An objective says where it is once (the review, C2): the line of map names under its text is left out when the
