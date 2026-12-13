@@ -10,9 +10,32 @@ internal static class QuestRunCommand
 {
     public static async Task RunAsync(IReadOnlyList<string> args)
     {
+        if (args.Count > 0 && args[0] == "answer" && !args.Contains("--help"))
+        {
+            if (args.Count != 3)
+            {
+                Console.WriteLine("Usage: quest-run answer <fact> <tarkovDev|wiki|skip|literal value> [--data <folder>]");
+                Environment.ExitCode = 1;
+                return;
+            }
+            try
+            {
+                var path = QuestRunAnswer.Append(AppPaths.Default.Root, args[1], args[2]);
+                Console.WriteLine($"Wrote {args[2]} for {args[1]} to {path}. Run quest-run again to update the report.");
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException)
+            {
+                Console.WriteLine(e.Message);
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
         if (args.Contains("--help"))
         {
             Console.WriteLine("Usage: quest-run [--offline [--as-of <run>]] [--data <folder outside the repository>]");
+            Console.WriteLine("Writes quest-run/report/index.html, an offline overview of the recorded run.");
+            Console.WriteLine("       quest-run answer <fact> <tarkovDev|wiki|skip|literal value> [--data <folder>]");
+            Console.WriteLine("Appends a review-window answer; any other nonempty value is a fixed literal (except undo and do-not-ship).");
             return;
         }
         int? asOf = null;

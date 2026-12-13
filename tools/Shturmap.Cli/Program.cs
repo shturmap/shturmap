@@ -186,7 +186,11 @@ switch (command)
                                             history read only
             shturmap-cli quest-run [--offline]  read both modes, the wiki index and changed pages, game zones and both
                                             histories; source provenance, per-run manifest and summary in the data
-                                            folder's quest-run folder, outside the repository; --offline uses caches
+                                            folder's quest-run folder, outside the repository; --offline uses caches;
+                                            report\index.html is the self-contained overview (also with --as-of <run>)
+            shturmap-cli quest-run answer <fact> <value>  append one answer to wiki-check\answers.jsonl, shared with
+                                            the developer review window; value is tarkovDev, wiki, skip, or a literal
+                                            value (stored as fixed); quote fact ids and values; --data selects the folder
             shturmap-cli zones [--verify] [--install <folder>]  the quest zones in the installed game's scene files
                                             (read-only, only while the game is closed) against tarkov.dev's in the
                                             shared cache and the previous run: zones.jsonl, diff.jsonl, manifest.json

@@ -40,6 +40,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             var replaySummary = new StringBuilder($"quest-run {replayNumber}: offline recomputation, 0 requests{Environment.NewLine}");
             QuestRunFacts.Summary(replaySummary, saved);
             File.WriteAllText(Path.Combine(root, "summary.txt"), replaySummary.ToString(), new UTF8Encoding(false));
+            QuestRunReport.Write(root, saved);
             return saved;
         }
         var watch = Stopwatch.StartNew();
@@ -303,6 +304,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             summary.AppendLine(note);
         File.WriteAllText(Path.Combine(runFolder, "summary.txt"), summary.ToString(), new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(root, "summary.txt"), summary.ToString(), new UTF8Encoding(false));
+        QuestRunReport.Write(root, manifest);
         return manifest;
     }
 
