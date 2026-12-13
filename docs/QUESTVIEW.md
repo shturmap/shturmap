@@ -610,20 +610,24 @@ as it does from Plan, and closing the desk returns to the quest view *(build rul
 The raid briefs live in the same corrections file, under CC BY-NC-SA 4.0 with the wiki's credit, and reach players
 with it (owner, 2026-12-12): the one place in the repository that holds wiki-derived text.
 
-**Still open** (not owner decisions yet; a builder does not settle them):
-- Quests with no log observation: whether they take part in `Available` and `Locked`, or stay `Not started` outside
-  both until reliable evidence exists.
-- Failed quests: their place in the filters and ways, and what their state slot reads.
-- A way that depends on an unresolved condition, a missing quest, a cycle or a step the logs can't follow: withheld,
-  or shown with its unresolved steps.
-- What a raid's details show before the first position fix.
-- How the raid strip holds any number of picked quests.
-- Where Notes and the tick editor are reached from the details.
-- Which open objectives a raid's details show beyond the current map's (anywhere, another map, after the raid).
-- Raid briefs when the app's language has no reviewed brief.
-- How pictures are fetched and kept (the wiki's image host refuses non-browser clients; the review window loads them
-  in a browser view and writes no picture file), and the requests and bytes per player of fetching before a raid
-  (DESIGN.md §3, the rule before anything that downloads more).
+**Settled on 2026-12-13** (owner, 2026-12-13, from the open questions listed here before):
+- Quests the logs have never shown keep `Not started` and stay outside the `Available` and `Locked` filters until
+  there is evidence; no availability is claimed.
+- A failed quest shows the word `Failed` in the full list and among Kappa's quests; it is in none of `Active`,
+  `Available`, `Locked` or `Done`, and on no ordinary way.
+- A way that depends on an unresolved step (a missing quest, an unknown condition, a step the logs can't follow) is
+  withheld; its requirement is shown as a fact, never as an invented route.
+- Before the raid's first position fix the details say `Waiting for your position`, with no quest chosen and no
+  distances.
+- The raid strip is one row that scrolls sideways; the shown tab is always scrolled into view.
+- Notes and ticks stay on the quest card: the details' quest name opens the card.
+- A raid's details show every open objective, labelled: this map's with distance and direction, `Anywhere`, another
+  map by its name, and hand-overs `After the raid`.
+- Where the app's language has no reviewed raid brief, the English brief shows, with its credit.
+- Pictures are fetched from the wiki's API as 640 px thumbnails, the request naming the wiki page the picture belongs to
+  and Shturmap by its own name, once per file and kept until the file changes (its timestamp or SHA-1); about
+  21 requests and 1 MB for eight active quests, nothing for an unchanged picture. They are never bundled: most are
+  in-game screenshots. Fetching stops if the wiki's operator objects.
 
 ## 12. Motion
 

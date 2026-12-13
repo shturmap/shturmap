@@ -1204,8 +1204,10 @@ quoting it anywhere new.
   brief of two or three lines per quest, written by a model in the developer check from the quest's wiki page, never
   by the player app, is shown to players with the credit "From the wiki · CC BY-NC-SA" and a source mark per line
   naming the wiki section it came from (owner, 2026-12-12). Both are exceptions to *Not used* above (text from the
-  wiki) and to "Nothing of it reaches players yet"; how the pictures reach a build, and their requests and
-  bytes per player (the rule above), are still to be settled before building. The briefs live in
+  wiki) and to "Nothing of it reaches players yet"; the pictures are fetched at runtime from the wiki's API as 640 px
+  thumbnails, each request naming the wiki page the picture belongs to and Shturmap by its own name, once per file
+  until the file changes: about 21 requests and 1 MB for eight active quests (owner, 2026-12-13); never bundled, since
+  most are in-game screenshots, and stopped if the wiki's operator objects. The briefs live in
   Shturmap's corrections file, under CC BY-NC-SA 4.0 with the wiki's credit, and reach players with it (owner,
   2026-12-12).
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
