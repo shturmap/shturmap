@@ -48,6 +48,7 @@ internal static partial class WikiText
 {
     public static WikiQuestPage Read(string source)
     {
+        source = source.ReplaceLineEndings("\n");
         var problems = new List<string>();
         var infobox = Infobox(source, "Infobox quest");
         if (infobox is null)
@@ -81,6 +82,7 @@ internal static partial class WikiText
     /// null without one. Fields are split at a "|" that starts a line, outside nested links and templates.</summary>
     public static Dictionary<string, string>? Infobox(string source, string template)
     {
+        source = source.ReplaceLineEndings("\n");
         var start = source.IndexOf("{{" + template, StringComparison.OrdinalIgnoreCase);
         if (start < 0)
             return null;
@@ -233,6 +235,7 @@ internal static partial class WikiText
     /// null without one. Level-3 headings stay inside.</summary>
     public static string? Section(string source, string heading)
     {
+        source = source.ReplaceLineEndings("\n");
         var m = Regex.Match(source, @"^==\s*" + Regex.Escape(heading) + @"\s*==[ \t]*$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
         if (!m.Success)
             return null;
@@ -271,7 +274,7 @@ internal static partial class WikiText
     public static string FileTitle(string name) => "File:" + Title(name);
 
     public static List<WikiObjectiveLine> ObjectiveLines(string section) =>
-        section.Split('\n')
+        section.ReplaceLineEndings("\n").Split('\n')
             .Select(l => l.TrimEnd())
             .Where(l => l.StartsWith('*'))
             .Select(l =>
@@ -295,6 +298,7 @@ internal static partial class WikiText
     /// Requirement, Find in raid); an "OR" row joins the rows before and after it into one with alternatives.</summary>
     public static List<WikiItemRow> ItemTables(string source, List<string>? problems = null)
     {
+        source = source.ReplaceLineEndings("\n");
         var rows = new List<WikiItemRow>();
         foreach (Match table in TablePattern().Matches(source))
         {

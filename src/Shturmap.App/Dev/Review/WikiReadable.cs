@@ -32,6 +32,7 @@ internal static partial class WikiReadable
 {
     public static WikiReading Read(string source)
     {
+        source = source.ReplaceLineEndings("\n");
         var pictures = new List<WikiPicture>();
         var objectives = Section(source, "Objectives") is { } o ? Blocks(o, pictures) : null;
         var guide = Section(source, "Guide") is { } g ? Blocks(g, pictures) : null;
@@ -42,6 +43,7 @@ internal static partial class WikiReadable
     /// <summary>The body of the level-2 section with this heading (case ignored), up to the next level-2 heading.</summary>
     public static string? Section(string source, string heading)
     {
+        source = source.ReplaceLineEndings("\n");
         var m = Regex.Match(source, @"^==\s*" + Regex.Escape(heading) + @"\s*==[ \t]*$", RegexOptions.Multiline | RegexOptions.IgnoreCase);
         if (!m.Success)
             return null;
@@ -123,6 +125,7 @@ internal static partial class WikiReadable
     /// <summary>The rows of the page's "Related Quest Items" tables, each row's cells joined.</summary>
     public static List<WikiBlock> ItemRows(string source)
     {
+        source = source.ReplaceLineEndings("\n");
         var rows = new List<WikiBlock>();
         foreach (Match table in TablePattern().Matches(Clean(source)))
             if (table.Value.Contains("Related Quest Items", StringComparison.OrdinalIgnoreCase))
