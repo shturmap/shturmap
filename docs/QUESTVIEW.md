@@ -318,6 +318,15 @@ halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on
   order in the web only. Lines run downward from a tile's foot to the next one's top; a line to the next step is
   neutral `Amber` 2.5 DIP, one that skips steps `LineStrong` 1 DIP at
   60 %, so the near ones read first. Columns of the shorter forms get the same two sweeps.
+- **Kappa's requirements beyond quests** (owner, 2026-12-13): since game 1.0 the quest that gives Kappa needs four
+  quests directly, ten with what they need, and also a player level and trader standing (level 40, a loyalty level
+  with seven traders and a standing with Fence when this was written); the game's own quest data and the wiki's page
+  of that quest agree. The way's quests are tarkov.dev's Kappa marks with their prerequisites, as above; the check run
+  compares them with that wiki page and marks a difference "Sources differ". The other requirements are lines of their
+  own under the way's quests, in the details and in the list's way group: `Level {n}` with the player's level, and
+  `{trader}: loyalty level {n}` and `Fence: standing {n}` without progress, since Shturmap reads neither; they count
+  in no quest total. The wiki's former per-quest Kappa field described the game before 1.0 and is not used.
+  Lightkeeper follows the same pattern once its requirements are checked the same way.
 - **Progress** stays in the goal rows (§3); nothing celebrates or counts beyond them.
 - **Empty and changing ways** *(build ruling)*: goal actions stay available and turn into Clear the way as usual.
   With no remaining quest, draw no steps and use the same zero-count summary; retain the selected details. If no
