@@ -326,7 +326,14 @@ halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on
   own under the way's quests, in the details and in the list's way group: `Level {n}` with the player's level, and
   `{trader}: loyalty level {n}` and `Fence: standing {n}` without progress, since Shturmap reads neither; they count
   in no quest total. The wiki's former per-quest Kappa field described the game before 1.0 and is not used.
-  Lightkeeper follows the same pattern once its requirements are checked the same way.
+- **Lightkeeper's way** (owner, 2026-12-13): tarkov.dev marks no quest as needed for Lightkeeper and lacks the eleven
+  quests that lead to him, which the wiki has and the game's own quest data has with their ids. Unlocking him needs those
+  eleven quests, a step of the Tour story chapter, a loyalty level with six traders and an item the quests name; his own
+  line then has ten quests. The way's quests come from the wiki's route, cross-checked by the check run against the
+  game's quest data, and reach players in Shturmap's corrections file with the quests tarkov.dev lacks (§11), so this
+  way is built after that file. The story step, the loyalty levels and the item are lines of their own without
+  progress, as for Kappa; where the wiki and the game's data differ on a link, the way shows the wiki's and marks it
+  "Sources differ".
 - **Progress** stays in the goal rows (§3); nothing celebrates or counts beyond them.
 - **Empty and changing ways** *(build ruling)*: goal actions stay available and turn into Clear the way as usual.
   With no remaining quest, draw no steps and use the same zero-count summary; retain the selected details. If no
