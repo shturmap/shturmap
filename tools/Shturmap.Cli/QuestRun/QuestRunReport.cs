@@ -69,6 +69,8 @@ internal static partial class QuestRunReport
             || n.Contains("database not found", StringComparison.Ordinal)).Distinct().ToList();
         var runFacts = manifests.ToDictionary(m => m.Run, m => m.Run == manifest.Run ? current
             : m.FactsPath is { } path && File.Exists(path) ? QuestRunFacts.ReadFacts(path).DistinctBy(f => f.Fact).ToList() : null);
+        var sync = manifest.Sync;
+        var syncRows = QuestRunSync.Read(sync);
         var data = new
         {
             run = manifest.Run, dataRoot = Path.GetDirectoryName(root), startedAt = manifest.StartedAt, manifest.GameVersion, manifest.ParserVersion, manifest.RulesVersion,
@@ -76,6 +78,12 @@ internal static partial class QuestRunReport
             current = current.Select(f => indices[(f.Fact, f.Run)]), previous = previous.Select(f => indices[(f.Fact, f.Run)]),
             records = records.Select(Fact), sources = manifest.Items.Select(SourceRecord), sourceChanges = changes.Select(SourceRecord),
             notes = manifest.Notes, warnings, manifest.TrackRecord, manifest.TrackRecordTotal,
+            sync = sync is null ? null : new
+            {
+                sync.Available, sync.Reused, sync.Hash, sync.Stores, sync.Compared, sync.Agreed,
+                sync.StoredDifferences, sync.ResetDifferences, sync.ResetEvents, sync.Resets, sync.Excluded, sync.Notes,
+                differences = syncRows,
+            },
             runs = manifests.Select(m => new
             {
                 m.Run, m.StartedAt, m.GameVersion, m.ParserVersion, m.RulesVersion, m.Offline, m.DurationSeconds, m.Requests,
@@ -95,6 +103,11 @@ internal static partial class QuestRunReport
         var json = JsonSerializer.Serialize(data, QuestRunReader.Json);
         var warningLabel = warnings.Count == 1 ? "source warning" : "source warnings";
         var headline = $"{changed} changed · {open} waiting · {warnings.Count} {warningLabel} · publishing not produced yet";
+        var brokenAnswer = sync is null ? warnings.Count + " " + warningLabel
+            : $"{sync.StoredDifferences} stored · {sync.ResetDifferences} reset drift";
+        var brokenDetail = sync is null ? "Recorded missing or failed reads. Sync checks not produced yet."
+            : $"{warnings.Count} {warningLabel} · {sync.ResetEvents} resets · {sync.Excluded.Count} cannot be followed · {sync.Notes.Count} sync notes."
+                + (sync.Available ? "" : " Log comparison skipped.");
         var html = new StringBuilder("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
             .Append("<title>Shturmap · Quest check · Run ").Append(manifest.Run).Append("</title><style>").Append(Style)
             .Append("</style></head><body><div class=\"shell\"><div class=\"app\"><header class=\"masthead\"><div class=\"brand\">SHTURMAP <span>Developer / Quest data check</span></div><span class=\"badge\">Run ")
@@ -103,7 +116,7 @@ internal static partial class QuestRunReport
             .Append("</div><h1 class=\"answer-headline\">").Append(WebUtility.HtmlEncode(headline)).Append("</h1><p id=\"metadata\" class=\"subtitle\"></p><div class=\"summary\">")
             .Append(Question("changes", "Did anything change?", changed.ToString(), "Distinct facts with a changed result, rule or source value."))
             .Append(Question("open", "Waiting for me?", open.ToString(), "Open facts and owner answers whose sources changed."))
-            .Append(Question("sources", "Anything broken?", warnings.Count + " " + warningLabel, "Recorded missing or failed reads. Sync checks not produced yet."))
+            .Append(Question(sync is null ? "sources" : "sync", "Anything broken?", brokenAnswer, brokenDetail))
             .Append(Question("open", "Can I publish?", "Not produced yet", "No corrections draft or publication check. Open facts retain their values."))
             .Append("</div><div id=\"inventory\" class=\"strip\"></div><p class=\"source-note\">This snapshot stays as recorded after an answer. Run quest-run again for a new report.</p></section><div id=\"sections\"></div><p class=\"footer\">Values, ids and names only. No wiki page bodies, source payloads or player times.</p></main></div></div></div><div id=\"toast\" role=\"status\" hidden></div>")
             .Append("<script id=\"run-data\" type=\"application/json\">").Append(json).Append("</script><script>").Append(Script).Append("</script></body></html>");

@@ -71,6 +71,7 @@ internal static class QuestRunCommand
             var start = transport.Requests;
             await loader.LoadAsync(GameMode.Pve, "en");
             await loader.LoadAsync(GameMode.Pvp, "en");
+            await loader.LoadAsync(GameMode.Seasonal, "en");
             return transport.Requests - start;
         }
         // Construct paths directly: AppPaths.For(Release) can migrate old data, which a read-only audit must not do.
@@ -81,7 +82,7 @@ internal static class QuestRunCommand
             ["dev"] = Path.Combine(local, "Shturmap-dev", "shturmap.db"),
         };
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
-            Refresh, ZonesCommand.ReadForQuestRun, databases);
+            Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read);
         await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
     }

@@ -50,5 +50,6 @@ internal sealed class QuestRunManifest
     public Dictionary<string, Dictionary<string, int>> FactCounts { get; set; } = [];
     public Dictionary<string, FactTrack> TrackRecord { get; set; } = [];
     public Dictionary<string, FactTrack> TrackRecordTotal { get; set; } = [];
+    public SyncSummary? Sync { get; set; }
     public WikiIndex? WikiIndex { get; set; }
 }

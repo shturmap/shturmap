@@ -7,12 +7,14 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Shturmap.Cli.Wiki;
+using Shturmap.Core.Logs;
 
 namespace Shturmap.Cli.QuestRun;
 
 /// <summary>Source snapshots, fact extraction and decisions, and a manifest of every input used.</summary>
 internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi wiki, Func<Task<int>> refreshData,
-    Func<ZoneReading> readZones, IReadOnlyDictionary<string, string> databases)
+    Func<ZoneReading> readZones, IReadOnlyDictionary<string, string> databases,
+    Func<SyncStore, IReadOnlyList<SyncSession>>? locateLogs = null, Func<string, IReadOnlyList<GameEvent>>? readSession = null)
 {
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -39,6 +41,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             QuestRunFacts.Process(root, saved, baseline, replay: true);
             var replaySummary = new StringBuilder($"quest-run {replayNumber}: offline recomputation, 0 requests{Environment.NewLine}");
             QuestRunFacts.Summary(replaySummary, saved);
+            QuestRunSync.Summary(replaySummary, saved.Sync);
             File.WriteAllText(Path.Combine(root, "summary.txt"), replaySummary.ToString(), new UTF8Encoding(false));
             QuestRunReport.Write(root, saved);
             return saved;
@@ -93,7 +96,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             manifest.DataRequests = await refreshData();
 
         // Hash files before touching task records. The unchanged tasks file carries its quest fingerprints and titles.
-        foreach (var file in QuestRunFiles.All)
+        foreach (var file in QuestRunFiles.All.Concat(QuestRunFiles.Seasonal.Where(f => File.Exists(Path.Combine(dataCache, f.CacheName)))))
         {
             var path = Path.Combine(dataCache, file.CacheName);
             if (!File.Exists(path))
@@ -278,10 +281,20 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         return Finish(root, runFolder, manifest, previous, changes, watch);
     }
 
-    private static QuestRunManifest Finish(string root, string runFolder, QuestRunManifest manifest,
+    private QuestRunManifest Finish(string root, string runFolder, QuestRunManifest manifest,
         QuestRunManifest? previous, List<SourceItem> changes, Stopwatch watch)
     {
-        QuestRunFacts.Process(root, manifest, previous);
+        var facts = QuestRunFacts.Process(root, manifest, previous);
+        if (locateLogs is not null && readSession is not null)
+        {
+            var inventory = QuestRunSync.Inventory(manifest, facts);
+            manifest.Sync = QuestRunSync.Run(runFolder, manifest.Run, databases, inventory.Quests, inventory.Excluded,
+                previous?.Sync, locateLogs, readSession);
+            manifest.Counts["sync stored differences"] = manifest.Sync.StoredDifferences;
+            manifest.Counts["sync reset drift"] = manifest.Sync.ResetDifferences;
+            manifest.Counts["sync resets"] = manifest.Sync.ResetEvents;
+            manifest.Counts["sync untrackable"] = manifest.Sync.Excluded.Count;
+        }
         manifest.Requests = manifest.DataRequests + manifest.WikiRequests;
         manifest.Changed = changes.Count;
         foreach (var group in manifest.Items.GroupBy(i => i.Source))
@@ -300,6 +313,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             summary.AppendLine($"{source}: {total} items used, {firstRead} first read, {moved} changed, {total - firstRead - moved} skipped unchanged");
         }
         QuestRunFacts.Summary(summary, manifest);
+        QuestRunSync.Summary(summary, manifest.Sync);
         foreach (var note in manifest.Notes)
             summary.AppendLine(note);
         File.WriteAllText(Path.Combine(runFolder, "summary.txt"), summary.ToString(), new UTF8Encoding(false));
