@@ -60,6 +60,9 @@ public sealed partial class MainWindow
         QuestCard.OffersView = () => !ViewModel.InRaid;
         QuestCard.ViewAsked += quest => OpenQuestsFor(quest, "card");
         MakeQuestChips();
+        // The notices keep clear of the search and the details' head (PlaceQuestNotes).
+        QuestHeader.SizeChanged += (_, _) => PlaceQuestNotes();
+        MapNotes.SizeChanged += (_, _) => PlaceQuestNotes();
         // Focused, the field wears the app's focus ring colour (docs/QUESTVIEW.md §4).
         QuestSearch.Resources["TextControlBorderBrushFocused"] = Application.Current.Resources["SystemControlFocusVisualPrimaryBrush"];
         QuestSearch.Resources["TextControlBorderThemeThicknessFocused"] = new Thickness(2);
@@ -87,6 +90,8 @@ public sealed partial class MainWindow
             StopReplay("quests");
         }
         ViewModel.QuestsUp = _questsChosen;
+        PlaceInsideGrid();
+        PlaceQuestNotes();
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
@@ -306,6 +311,30 @@ public sealed partial class MainWindow
                 return true;
         }
         return false;
+    }
+
+    // ---- the notices ----
+
+    // While the quest view shows, the notices stand 8 DIP under its search header, at the top centre of its place.
+    private Thickness QuestNotesMargin() => new(16, QuestHeader.ActualHeight + 8, 16, 16);
+
+    /// <summary>
+    /// The notices over the quest view (docs/QUESTVIEW.md §4's build ruling): they stand under the search header, and while
+    /// one shows the details start 8 DIP under it, so a notice covers neither the search nor the details' head.
+    /// </summary>
+    private void PlaceQuestNotes()
+    {
+        if (!_questsChosen)
+        {
+            QuestDetailsHost.Margin = new Thickness(0);
+            return;
+        }
+        var margin = QuestNotesMargin();
+        if (MapNotes.Margin != margin)
+            MapNotes.Margin = margin;
+        var notes = MapNotes.ActualHeight >= 1 && MapNotes.Visibility == Visibility.Visible ? MapNotes.ActualHeight + 16 : 0;
+        if (QuestDetailsHost.Margin.Top != notes)
+            QuestDetailsHost.Margin = new Thickness(0, notes, 0, 0);
     }
 
     // ---- the fixed part: the trader strip as a filter, the chips, the goals ----

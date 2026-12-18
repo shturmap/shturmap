@@ -233,6 +233,9 @@ The rail keeps its 384 DIP width. From the top:
   catalogue order for ties. An offer with no resolvable unlock quest supplies no quest-way row. A zero-match search
   uses the existing count sentence with zeroes, omits empty groups and keeps the selected details; it needs no
   additional empty-result message *(build ruling)*.
+- *(Build ruling, 2026-12-18)*: notices (DESIGN.md §4, the one-line notices at the map's top centre) keep clear of the
+  search header and the details' head while the quest view shows: they stand 8 DIP under the header, at the top centre
+  of the view's place, and while one shows the details start 8 DIP under it; when it goes they move back up.
 - *(Build ruling, 2026-12-18)*: until the ways are built (§6) an unlock's row has no `Show the way` and chooses
   nothing; a single qualifying unlock still chooses its quest. The search's words for an offer's kind are texts of
   their own (`sale`, `barter`), so the search finds them in the language in use.

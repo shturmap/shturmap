@@ -1752,7 +1752,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
-          <Border Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+          <Border x:Name="QuestHeader" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
             <!-- At most 520 DIP wide, from the left; narrower where the place is. -->
             <Grid>
               <Grid.ColumnDefinitions>
