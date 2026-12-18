@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shturmap.Cli.QuestRun;
+using Shturmap.Cli.Wiki;
 using Shturmap.Data.TarkovDev;
 using static Shturmap.Data.Tests.QuestRunStoryTests;
 
@@ -356,5 +357,26 @@ public sealed class QuestRunJudgeTests : IDisposable
         var settled = Run(from: Read(Answer(visit, "unsure", "strong-model"), Answer(visit, C(7), "stronger-model"))).Book;
         Assert.Empty(settled.Unsure);
         Assert.Equal(C(7), settled.Ask(visit)!.Word);
+    }
+
+    [Fact]
+    public void A_match_question_tells_steps_and_branches_apart_and_names_quest_items()
+    {
+        var page = Page("\n").Replace("* Locate the radio tower", "===If you take the made-up branch===\n* Locate the radio tower", StringComparison.Ordinal);
+        var visit = Line(Run(page: page).Book, "Locate the radio tower");
+        // Its place among the page's objective lines (headings are not lines) and the branch heading above it.
+        Assert.Equal(5, visit.Input["position"]!.GetValue<int>());
+        Assert.Equal("If you take the made-up branch", visit.Input["section"]!.GetValue<string>());
+        JsonNode Candidate(string id) => visit.Input["candidates"]!.AsArray().Single(c => c!["id"]!.GetValue<string>() == id)!;
+        // The step's part in the chapter, its trader, the parts it follows, and the objective's place in its step.
+        Assert.Equal((1, 2, Trader), (Candidate(C(2))["part"]!.GetValue<int>(), Candidate(C(2))["order"]!.GetValue<int>(),
+            Candidate(C(2))["stepTrader"]!.GetValue<string>()));
+        Assert.Null(Candidate(C(2))["after"]);
+        Assert.Equal("[{\"part\":1,\"state\":\"completed\"}]", Candidate(C(40))["after"]!.ToJsonString());
+        Assert.Equal((2, 1), (Candidate(C(40))["part"]!.GetValue<int>(), Candidate(C(40))["order"]!.GetValue<int>()));
+
+        // A quest item has its English name from tarkov.dev's quest items; an id unknown to both stays as it is.
+        var cat = new Catalogue([], [], new Dictionary<string, string>(), null, new Dictionary<string, string> { [C(90)] = "Made-up quest thing" });
+        Assert.Equal(("Made-up quest thing", C(91)), (cat.ItemName(C(90)), cat.ItemName(C(91))));
     }
 }

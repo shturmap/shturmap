@@ -15,7 +15,9 @@ internal sealed record WikiPrerequisite(string Title, bool Started, bool Failed 
 
 /// <summary>A bullet under ==Objectives==: its depth (1 for "*", 2 for "**"), whether it is optional, the links in it
 /// and the line without markup (kept only in memory, to read numbers and a few words from).</summary>
-internal sealed record WikiObjectiveLine(int Depth, bool Optional, IReadOnlyList<WikiLink> Links, string Plain);
+/// <summary>An objective line; Heading is the plain text of the sub-heading it stands under, if any (a story chapter's
+/// branch, "If you refuse …").</summary>
+internal sealed record WikiObjectiveLine(int Depth, bool Optional, IReadOnlyList<WikiLink> Links, string Plain, string? Heading = null);
 
 /// <summary>A row of a "Related Quest Items" table: the items (several where the row or OR rows give alternatives),
 /// the amount, the requirement's words ("Handover item", "Required") and found in raid (null where the table has no
@@ -273,18 +275,23 @@ internal static partial class WikiText
     /// <summary>A file's title as the wiki spells it: "File:" and the name as <see cref="Title"/> spells a title.</summary>
     public static string FileTitle(string name) => "File:" + Title(name);
 
-    public static List<WikiObjectiveLine> ObjectiveLines(string section) =>
-        section.ReplaceLineEndings("\n").Split('\n')
-            .Select(l => l.TrimEnd())
-            .Where(l => l.StartsWith('*'))
-            .Select(l =>
-            {
-                var depth = l.TakeWhile(c => c == '*').Count();
-                var body = l[depth..];
-                var plain = StripMarkup(body);
-                return new WikiObjectiveLine(depth, Regex.IsMatch(plain, @"^\(?\s*optional\s*\)", RegexOptions.IgnoreCase), Links(body), plain);
-            })
-            .ToList();
+    public static List<WikiObjectiveLine> ObjectiveLines(string section)
+    {
+        var lines = new List<WikiObjectiveLine>();
+        string? heading = null;
+        foreach (var l in section.ReplaceLineEndings("\n").Split('\n').Select(l => l.TrimEnd()))
+        {
+            if (Regex.Match(l, @"^(={3,})(.+?)\1$") is { Success: true } h)
+                heading = StripMarkup(h.Groups[2].Value).Trim() is { Length: > 0 } text ? text : null;
+            if (!l.StartsWith('*'))
+                continue;
+            var depth = l.TakeWhile(c => c == '*').Count();
+            var body = l[depth..];
+            var plain = StripMarkup(body);
+            lines.Add(new WikiObjectiveLine(depth, Regex.IsMatch(plain, @"^\(?\s*optional\s*\)", RegexOptions.IgnoreCase), Links(body), plain, heading));
+        }
+        return lines;
+    }
 
     /// <summary>"Must be level N" in the Requirements section.</summary>
     public static int? MinLevel(string? requirements) =>

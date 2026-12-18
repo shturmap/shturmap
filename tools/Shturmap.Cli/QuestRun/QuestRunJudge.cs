@@ -60,14 +60,15 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 }
 
 /// <summary>
-/// The judgement queue (design §1, "What the model judges"): questions where code cannot turn the wiki's words into ids.
-/// The run writes them; a session outside the run sends them to a model through its own tools and imports the answers,
-/// and the next run replays an answer whose key and input hash still match. No model is called from here. Everything
-/// lives in the data folder's quest-run\judgements: the questions hold the wiki's text, which stays there.
+/// The judgement queue (DESIGN.md §3, "The check run's judgement queue"): questions where code cannot turn the wiki's
+/// words into ids. The run writes them; a session outside the run sends them to a model through its own tools and
+/// imports the answers, and the next run replays an answer whose key and input hash still match. No model is called
+/// from here. Everything lives in the data folder's quest-run\judgements: the questions hold the wiki's text, which
+/// stays there.
 /// </summary>
 internal static class QuestRunJudge
 {
-    public const int PromptVersion = 1;
+    public const int PromptVersion = 2;
     public const string NameJudgement = "name", ListJudgement = "list", ObjectiveJudgement = "objective", ZoneJudgement = "zone", MatchJudgement = "match";
     public static readonly string[] Types = [NameJudgement, ListJudgement, ObjectiveJudgement, ZoneJudgement, MatchJudgement];
 
@@ -264,8 +265,11 @@ internal static class QuestRunJudge
     private static string Instruction(string type) => type switch
     {
         MatchJudgement => "Which objective does the wiki line describe? The candidates are the objectives of the chapter that the run could not match "
-            + "by code; each gives its step, type, count, items, maps and zone ids. Answer the candidate's id, none if no candidate is "
-            + "what the line describes (a note, a hint, a line about something else), or unsure if you cannot tell.",
+            + "by code; each gives its step, the step's part number in the chapter, its trader and the parts that unlock it (after), its order "
+            + "among the step's objectives, and its type, count, items, maps and zone ids. The line gives its position among the page's "
+            + "objective lines and the page's sub-heading above it (section), where the page splits the chapter into branches. Answer the "
+            + "candidate's id, none if no candidate is what the line describes (a note, a hint, a line about something else), or unsure if you "
+            + "cannot tell.",
         ZoneJudgement => "Which game zone is the place of this objective? The line tells where it happens; the candidates are zones of the "
             + "game's files on the objective's map, each with its family (visit, place, flare, kill) and size in metres. Answer one "
             + "candidate's id, none if no candidate fits, or unsure if you cannot tell.",

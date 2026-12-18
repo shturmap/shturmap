@@ -82,7 +82,9 @@ internal static class QuestRunFacts
             var traderTexts = Texts(Data("traders_en"));
             var traders = Traders(Data("traders")).ToDictionary(t => t["id"]!.GetValue<string>(),
                 t => JsonTranslator.Text(t["name"]?.GetValue<string>() ?? t["id"]!.GetValue<string>(), traderTexts));
-            var cat = new Catalogue(quests, items, maps, traders);
+            var questItems = Entries(raw?["data"]?["questItems"]).Where(q => q["id"] is not null).ToDictionary(q => q["id"]!.GetValue<string>(),
+                q => JsonTranslator.Text(q["name"]?.GetValue<string>() ?? q["id"]!.GetValue<string>(), taskTexts));
+            var cat = new Catalogue(quests, items, maps, traders, questItems);
             if (storyCat is null)
                 (storyCat, storyTasks, storyTexts) = (cat, raw, taskTexts);
             foreach (var task in Entries(raw?["data"]?["tasks"]))

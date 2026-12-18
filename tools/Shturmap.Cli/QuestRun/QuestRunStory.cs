@@ -177,7 +177,7 @@ internal static partial class QuestRunStory
             if (book is not null && page is not null)
             {
                 var open = typed.Where(x => !matchOf.ContainsKey(x.O.Id)).ToList();
-                var candidates = open.Select(x => Candidate(x.Step, x.O, cat)).ToList();
+                var candidates = open.Select(x => MatchCandidate(chapter, x.Step, x.O, cat)).ToList();
                 var targets = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (var l in lines.Where(l => !used.Contains(l.Index)))
                 {
@@ -206,7 +206,7 @@ internal static partial class QuestRunStory
                     var list = none ? open : withIt;
                     if (list.Count == 0)
                         continue;
-                    var question = MatchQuestion(chapter, page, lines, l, list.Select(x => Candidate(x.Step, x.O, cat)).ToList(), list.Select(x => x.O.Id),
+                    var question = MatchQuestion(chapter, page, lines, l, list.Select(x => MatchCandidate(chapter, x.Step, x.O, cat)).ToList(), list.Select(x => x.O.Id),
                         new Dictionary<string, int>(StringComparer.Ordinal));
                     book.Known.Add(new KnownJudgement(question, none ? "none" : o.Id));
                 }
@@ -372,6 +372,24 @@ internal static partial class QuestRunStory
         return c;
     }
 
+    // A match judgement's candidate also tells the steps apart that repeat objectives (a chapter's branches): the step's
+    // part number in the chapter, its trader, the parts it follows, and the objective's place among the step's.
+    private static JsonObject MatchCandidate(SptQuest chapter, SptQuest step, SptObjective o, Catalogue cat)
+    {
+        var c = Candidate(step, o, cat);
+        c["part"] = chapter.Steps.ToList().IndexOf(step.Id) + 1;
+        if (step.Trader is { } trader)
+            c["stepTrader"] = cat.TraderNames.GetValueOrDefault(trader, trader);
+        var after = step.UnlockedBy.Where(u => chapter.Steps.Contains(u.Quest)).Select(u => (JsonNode)new JsonObject
+        {
+            ["part"] = chapter.Steps.ToList().IndexOf(u.Quest) + 1, ["state"] = u.State,
+        }).ToArray();
+        if (after.Length > 0)
+            c["after"] = new JsonArray(after);
+        c["order"] = step.Objectives.Select(x => x.Id).ToList().IndexOf(o.Id) + 1;
+        return c;
+    }
+
     // A line's words for a judgement: its text without markup, and the line it hangs under, if any.
     private static void Describe(JsonObject input, IReadOnlyList<Line> lines, Line l)
     {
@@ -393,6 +411,9 @@ internal static partial class QuestRunStory
         if (chapter.Name is { } name)
             input["chapterName"] = name;
         Describe(input, lines, l);
+        input["position"] = l.Index + 1;
+        if (l.Text.Heading is { } heading)
+            input["section"] = heading;
         input["candidates"] = new JsonArray([.. candidates.Select(c => (JsonNode)c.DeepClone())]);
         return QuestRunJudge.Make(QuestRunJudge.MatchJudgement, page.Page.ToString(CultureInfo.InvariantCulture), target, input, ids);
     }

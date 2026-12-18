@@ -98,9 +98,14 @@ internal sealed class Catalogue
     private readonly ILookup<string, string> _requiredBy;
     private readonly ILookup<string, string> _variants;
 
+    private readonly IReadOnlyDictionary<string, string> _questItemNames;
+
+    /// <param name="questItemNames">tarkov.dev's quest items by id, English names; only <see cref="ItemName"/> reads
+    /// them.</param>
     public Catalogue(IEnumerable<TdQuest> quests, IEnumerable<TdItem> items, IReadOnlyDictionary<string, string> mapTitles,
-        IReadOnlyDictionary<string, string>? traderNames = null)
+        IReadOnlyDictionary<string, string>? traderNames = null, IReadOnlyDictionary<string, string>? questItemNames = null)
     {
+        _questItemNames = questItemNames ?? new Dictionary<string, string>();
         Quests = quests.ToDictionary(q => q.Id);
         Items = items.ToDictionary(i => i.Id);
         MapTitles = mapTitles;
@@ -141,7 +146,7 @@ internal sealed class Catalogue
 
     public string QuestName(string id) => Quests.TryGetValue(id, out var q) ? q.Name : id;
 
-    public string ItemName(string id) => Items.TryGetValue(id, out var i) ? i.Name : id;
+    public string ItemName(string id) => Items.TryGetValue(id, out var i) ? i.Name : _questItemNames.GetValueOrDefault(id, id);
 
     public bool IsMap(string title) => _mapTitles.Contains(title);
 
