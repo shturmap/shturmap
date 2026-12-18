@@ -130,7 +130,7 @@ internal static class QuestRunCommand
     }
 
     private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match|brief|picture|place>] [--reask] | judge import <file> --model <name> "
-        + "| judge check <file> --model <name> | judge supersede --model <name> --type <type> [--data <folder>]";
+        + "| judge check <file> --model <name> | judge supersede --model <name> --type <type> | judge reask <key>... [--why <reason>] [--data <folder>]";
 
     private static void Judge(IReadOnlyList<string> args)
     {
@@ -178,6 +178,13 @@ internal static class QuestRunCommand
                 {
                     QuestRunJudge.Supersede(root, model, type);
                     Console.WriteLine($"{model}'s {type} answers no longer count; run quest-run --offline and export to ask the next model.");
+                    return;
+                }
+                case "reask" when args.Count > 2 && args.ToList().IndexOf("--why") is var why && (why < 0 || why == args.Count - 2) && why != 2:
+                {
+                    var keys = args.Skip(2).TakeWhile(a => a != "--why").ToList();
+                    var count = QuestRunJudge.Reask(root, keys, Option("--why"));
+                    Console.WriteLine($"{keys.Count} keys doubted ({count} lines in {QuestRunJudge.AnswersPath(root)}); run quest-run --offline and judge export --reask to ask again.");
                     return;
                 }
                 default:

@@ -86,6 +86,28 @@ public sealed class QuestRunBriefsTests : IDisposable
     }
 
     [Fact]
+    public void A_brief_question_names_the_quests_keys_and_items_and_a_line_may_name_them()
+    {
+        var plain = QuestRunBriefs.Question(Errand())!;
+        Assert.Null(plain.Input["keys"]);
+        Assert.Null(plain.Input["items"]);
+        var question = QuestRunBriefs.Question(Errand() with { Keys = ["Pump room 306 key"], Items = [("Made-up crate", 1)] })!;
+        Assert.Equal(["Pump room 306 key"], question.Input["keys"]!.AsArray().Select(k => k!.GetValue<string>()));
+        Assert.Equal(("Made-up crate", 1), (question.Input["items"]![0]!["name"]!.GetValue<string>(), question.Input["items"]![0]!["count"]!.GetValue<int>()));
+        Assert.NotEqual(plain.InputHash, question.InputHash);
+        Assert.Null(QuestRunBriefs.Problem(question.Input, Brief(("Bring the Pump room 306 key for the locked door.", "Guide"), ("Second floor of the Old Mill.", "Guide"))));
+        Assert.Contains("306 is not in Guide", QuestRunBriefs.Problem(plain.Input, Brief(("Bring the Pump room 306 key for the locked door.", "Guide"), ("Check the crate.", "Guide"))));
+    }
+
+    [Fact]
+    public void A_names_possessive_or_plural_s_is_held_where_the_name_is()
+    {
+        var input = QuestRunBriefs.Question(Errand(Page.Replace("behind the locked door.", "behind the locked door. PMC's guard the Mill.")))!.Input;
+        Assert.Null(QuestRunBriefs.Problem(input, Brief(("Go to the Mill's second floor, behind the locked door.", "Guide"), ("Some PMCs guard the Mill too.", "Guide"))));
+        Assert.Contains("Lighthouse's is not in Guide", QuestRunBriefs.Problem(input, Brief(("Check the Lighthouse's crate instead.", "Guide"), ("Check the crate.", "Guide"))));
+    }
+
+    [Fact]
     public void Only_a_counted_answer_that_passes_becomes_a_brief_record_under_the_sites_licence()
     {
         var question = QuestRunBriefs.Question(Errand())!;

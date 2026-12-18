@@ -32,11 +32,18 @@ internal sealed record StaleKnown(string Key, string InputHash, string Answer, s
 
 /// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers. Of several
 /// answers the last sure one stands, else the last: a sure answer of a stronger model supersedes an unsure one (owner,
-/// 2026-12-18; design §3).</summary>
+/// 2026-12-18; design §3). A person's unsure answer sets aside every answer before it (<c>judge reask</c>): the
+/// question is asked again.</summary>
 internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 {
     private readonly Dictionary<(string, string), JudgementAnswer> _answers = answers
-        .GroupBy(a => (a.Key, a.InputHash)).ToDictionary(g => g.Key, g => g.LastOrDefault(a => a.Word != "unsure") ?? g.Last());
+        .GroupBy(a => (a.Key, a.InputHash)).ToDictionary(g => g.Key, g => Standing([.. g]));
+
+    private static JudgementAnswer Standing(List<JudgementAnswer> all)
+    {
+        var counted = all[Math.Max(0, all.FindLastIndex(a => a.Model == QuestRunJudge.Person && a.Word == "unsure"))..];
+        return counted.LastOrDefault(a => a.Word != "unsure") ?? counted[^1];
+    }
 
     public List<Judgement> Pending { get; } = [];
 
@@ -402,9 +409,11 @@ internal static class QuestRunJudge
         NameJudgement => "Which quest, item or map does the wiki link mean? Answer one candidate's id, none, or unsure.",
         BriefJudgement => "Write the quest's raid brief for a player about to go into the raid: two or three short lines, at most 160 characters "
             + "each, on where exactly to go, what to bring and the catch, taken only from the wiki page's sections in the input. Write each line "
-            + "in your own words, give the heading of the section it came from, and use only numbers and names that section, the quest's name or "
-            + "its objectives hold. Answer a JSON object {\"lines\":[{\"text\":\"…\",\"section\":\"<a section's heading>\"}]}, none if the page "
-            + "gives nothing a player needs beyond the objectives, or unsure if you cannot tell.",
+            + "in your own words, give the heading of the section it came from, and use only numbers and names that section, the quest's name, "
+            + "its objectives or its keys and items hold. The input's keys and items, where it has them, are what the quest requires "
+            + "(tarkov.dev's keys, the page's item table): a line on what to bring names them. Answer a JSON object "
+            + "{\"lines\":[{\"text\":\"…\",\"section\":\"<a section's heading>\"}]}, none if the page gives nothing a player needs beyond "
+            + "the objectives, or unsure if you cannot tell.",
         PictureJudgement => "Which objective's place does the wiki picture show? The input gives the quest, the page's heading above the "
             + "picture (section), the file's name and its caption; the candidates are the quest's objectives that happen on a map, each with "
             + "its text and maps. Answer the candidate's id when the picture shows where that objective is done, none when it shows no "
@@ -413,7 +422,8 @@ internal static class QuestRunJudge
             + "a crop of the wiki's map around the mark, the mark at its centre. The input gives the quest (or the story chapter and its "
             + "objective), the map, the mark's game position and, where they lie, the height band and floor of the drawn plan; the candidates "
             + "are the quest's own places near the mark, zones of the game's files or quest items, each with its distance from the mark in "
-            + "metres. Answer the candidate's id the mark stands for, none if it stands for no candidate, or unsure if you cannot tell.",
+            + "metres, and its objectives there that name neither, each with its text and its order among the quest's objectives. Answer the "
+            + "candidate's id the mark stands for, none if it stands for no candidate, or unsure if you cannot tell.",
         ListJudgement => "Is the wiki's list meant complete? Answer complete, partial, alternatives (one of them is needed) or unsure.",
         _ => "What does the objective line ask? Answer an object with type (one of " + string.Join(", ", ObjectiveTypes)
             + "), count, items and maps (ids from the input), or unsure.",
@@ -611,8 +621,9 @@ internal static class QuestRunJudge
     }
 
     /// <summary>A model's answers to known.txt scored against the known answers, each type on its own (owner,
-    /// 2026-12-18): a model's answers to a type count only where it passed that type's check. One line a type is kept
-    /// in checks.jsonl; a type the file answers no known question of is scored as wrong throughout.</summary>
+    /// 2026-12-18): a model's answers to a type count only where it passed that type's check. One line a type the file
+    /// answers known questions of is kept in checks.jsonl; a type it answers none of is not scored, so a check of one
+    /// type leaves the model's other checks as they were.</summary>
     public static List<(string Type, int Right, int Total, List<string> Wrong)> Check(string root, string file, string model, DateTimeOffset? at = null)
     {
         if (string.IsNullOrWhiteSpace(model))
@@ -624,7 +635,8 @@ internal static class QuestRunJudge
         var scores = new List<(string, int, int, List<string>)>();
         var when = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
         var run = LatestRun(root);
-        foreach (var type in known.GroupBy(k => k.Question.Type).OrderBy(g => g.Key, StringComparer.Ordinal))
+        foreach (var type in known.GroupBy(k => k.Question.Type).Where(g => g.Any(k => given.ContainsKey(k.Question.Key)))
+            .OrderBy(g => g.Key, StringComparer.Ordinal))
         {
             var wrong = new List<string>();
             foreach (var k in type)
@@ -636,6 +648,8 @@ internal static class QuestRunJudge
             }
             scores.Add((type.Key, type.Count() - wrong.Count, type.Count(), wrong));
         }
+        if (scores.Count == 0)
+            throw new ArgumentException("Rejected, nothing scored: the file answers no known question.");
         Directory.CreateDirectory(Folder(root));
         File.AppendAllLines(ChecksPath(root), scores.Select(c => new JsonObject
         {
@@ -659,6 +673,27 @@ internal static class QuestRunJudge
             ["model"] = model, ["type"] = type, ["run"] = LatestRun(root), ["passed"] = false, ["superseded"] = true,
             ["at"] = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture),
         }.ToJsonString(Json)], new UTF8Encoding(false));
+    }
+
+    /// <summary>A person doubts the sure answers of these keys: a person's unsure answer for each input the key has
+    /// answers for, so the next run asks the question again (export --reask) and the next sure answer of a model that
+    /// passed its check stands. Returns the lines written.</summary>
+    public static int Reask(string root, IReadOnlyList<string> keys, string? why = null, DateTimeOffset? at = null)
+    {
+        if (keys.Count == 0)
+            throw new ArgumentException("Name the keys to ask again.");
+        var reason = (why ?? "a person doubts the answer").Trim();
+        if (reason.Length == 0 || reason.Contains('\n') || reason.Length > 300)
+            throw new ArgumentException("--why must be one line of at most 300 characters.");
+        var answers = ReadAnswers(AnswersPath(root));
+        if (keys.FirstOrDefault(k => answers.All(a => a.Key != k)) is { } unknown)
+            throw new ArgumentException($"Rejected, nothing written: {unknown} has no answer.");
+        var run = LatestRun(root);
+        var when = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
+        var lines = keys.Distinct(StringComparer.Ordinal).SelectMany(k => answers.Where(a => a.Key == k).Select(a => a.InputHash).Distinct(StringComparer.Ordinal)
+            .Select(h => new JudgementAnswer(k, h, JsonValue.Create("unsure"), reason, Person, run, when))).ToList();
+        File.AppendAllLines(AnswersPath(root), lines.Select(l => JsonSerializer.Serialize(l, Json)), new UTF8Encoding(false));
+        return lines.Count;
     }
 
     private static int LatestRun(string root)

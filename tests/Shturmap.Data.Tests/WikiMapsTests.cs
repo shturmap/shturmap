@@ -325,13 +325,13 @@ public sealed class WikiMapsTests : IDisposable
         File_("regular/maps", new JsonObject { ["data"] = new JsonObject { ["maps"] = new JsonArray(map) } }.ToJsonString());
         File_("regular/maps_en", """{"data":{"tr_test_DESC":"Transit to Elsewhere"}}""");
         File_("regular/items_en", """{"data":{"key-test Name":"Test shed key"}}""");
-        File_("regular/tasks_en", """{"data":{"quest-maps-a name":"Test Map Quest"}}""");
+        File_("regular/tasks_en", """{"data":{"quest-maps-a name":"Test Map Quest","obj-b description":"Mark the made-up pole"}}""");
         File_("regular/tasks", """
             {"data":{"tasks":{"quest-maps-a":{"id":"quest-maps-a","name":"quest-maps-a name","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_Map_Quest",
               "objectives":[{"id":"obj-a","type":"visit","maps":["map-test"],"zones":[
                 {"id":"zone-near","map":"map-test","position":{"x":58,"y":0,"z":30}},
                 {"id":"zone-far","map":"map-test","position":{"x":-200,"y":0,"z":-100}}]},
-                {"id":"obj-b","type":"mark","maps":["map-test"]},
+                {"id":"obj-b","type":"mark","description":"obj-b description","maps":["map-test"]},
                 {"id":"obj-c","type":"findQuestItem","maps":["map-test"],"possibleLocations":[{"map":"map-test","positions":[{"x":121,"y":0,"z":28}]}]}]}}}}
             """);
         var page = Path.Combine(data, "500-9001.json");
@@ -394,6 +394,9 @@ public sealed class WikiMapsTests : IDisposable
         // the objective that names neither; the far zone is 270 m off.
         Assert.Equal(["zone-near", "obj-c", "obj-b", "none", "unsure"], question.Allowed);
         Assert.Equal(("item", 80.0), (mark.Candidates[1].Kind, Math.Round(mark.Candidates[1].Distance!.Value)));
+        // The objective that names neither gives its text and its order among the quest's objectives.
+        Assert.Equal(("objective", "Mark the made-up pole", 2), (mark.Candidates[2].Kind, mark.Candidates[2].Text, mark.Candidates[2].Order));
+        Assert.Equal("Mark the made-up pole", question.Input["candidates"]![2]!["text"]!.GetValue<string>());
         Assert.Equal("zone-near", question.Input["suggestion"]!.GetValue<string>());
         Assert.Equal(mark.Crop, question.Input["crop"]!.GetValue<string>());
 
@@ -405,6 +408,12 @@ public sealed class WikiMapsTests : IDisposable
             new JudgementBook([new(question.Key, question.InputHash, "zone-near", "made-up", QuestRunJudge.Person, 1, At)]))[0]);
         Assert.Equal("person", byPerson.Result.By);
         Assert.Equal("zone-near", byPerson.Result.Value!["zone"]!.GetValue<string>());
+        // The quest item's possible position lies 80 m from the mark: an answer naming it takes the item, never the
+        // mark's position; the objective with no place takes the mark's.
+        var stored = (string answer) => QuestRunMaps.Facts(manifest, new JudgementBook([new(question.Key, question.InputHash, answer, "made-up", "test-model", 1, At)]))[0]
+            .Values.Wiki!.Value!.AsObject();
+        Assert.Equal(["map", "objective"], stored("obj-c").Select(kv => kv.Key));
+        Assert.Equal(["map", "objective", "x", "z"], stored("obj-b").Select(kv => kv.Key));
 
         // A later run asks the ids and imageinfo again, and fetches nothing it has.
         var second = Manifest(2);

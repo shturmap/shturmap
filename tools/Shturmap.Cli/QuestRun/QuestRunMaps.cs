@@ -41,8 +41,9 @@ internal sealed record WikiCategoryRow(string Category, int Controls, double? Wi
 internal sealed record MarkHeight(double Low, double High, double Median);
 
 /// <summary>A quest's own place a mark may be: a zone tarkov.dev names (its distance to the mark), or an objective of
-/// the quest on the mark's map that names no zone.</summary>
-internal sealed record MarkCandidate(string Id, string Kind, string? Objective, string? Type, double? Distance);
+/// the quest on the mark's map that names no zone, with its text and its order among the quest's objectives (from 1),
+/// so a question can tell alike objectives apart.</summary>
+internal sealed record MarkCandidate(string Id, string Kind, string? Objective, string? Type, double? Distance, string? Text = null, int? Order = null);
 
 /// <summary>A mark of a wiki map picture, kept inside the calibrated area, with where it is and what it is near: one
 /// line of a run's wiki-maps.jsonl.</summary>
@@ -425,9 +426,13 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                             .Select(q => (Id: o["id"]!.GetValue<string>(), Kind: "item", Objective: o["id"]?.GetValue<string>(), Type: o["type"]?.GetValue<string>(),
                                 X: MapCalibrator.Num(q["x"]), Z: MapCalibrator.Num(q["z"])))))
                     .DistinctBy(z => (z.Id, Math.Round(z.X), Math.Round(z.Z))).ToList();
+                var order = p.Quests.SelectMany(q => (tasks[q]["objectives"] as JsonArray ?? []).OfType<JsonObject>().Select((o, i) => (Id: o["id"]?.GetValue<string>(), Order: i + 1)))
+                    .Where(o => o.Id is not null).DistinctBy(o => o.Id).ToDictionary(o => o.Id!, o => o.Order, StringComparer.Ordinal);
                 var unzoned = objectives
                     .Where(o => o["zones"] is not JsonArray { Count: > 0 } && (o["maps"] as JsonArray ?? []).OfType<JsonValue>().Any(v => map.Ids.Contains(v.GetValue<string>())))
-                    .Select(o => new MarkCandidate(o["id"]!.GetValue<string>(), "objective", o["id"]!.GetValue<string>(), o["type"]?.GetValue<string>(), null))
+                    .Select(o => new MarkCandidate(o["id"]!.GetValue<string>(), "objective", o["id"]!.GetValue<string>(), o["type"]?.GetValue<string>(), null,
+                        JsonTranslator.Text(o["description"]?.GetValue<string>() ?? "", taskTexts) is { Length: > 0 } text ? text : null,
+                        order.GetValueOrDefault(o["id"]!.GetValue<string>())))
                     .DistinctBy(c => c.Id).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
                 // The study's pairing: greedy by distance, each zone and mark once, within the cutoff.
                 var pairs = zones.SelectMany((z, zi) => onMap.Select((m, mi) => (D: Math.Sqrt(Math.Pow(m.X - z.X, 2) + Math.Pow(m.Z - z.Z, 2)), zi, mi)))
@@ -584,9 +589,11 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 judgement["run"] = answer.Run;
             }
             JsonNode? value = null;
+            // A quest item takes the mark's position only where the mark lies within AgreeM of one of the item's
+            // possible positions: a mark farther off is lettering or a pointer beside the place (a label, a number), so
+            // the answer names the item and its place stays tarkov.dev's.
             if (state == "answered" && m.Candidates.FirstOrDefault(c => c.Id == answer!.Word) is { } chosen)
-                value = chosen.Kind == "zone"
-                    ? new JsonObject { ["map"] = m.Map, ["zone"] = chosen.Id }
+                value = chosen.Kind == "zone" || chosen is { Kind: "item", Distance: > AgreeM } ? Value(m, chosen)
                     : new JsonObject { ["map"] = m.Map, ["objective"] = chosen.Id, ["x"] = m.X, ["z"] = m.Z };
             facts.Add(Fact(new FactValues
             {

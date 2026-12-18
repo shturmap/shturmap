@@ -15,6 +15,12 @@ internal sealed record WikiQuest(string Id, string Name, string Trader, long Pag
 {
     /// <summary>Every objective's text, in tarkov.dev's order.</summary>
     public List<string> Steps { get; init; } = [];
+
+    /// <summary>The keys the quest needs (tarkov.dev's neededKeys) by name, and the items of the page's Related Quest
+    /// Items table by name (alternatives joined with "or") with their amount: what a brief names a player must bring.</summary>
+    public List<string> Keys { get; init; } = [];
+
+    public List<(string Name, int? Count)> Items { get; init; } = [];
 }
 
 /// <summary>What a file page says of its picture: the page's address, the uploader of the current file, an author where
@@ -61,6 +67,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             var texts = QuestRunFacts.Texts(Data(manifest, mode + "/tasks_en"));
             var mapTexts = QuestRunFacts.Texts(Data(manifest, mode + "/maps_en"));
             var traderTexts = QuestRunFacts.Texts(Data(manifest, mode + "/traders_en"));
+            var itemTexts = QuestRunFacts.Texts(Data(manifest, mode + "/items_en"));
             var maps = QuestRunFacts.Entries(Data(manifest, mode + "/maps")?["data"]?["maps"]).Where(m => m["id"] is not null)
                 .ToDictionary(m => m["id"]!.GetValue<string>(), m => JsonTranslator.Text(m["name"]?.GetValue<string>() ?? "", mapTexts));
             var traders = QuestRunFacts.Traders(Data(manifest, mode + "/traders")).ToDictionary(t => t["id"]!.GetValue<string>(),
@@ -84,12 +91,19 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
                         ["text"] = JsonTranslator.Text(o["description"]?.GetValue<string>() ?? "", texts),
                         ["maps"] = new JsonArray([.. ((JsonArray)o["maps"]!).Select(m => (JsonNode)(maps.GetValueOrDefault(MapId(m)) ?? MapId(m)))]),
                     }).ToList();
+                var keys = (task["neededKeys"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(k => k["keys"] as JsonArray ?? [])
+                    .Select(k => k is JsonValue v ? v.GetValue<string>() : k?["id"]?.GetValue<string>()).OfType<string>()
+                    .Select(k => itemTexts.GetValueOrDefault(k + " Name") ?? k).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+                var items = WikiText.ItemTables(source.Content)
+                    .Select(r => (Name: string.Join(" or ", r.Items.Select(l => l.Shown).Distinct(StringComparer.OrdinalIgnoreCase)), Count: r.Amount))
+                    .Where(r => r.Name.Length > 0 && !keys.Contains(r.Name, StringComparer.OrdinalIgnoreCase)).Distinct().ToList();
                 found[id] = new WikiQuest(id, JsonTranslator.Text(task["name"]?.GetValue<string>() ?? id, texts),
                     traders.GetValueOrDefault(task["trader"] is JsonValue trader ? trader.GetValue<string>() : task["trader"]?["id"]?.GetValue<string>() ?? "") ?? "",
                     source.PageId, source.RevId, source.Title, source.Content, objectives)
                 {
                     Steps = [.. (task["objectives"] as JsonArray ?? []).OfType<JsonObject>()
                         .Select(o => JsonTranslator.Text(o["description"]?.GetValue<string>() ?? "", texts)).Where(t => t.Length > 0)],
+                    Keys = keys, Items = items,
                 };
             }
         }

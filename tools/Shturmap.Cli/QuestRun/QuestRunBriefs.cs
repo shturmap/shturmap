@@ -10,8 +10,9 @@ namespace Shturmap.Cli.QuestRun;
 /// never by the player app. The question gives the page's Objectives, Guide and Notes sections, each by its heading;
 /// an answer is the lines, each naming the section it came from, or none. Each line is checked against its section
 /// (<see cref="Problem"/>) at the import and again for the draft: a line whose section is not the question's, or that
-/// names a number or a proper name its section, the quest's name and its objectives do not hold, fails it. A new
-/// revision of the page is a new question.
+/// names a number or a proper name its section, the quest's name, its objectives and its keys and items do not hold,
+/// fails it. The question names the keys and items the quest requires (tarkov.dev's keys, the page's item table: names
+/// and counts only), so a brief can name what to bring. A new revision of the page is a new question.
 /// </summary>
 internal static partial class QuestRunBriefs
 {
@@ -71,6 +72,10 @@ internal static partial class QuestRunBriefs
             ["objectives"] = new JsonArray([.. quest.Steps.Select(s => (JsonNode)s)]),
             ["sections"] = new JsonArray([.. sections.Select(s => (JsonNode)new JsonObject { ["section"] = s.Section, ["text"] = s.Text })]),
         };
+        if (quest.Keys.Count > 0)
+            input["keys"] = new JsonArray([.. quest.Keys.Select(k => (JsonNode)k)]);
+        if (quest.Items.Count > 0)
+            input["items"] = new JsonArray([.. quest.Items.Select(i => (JsonNode)new JsonObject { ["name"] = i.Name, ["count"] = i.Count })]);
         return QuestRunJudge.Make(QuestRunJudge.BriefJudgement, quest.Id, quest.Page.ToString(System.Globalization.CultureInfo.InvariantCulture), input, []);
     }
 
@@ -99,7 +104,8 @@ internal static partial class QuestRunBriefs
     }
 
     /// <summary>Why a brief answer fails, or null: its lines' count and length, each line's section one of the
-    /// question's, and each number and proper name in a line held by that section, the quest's name or its objectives.</summary>
+    /// question's, and each number and proper name in a line held by that section, the quest's name, its objectives or
+    /// its keys and items. A name's possessive ("Reserve's") or plural s ("PMCs") is held where the name is.</summary>
     public static string? Problem(JsonObject input, JsonNode answer)
     {
         if (answer is not JsonObject brief || brief["lines"] is not JsonArray lines)
@@ -108,7 +114,9 @@ internal static partial class QuestRunBriefs
             return $"a brief has {MinLines} or {MaxLines} lines";
         var sections = (input["sections"] as JsonArray ?? []).OfType<JsonObject>()
             .ToDictionary(s => s["section"]!.GetValue<string>(), s => s["text"]!.GetValue<string>(), StringComparer.Ordinal);
-        var also = string.Join(" ", (input["objectives"] as JsonArray ?? []).Select(o => o?.GetValue<string>()).Append(input["quest"]?.GetValue<string>()));
+        var also = string.Join(" ", (input["objectives"] as JsonArray ?? []).Select(o => o?.GetValue<string>()).Append(input["quest"]?.GetValue<string>())
+            .Concat((input["keys"] as JsonArray ?? []).Select(k => k?.GetValue<string>()))
+            .Concat((input["items"] as JsonArray ?? []).Select(i => i?["name"]?.GetValue<string>())));
         for (var i = 0; i < lines.Count; i++)
         {
             if (lines[i] is not JsonObject line || line["text"] is not JsonValue t || !t.TryGetValue<string>(out var text)
@@ -126,7 +134,9 @@ internal static partial class QuestRunBriefs
             foreach (Match n in Name().Matches(text))
             {
                 var start = n.Index == 0 || Regex.IsMatch(text[..n.Index], @"[.:;!?]\s*$|^\W*$");
-                if (!start && !held.Contains(n.Value, StringComparison.OrdinalIgnoreCase))
+                var bare = Regex.Replace(n.Value, "'s?$", "");
+                if (!start && !held.Contains(bare, StringComparison.OrdinalIgnoreCase)
+                    && !(bare.EndsWith('s') && bare.Length > 3 && held.Contains(bare[..^1], StringComparison.OrdinalIgnoreCase)))
                     return $"line {i + 1}: {n.Value} is not in {section}";
             }
         }

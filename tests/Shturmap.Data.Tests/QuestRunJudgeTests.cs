@@ -303,6 +303,44 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     [Fact]
+    public void A_check_scores_only_the_types_its_file_answers_and_a_file_answering_no_known_question_is_rejected()
+    {
+        var (_, book, _) = Run();
+        book.Known.Add(new KnownJudgement(QuestRunJudge.Make(QuestRunJudge.ZoneJudgement, "7001", "made-up", new JsonObject { ["line"] = "Find the hut" },
+            ["zone_one"]), "zone_one"));
+        QuestRunJudge.Write(_root, book);
+        var known = QuestRunJudge.ReadKnown(QuestRunJudge.KnownPath(_root));
+        var zone = Assert.Single(known, k => k.Question.Type == "zone");
+        Assert.Contains(known, k => k.Question.Type == "match");
+        var scores = QuestRunJudge.Check(_root, Lines(Said(zone.Question.Key, "zone_one")), "test-model", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        Assert.Equal([("zone", 1, 1)], scores.Select(c => (c.Type, c.Right, c.Total)));
+        Assert.Equal(["zone"], File.ReadAllLines(QuestRunJudge.ChecksPath(_root)).Select(l => JsonNode.Parse(l)!["type"]!.GetValue<string>()));
+        Assert.Throws<ArgumentException>(() => QuestRunJudge.Check(_root, Lines(Said("match|7001|unknown", "none")), "test-model"));
+        Assert.Single(File.ReadAllLines(QuestRunJudge.ChecksPath(_root)));
+    }
+
+    [Fact]
+    public void A_doubted_sure_answer_is_asked_again_and_the_next_sure_answer_stands()
+    {
+        Directory.CreateDirectory(QuestRunJudge.Folder(_root));
+        var (_, first, _) = Run();
+        var visit = Line(first, "Locate the radio tower");
+        var answers = QuestRunJudge.AnswersPath(_root);
+        File.WriteAllLines(answers, [JsonSerializer.Serialize(Answer(visit, C(7), "strong-model"), QuestRunReader.Json)]);
+        Assert.Throws<ArgumentException>(() => QuestRunJudge.Reask(_root, ["match|7001|unknown"]));
+        Assert.Equal(1, QuestRunJudge.Reask(_root, [visit.Key], "the line is the next part's", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
+        var doubt = QuestRunJudge.ReadAnswers(answers)[^1];
+        Assert.Equal((QuestRunJudge.Person, "unsure", visit.InputHash), (doubt.Model, doubt.Word, doubt.InputHash));
+        var doubted = Run(from: new JudgementBook(QuestRunJudge.ReadAnswers(answers))).Book;
+        Assert.Equal([visit.Key], doubted.Unsure.Select(j => j.Key));
+        Assert.Equal("unsure", doubted.Ask(visit)!.Word);
+        // A later sure answer stands, the doubted one does not come back.
+        var settled = Run(from: new JudgementBook([.. QuestRunJudge.ReadAnswers(answers), Answer(visit, C(8), "stronger-model")])).Book;
+        Assert.Empty(settled.Unsure);
+        Assert.Equal(C(8), settled.Ask(visit)!.Word);
+    }
+
+    [Fact]
     public void A_superseded_model_s_answers_of_that_type_no_longer_count()
     {
         Directory.CreateDirectory(_root);

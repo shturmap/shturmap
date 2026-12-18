@@ -1225,9 +1225,12 @@ quoting it anywhere new.
   questions code cannot settle from the wiki's words (which objective a line describes, which game zone is a place),
   is answered by models outside the run, type by type (owner, 2026-12-18): a model's answer counts only where its
   latest check on that type's known answers passed (nine in ten right; a check scored before checks went by type
-  counts for none), and a person's always. A place question shows the model the crop of the wiki's picture around
-  the mark (the run writes it to the data folder; the prompt names its path) beside the candidates and their distances
-  from the mark; the check of places has known places the game's files confirm (a mark inside exactly one candidate
+  counts for none), and a person's always; a check scores only the types its file answers. A place question shows the
+  model the crop of the wiki's picture around the mark (the run writes it to the data folder; the prompt names its
+  path) beside the candidates and their distances from the mark, and the quest's objectives there with no place by
+  their text and order in the quest; an answer naming a quest item takes the mark's position only within 15 m of one
+  of the item's possible positions, since a mark farther off is lettering or a pointer beside the place (build
+  ruling, 2026-12-18). The check of places has known places the game's files confirm (a mark inside exactly one candidate
   zone's box, or within 15 m of tarkov.dev's paired zone where the game's files hold that zone within 15 m too), and
   only what the strongest model can't settle goes to a person. The known answers are a set a person checked
   (`judgements\known.curated.jsonl`, each with the input it was checked on), about ten a type whose answers the game's
@@ -1249,7 +1252,8 @@ quoting it anywhere new.
   count alone, to the objectives no line's words match, only where that leaves one line for one objective; the page's
   order decides nothing, and the rest are a model's questions. An unsure answer, or one from a model that
   fails the check, goes to the next stronger model before any person, and a sure answer of a model that passed
-  supersedes an earlier unsure one; a person sees only what the strongest model still cannot settle (owner,
+  supersedes an earlier unsure one; a sure answer a person doubts is asked again (`judge reask`: a person's unsure
+  answer sets aside those before it; build ruling, 2026-12-18); a person sees only what the strongest model still cannot settle (owner,
   2026-12-18). Brief and picture checks are weak, so a person reviews 20 random sure answers of each
   model whose answers of those types were imported; more than two wrong supersede all of that model's answers of the
   type (`judge supersede`, a failed check line for the model and type), and their questions go to the next model
@@ -1290,9 +1294,11 @@ quoting it anywhere new.
   the file has no picture records.
   The check run writes both sections from the judgement queue's answers, which count as every answer does (a model
   whose latest known-answer check passed; an unsure one goes to the next stronger model). A `brief` question gives a
-  trader quest's Objectives, Guide and Notes sections of its current revision by heading; the answer is two or three
+  trader quest's Objectives, Guide and Notes sections of its current revision by heading, and the keys (tarkov.dev's)
+  and items (the page's item table) it requires, names and counts only (build ruling, 2026-12-18); the answer is two or three
   lines of at most 160 characters, each naming its section, and a line whose section is not the question's or that
-  names a number or proper name its section, the quest's name and objectives do not hold is refused at the import
+  names a number or proper name its section, the quest's name, objectives, keys and items do not hold (a possessive
+  or plural s counts as the name) is refused at the import
   and again for the draft. A `picture` question asks which of the quest's objectives with a map a gallery picture of
   its page shows (none for an item, a reward or a person), outside Rewards and Requirements and without the pictures
   that may be maps, which the wiki-maps step reads; the place stays open (`place` null). Credits come from the file
