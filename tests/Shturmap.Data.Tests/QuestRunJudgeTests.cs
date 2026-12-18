@@ -64,6 +64,8 @@ public sealed class QuestRunJudgeTests : IDisposable
         // On the step's map, of the place family a plant needs: zone_one is a visit zone.
         Assert.Equal(["zone_four", "none", "unsure"], zone.Allowed);
         Assert.Equal(C(6), zone.Input["objective"]!["id"]!.GetValue<string>());
+        // It names its quest (the chapter) and the step's trader, as a known zone question names its quest.
+        Assert.Equal(("Test Chapter", Trader), (zone.Input["quest"]!.GetValue<string>(), zone.Input["trader"]!.GetValue<string>()));
         Assert.StartsWith("Stash the Test Gadget", zone.Input["line"]!.GetValue<string>(), StringComparison.Ordinal);
         Assert.Equal("[3,2,4]", zone.Input["candidates"]![0]!["size"]!.ToJsonString());
         Assert.Equal("[\"place\"]", zone.Input["candidates"]![0]!["family"]!.ToJsonString());
@@ -263,14 +265,22 @@ public sealed class QuestRunJudgeTests : IDisposable
             ["plant_only"] = [new GameZone(MapA, 4, 0, 4, [4563])],
         };
         var tasks = JsonNode.Parse("""
-            {"data":{"tasks":{"dddddddddddddddddddd0001":{"id":"dddddddddddddddddddd0001","objectives":[
+            {"data":{"tasks":{"dddddddddddddddddddd0001":{"id":"dddddddddddddddddddd0001","name":"dddddddddddddddddddd0001 name","trader":"TRADER","objectives":[
               {"id":"dddddddddddddddddddd0101","type":"visit","description":"dddddddddddddddddddd0101 description","zones":[{"id":"td_zone","map":"MAP-A"}]},
+              {"id":"dddddddddddddddddddd0103","type":"visit","optional":true,"description":"Do it quickly","zones":[{"id":"td_zone","map":"MAP-A"}]},
+              {"id":"dddddddddddddddddddd0104","type":"visit","optional":true,"description":"Quickly find the made-up shed on Test Map A","zones":[{"id":"td_zone","map":"MAP-A"}]},
               {"id":"dddddddddddddddddddd0102","type":"visit","description":"Two zones","zones":[{"id":"td_zone","map":"MAP-A"},{"id":"other_1","map":"MAP-A"}]}]}}}}
-            """.Replace("MAP-A", MapA, StringComparison.Ordinal));
+            """.Replace("MAP-A", MapA, StringComparison.Ordinal).Replace("TRADER", Trader, StringComparison.Ordinal));
         var named = new HashSet<string> { MapA + "|td_zone", MapA + "|other_1" };
-        var knownZone = Assert.Single(QuestRunJudge.KnownZones(tasks, new Dictionary<string, string> { ["dddddddddddddddddddd0101 description"] = "Find the made-up hut" },
-            cat, zones, named));
+        // An optional objective whose text names no place is left out; one that names its map stays.
+        var knownZones = QuestRunJudge.KnownZones(tasks, new Dictionary<string, string>
+        {
+            ["dddddddddddddddddddd0101 description"] = "Find the made-up hut", ["dddddddddddddddddddd0001 name"] = "Made-up Quest",
+        }, cat, zones, named).ToList();
+        Assert.Equal(["dddddddddddddddddddd0101", "dddddddddddddddddddd0104"], knownZones.Select(k => k.Question.Input["objective"]!["id"]!.GetValue<string>()));
+        var knownZone = knownZones[0];
         Assert.Equal(("td_zone", "Find the made-up hut"), (knownZone.Answer, knownZone.Question.Input["line"]!.GetValue<string>()));
+        Assert.Equal(("Made-up Quest", Trader), (knownZone.Question.Input["quest"]!.GetValue<string>(), knownZone.Question.Input["trader"]!.GetValue<string>()));
         // The tarkov.dev zone itself is offered; another zone it names, and the plant zone, are not.
         Assert.Equal(["other_2", "other_3", "td_zone", "none", "unsure"], knownZone.Question.Allowed);
         book.Known.Add(knownZone);
@@ -438,5 +448,93 @@ public sealed class QuestRunJudgeTests : IDisposable
 
         var facts = Facts(new JudgementBook([new(question.Key, question.InputHash, new JsonArray(C(61), C(62)), "made-up reason", "test-model", 1, At)]));
         Assert.Equal(["line 1", "line 1"], new[] { (stepA, C(61)), (stepB, C(62)) }.Select(x => Fact(facts, x.Item1, QuestRunStory.Objective, x.Item2).Values.Wiki?.Display));
+    }
+
+    [Theory]
+    [InlineData(18, 20, true)]
+    [InlineData(17, 20, false)]
+    [InlineData(9, 10, true)]
+    [InlineData(8, 10, false)]
+    [InlineData(0, 0, false)]
+    public void A_model_passes_with_nine_in_ten_known_answers_right(int right, int total, bool passes)
+    {
+        Assert.Equal(passes, QuestRunJudge.Passes(right, total));
+        if (total > 0)
+            Assert.Equal(passes, right >= QuestRunJudge.Needed(total));
+    }
+
+    [Fact]
+    public void A_curated_known_set_is_never_rewritten_and_a_changed_question_is_left_out_of_the_check()
+    {
+        var (_, book, _) = Run();
+        // Without a curated set the run chooses its own.
+        Assert.Empty(QuestRunJudge.Write(_root, book));
+        Assert.Equal(QuestRunJudge.ChooseKnown(book.Known).Select(k => k.Question.Key), QuestRunJudge.ReadKnown(QuestRunJudge.KnownPath(_root)).Select(k => k.Question.Key));
+
+        var visit = Line(book, "Locate the radio tower");
+        var talk = Line(book, "Talk to");
+        var curated = new[]
+        {
+            new CuratedKnown(visit.Key, visit.InputHash, C(7)), new CuratedKnown(talk.Key, "made-up old hash", "none"),
+            new CuratedKnown("match|7001|gone", "made-up hash", "none"),
+        };
+        var text = string.Join("\n", curated.Select(c => JsonSerializer.Serialize(c, QuestRunReader.Json))) + "\n";
+        File.WriteAllText(QuestRunJudge.CuratedPath(_root), text);
+        var stale = QuestRunJudge.Write(_root, Run().Book);
+        // The curated answer stands where the question is asked unchanged; the others are listed, not rewritten.
+        var known = Assert.Single(QuestRunJudge.ReadKnown(QuestRunJudge.KnownPath(_root)));
+        Assert.Equal((visit.Key, visit.InputHash, C(7)), (known.Question.Key, known.Question.InputHash, known.Answer));
+        Assert.Equal([(talk.Key, talk.InputHash), ("match|7001|gone", null)], stale.Select(k => (k.Key, k.Current)));
+        Assert.Equal(2, File.ReadAllLines(QuestRunJudge.StalePath(_root)).Length);
+        Assert.Equal(text, File.ReadAllText(QuestRunJudge.CuratedPath(_root)));
+    }
+
+    [Fact]
+    public void A_line_matched_by_its_map_goes_to_the_part_the_lines_matched_by_their_items_put_it_in()
+    {
+        // A chapter that visits one map in its first and its third part, each unlocking the next, with an item line
+        // between them: the page's only line naming the map comes after the item line, so it is the third part's, and of
+        // the third part's two visits there the first one's.
+        const string chapter = "bbbbbbbbbbbbbbbbbbbb0061", stepA = "bbbbbbbbbbbbbbbbbbbb0062", stepB = "bbbbbbbbbbbbbbbbbbbb0063", stepC = "bbbbbbbbbbbbbbbbbbbb0064";
+        static JsonObject Quest(string id, string name, JsonArray finish, string? after = null) => new()
+        {
+            ["_id"] = id, ["isStoryQuest"] = true, ["location"] = "any", ["traderId"] = "",
+            ["localization"] = new JsonObject { ["en"] = new JsonObject { [id + " name"] = name } },
+            ["conditions"] = new JsonObject
+            {
+                ["AvailableForStart"] = after is null ? new JsonArray()
+                    : new JsonArray(new JsonObject { ["id"] = C(89), ["conditionType"] = "Quest", ["target"] = after, ["status"] = new JsonArray(4) }),
+                ["AvailableForFinish"] = finish, ["Fail"] = new JsonArray(),
+            },
+        };
+        static JsonObject Step(string id, int index) => new() { ["id"] = C(80 + index), ["conditionType"] = "Quest", ["target"] = id, ["status"] = new JsonArray(4), ["index"] = index };
+        static JsonObject Visit(int n, string zone) => new() { ["id"] = C(n), ["conditionType"] = "VisitPlace", ["target"] = zone, ["value"] = 1, ["index"] = n, ["parentId"] = "" };
+        var templates = new JsonObject
+        {
+            [chapter] = Quest(chapter, "Map Chapter", new JsonArray(Step(stepA, 0), Step(stepB, 1), Step(stepC, 2))),
+            [stepA] = Quest(stepA, "", new JsonArray(Visit(91, "zone_house"))),
+            [stepB] = Quest(stepB, "", new JsonArray(new JsonObject
+            {
+                ["id"] = C(92), ["conditionType"] = "FindItem", ["target"] = new JsonArray(Widget), ["value"] = 1, ["index"] = 0, ["parentId"] = "",
+            }), stepA),
+            [stepC] = Quest(stepC, "", new JsonArray(Visit(93, "zone_mark"), Visit(94, "zone_inside")), stepB),
+        }.ToJsonString();
+        var zones = new Dictionary<string, List<GameZone>>(StringComparer.Ordinal)
+        {
+            ["zone_house"] = [new GameZone(MapA, 0, 0, 0, [530])], ["zone_mark"] = [new GameZone(MapA, 300, 20, 300, [530])],
+            ["zone_inside"] = [new GameZone(MapA, 301, 20, 300, [530])],
+        };
+        var book = new JudgementBook([]);
+        var facts = QuestRunStory.Facts(QuestRunSpt.Parse(templates, MapIds), Spt, [new StoryPage(7003, 7103, "Map Chapter (story chapter)",
+            "==Objectives==\n* Locate a made-up house\n* Obtain the [[Test Widget]]\n* Locate the made-up mark on [[Test Map A]]\n")], Cat(), zones,
+            new QuestRunManifest { Run = 1 }, book).Select(QuestRunRules.Decide).ToList();
+        Assert.Equal("line 3", Fact(facts, stepC, QuestRunStory.Objective, C(93)).Values.Wiki?.Display);
+        Assert.Null(Fact(facts, stepC, QuestRunStory.Objective, C(94)).Values.Wiki?.Display);
+        Assert.Equal("line 2", Fact(facts, stepB, QuestRunStory.Objective, C(92)).Values.Wiki?.Display);
+        Assert.Null(Fact(facts, stepA, QuestRunStory.Objective, C(91)).Values.Wiki?.Display);
+        // The first part's visit stays open: the line without a map is asked against it.
+        var question = Line(book, "Locate a made-up house");
+        Assert.Contains(C(91), question.Allowed);
+        Assert.DoesNotContain(C(93), question.Allowed);
     }
 }

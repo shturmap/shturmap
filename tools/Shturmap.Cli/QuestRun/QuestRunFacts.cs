@@ -185,7 +185,20 @@ internal static class QuestRunFacts
             manifest.Counts["judgements pending place"] = places;
         manifest.JudgementsReplayed = book.Replayed;
         if (!replay)
-            QuestRunJudge.Write(root, book);
+        {
+            // A curated known answer whose question changed is left out of the check until a person checks it again.
+            var stale = QuestRunJudge.Write(root, book);
+            if (QuestRunJudge.ReadCurated(QuestRunJudge.CuratedPath(root)) is { } curated)
+            {
+                manifest.Counts["judgements known"] = curated.Count - stale.Count;
+                if (stale.Count > 0)
+                {
+                    manifest.Counts["judgements known left out"] = stale.Count;
+                    manifest.Notes.Add($"known answers: {stale.Count} of {curated.Count} curated left out of the check, their question changed or "
+                        + "is no longer asked (judgements\\known.stale.jsonl)");
+                }
+            }
+        }
         if (facts.Any(f => f.Values.History is not null) && !manifest.Notes.Contains("history: observation snapshots have no game-build field; verdict builds are unknown"))
             manifest.Notes.Add("history: observation snapshots have no game-build field; verdict builds are unknown");
         facts.Sort((a, b) => StringComparer.Ordinal.Compare(a.Fact, b.Fact));

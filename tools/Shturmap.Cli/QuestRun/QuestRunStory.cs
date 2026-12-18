@@ -171,6 +171,46 @@ internal static partial class QuestRunStory
                     last = pick.Index;
                 }
             }
+            // A line matched by its maps alone moves to another objective code left open, of its type and on its maps,
+            // when fewer of the lines matched by the items they link fall on the wrong side of it for that objective's
+            // step than for its first one's (a chapter that visits one map in two parts), and only to the one that fits
+            // best (of several in one step, its first, as the line heads the step's lines). Only steps that unlock one
+            // another along the chapter count, not parallel branches. The first objective stays open, for a judgement.
+            var stepOf = typed.GroupBy(x => x.O.Id).ToDictionary(g => g.Key, g => g.First().Step.Id, StringComparer.Ordinal);
+            var byLinks = typed.Where(x => IsItemType(x.O.Type) && byItems.Contains(x.O.Id) && matchOf.ContainsKey(x.O.Id))
+                .Select(x => (Step: x.Step.Id, matchOf[x.O.Id].Index)).ToList();
+            bool Follows(string later, string earlier)
+            {
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var next = new Stack<string>([later]);
+                while (next.TryPop(out var step))
+                    foreach (var (quest, _) in story.Steps.GetValueOrDefault(step)?.UnlockedBy ?? [])
+                        if (chapter.Steps.Contains(quest) && seen.Add(quest))
+                        {
+                            if (quest == earlier)
+                                return true;
+                            next.Push(quest);
+                        }
+                return false;
+            }
+            int Misplaced(SptObjective o, Line l) => byLinks.Count(m =>
+                m.Index < l.Index ? Follows(m.Step, stepOf[o.Id]) : m.Index > l.Index && Follows(stepOf[o.Id], m.Step));
+            foreach (var (_, o) in typed.Where(x => !IsItemType(x.O.Type) && byItems.Contains(x.O.Id)).ToList())
+            {
+                var l = matchOf[o.Id];
+                var misplaced = Misplaced(o, l);
+                var better = typed.Where(x => x.O.Type == o.Type && !matchOf.ContainsKey(x.O.Id)
+                        && (x.O.Maps.Count == 0 && l.Maps.Count == 0 || SameMaps(x.O.Maps, cat).Overlaps(l.Maps)))
+                    .Select(x => (x.O, Misplaced: Misplaced(x.O, l))).Where(x => x.Misplaced < misplaced).ToList();
+                var best = better.Where(x => x.Misplaced == better.Min(y => y.Misplaced)).ToList();
+                if (best.Count == 0 || best.Select(x => stepOf[x.O.Id]).Distinct().Count() != 1)
+                    continue;
+                var to = best[0].O;
+                matchOf.Remove(o.Id);
+                byItems.Remove(o.Id);
+                matchOf[to.Id] = l;
+                byItems.Add(to.Id);
+            }
             // Lines code left unmatched, the verbless ones too, are match judgements against the objectives code left
             // unmatched. Those stay the candidates whatever a model answers, so an answer never changes another's input.
             var unsure = new HashSet<int>();
@@ -433,7 +473,9 @@ internal static partial class QuestRunStory
     private static Judgement ZoneQuestion(SptQuest chapter, StoryPage page, IReadOnlyList<Line> lines, SptQuest step, SptObjective o, Line l,
         List<JsonObject> candidates, Catalogue cat)
     {
-        var input = new JsonObject { ["chapter"] = chapter.Id, ["objective"] = Candidate(step, o, cat) };
+        // The quest is the chapter, as a zone question of a trader quest names its quest; the trader is the step's.
+        var input = new JsonObject { ["chapter"] = chapter.Id, ["quest"] = chapter.Name, ["trader"] = step.Trader is { } trader
+            ? cat.TraderNames.GetValueOrDefault(trader, trader) : null, ["objective"] = Candidate(step, o, cat) };
         Describe(input, lines, l);
         input["candidates"] = new JsonArray([.. candidates.Select(c => (JsonNode)c.DeepClone())]);
         return QuestRunJudge.Make(QuestRunJudge.ZoneJudgement, page.Page.ToString(CultureInfo.InvariantCulture), o.Id, input,
