@@ -1199,8 +1199,8 @@ quoting it anywhere new.
   followed by the quest view's (below, owner, 2026-12-13): a picture is asked at the address the wiki's API gives for
   it, naming the wiki page it belongs to (the Referer) and Shturmap by its own User-Agent, and the developer's check
   run asks its pictures the same way. The check run (the CLI's `quest-run`) takes the wiki's flat drawn quest maps,
-  the art of its interactive maps' bases, as a source of suggested places that a person confirms, never a correction by
-  itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). Each base is calibrated to the game from
+  the art of its interactive maps' bases, as a source of suggested places that a person confirms where the rules below
+  do not decide, never a correction by itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). Each base is calibrated to the game from
   its markers matched by category and name to tarkov.dev's objects, each object on its own (owner, 2026-12-18):
   extracts, transits and locks, and on a map where they lower those three's leave-one-out error, its containers,
   loose keys, player spawns, stationary weapons and switches. The floor and building plans drawn beside the main map
@@ -1210,7 +1210,13 @@ quoting it anywhere new.
   drawing keeps the first rules of use (flat art, at least 5 points, a median of at most 12 m), so Interchange's
   rendered exterior stays out while a flat plan beside it is judged as a plan of its own. A plan whose controls lie
   within 2.5 m of height gives its marks that height band, which is not proof of the objective's floor, and a floor
-  number only where its rooms' keys name one floor. It lists the pictures of the quest and
+  number only where its rooms' keys name one floor. Two rules decide before a person is asked (owner, 2026-12-18): a
+  trader quest's mark within 15 m of its paired own place as tarkov.dev gives it (a zone, or a quest item's possible
+  position) is recorded as the wiki agreeing; else a mark inside the game's own box of exactly one of its candidate
+  zones (within 2 m, its height band overlapping the box's heights where it has one) picks that zone, among the
+  candidates only. A pick other than tarkov.dev's pairing is a rule decision of the game files that the corrections
+  draft names, not shipped while zones have no corrections kind. Every other mark (a place tarkov.dev lacks, a
+  disagreement, several boxes or none) stays a person's question. It lists the pictures of the quest and
   story chapter pages' galleries that may be maps with imageinfo, 50 at a time, and downloads them and the bases at
   1,600 px (owner, 2026-12-18), one request at a time and 1.1 s apart, once per file by its SHA-1 into the shared
   cache's `wiki-maps`; their crops stay in the data folder, and nothing of them is in the repository. Only the CLI and

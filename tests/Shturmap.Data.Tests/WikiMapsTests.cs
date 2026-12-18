@@ -329,9 +329,10 @@ public sealed class WikiMapsTests : IDisposable
         File_("regular/tasks", """
             {"data":{"tasks":{"quest-maps-a":{"id":"quest-maps-a","name":"quest-maps-a name","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_Map_Quest",
               "objectives":[{"id":"obj-a","type":"visit","maps":["map-test"],"zones":[
-                {"id":"zone-near","map":"map-test","position":{"x":40,"y":0,"z":30}},
+                {"id":"zone-near","map":"map-test","position":{"x":58,"y":0,"z":30}},
                 {"id":"zone-far","map":"map-test","position":{"x":-200,"y":0,"z":-100}}]},
-                {"id":"obj-b","type":"mark","maps":["map-test"]}]}}}}
+                {"id":"obj-b","type":"mark","maps":["map-test"]},
+                {"id":"obj-c","type":"findQuestItem","maps":["map-test"],"possibleLocations":[{"map":"map-test","positions":[{"x":121,"y":0,"z":28}]}]}]}}}}
             """);
         var page = Path.Combine(data, "500-9001.json");
         File.WriteAllText(page, JsonSerializer.Serialize(new WikiPageSource("Test Map Quest", 500, 9001, 9000, manifest.StartedAt, manifest.StartedAt,
@@ -389,8 +390,10 @@ public sealed class WikiMapsTests : IDisposable
         QuestRunMaps.Facts(manifest, book);
         var question = Assert.Single(book.Pending);
         Assert.Equal(QuestRunJudge.PlaceJudgement, question.Type);
-        // Within the cutoff: the near zone, and the objective that names no zone; the far zone is 270 m off.
-        Assert.Equal(["zone-near", "obj-b", "none", "unsure"], question.Allowed);
+        // Within the cutoff: the near zone, 17 m off, beyond the agreement distance; the quest item's place 80 m off; and
+        // the objective that names neither; the far zone is 270 m off.
+        Assert.Equal(["zone-near", "obj-c", "obj-b", "none", "unsure"], question.Allowed);
+        Assert.Equal(("item", 80.0), (mark.Candidates[1].Kind, Math.Round(mark.Candidates[1].Distance!.Value)));
         Assert.Equal("zone-near", question.Input["suggestion"]!.GetValue<string>());
         Assert.Equal(mark.Crop, question.Input["crop"]!.GetValue<string>());
 

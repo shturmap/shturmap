@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Shturmap.Cli.Wiki;
+using Shturmap.Cli.WikiMaps;
 
 namespace Shturmap.Cli.QuestRun;
 
@@ -9,7 +10,13 @@ namespace Shturmap.Cli.QuestRun;
 internal sealed record StoryPage(long Page, long Revision, string Title, string Source);
 
 /// <summary>A zone volume of the game's files: its map and center, and the families and size the zone judgement shows.</summary>
-internal sealed record GameZone(string Map, double X, double Y, double Z, IReadOnlyList<long>? Families = null, double[]? Size = null);
+internal sealed record GameZone(string Map, double X, double Y, double Z, IReadOnlyList<long>? Families = null, double[]? Size = null)
+{
+    /// <summary>The box's footprint (x, z) and its heights, where the zone files give its corners.</summary>
+    public IReadOnlyList<(double X, double Z)> Footprint { get; init; } = [];
+    public double Bottom { get; init; } = double.NaN;
+    public double Top { get; init; } = double.NaN;
+}
 
 /// <summary>
 /// The story chapters (owner, 2026-12-18): their steps and objectives come from SPT's quest templates, cross-checked
@@ -73,7 +80,13 @@ internal static partial class QuestRunStory
                 zones[id] = list = [];
             list.Add(new GameZone(map, c[0]!.GetValue<double>(), c[1]!.GetValue<double>(), c[2]!.GetValue<double>(),
                 (z["families"] as JsonArray ?? []).Select(f => f is JsonValue v && v.TryGetValue<long>(out var n) ? n : 0).Where(n => n != 0).ToList(),
-                z["size"] is JsonArray { Count: 3 } size ? [.. size.Select(x => x!.GetValue<double>())] : null));
+                z["size"] is JsonArray { Count: 3 } size ? [.. size.Select(x => x!.GetValue<double>())] : null)
+            {
+                Footprint = MapCalibrator.Hull((z["corners"] as JsonArray ?? []).OfType<JsonArray>().Where(k => k.Count == 3)
+                    .Select(k => (k[0]!.GetValue<double>(), k[2]!.GetValue<double>()))),
+                Bottom = z["bottom"] is JsonValue bottom ? bottom.GetValue<double>() : double.NaN,
+                Top = z["top"] is JsonValue top ? top.GetValue<double>() : double.NaN,
+            });
         }
         return zones;
     }

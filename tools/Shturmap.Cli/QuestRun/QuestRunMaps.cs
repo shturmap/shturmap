@@ -16,6 +16,13 @@ internal sealed record WikiMapRow(string Title, string? Model, int Found, int Ke
     public List<WikiPanelRow> Panels { get; init; } = [];
     public List<WikiCategoryRow> Categories { get; init; } = [];
     public Dictionary<string, int> Unsupported { get; init; } = [];
+
+    /// <summary>Trader quest marks decided by rule (agreement with tarkov.dev; a game box agreeing with its pairing or
+    /// changing it) and those asked of a person.</summary>
+    public int Agreed { get; init; }
+    public int BoxAgreed { get; init; }
+    public int BoxChanged { get; init; }
+    public int Asked { get; init; }
 }
 
 /// <summary>A panel as the manifest keeps it: its controls by category, model, leave-one-out errors, the controls'
@@ -59,6 +66,12 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
 
     /// <summary>A zone with no mark this close is not marked in the picture (the study's pairing cutoff).</summary>
     public const double PairMaxM = 150.0;
+
+    /// <summary>A mark this close to its paired own place, as tarkov.dev gives it, agrees with it (owner, 2026-12-18).</summary>
+    public const double AgreeM = 15.0;
+
+    /// <summary>A mark this close to a game zone box's footprint, or inside it, is in that box (owner, 2026-12-18).</summary>
+    public const double BoxMarginM = 2.0;
 
     /// <summary>A mark suggests its nearest candidate zone when the runner-up is at least this much farther.</summary>
     public const double SuggestMarginM = 20.0;
@@ -396,14 +409,22 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                     onMap.Add((mark, x, z, panel));
                     kept[(picture.File, index)] = panel.Id;
                 }
-                // The quest's own zones on the map, one per zone id and position; its objectives there that name none.
-                var zones = p.Quests.SelectMany(q => (tasks[q]["objectives"] as JsonArray ?? []).OfType<JsonObject>().Select(o => (Q: q, O: o)))
-                    .SelectMany(x => (x.O["zones"] as JsonArray ?? []).OfType<JsonObject>()
+                // The quest's own places on the map tarkov.dev gives: its zones, one per zone id and position, and the
+                // possible positions of the quest items its objectives without zones look for (by the objective's id);
+                // then its objectives there with neither.
+                var objectives = p.Quests.SelectMany(q => (tasks[q]["objectives"] as JsonArray ?? []).OfType<JsonObject>()).ToList();
+                var zones = objectives.SelectMany(o => (o["zones"] as JsonArray ?? []).OfType<JsonObject>()
                         .Where(z => map.Ids.Contains(z["map"]?.GetValue<string>() ?? "") && z["position"] is JsonObject)
-                        .Select(z => (Id: z["id"]!.GetValue<string>(), Objective: x.O["id"]?.GetValue<string>(), Type: x.O["type"]?.GetValue<string>(),
+                        .Select(z => (Id: z["id"]!.GetValue<string>(), Kind: "zone", Objective: o["id"]?.GetValue<string>(), Type: o["type"]?.GetValue<string>(),
                             X: MapCalibrator.Num(z["position"]!["x"]), Z: MapCalibrator.Num(z["position"]!["z"]))))
+                    .Concat(objectives.Where(o => o["zones"] is not JsonArray { Count: > 0 } && o["id"] is JsonValue)
+                        .SelectMany(o => (o["possibleLocations"] as JsonArray ?? []).OfType<JsonObject>()
+                            .Where(l => map.Ids.Contains(l["map"]?.GetValue<string>() ?? ""))
+                            .SelectMany(l => (l["positions"] as JsonArray ?? []).OfType<JsonObject>().Where(q => q["x"] is JsonValue && q["z"] is JsonValue))
+                            .Select(q => (Id: o["id"]!.GetValue<string>(), Kind: "item", Objective: o["id"]?.GetValue<string>(), Type: o["type"]?.GetValue<string>(),
+                                X: MapCalibrator.Num(q["x"]), Z: MapCalibrator.Num(q["z"])))))
                     .DistinctBy(z => (z.Id, Math.Round(z.X), Math.Round(z.Z))).ToList();
-                var unzoned = p.Quests.SelectMany(q => (tasks[q]["objectives"] as JsonArray ?? []).OfType<JsonObject>())
+                var unzoned = objectives
                     .Where(o => o["zones"] is not JsonArray { Count: > 0 } && (o["maps"] as JsonArray ?? []).OfType<JsonValue>().Any(v => map.Ids.Contains(v.GetValue<string>())))
                     .Select(o => new MarkCandidate(o["id"]!.GetValue<string>(), "objective", o["id"]!.GetValue<string>(), o["type"]?.GetValue<string>(), null))
                     .DistinctBy(c => c.Id).OrderBy(c => c.Id, StringComparer.Ordinal).ToList();
@@ -422,14 +443,14 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 for (var mi = 0; mi < onMap.Count; mi++)
                 {
                     var (mark, x, z, panel) = onMap[mi];
-                    var near = zones.GroupBy(zone => zone.Id).Select(g => (Id: g.Key, g.First().Objective, g.First().Type,
+                    var near = zones.GroupBy(zone => zone.Id).Select(g => (Id: g.Key, g.First().Kind, g.First().Objective, g.First().Type,
                         D: g.Min(zone => Math.Sqrt(Math.Pow(x - zone.X, 2) + Math.Pow(z - zone.Z, 2))))).OrderBy(n => n.D).ThenBy(n => n.Id, StringComparer.Ordinal).ToList();
                     var crop = $"{files[picture.File].Hash[..12]}-{(int)mark.Px}-{(int)mark.Py}.png";
                     var cropPath = Path.Combine(crops, crop);
                     if (!File.Exists(cropPath))
                         File.WriteAllBytes(cropPath, MapPictures.Crop(pictures[picture.File], mark.Px, mark.Py));
-                    var candidates = p.Story ? [] : near.Where(n => n.D <= PairMaxM)
-                        .Select(n => new MarkCandidate(n.Id, "zone", n.Objective, n.Type, Math.Round(n.D, 1))).Concat(unzoned).ToList();
+                    var placed = near.Where(n => n.D <= PairMaxM).Select(n => new MarkCandidate(n.Id, n.Kind, n.Objective, n.Type, Math.Round(n.D, 1))).ToList();
+                    var candidates = p.Story ? [] : placed.Concat(unzoned.Where(u => placed.All(c => c.Id != u.Id))).ToList();
                     lines.Add(new MapMark(p.Page, p.Title, p.Rev, p.Story, questId, questName, picture.File, files[picture.File].Hash, map.Ids[0], map.Title,
                         map.Ids, Math.Round(mark.Px, 1), Math.Round(mark.Py, 1), Math.Round(x, 2), Math.Round(z, 2), Path.Combine(Source, "crops", crop).Replace('\\', '/'),
                         near.FirstOrDefault().Id, near.Count > 0 ? Math.Round(near[0].D, 1) : null, near.Count > 1 ? Math.Round(near[1].D, 1) : null,
@@ -489,10 +510,16 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
         return where;
     }
 
-    /// <summary>One fact a trader quest's mark: the place it suggests, waiting for a person's answer to its question.</summary>
+    /// <summary>One fact a trader quest's mark. Decided by rule where it can be (owner, 2026-12-18): a mark within
+    /// <see cref="AgreeM"/> of its paired own place as tarkov.dev gives it agrees with it; else a mark inside the game's
+    /// box (within <see cref="BoxMarginM"/>, and overlapping its height band where it has one) of exactly one of its
+    /// candidate zones picks that zone, agreeing with tarkov.dev's pairing or not. Every other mark waits for a person's
+    /// answer to its question.</summary>
     public static List<QuestFact> Facts(QuestRunManifest manifest, JudgementBook book)
     {
         var facts = new List<QuestFact>();
+        var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
+        var tally = new Dictionary<string, int[]>(StringComparer.Ordinal);
         foreach (var m in Marks(manifest).Where(m => !m.Story && m.Quest is not null))
         {
             var target = Target(m);
@@ -500,12 +527,54 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             mark["nearest"] = m.Nearest is null ? null : new JsonObject { ["zone"] = m.Nearest, ["distance"] = m.NearestM };
             mark["runnerUp"] = m.RunnerUpM;
             mark["paired"] = m.Paired;
+            var wikiFrom = new JsonObject { ["page"] = m.Page, ["rev"] = m.Rev, ["file"] = m.File, ["sha1"] = m.Sha1 };
+            var display = $"{m.File} at {m.Px:0},{m.Py:0}";
+            var counts = tally.TryGetValue(m.MapName, out var got) ? got : tally[m.MapName] = new int[4];
+            QuestFact Fact(FactValues values, string note, bool gameEquivalent = false) => new()
+            {
+                Fact = $"{m.Quest}|{Kind}|{target}|map", Quest = m.Quest!, QuestName = m.QuestName ?? m.Quest!, Modes = ["pve", "regular"],
+                Kind = Kind, Target = target, Values = values, Notes = [note], GameEquivalent = gameEquivalent,
+            };
+            FactSource TarkovDev(MarkCandidate place) => new(Value(m, place), new JsonObject
+            {
+                ["quest"] = m.Quest, ["objective"] = place.Objective, [place.Kind == "zone" ? "zone" : "item"] = place.Id, ["distance"] = place.Distance,
+            }) { Display = $"{place.Kind} {place.Id}, {place.Distance:0.0} m from the mark" };
+
+            var paired = m.Candidates.FirstOrDefault(p => p.Id == m.Paired && p.Distance is not null);
+            if (paired is { Distance: <= AgreeM })
+            {
+                facts.Add(Fact(new FactValues
+                {
+                    TarkovDev = TarkovDev(paired), Wiki = new FactSource(Value(m, paired), wikiFrom) { Display = display }, Mark = mark,
+                }, $"the wiki agrees: the mark is within {AgreeM:0} m of tarkov.dev's {paired.Kind}"));
+                counts[0]++;
+                continue;
+            }
+            if (BoxOf(m, zones) is { } box)
+            {
+                var said = paired ?? m.Candidates.FirstOrDefault(p => p.Kind == "zone");
+                var pick = new JsonObject { ["map"] = m.Map, ["zone"] = box.Zone };
+                var same = said is { Kind: "zone" } && said.Id == box.Zone;
+                facts.Add(Fact(new FactValues
+                {
+                    TarkovDev = said is null ? null : TarkovDev(said),
+                    Wiki = new FactSource(pick.DeepClone(), wikiFrom) { Display = display },
+                    Game = new FactSource(pick, new JsonObject
+                    {
+                        ["zone"] = box.Zone, ["box"] = new JsonArray(Math.Round(box.Box.X, 2), Math.Round(box.Box.Y, 2), Math.Round(box.Box.Z, 2)),
+                    }) { Display = $"the game's box of zone {box.Zone}" },
+                    Mark = mark,
+                }, same ? $"the game's box of zone {box.Zone} holds the mark: it agrees with tarkov.dev's pairing"
+                    : $"the game's box of zone {box.Zone} holds the mark; tarkov.dev's nearest place is {said?.Kind} {said?.Id}", same));
+                counts[same ? 1 : 2]++;
+                continue;
+            }
             var input = Where(m);
             input["quest"] = QuestRunJudge.Named(m.Quest!, m.QuestName ?? m.Quest!);
             input["candidates"] = new JsonArray([.. m.Candidates.Select(c => (JsonNode)JsonSerializer.SerializeToNode(c, QuestRunReader.Json)!)]);
-            var zones = m.Candidates.Where(c => c.Kind == "zone").ToList();
-            if (zones.Count > 0 && (zones.Count == 1 || zones[1].Distance - zones[0].Distance >= SuggestMarginM))
-                input["suggestion"] = zones[0].Id;
+            var places = m.Candidates.Where(c => c.Distance is not null).ToList();
+            if (places.Count > 0 && (places.Count == 1 || places[1].Distance - places[0].Distance >= SuggestMarginM))
+                input["suggestion"] = places[0].Id;
             var question = QuestRunJudge.Make(QuestRunJudge.PlaceJudgement, m.Page.ToString(CultureInfo.InvariantCulture), target, input,
                 m.Candidates.Select(c => c.Id));
             var answer = book.Ask(question);
@@ -522,24 +591,38 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 value = chosen.Kind == "zone"
                     ? new JsonObject { ["map"] = m.Map, ["zone"] = chosen.Id }
                     : new JsonObject { ["map"] = m.Map, ["objective"] = chosen.Id, ["x"] = m.X, ["z"] = m.Z };
-            var f = new QuestFact
+            facts.Add(Fact(new FactValues
             {
-                Fact = $"{m.Quest}|{Kind}|{target}|map", Quest = m.Quest!, QuestName = m.QuestName ?? m.Quest!, Modes = ["pve", "regular"],
-                Kind = Kind, Target = target,
-                Values = new FactValues
-                {
-                    Wiki = new FactSource(value, new JsonObject { ["page"] = m.Page, ["rev"] = m.Rev, ["file"] = m.File, ["sha1"] = m.Sha1 })
-                    {
-                        Usable = value is not null, Display = $"{m.File} at {m.Px:0},{m.Py:0}",
-                    },
-                    Judgement = judgement, Mark = mark,
-                },
-                Notes = ["place judgement " + state],
-            };
-            facts.Add(f);
+                Wiki = new FactSource(value, wikiFrom) { Usable = value is not null, Display = display },
+                Judgement = judgement, Mark = mark,
+            }, "place judgement " + state));
+            counts[3]++;
         }
         manifest.Counts["wiki map places"] = facts.Count;
+        manifest.Counts["wiki map places agreed"] = tally.Values.Sum(t => t[0]);
+        manifest.Counts["wiki map places by box, agreeing"] = tally.Values.Sum(t => t[1]);
+        manifest.Counts["wiki map places by box, changed"] = tally.Values.Sum(t => t[2]);
+        manifest.Counts["wiki map places asked"] = tally.Values.Sum(t => t[3]);
+        manifest.WikiMaps = manifest.WikiMaps?.Select(row => tally.TryGetValue(row.Title, out var t)
+            ? row with { Agreed = t[0], BoxAgreed = t[1], BoxChanged = t[2], Asked = t[3] } : row).ToList();
         return facts;
+    }
+
+    /// <summary>A place as a fact's value: a zone, or an objective (a quest item's place).</summary>
+    private static JsonObject Value(MapMark m, MarkCandidate place) => place.Kind == "zone"
+        ? new JsonObject { ["map"] = m.Map, ["zone"] = place.Id }
+        : new JsonObject { ["map"] = m.Map, ["objective"] = place.Id };
+
+    /// <summary>The one candidate zone whose game box holds the mark, and that box; none where no box or several
+    /// candidates' boxes do.</summary>
+    private static (string Zone, GameZone Box)? BoxOf(MapMark m, IReadOnlyDictionary<string, List<GameZone>> zones)
+    {
+        var inside = m.Candidates.Where(c => c.Kind == "zone").Select(c => c.Id).Distinct(StringComparer.Ordinal)
+            .SelectMany(id => (zones.GetValueOrDefault(id) ?? []).Where(b => m.MapIds.Contains(b.Map) && b.Footprint.Count > 0
+                && MapCalibrator.Distance((m.X, m.Z), b.Footprint) <= BoxMarginM
+                && (m.Height is not { } h || b.Bottom <= h.High && h.Low <= b.Top)).Select(b => (Zone: id, Box: b)))
+            .ToList();
+        return inside.Select(i => i.Zone).Distinct(StringComparer.Ordinal).Count() == 1 ? inside[0] : null;
     }
 
     public static string Summary(QuestRunManifest manifest)
@@ -555,6 +638,8 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
         foreach (var m in manifest.WikiMaps ?? [])
         {
             text.AppendLine().Append(m.Skipped is null ? $"wiki map {m.Title}:" : $"wiki map {m.Title}: skipped, {m.Skipped};");
+            if (m.Skipped is null)
+                text.Append(CultureInfo.InvariantCulture, $" marks {m.Agreed} agree with tarkov.dev, {m.BoxAgreed + m.BoxChanged} by the game's boxes ({m.BoxChanged} changing tarkov.dev's pairing), {m.Asked} asked, {m.Unsupported.Values.Sum()} unsupported;");
             foreach (var p in m.Panels)
                 text.Append(CultureInfo.InvariantCulture, $" {p.Id} {p.Model} {p.Controls.Values.Sum()} points, leave-one-out median {p.LooMedian:0.0} m")
                     .Append(p.Height is { } h ? string.Create(CultureInfo.InvariantCulture, $", height {h:0.0} m") : "")
