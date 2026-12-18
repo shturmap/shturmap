@@ -1744,9 +1744,9 @@
              cues and notices below draw over it, as over the map. -->
         <controls:DeskBoard x:Name="StashDesk" Visibility="{x:Bind ShownIfTrue(ViewModel.DeskUp), Mode=OneWay}" />
 
-        <!-- The quest view in the map's place out of a raid (docs/QUESTVIEW.md §4, §7): the search at its top on the rail's
-             ground, then the chosen quest's details. Until the web (§5) is built the details take its place too. It
-             slides in from the map column's right edge and out to it (MainWindow.Quests, SlideQuests). -->
+        <!-- The quest view in the map's place out of a raid (docs/QUESTVIEW.md §4, §5, §7): the search at its top on the
+             rail's ground, then the web around the chosen quest and its details. It slides in from the map column's right
+             edge and out to it (MainWindow.Quests, SlideQuests). -->
         <Grid x:Name="QuestPanel" Background="{StaticResource GroundBrush}" Visibility="Collapsed">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -1767,7 +1767,23 @@
           <!-- The search's glyph, muted, inside the field's left edge; it takes no clicks. -->
           <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Center"
                     Margin="26,0,0,0" IsHitTestVisible="False" />
-          <Grid x:Name="QuestDetailsHost" Grid.Row="1" />
+          <!-- Under the search, the web around the chosen quest and its details: side by side, the details a column 440 DIP
+               wide at the right behind a 1 DIP Line rule; in a window narrower than 1100 DIP stacked, the web the upper
+               44 %, the details the lower 56 % (docs/QUESTVIEW.md §5; MainWindow.Quests, ArrangeQuestBody). -->
+          <Grid x:Name="QuestBody" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition x:Name="QuestDetailsColumn" Width="441" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+              <RowDefinition x:Name="QuestWebRow" Height="*" />
+              <RowDefinition x:Name="QuestDetailsRow" Height="0" />
+            </Grid.RowDefinitions>
+            <controls:QuestWebView x:Name="QuestWebPane" />
+            <Border x:Name="QuestDetailsFrame" Grid.Column="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
+              <Grid x:Name="QuestDetailsHost" />
+            </Border>
+          </Grid>
         </Grid>
 
         <!-- The in-raid glance's plate (owner, 2026-10-19: from its panel, Variant 1, with the looted container's or body's

@@ -43,9 +43,12 @@ height or text size; it does not change the width breakpoint or the content omis
 **Built out of a raid, slice 1** *(build ruling, 2026-12-18)*: §2's entry points out of a raid, §3, §4, §7 out of a
 raid (without the brief, the pictures and the sources line), their motions (§12) and texts (§13). The web (§5), the ways
 (§6), the raid (§8), the briefs (§9) and the pictures (§10) follow; where the built parts would lead to them, the entry
-is left out (no `Show the way`, no way's line or group), not shown doing nothing. Until the web is built the details
-take its place too: one column under the search, at most 720 DIP wide, from the left. This text moves into DESIGN.md
+is left out (no `Show the way`, no way's line or group), not shown doing nothing. This text moves into DESIGN.md
 once the view's parts out of a raid have all landed.
+
+**Built out of a raid, slice 2** *(build ruling, 2026-12-18)*: §5's web around one quest, with the details beside it
+or under it as §5 places them, its motion (§12) and texts (§13). The ways' web (§6) follows with the ways. Slice 1's
+interim placing, the details alone in the web's place, at most 720 DIP from the left, is gone.
 
 ## 1. What it is, and why
 
@@ -243,7 +246,7 @@ The rail keeps its 384 DIP width. From the top:
   additional empty-result message *(build ruling)*.
 - *(Build ruling, 2026-12-18)*: notices (DESIGN.md §4, the one-line notices at the map's top centre) keep clear of the
   search header and the details' head while the quest view shows: they stand 8 DIP under the header, at the top centre
-  of the view's place, and while one shows the details start 8 DIP under it; when it goes they move back up.
+  of the view's place, and while one shows the web and the details start 8 DIP under it; when it goes they move back up.
 - *(Build ruling, 2026-12-18)*: until the ways are built (§6) an unlock's row has no `Show the way` and chooses
   nothing; a single qualifying unlock still chooses its quest. The search's words for an offer's kind are texts of
   their own (`sale`, `barter`), so the search finds them in the language in use.
@@ -327,6 +330,29 @@ a 1 DIP `Line` frame, square corners, padding 4 × 8: type glyph; name (12.5 sem
 **Lines**: from what is needed (the tile's right middle) to what needs it (the left middle), a curve whose bends sit
 halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on a drawn way: `Amber`,
 2.5 DIP; the rest `LineStrong`, 1.5 DIP. Lines are drawn only between tiles shown.
+
+**As built, around one quest** *(build ruling, 2026-12-18; slice 2)*: where §5 and §13 are silent:
+- *Order in a column*: the list's level order (§3, owner, 2026-12-18: a quest's sort level, a quest after the quests it
+  needs at one level, then the catalogue's order), so a column reads as its line does in the list.
+- *Heads*: section labels in `EyebrowText`, in capitals, 8 DIP from the top over their tiles' left edge, trimmed with
+  "…" to the tile's width. `and before` stands over both −3 and −2.
+- *Height of the web*: columns are centred in the viewport's height; where one is taller, the content ends 16 DIP
+  under the lowest column and scrolls.
+- *Lines not drawn*: a need between two tiles of one column, or from a tile to one at its left (possible where the
+  shortest distances back and on meet), has no line; the tile's relationship text and the details still name it.
+- *A tile*: the K and L marks side by side over the state mark (a row's marks: a filled `Amber` square, a `Muted`
+  check, the word `Failed`, none for `Not started`); `{trader}` alone where the data names no level, and the tooltip
+  without its level then. Under the pointer the linked fill, as a row; the keyboard's ring is the app's focus visual.
+  A web's tiles all take the height its tallest needs (§1, *Content fit*), never less than 56 DIP.
+- *Honest words*: none yet, as in the list (§3's build ruling): the data holds no story chapter or wiki-only quest
+  before the corrections file, so tiles are 56 DIP and the 104 DIP height comes with those quests.
+- *`+ {n} more`*: its words 12 DIP `Muted`, 8 DIP in from the left, in a 4 + 3 DIP dash.
+- *Scrolling*: another quest, or a new size of the web's place, centres the chosen quest as §5 says; a live update
+  (states from the log, the search lighting tiles) keeps where the web stood, within its new extent. The grab pointer
+  is Windows' move pointer over the web's empty space (Windows has no grab hand); a tile keeps the arrow. The fades
+  show and go at once. A drag moves the web with a mouse or a pen; touch pans the scroller itself.
+- *Choosing a tile* chooses its quest as a row does: the list marks it where it shows, the details follow; the list
+  does not scroll to it, as for a chip in the details.
 
 ## 6. Kappa, Lightkeeper and the way to an unlock
 
@@ -737,7 +763,10 @@ map and rail under the RAID LOADING cue, without travelling Plan rows or a view 
 The quest view's own entrance, exit and rail-body fades above remain approved.
 *As built out of a raid (2026-12-18)*: the entrance and exit slides with the rail bodies' fades, another quest's
 details and the list's re-orders (travel, entry from 6 DIP below, leaving rows fading where they stood, a row
-travelling more than 8 DIP drawn above). Not yet built: the travelling row's shadow beyond 60 DIP. Rows outside the
+travelling more than 8 DIP drawn above). *As built in slice 2*: another quest in the web (tiles, heads and `+ n more`
+that stay travel from where they were drawn, the scroll's change included; new ones come in from 6 DIP below; leaving
+ones fade where they stood; the lines wait hidden for the travel and fade in). A live update and a new size of the
+web's place stand at once. Not yet built: the travelling row's and tile's shadow beyond 60 DIP. Rows outside the
 list's viewport and the screens beside it stand at once. Plan and Desk keep today's immediate
 replacement of map/desk and rail contents (DESIGN.md, "The stash desk", *When the desk comes and goes*), and their
 switch changes at once *(spec ruling, 2026-12-18)*.

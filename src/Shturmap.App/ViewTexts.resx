@@ -892,6 +892,54 @@
     <value>No further quests.</value>
     <comment>Quest view, the chosen quest's details, under UNLOCKS: no quest needs this one.</comment>
   </data>
+  <data name="QuestsWebName" xml:space="preserve">
+    <value>The quest web: scroll, or drag to move it</value>
+    <comment>Quest view: the screen reader's name of the web, the quests around the chosen one in columns joined by lines, under the search. It scrolls with the wheel, the arrow keys or by dragging its empty space.</comment>
+  </data>
+  <data name="QuestsWebBefore" xml:space="preserve">
+    <value>and before</value>
+    <comment>Quest view, the web: the heading of the columns at the far left, what the quests it needs need in turn, up to three steps back. Shown in capitals, a section label: 'NEEDS' stands to its right.</comment>
+  </data>
+  <data name="QuestsWebNeeds" xml:space="preserve">
+    <value>Needs</value>
+    <comment>Quest view, the web: the heading of the column of quests the chosen quest needs. Shown in capitals, a section label.</comment>
+  </data>
+  <data name="QuestsWebThis" xml:space="preserve">
+    <value>This quest</value>
+    <comment>Quest view, the web: the heading of the middle column, the chosen quest. Shown in capitals, a section label.</comment>
+  </data>
+  <data name="QuestsWebLeadsTo" xml:space="preserve">
+    <value>Leads to</value>
+    <comment>Quest view, the web: the heading of the column of quests that need the chosen quest. Shown in capitals, a section label.</comment>
+  </data>
+  <data name="QuestsWebAfter" xml:space="preserve">
+    <value>and after</value>
+    <comment>Quest view, the web: the heading of the column at the far right, the quests that need those that need the chosen quest. Shown in capitals, a section label: 'LEADS TO' stands to its left.</comment>
+  </data>
+  <data name="QuestsWebMore" xml:space="preserve">
+    <value>+ {count} more</value>
+    <comment>Quest view, the web: the last place of a column too long for the web's height, for the quests it leaves out; the list at the left still shows them. {count}: how many, 2 or more.</comment>
+  </data>
+  <data name="QuestsWebTileLine" xml:space="preserve">
+    <value>{trader} · {level}</value>
+    <comment>Quest view, the web: under a quest's name on its tile. {trader}: the trader's name. {level}: the player level the quest opens at, 15.</comment>
+  </data>
+  <data name="QuestsWebTileTip" xml:space="preserve">
+    <value>{quest} · {trader} · level {level} · {state}</value>
+    <comment>Quest view, the web: a quest tile's tooltip. {quest}: the quest's name. {trader}: its trader's. {level}: the player level it opens at, 15. {state}: Active, Done, Failed or Not started.</comment>
+  </data>
+  <data name="QuestsWebTileTipNoLevel" xml:space="preserve">
+    <value>{quest} · {trader} · {state}</value>
+    <comment>Quest view, the web: a quest tile's tooltip where the data names no level for it. {quest}: the quest's name. {trader}: its trader's. {state}: Active, Done, Failed or Not started.</comment>
+  </data>
+  <data name="QuestsWebRelations" xml:space="preserve">
+    <value>Needs: {needs}. Leads to: {leadsTo}.</value>
+    <comment>Quest view, the web: what a screen reader adds to a quest tile's name. {needs}: the quests it needs, a list of names, one that accepts other states than done written 'Shady Business: Started or Completed'. {leadsTo}: the quests that need it, a list of names. An empty list is the text for None.</comment>
+  </data>
+  <data name="QuestsWebNone" xml:space="preserve">
+    <value>None</value>
+    <comment>Quest view, the web: in a screen reader's 'Needs: … Leads to: …' of a quest tile, for a list with no quest in it.</comment>
+  </data>
   <data name="QuestCardQuestView" xml:space="preserve">
     <value>IN THE QUEST WEB →</value>
     <comment>Quest card, at its foot after WIKI PAGE ↗: opens the quest view (QUESTS at the rail's head) with this quest chosen. Out of a raid only. Capitals and the arrow, as the card's other link.</comment>

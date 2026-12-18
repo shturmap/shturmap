@@ -14,11 +14,11 @@ using Shturmap.Session;
 
 namespace Shturmap.App;
 
-// The quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2, §3, §4, §7, §12; slice 1):
+// The quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2, §3, §4, §5, §7, §12; slices 1, 2):
 // QUESTS beside PLAN and DESK at the rail's head, and a quest card's "In the quest web →". The rail holds the trader
-// strip as a filter, the state chips and the goals' counts, then the list; the map's place holds the search and the
-// chosen quest's details. What it was left at is kept while the window stays in the same game mode. The web (§5), the
-// ways (§6), the raid's details (§8), the briefs (§9) and the pictures (§10) come in later slices.
+// strip as a filter, the state chips and the goals' counts, then the list; the map's place holds the search, the web
+// around the chosen quest (§5; slice 2) and its details. What it was left at is kept while the window stays in the same
+// game mode. The ways (§6), the raid's details (§8), the briefs (§9) and the pictures (§10) come in later slices.
 public sealed partial class MainWindow
 {
     private bool _questsChosen;
@@ -36,6 +36,10 @@ public sealed partial class MainWindow
     private QuestListView? _questsList;
     private QuestDetailsPane? _questDetails;
     private object? _questDetailsOf;
+
+    // What the web was last made of, and the quest it was centred on (another quest centres it again).
+    private object? _questWebOf;
+    private string? _questWebChosen;
     private bool _questsTyping;
     private bool _questsComposing;
 
@@ -48,6 +52,8 @@ public sealed partial class MainWindow
     private void InstallQuests()
     {
         QuestListRows.Chosen += quest => ChooseQuest(quest, "row");
+        QuestWebPane.Chosen += quest => ChooseQuest(quest, "tile");
+        QuestPanel.SizeChanged += (_, _) => ArrangeQuestBody();
         QuestListRows.FocusLost += () => QuestSwitchQuests.Focus(FocusState.Keyboard);
         QuestSearch.TextCompositionStarted += (_, _) => _questsComposing = true;
         QuestSearch.PreviewKeyDown += OnQuestSearchKeyDown;
@@ -186,6 +192,8 @@ public sealed partial class MainWindow
             QuestSearch.Text = "";
             QuestListRows.Scroll.ChangeView(null, 0, null, disableAnimation: true);
             _questsMadeOf = null;
+            _questWebOf = null;
+            _questWebChosen = null;
         }
         if (s.Data is not { } data)
             return;
@@ -204,6 +212,7 @@ public sealed partial class MainWindow
         }
         QuestListRows.MotionOnLeave = QuestsMotion;
         QuestListRows.Show(_questsList, _questChosen, fromPlayer, QuestsMotion);
+        ShowQuestWeb(s, motion: fromPlayer && QuestsMotion);
         ShowQuestDetails(s, motion: fromPlayer && QuestsMotion);
     }
 
@@ -215,6 +224,7 @@ public sealed partial class MainWindow
     {
         _questsMadeOf = null;
         _questDetailsOf = null;
+        _questWebOf = null;
         MakeQuestChips();
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s);
@@ -303,6 +313,53 @@ public sealed partial class MainWindow
             pane.Scroll.Focus(FocusState.Programmatic);
     }
 
+    // The web around the chosen quest (§5): made again when the quest, the data, its states, the search's matches or the
+    // language changed. Another quest scrolls it to the middle where it must; its tiles travel as the player chose.
+    private void ShowQuestWeb(SessionSnapshot s, bool motion)
+    {
+        if (s.Data is not { } data || _questChosen is not { } quest)
+        {
+            QuestWebPane.Show(null, null, motion: false, centre: false);
+            _questWebOf = null;
+            return;
+        }
+        var matching = _questsList?.SearchLine is null ? null : _questsList.Matching;
+        var madeOf = (quest, data, s.Quests, matching, UiLanguage.Code);
+        if (Equals(_questWebOf, madeOf))
+            return;
+        _questWebOf = madeOf;
+        var another = _questWebChosen != quest;
+        _questWebChosen = quest;
+        QuestWebPane.Show(Session.QuestWeb.Build(data, s.Quests, quest), matching, motion && another, centre: another);
+    }
+
+    /// <summary>
+    /// The web and the details side by side, the details a column 440 DIP wide at the right behind a 1 DIP Line rule; in
+    /// a window narrower than 1100 DIP stacked, the web the upper 44 % and the details the lower 56 % (§5).
+    /// </summary>
+    private void ArrangeQuestBody()
+    {
+        var stacked = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
+        if (stacked)
+        {
+            QuestDetailsColumn.Width = new GridLength(0);
+            QuestWebRow.Height = new GridLength(44, GridUnitType.Star);
+            QuestDetailsRow.Height = new GridLength(56, GridUnitType.Star);
+            Grid.SetColumn(QuestDetailsFrame, 0);
+            Grid.SetRow(QuestDetailsFrame, 1);
+            QuestDetailsFrame.BorderThickness = new Thickness(0, 1, 0, 0);
+        }
+        else
+        {
+            QuestDetailsColumn.Width = new GridLength(441);
+            QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
+            QuestDetailsRow.Height = new GridLength(0);
+            Grid.SetColumn(QuestDetailsFrame, 1);
+            Grid.SetRow(QuestDetailsFrame, 0);
+            QuestDetailsFrame.BorderThickness = new Thickness(1, 0, 0, 0);
+        }
+    }
+
     private static bool IsInside(DependencyObject element, DependencyObject container)
     {
         for (var at = element; at is not null; at = VisualTreeHelper.GetParent(at))
@@ -320,21 +377,22 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// The notices over the quest view (docs/QUESTVIEW.md §4's build ruling): they stand under the search header, and while
-    /// one shows the details start 8 DIP under it, so a notice covers neither the search nor the details' head.
+    /// one shows the web and the details start 8 DIP under it, so a notice covers neither the search, the web's heads nor
+    /// the details' head.
     /// </summary>
     private void PlaceQuestNotes()
     {
         if (!_questsChosen)
         {
-            QuestDetailsHost.Margin = new Thickness(0);
+            QuestBody.Margin = new Thickness(0);
             return;
         }
         var margin = QuestNotesMargin();
         if (MapNotes.Margin != margin)
             MapNotes.Margin = margin;
         var notes = MapNotes.ActualHeight >= 1 && MapNotes.Visibility == Visibility.Visible ? MapNotes.ActualHeight + 16 : 0;
-        if (QuestDetailsHost.Margin.Top != notes)
-            QuestDetailsHost.Margin = new Thickness(0, notes, 0, 0);
+        if (QuestBody.Margin.Top != notes)
+            QuestBody.Margin = new Thickness(0, notes, 0, 0);
     }
 
     // ---- the fixed part: the trader strip as a filter, the chips, the goals ----
@@ -516,11 +574,13 @@ public sealed partial class MainWindow
         }
     }
 
-    // PgUp and PgDn while the quest view is up: the details' scroller where the focus is in it, else the list's.
+    // PgUp and PgDn while the quest view is up: the details' or the web's scroller where the focus is in it, else the list's.
     private void QuestsPageBy(int pages)
     {
-        var scroll = _questDetails is { } details && FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && IsInside(focused, details)
-            ? details.Scroll : QuestListRows.Scroll;
+        var focused = FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
+        var scroll = _questDetails is { } details && focused is not null && IsInside(focused, details) ? details.Scroll
+            : focused is not null && IsInside(focused, QuestWebPane) ? QuestWebPane.Scroll
+            : QuestListRows.Scroll;
         scroll.ChangeView(null, Math.Max(0, scroll.VerticalOffset + pages * scroll.ViewportHeight * 0.9), null);
     }
 
