@@ -649,6 +649,18 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     [Fact]
+    public void A_line_matched_by_its_words_has_its_objective_s_type_whatever_its_verb()
+    {
+        // "Unlock" tells no type; the line repeats the visit's words, so the wiki gives a visit and the two agree.
+        const string step = "bbbbbbbbbbbbbbbbbbbb0078";
+        var templates = TextTemplates((step, null, [TextVisit(160, "zone_door", "Unlock the made-up door")]));
+        var zones = new Dictionary<string, List<GameZone>>(StringComparer.Ordinal) { ["zone_door"] = [new GameZone(MapA, 0, 0, 0, [530])] };
+        var (facts, _, _) = RunText(templates, "==Objectives==\n* Unlock the made-up door\n", zones);
+        var objective = Fact(facts, step, QuestRunStory.Objective, C(160));
+        Assert.Equal(("agree", "visit"), (objective.Relation, objective.Values.Wiki?.Value?.GetValue<string>()));
+    }
+
+    [Fact]
     public void A_line_repeating_alternatives_words_matches_each_ending_and_a_tie_in_parts_that_follow_one_another_is_asked()
     {
         // One part, then three endings after it, none after another: each ends with the same extract and the same find,

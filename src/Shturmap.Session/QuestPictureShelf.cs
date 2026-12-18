@@ -67,4 +67,10 @@ public static class QuestPictureShelf
         string.IsNullOrEmpty(place)
             ? SessionTexts.QuestViewPictureContextNoPlace(objective: objective, map: map)
             : SessionTexts.QuestViewPictureContext(objective: objective, map: map, place: place);
+
+    /// <summary>The credit under a picture: its uploader and the wiki, and its licence where the record carries one.</summary>
+    public static string Credit(QuestPicture picture) =>
+        string.IsNullOrWhiteSpace(picture.Licence)
+            ? SessionTexts.QuestViewPictureCreditNoLicence(uploader: picture.Uploader)
+            : SessionTexts.QuestViewPictureCredit(uploader: picture.Uploader, licence: picture.Licence);
 }

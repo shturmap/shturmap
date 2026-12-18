@@ -1253,8 +1253,9 @@ quoting it anywhere new.
   2026-12-18).
   **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
   of an objective's place are shown to players, each with its caption and the credit "Picture: {uploader}, Escape from
-  Tarkov Wiki" linked to the file's page (owner, 2026-12-18: the wiki names no author; the uploader comes from the file's
-  imageinfo, within the fetch rules here), and a larger view; a picture whose file page marks it fair use, or carries
+  Tarkov Wiki · {licence}" linked to the file's page, without " · {licence}" where the record carries none (owner,
+  2026-12-18: the wiki names no author; the uploader comes from the file's imageinfo, within the fetch rules here),
+  and a larger view; a picture whose file page marks it fair use, or carries
   another marker of a non-free or unknown licence, is left out, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid
   brief of two or three lines per quest, written by a model in the developer check from the quest's wiki page, never
   by the player app, is shown to players with the credit "From the wiki · CC BY-NC-SA" and a source mark per line

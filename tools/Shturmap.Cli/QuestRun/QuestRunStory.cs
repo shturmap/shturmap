@@ -324,7 +324,9 @@ internal static partial class QuestRunStory
                 if (line is not null)
                     matched.Add((o, line));
                 var at = Display(line);
-                facts.Add(Make(chapter, page, step.Id, Objective, o.Id, index, JsonValue.Create(o.Type), line is null ? null : JsonValue.Create(line.Type), true, at));
+                // A line matched by its words repeats the objective's text, so it has the objective's type, whatever its verb.
+                var wikiType = line is null ? null : textOf.ContainsKey(line.Index) ? o.Type : line.Type;
+                facts.Add(Make(chapter, page, step.Id, Objective, o.Id, index, JsonValue.Create(o.Type), wikiType is null ? null : JsonValue.Create(wikiType), true, at));
                 // Only a line matched by its items or maps is compared: one matched by its count alone says nothing more.
                 var compared = line is not null && byItems.Contains(o.Id);
                 if (compared && o.Count is { } count)

@@ -953,8 +953,12 @@
     <comment>Quest view, what a screen reader says for a raid brief's source mark. {n}: the line's number, 1. {section}: the heading of the wiki page's section the line came from, 'Guide'.</comment>
   </data>
   <data name="QuestViewPictureCredit" xml:space="preserve">
-    <value>Picture: {author} · {licence} · from the wiki</value>
-    <comment>Quest view, the credit under a picture of an objective's place, under its caption. {author}: who made the picture, as the wiki's file page names them. {licence}: its licence, as the file page names it, 'CC BY-NC-SA 3.0'. 'The wiki' is the Escape from Tarkov wiki.</comment>
+    <value>Picture: {uploader}, Escape from Tarkov Wiki · {licence}</value>
+    <comment>Quest view, the credit under a picture of an objective's place, under its caption, a link to the picture's page on the wiki. {uploader}: the wiki user who uploaded the picture. {licence}: its licence, as the wiki names it, 'CC BY-NC-SA 3.0'. 'Escape from Tarkov Wiki' is the wiki's name, not translated.</comment>
+  </data>
+  <data name="QuestViewPictureCreditNoLicence" xml:space="preserve">
+    <value>Picture: {uploader}, Escape from Tarkov Wiki</value>
+    <comment>Quest view, the credit under a picture of an objective's place where the wiki names no licence for it, a link to the picture's page on the wiki. {uploader}: the wiki user who uploaded the picture. 'Escape from Tarkov Wiki' is the wiki's name, not translated.</comment>
   </data>
   <data name="QuestViewPictureShowLarger" xml:space="preserve">
     <value>Show larger (Enter)</value>

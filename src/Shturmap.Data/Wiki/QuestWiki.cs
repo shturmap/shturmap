@@ -25,7 +25,7 @@ public sealed record RaidBrief(string Quest, string Language, long Page, long Re
 /// One of the wiki's pictures of an objective's place, as the developer check reviewed it (docs/QUESTVIEW.md §10): the
 /// quest, objective and place it belongs to, the quest page it is shown on (the Referer of its request), its file, the
 /// file's own page, the file's uploader (the wiki names no author; owner, 2026-12-18, the credit "Picture: {uploader},
-/// Escape from Tarkov Wiki" linked to the file page) and licence, and its caption where the wiki gives one.
+/// Escape from Tarkov Wiki · {licence}" linked to the file page) and licence, and its caption where the wiki gives one.
 /// </summary>
 public sealed record QuestPicture(string Quest, string Objective, string? Place, string Page, string File, Uri FilePage,
     string Uploader, string Licence, string? Caption)

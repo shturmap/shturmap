@@ -740,8 +740,9 @@ objectives or a larger picture scroll inside the details.
 
 - **Shown to players** (owner, 2026-12-11): under each objective with a place, the wiki's pictures of that place, in
   the planning details two to a row at 16 : 9, 8 DIP apart, each in a 1 DIP `LineStrong` frame with square corners on
-  `Raised`; under each its caption (11.5, `Ink`) and `Picture: {uploader}, Escape from Tarkov Wiki`, a link to the
-  file's page (note style; owner, 2026-12-18, in place of `Picture: {author} · {licence} · from the wiki`: the wiki
+  `Raised`; under each its caption (11.5, `Ink`) and `Picture: {uploader}, Escape from Tarkov Wiki · {licence}` (without
+  ` · {licence}` where the record carries none), a link to the file's page (note style; owner, 2026-12-18, in place
+  of `Picture: {author} · {licence} · from the wiki`: the wiki
   names no author, so the credit names the file's uploader, from its imageinfo). A picture whose file page marks it
   fair use, or carries another marker of a non-free or unknown licence, is left out; pictures are fetched only at
   runtime, never shipped. In a raid as §8 says.
@@ -939,7 +940,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | a ticked objective | Done · ticked by you, {date} (today's) |
 | raid brief | Raid brief · From the wiki · {licence} |
 | a source mark | [{n}] · tooltip: Wiki: {section} · accessible name: Source for line {n}: wiki, {section} |
-| a picture's credit | Picture: {uploader}, Escape from Tarkov Wiki |
+| a picture's credit | Picture: {uploader}, Escape from Tarkov Wiki · {licence} · without a licence: Picture: {uploader}, Escape from Tarkov Wiki |
 | a picture | tooltip: Show larger (Enter) · Loading picture… · Picture didn't load. · Open on the wiki ↗ |
 | pictures offline | Pictures need the internet; everything else here works without them. · in a raid: No pictures: they were fetched before the raid only where there was a connection. |
 | larger picture | {quest} · picture {k} of {n} · Close · accessible name: Picture: {caption} |

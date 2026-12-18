@@ -17,6 +17,13 @@ public class QuestPictureShelfTests
         p => loads.FirstOrDefault(l => l.Picture == p).Load;
 
     [Fact]
+    public void The_credit_names_the_uploader_and_the_licence_where_the_record_carries_one()
+    {
+        Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki · Test licence", QuestPictureShelf.Credit(A));
+        Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki", QuestPictureShelf.Credit(A with { Licence = "" }));
+    }
+
+    [Fact]
     public void Online_a_pending_picture_loads_and_a_failed_one_fails()
     {
         var shelf = QuestPictureShelf.Plan(Sets(), Loads((A, new(PictureOutcome.Shown, "a.png")), (B, new(PictureOutcome.Failed)),
