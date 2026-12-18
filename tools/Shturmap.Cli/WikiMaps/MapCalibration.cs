@@ -36,8 +36,9 @@ internal sealed record MapCalibration(string Map, string Title, string? Model, P
 /// (wiki-mapcrops calibrate.py, stage 2): the bases' extract, transit and locked-door markers matched by name to
 /// tarkov.dev's extracts, transits and locks; a similarity (reflection allowed) and an affine fit, each after rejecting
 /// points further than <see cref="OutlierM"/> from a two-point similarity consensus; leave-one-out errors; the model
-/// with the smaller median. A map is used only with at least <see cref="MinPoints"/> points kept, a median of at most
-/// <see cref="MaxLooMedianM"/>, and a base drawn as flat art.
+/// with the smaller median. This first fit starts the panels (<see cref="MapPanels"/>); its rules of use (at least
+/// <see cref="MinPoints"/> points kept, a median of at most <see cref="MaxLooMedianM"/>, a base drawn as flat art) are
+/// the main panel's.
 /// </summary>
 internal static partial class MapCalibrator
 {
@@ -57,8 +58,9 @@ internal static partial class MapCalibrator
     /// <summary>A map is used only with this many control points kept after rejection.</summary>
     public const int MinPoints = 5;
 
-    /// <summary>Wiki maps whose base is not flat art (a 3D render): out by the owner's rule of 2026-12-18 whatever the
-    /// fit. Interchange's base is its rendered exterior (study stage 2).</summary>
+    /// <summary>Wiki maps whose base's main drawing is not flat art (a 3D render): its main panel is out by the owner's
+    /// rule of 2026-12-18 whatever the fit; plans drawn beside it are judged as panels of their own. Interchange's main
+    /// drawing is its rendered exterior (study stage 2).</summary>
     public static readonly IReadOnlySet<string> NotFlatArt = new HashSet<string>(StringComparer.Ordinal) { "Interchange" };
 
     public const string NotFlatArtReason = "base is not flat art";
@@ -155,12 +157,14 @@ internal static partial class MapCalibrator
     }
 
     /// <summary>Least squares similarity g → p (rotation, uniform scale, translation; reflection allowed), the one of
-    /// the two handednesses with the smaller mean pixel residual.</summary>
-    public static PlaneTransform FitSimilarity(IReadOnlyList<ControlPoint> pts)
+    /// the two handednesses with the smaller mean pixel residual, or of the one given (1 or -1).</summary>
+    public static PlaneTransform FitSimilarity(IReadOnlyList<ControlPoint> pts) => FitSimilarity(pts, null);
+
+    public static PlaneTransform FitSimilarity(IReadOnlyList<ControlPoint> pts, double? handedness)
     {
         PlaneTransform? best = null;
         var bestResidual = double.MaxValue;
-        foreach (var flip in new[] { 1.0, -1.0 })
+        foreach (var flip in handedness is { } h ? [h] : new[] { 1.0, -1.0 })
         {
             var (gx, gz) = (pts.Average(p => p.X), pts.Average(p => p.Z * flip));
             var (mx, my) = (pts.Average(p => p.Px), pts.Average(p => p.Py));
@@ -319,8 +323,7 @@ internal static partial class MapCalibrator
             return new MapCalibration(map, title, null, null, pts.Count, 0, null, null, null,
                 $"calibration failed: {pts.Count} control points matched, fewer than four kept");
         var (name, (transform, kept, loo), median) = fits.MinBy(f => f.Median);
-        var skipped = NotFlatArt.Contains(title) ? NotFlatArtReason
-            : kept.Count < MinPoints ? $"{kept.Count} control points kept, fewer than {MinPoints}"
+        var skipped = kept.Count < MinPoints ? $"{kept.Count} control points kept, fewer than {MinPoints}"
             : median > MaxLooMedianM ? $"leave-one-out median {median:0.0} m above {MaxLooMedianM:0} m" : null;
         return new MapCalibration(map, title, name, transform, pts.Count, kept.Count, median, Percentile(loo, 90), loo.Max(), skipped);
     }

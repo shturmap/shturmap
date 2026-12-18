@@ -57,7 +57,6 @@ public sealed class WikiMapsTests : IDisposable
         Assert.Equal("4 control points kept, fewer than 5", MapCalibrator.Calibrate("m", "Testmap", points.Take(4).ToList()).Skipped);
         var noisy = Exits.Select((e, i) => Point(e.Name, e.X, e.Z, i % 2 == 0 ? 45 : -45)).ToList();
         Assert.StartsWith("leave-one-out median", MapCalibrator.Calibrate("m", "Testmap", noisy).Skipped, StringComparison.Ordinal);
-        Assert.Equal("base is not flat art", MapCalibrator.Calibrate("m", "Interchange", points).Skipped);
         Assert.StartsWith("calibration failed", MapCalibrator.Calibrate("m", "Testmap", points.Take(3).ToList()).Skipped, StringComparison.Ordinal);
     }
 
@@ -78,12 +77,12 @@ public sealed class WikiMapsTests : IDisposable
     }
 
     [Fact]
-    public void The_area_filter_keeps_points_inside_the_hull_and_within_its_buffer()
+    public void A_hulls_distance_is_zero_inside_and_grows_outside()
     {
         var hull = MapCalibrator.Hull(Exits.Select(e => (e.X, e.Z)));
         Assert.Equal(0, MapCalibrator.Distance((0, 0), hull));
-        Assert.InRange(MapCalibrator.Distance((0, 220), hull), 0, QuestRunMaps.HullBufferM);
-        Assert.True(MapCalibrator.Distance((0, 400), hull) > QuestRunMaps.HullBufferM);
+        Assert.InRange(MapCalibrator.Distance((0, 220), hull), 1, 30);
+        Assert.InRange(MapCalibrator.Distance((0, 400), hull), 180, 220);
     }
 
     // A base with texture enough to register against, in blues, greens and greys (no red), with labels.

@@ -1200,7 +1200,17 @@ quoting it anywhere new.
   it, naming the wiki page it belongs to (the Referer) and Shturmap by its own User-Agent, and the developer's check
   run asks its pictures the same way. The check run (the CLI's `quest-run`) takes the wiki's flat drawn quest maps,
   the art of its interactive maps' bases, as a source of suggested places that a person confirms, never a correction by
-  itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). It lists the pictures of the quest and
+  itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). Each base is calibrated to the game from
+  its markers matched by category and name to tarkov.dev's objects, each object on its own (owner, 2026-12-18):
+  extracts, transits and locks, and on a map where they lower those three's leave-one-out error, its containers,
+  loose keys, player spawns, stationary weapons and switches. The floor and building plans drawn beside the main map
+  are found at the base's empty margins and fitted each on its own (similarity, affine only where it validates clearly
+  better; at least 4 controls; leave-one-out at most 5 m median and 10 m p90 beside the main map, 15 m and 25 m for
+  any). A mark counts only inside a validated plan's controls and is dropped as unsupported elsewhere; the main
+  drawing keeps the first rules of use (flat art, at least 5 points, a median of at most 12 m), so Interchange's
+  rendered exterior stays out while a flat plan beside it is judged as a plan of its own. A plan whose controls lie
+  within 2.5 m of height gives its marks that height band, which is not proof of the objective's floor, and a floor
+  number only where its rooms' keys name one floor. It lists the pictures of the quest and
   story chapter pages' galleries that may be maps with imageinfo, 50 at a time, and downloads them and the bases at
   1,600 px (owner, 2026-12-18), one request at a time and 1.1 s apart, once per file by its SHA-1 into the shared
   cache's `wiki-maps`; their crops stay in the data folder, and nothing of them is in the repository. Only the CLI and

@@ -9,8 +9,29 @@ using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Cli.QuestRun;
 
-/// <summary>A map's calibration as the manifest keeps it.</summary>
-internal sealed record WikiMapRow(string Title, string? Model, int Found, int Kept, double? LooMedian, double? LooP90, double? LooMax, string? Skipped);
+/// <summary>A map's calibration as the manifest keeps it: the first fit (extracts, transits and locks), its panels, the
+/// added control categories and why each is used or not, and the marks no validated panel supports, by reason.</summary>
+internal sealed record WikiMapRow(string Title, string? Model, int Found, int Kept, double? LooMedian, double? LooP90, double? LooMax, string? Skipped)
+{
+    public List<WikiPanelRow> Panels { get; init; } = [];
+    public List<WikiCategoryRow> Categories { get; init; } = [];
+    public Dictionary<string, int> Unsupported { get; init; } = [];
+}
+
+/// <summary>A panel as the manifest keeps it: its controls by category, model, leave-one-out errors, the controls'
+/// height range, its height band and floor where it has them, and the marks it kept.</summary>
+internal sealed record WikiPanelRow(string Id, string Source, Dictionary<string, int> Controls, string Model, double LooMedian, double LooP90,
+    double LooMax, double? LowM, double? HighM, double? Height, int? Floor, string? Skipped)
+{
+    public int Marks { get; init; }
+}
+
+/// <summary>An added control category on a map: the main panel's controls of it, the original anchors' leave-one-out
+/// median without and with them, and why it is used or not.</summary>
+internal sealed record WikiCategoryRow(string Category, int Controls, double? Without, double? With, bool Used, string Why);
+
+/// <summary>A mark's height band: the height range and median of its panel's controls.</summary>
+internal sealed record MarkHeight(double Low, double High, double Median);
 
 /// <summary>A quest's own place a mark may be: a zone tarkov.dev names (its distance to the mark), or an objective of
 /// the quest on the mark's map that names no zone.</summary>
@@ -20,15 +41,16 @@ internal sealed record MarkCandidate(string Id, string Kind, string? Objective, 
 /// line of a run's wiki-maps.jsonl.</summary>
 internal sealed record MapMark(long Page, string PageTitle, long Rev, bool Story, string? Quest, string? QuestName,
     string File, string Sha1, string Map, string MapName, IReadOnlyList<string> MapIds, double Px, double Py, double X, double Z,
-    string Crop, string? Nearest, double? NearestM, double? RunnerUpM, string? Paired, IReadOnlyList<MarkCandidate> Candidates);
+    string Crop, string? Nearest, double? NearestM, double? RunnerUpM, string? Paired, IReadOnlyList<MarkCandidate> Candidates,
+    string? Panel = null, MarkHeight? Height = null, int? Floor = null);
 
 /// <summary>
 /// The wiki's flat drawn quest maps as a check-run source of suggested places (owner, 2026-12-18; design §10). Read:
 /// the interactive maps' pages, the bases calibrated (<see cref="MapCalibrator"/>), the gallery pictures of the quest
 /// and story chapter pages that may be maps on a calibrated map, listed with imageinfo and downloaded once by SHA-1
 /// into the shared cache's wiki-maps folder at <see cref="MapPictures.Width"/> px. Analyse: each picture registered
-/// onto its map's base, its red marks found and taken to game positions, kept inside the area the map's known
-/// positions cover, paired with the quest's own zones. Facts: one fact and one person's question a mark; a person
+/// onto its map's base, its red marks found and taken to game positions by the validated panel whose controls support
+/// them (<see cref="MapPanels"/>), the others dropped as unsupported, and paired with the quest's own zones. Facts: one fact and one person's question a mark; a person
 /// confirms each, and no fact of this kind reaches the corrections file.
 /// </summary>
 internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
@@ -37,9 +59,6 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
 
     /// <summary>A zone with no mark this close is not marked in the picture (the study's pairing cutoff).</summary>
     public const double PairMaxM = 150.0;
-
-    /// <summary>Marks further than this outside the map's known positions are insets or legends.</summary>
-    public const double HullBufferM = 40.0;
 
     /// <summary>A mark suggests its nearest candidate zone when the runner-up is at least this much farther.</summary>
     public const double SuggestMarginM = 20.0;
@@ -51,7 +70,7 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
 
     public string Folder => Path.Combine(cacheRoot, "wiki-maps");
 
-    private sealed record WikiMap(string Title, List<string> Ids, string Image, double BoundsWidth, MapCalibration Calibration);
+    private sealed record WikiMap(string Title, List<string> Ids, string Image, double BoundsWidth, MapCalibration Calibration, PanelCalibration Panels);
     private sealed record PagePlan(long Page, string Title, long Rev, bool Story, List<string> Quests, List<string> Maps, List<GalleryPicture> Pictures);
     private sealed record Plan(List<WikiMap> Maps, List<PagePlan> Pages);
 
@@ -73,7 +92,9 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
 
     private static Plan MakePlan(QuestRunManifest manifest)
     {
-        var records = MapRecords(Data(manifest, "maps"));
+        var mapsData = Data(manifest, "maps");
+        var records = MapRecords(mapsData);
+        var definitions = mapsData?["data"];
         var mapTexts = QuestRunFacts.Texts(Data(manifest, "maps_en"));
         var itemTexts = QuestRunFacts.Texts(Data(manifest, "items_en"));
         var maps = new List<WikiMap>();
@@ -88,10 +109,13 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             if (interactive["mapImage"]?.GetValue<string>() is not { } image || interactive["mapBounds"]?[1]?[0] is not JsonValue width)
                 continue;
             var points = MapCalibrator.Points(interactive, group[0], mapTexts, itemTexts);
-            maps.Add(new WikiMap(title, [.. group.Select(m => m["id"]!.GetValue<string>())], WikiGallery.Normalise(image), MapCalibrator.Num(width),
-                MapCalibrator.Calibrate(group[0]["id"]!.GetValue<string>(), title, points)));
+            var first = MapCalibrator.Calibrate(group[0]["id"]!.GetValue<string>(), title, points);
+            var (wikiControls, gameControls, markers) = MapPanels.Records(interactive, group[0], definitions, mapTexts, itemTexts);
+            var panels = MapPanels.Calibrate(title, title, wikiControls, gameControls, markers, MapCalibrator.Num(width),
+                MapCalibrator.Num(interactive["mapBounds"]![1]![1]), first.Transform, points);
+            maps.Add(new WikiMap(title, [.. group.Select(m => m["id"]!.GetValue<string>())], WikiGallery.Normalise(image), MapCalibrator.Num(width), first, panels));
         }
-        var used = maps.Where(m => m.Calibration.Used).ToList();
+        var used = maps.Where(m => m.Panels.Used).ToList();
         var mapOf = used.SelectMany(m => m.Ids.Select(id => (id, m.Title))).ToDictionary(x => x.id, x => x.Title, StringComparer.Ordinal);
         var pageOf = new Dictionary<string, WikiRevision>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in manifest.WikiIndex?.Revisions ?? [])
@@ -161,11 +185,10 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                     wiki.PathOf(page.PageId, page.RevId), page.ReadAt, manifest.Run) { Title = page.Title });
         }
         var plan = MakePlan(manifest);
-        manifest.WikiMaps = plan.Maps.Select(m => new WikiMapRow(m.Title, m.Calibration.Model, m.Calibration.Found, m.Calibration.Kept,
-            Round(m.Calibration.LooMedian), Round(m.Calibration.LooP90), Round(m.Calibration.LooMax), m.Calibration.Skipped)).ToList();
+        manifest.WikiMaps = plan.Maps.Select(Row).ToList();
         // Each file with the page it is asked for (the Referer): the first page that shows it; a base, its map's page.
         var wanted = new Dictionary<string, (string Page, bool Base)>(StringComparer.Ordinal);
-        foreach (var m in plan.Maps.Where(m => m.Calibration.Used))
+        foreach (var m in plan.Maps.Where(m => m.Panels.Used))
             wanted.TryAdd(m.Image, ("Map:" + m.Title, true));
         foreach (var p in plan.Pages)
             foreach (var picture in p.Pictures)
@@ -227,8 +250,8 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             use(new SourceItem(Source, "file:" + title, info.Sha1, info.Sha1, path, manifest.StartedAt, manifest.Run) { Title = title });
         }
         manifest.WikiMapRequests = wiki.Requests - start;
-        manifest.Counts["wiki maps calibrated"] = plan.Maps.Count(m => m.Calibration.Used);
-        manifest.Counts["wiki maps skipped"] = plan.Maps.Count(m => !m.Calibration.Used);
+        manifest.Counts["wiki maps calibrated"] = plan.Maps.Count(m => m.Panels.Used);
+        manifest.Counts["wiki maps skipped"] = plan.Maps.Count(m => !m.Panels.Used);
         manifest.Counts["wiki pictures listed"] = wanted.Count;
         manifest.Counts["wiki pictures downloaded"] = downloaded;
         manifest.Counts["wiki pictures cached"] = cached;
@@ -241,6 +264,26 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
 
     private static double? Round(double? v) => v is { } d ? Math.Round(d, 2) : null;
 
+    private static WikiMapRow Row(WikiMap m)
+    {
+        var c = m.Calibration;
+        var panels = m.Panels.Panels;
+        var skipped = m.Panels.Used ? null : panels.FirstOrDefault()?.Skipped ?? c.Skipped ?? "no panel validated";
+        return new WikiMapRow(m.Title, c.Model, c.Found, c.Kept, Round(c.LooMedian), Round(c.LooP90), Round(c.LooMax), skipped)
+        {
+            Panels = [.. panels.Select(p => new WikiPanelRow(p.Id, p.Source,
+                p.Points.GroupBy(x => x.Category).OrderBy(g => g.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal),
+                p.Fit.Model, Math.Round(p.Fit.Median, 2), Math.Round(p.Fit.P90, 2), Math.Round(p.Fit.Max, 2),
+                double.IsFinite(p.YLow) ? Math.Round(p.YLow, 2) : null, double.IsFinite(p.YHigh) ? Math.Round(p.YHigh, 2) : null,
+                p.Height?.Median, p.Floor, p.Skipped))],
+            Categories = [.. m.Panels.Categories.Select(k => new WikiCategoryRow(k.Category, k.Controls, k.Without, k.With, k.Used,
+                k.Used ? "lowers the original controls' leave-one-out median"
+                : k.Without is null ? "too few original controls to check it"
+                : k.With is null ? "no control of it in the main panel"
+                : "does not lower the original controls' leave-one-out median"))],
+        };
+    }
+
     // ---- analyse: registration, marks, places ----
 
     private sealed record Cached(int Version, double[] A, int Inliers, int Good, double RmsPx);
@@ -252,7 +295,7 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
         var plan = MakePlan(manifest);
         var files = manifest.Items.Where(i => i.Source == Source && i.Key.StartsWith("file:", StringComparison.Ordinal) && File.Exists(i.Path))
             .ToDictionary(i => i.Key[5..], StringComparer.Ordinal);
-        var maps = plan.Maps.Where(m => m.Calibration.Used && files.ContainsKey(m.Image)).ToDictionary(m => m.Title, StringComparer.Ordinal);
+        var maps = plan.Maps.Where(m => m.Panels.Used && files.ContainsKey(m.Image)).ToDictionary(m => m.Title, StringComparer.Ordinal);
         var registrations = Path.Combine(root, Source, "registration");
         var crops = Path.Combine(root, Source, "crops");
         Directory.CreateDirectory(registrations);
@@ -323,9 +366,9 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
         }
         var tasks = QuestRunFacts.Entries(Data(manifest, "tasks")?["data"]?["tasks"]).ToDictionary(t => t["id"]!.GetValue<string>(), StringComparer.Ordinal);
         var taskTexts = QuestRunFacts.Texts(Data(manifest, "tasks_en"));
-        var hulls = maps.Values.ToDictionary(m => m.Title, m => MapCalibrator.Hull(Known(manifest, tasks.Values, m.Ids)), StringComparer.Ordinal);
         var lines = new List<MapMark>();
-        var kept = new HashSet<(string, int)>();
+        var kept = new Dictionary<(string, int), string>();
+        var unsupported = new Dictionary<(string, int), (string Map, string Reason)>();
         foreach (var p in plan.Pages)
         {
             var questId = p.Quests.FirstOrDefault();
@@ -335,19 +378,23 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 if (!registered.TryGetValue(picture.File, out var reg) || !p.Maps.Contains(reg.Map))
                     continue;
                 var map = maps[reg.Map];
-                var transform = map.Calibration.Transform!;
                 var scale = map.BoundsWidth / bases[reg.Map].Cols;
-                // Kept: marks inside the area the map's known positions cover, with a buffer. Floor and building panels
-                // drawn beside the main map can still fall inside it and give a false place; the person's confirmation is
-                // the guard against them.
-                var onMap = new List<(Mark Mark, double X, double Z)>();
+                // Kept: marks a validated panel's controls support, taken to the game by that panel's fit; the others
+                // (outside every panel, near controls no panel validated, on a panel that is not used) are dropped.
+                var onMap = new List<(Mark Mark, double X, double Z, MapPanel Panel)>();
                 foreach (var (mark, index) in marks[picture.File].Select((m, i) => (m, i)))
                 {
-                    var (x, z) = transform.Back(mark.BaseX * scale, mark.BaseY * scale);
-                    if (MapCalibrator.Distance((x, z), hulls[reg.Map]) > HullBufferM)
+                    var (bx, by) = (mark.BaseX * scale, mark.BaseY * scale);
+                    var (panel, reason) = MapPanels.Assign(bx, by, map.Panels);
+                    reason ??= panel!.Skipped;
+                    if (reason is not null)
+                    {
+                        unsupported[(picture.File, index)] = (map.Title, reason);
                         continue;
-                    onMap.Add((mark, x, z));
-                    kept.Add((picture.File, index));
+                    }
+                    var (x, z) = panel!.Fit.Transform.Back(bx, by);
+                    onMap.Add((mark, x, z, panel));
+                    kept[(picture.File, index)] = panel.Id;
                 }
                 // The quest's own zones on the map, one per zone id and position; its objectives there that name none.
                 var zones = p.Quests.SelectMany(q => (tasks[q]["objectives"] as JsonArray ?? []).OfType<JsonObject>().Select(o => (Q: q, O: o)))
@@ -374,7 +421,7 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 }
                 for (var mi = 0; mi < onMap.Count; mi++)
                 {
-                    var (mark, x, z) = onMap[mi];
+                    var (mark, x, z, panel) = onMap[mi];
                     var near = zones.GroupBy(zone => zone.Id).Select(g => (Id: g.Key, g.First().Objective, g.First().Type,
                         D: g.Min(zone => Math.Sqrt(Math.Pow(x - zone.X, 2) + Math.Pow(z - zone.Z, 2))))).OrderBy(n => n.D).ThenBy(n => n.Id, StringComparer.Ordinal).ToList();
                     var crop = $"{files[picture.File].Hash[..12]}-{(int)mark.Px}-{(int)mark.Py}.png";
@@ -386,7 +433,8 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                     lines.Add(new MapMark(p.Page, p.Title, p.Rev, p.Story, questId, questName, picture.File, files[picture.File].Hash, map.Ids[0], map.Title,
                         map.Ids, Math.Round(mark.Px, 1), Math.Round(mark.Py, 1), Math.Round(x, 2), Math.Round(z, 2), Path.Combine(Source, "crops", crop).Replace('\\', '/'),
                         near.FirstOrDefault().Id, near.Count > 0 ? Math.Round(near[0].D, 1) : null, near.Count > 1 ? Math.Round(near[1].D, 1) : null,
-                        paired.GetValueOrDefault(mi), candidates));
+                        paired.GetValueOrDefault(mi), candidates, panel.Id,
+                        panel.Height is { } h ? new MarkHeight(Math.Round(h.Low, 2), Math.Round(h.High, 2), h.Median) : null, panel.Floor));
                 }
             }
         }
@@ -402,23 +450,14 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
         manifest.Counts["wiki pictures not registered"] = mapsOf.Count - registered.Count;
         manifest.Counts["wiki marks found"] = marks.Values.Sum(m => m.Count);
         manifest.Counts["wiki marks kept"] = kept.Count;
+        manifest.Counts["wiki marks unsupported"] = unsupported.Count;
+        manifest.WikiMaps = (manifest.WikiMaps ?? []).Select(row => row with
+        {
+            Panels = [.. row.Panels.Select(p => p with { Marks = kept.Values.Count(id => id == p.Id) })],
+            Unsupported = unsupported.Values.Where(u => u.Map == row.Title).GroupBy(u => u.Reason).OrderBy(g => g.Key, StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal),
+        }).ToList();
         manifest.Counts["wiki marks paired"] = lines.Count(l => l.Paired is not null);
-    }
-
-    /// <summary>The positions a map's data knows: extracts, transits, locks and spawns, and every quest zone on it.</summary>
-    private static IEnumerable<(double X, double Z)> Known(QuestRunManifest manifest, IEnumerable<JsonObject> tasks, IReadOnlyCollection<string> ids)
-    {
-        var records = MapRecords(Data(manifest, "maps")).Where(m => ids.Contains(m["id"]!.GetValue<string>())).ToList();
-        foreach (var m in records)
-            foreach (var field in new[] { "extracts", "transits", "locks", "spawns" })
-                foreach (var e in (m[field] as JsonArray ?? []).OfType<JsonObject>())
-                    if (e["position"] is JsonObject p && p["x"] is JsonValue x && p["z"] is JsonValue z)
-                        yield return (MapCalibrator.Num(x), MapCalibrator.Num(z));
-        foreach (var t in tasks)
-            foreach (var o in (t["objectives"] as JsonArray ?? []).OfType<JsonObject>())
-                foreach (var zone in (o["zones"] as JsonArray ?? []).OfType<JsonObject>())
-                    if (ids.Contains(zone["map"]?.GetValue<string>() ?? "") && zone["position"] is JsonObject p && p["x"] is JsonValue x && p["z"] is JsonValue z)
-                        yield return (MapCalibrator.Num(x), MapCalibrator.Num(z));
     }
 
     // ---- facts ----
@@ -431,11 +470,24 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
     /// <summary>A mark's place in its question's key: its picture and its pixel.</summary>
     public static string Target(MapMark m) => $"{m.Sha1[..12]}@{(int)m.Px},{(int)m.Py}";
 
-    public static JsonObject Where(MapMark m) => new()
+    /// <summary>The note on every height band.</summary>
+    public const string HeightNote = "the height of the panel's control points; not proof of the objective's floor";
+
+    public static JsonObject Where(MapMark m)
     {
-        ["map"] = QuestRunJudge.Named(m.Map, m.MapName), ["file"] = m.File, ["px"] = new JsonArray(m.Px, m.Py),
-        ["position"] = new JsonObject { ["x"] = m.X, ["z"] = m.Z }, ["crop"] = m.Crop,
-    };
+        var where = new JsonObject
+        {
+            ["map"] = QuestRunJudge.Named(m.Map, m.MapName), ["file"] = m.File, ["px"] = new JsonArray(m.Px, m.Py),
+            ["position"] = new JsonObject { ["x"] = m.X, ["z"] = m.Z }, ["crop"] = m.Crop,
+        };
+        if (m.Panel is not null)
+            where["panel"] = m.Panel;
+        if (m.Height is { } h)
+            where["height"] = new JsonObject { ["low"] = h.Low, ["high"] = h.High, ["median"] = h.Median, ["note"] = HeightNote };
+        if (m.Floor is { } floor)
+            where["floor"] = floor;
+        return where;
+    }
 
     /// <summary>One fact a trader quest's mark: the place it suggests, waiting for a person's answer to its question.</summary>
     public static List<QuestFact> Facts(QuestRunManifest manifest, JudgementBook book)
@@ -499,10 +551,16 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             .Append(CultureInfo.InvariantCulture, $"{Count("wiki pictures cached")} cached, {Count("wiki pictures registered")} registered; ")
             .Append(CultureInfo.InvariantCulture, $"marks {Count("wiki marks found")} found, {Count("wiki marks kept")} kept, {Count("wiki marks paired")} paired; ")
             .Append(CultureInfo.InvariantCulture, $"{manifest.WikiMapRequests} requests");
+        text.Append(CultureInfo.InvariantCulture, $"; {Count("wiki marks unsupported")} unsupported");
         foreach (var m in manifest.WikiMaps ?? [])
-            text.AppendLine().Append(m.Skipped is null
-                ? string.Create(CultureInfo.InvariantCulture, $"wiki map {m.Title}: {m.Model}, {m.Kept} of {m.Found} points, leave-one-out median {m.LooMedian:0.0} m")
-                : $"wiki map {m.Title}: skipped, {m.Skipped}");
+        {
+            text.AppendLine().Append(m.Skipped is null ? $"wiki map {m.Title}:" : $"wiki map {m.Title}: skipped, {m.Skipped};");
+            foreach (var p in m.Panels)
+                text.Append(CultureInfo.InvariantCulture, $" {p.Id} {p.Model} {p.Controls.Values.Sum()} points, leave-one-out median {p.LooMedian:0.0} m")
+                    .Append(p.Height is { } h ? string.Create(CultureInfo.InvariantCulture, $", height {h:0.0} m") : "")
+                    .Append(p.Floor is { } f ? string.Create(CultureInfo.InvariantCulture, $", floor {f}") : "")
+                    .Append(p.Skipped is { } why ? $", not used: {why}" : "").Append(';');
+        }
         return text.ToString();
     }
 }
