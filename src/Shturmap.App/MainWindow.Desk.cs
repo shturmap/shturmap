@@ -66,8 +66,8 @@ public sealed partial class MainWindow
     /// (<see cref="DeskExample"/>) once the data is there, as a reading in the menus brings it.</summary>
     public int? DeskOnStart { get; set; }
 
-    /// <summary>The window's state: Plan, Desk or Raid (<see cref="DeskSwitch"/>).</summary>
-    internal WindowState State => DeskSwitch.Shown(ViewModel.InRaid, _deskChosen);
+    /// <summary>The window's state: Plan, Desk, Quests or Raid (<see cref="QuestsSwitch"/>).</summary>
+    internal WindowState State => QuestsSwitch.Shown(ViewModel.InRaid, _deskChosen, _questsChosen);
 
     // The desk on hand: a developer run's made-up one, else the session's.
     private DeskView? DeskNow(SessionSnapshot? s) => _deskExample ?? s?.Desk;
@@ -168,6 +168,15 @@ public sealed partial class MainWindow
     {
         var was = _deskChosen;
         _deskChosen = up && !ViewModel.InRaid;
+        // A stash screenshot read over the quest view opens the desk there, and Esc on it goes back (docs/QUESTVIEW.md §11).
+        if (_deskChosen && !was)
+        {
+            _deskOverQuests = _questsChosen && how == "reading";
+            if (_questsChosen)
+                SetQuests(false, "desk", motion: false);
+        }
+        else if (!_deskChosen)
+            _deskOverQuests = false;
         if (_deskChosen != was)
         {
             Study.Ui(_deskChosen ? "desk.open" : "desk.close", ("how", how));
@@ -181,7 +190,7 @@ public sealed partial class MainWindow
             StopReplay("desk");
         }
         ViewModel.DeskUp = _deskChosen;
-        ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen;
+        ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
         if (_deskChosen && _deskBoardDue)
             ShowDeskPage(motion: !SnapshotMode && new Windows.UI.ViewManagement.UISettings().AnimationsEnabled);
         if (!_deskChosen)
@@ -224,7 +233,7 @@ public sealed partial class MainWindow
     }
 
     // PLAN and DESK at the rail's head: a click, or Space or Enter on the half with the focus.
-    private void OnDeskSwitchPlanClick(object sender, RoutedEventArgs e) => SetDesk(false, "switch");
+    private void OnDeskSwitchPlanClick(object sender, RoutedEventArgs e) => PickView(WindowState.Plan, "switch");
 
     private void OnDeskSwitchDeskClick(object sender, RoutedEventArgs e) => SetDesk(true, "switch");
 
@@ -232,10 +241,10 @@ public sealed partial class MainWindow
     // While the tour is up its own keys step through it.
     private void OnDeskSwitchKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (TourOpen || DeskSwitch.ByArrow((int)e.Key) is not { } desk)
+        if (TourOpen || QuestsSwitch.ByArrow(State, (int)e.Key) is not { } view)
             return;
-        SetDesk(desk, "key");
-        (desk ? DeskSwitchDesk : DeskSwitchPlan).Focus(FocusState.Keyboard);
+        PickView(view, "key");
+        (view switch { WindowState.Desk => DeskSwitchDesk, WindowState.Quests => QuestSwitchQuests, _ => DeskSwitchPlan }).Focus(FocusState.Keyboard);
         e.Handled = true;
     }
 
@@ -245,16 +254,10 @@ public sealed partial class MainWindow
     {
         if (_deskChosen)
             SetDesk(false, how);
+        // The quest view gives Plan its place for the same reasons (docs/QUESTVIEW.md §2: where it is silent, DESIGN.md holds).
+        if (_questsChosen)
+            SetQuests(false, how);
     }
-
-    // The switch's look: the view on screen in amber on Raised with the open map's row's amber bar, the other muted on
-    // the rail's ground.
-    public Brush DeskSwitchInk(bool deskUp, bool forDesk) => Resource(deskUp == forDesk ? "AmberBrush" : "MutedBrush");
-
-    public Brush DeskSwitchGround(bool deskUp, bool forDesk) =>
-        deskUp == forDesk ? Resource("RaisedBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-
-    public Visibility DeskSwitchBar(bool deskUp, bool forDesk) => deskUp == forDesk ? Visibility.Visible : Visibility.Collapsed;
 
     // The rail's scrolling part: 20 DIP under what scrolls in Plan and a raid; on the desk the cards carry them, so the card
     // in view runs on to the pins' foot (UI QA pass of the second round, F1: at 900×560 the room above the foot is small).

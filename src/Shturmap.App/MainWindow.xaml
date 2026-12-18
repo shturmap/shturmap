@@ -897,63 +897,82 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="1" />
               <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="1" />
+              <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <Button x:Name="DeskSwitchPlan" Style="{StaticResource ViewSwitchButton}" Click="OnDeskSwitchPlanClick"
-                    Background="{x:Bind DeskSwitchGround(ViewModel.DeskUp, x:False), Mode=OneWay}"
+                    Background="{x:Bind SwitchGround(ViewModel.PlanUp), Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind local:ViewTexts.DeskSwitchPlanTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.DeskSwitchPlan}">
               <Grid>
                 <Rectangle Width="3" HorizontalAlignment="Left" Fill="{StaticResource AmberBrush}"
-                           Visibility="{x:Bind DeskSwitchBar(ViewModel.DeskUp, x:False), Mode=OneWay}" />
+                           Visibility="{x:Bind SwitchBar(ViewModel.PlanUp), Mode=OneWay}" />
                 <TextBlock Text="{x:Bind local:ViewTexts.DeskSwitchPlan}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0"
-                           Foreground="{x:Bind DeskSwitchInk(ViewModel.DeskUp, x:False), Mode=OneWay}" />
+                           Foreground="{x:Bind SwitchInk(ViewModel.PlanUp), Mode=OneWay}" />
               </Grid>
             </Button>
             <Rectangle Grid.Column="1" Fill="{StaticResource LineStrongBrush}" />
             <Button x:Name="DeskSwitchDesk" Grid.Column="2" Style="{StaticResource ViewSwitchButton}" Click="OnDeskSwitchDeskClick"
-                    Background="{x:Bind DeskSwitchGround(ViewModel.DeskUp, x:True), Mode=OneWay}"
+                    Background="{x:Bind SwitchGround(ViewModel.DeskUp), Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind local:ViewTexts.DeskSwitchDeskTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.DeskSwitchDesk}">
               <Grid>
                 <Rectangle Width="3" HorizontalAlignment="Left" Fill="{StaticResource AmberBrush}"
-                           Visibility="{x:Bind DeskSwitchBar(ViewModel.DeskUp, x:True), Mode=OneWay}" />
+                           Visibility="{x:Bind SwitchBar(ViewModel.DeskUp), Mode=OneWay}" />
                 <TextBlock Text="{x:Bind local:ViewTexts.DeskSwitchDesk}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0"
-                           Foreground="{x:Bind DeskSwitchInk(ViewModel.DeskUp, x:True), Mode=OneWay}" />
+                           Foreground="{x:Bind SwitchInk(ViewModel.DeskUp), Mode=OneWay}" />
+              </Grid>
+            </Button>
+            <Rectangle Grid.Column="3" Fill="{StaticResource LineStrongBrush}" />
+            <!-- QUESTS, the third word (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2): the quest view in the
+                 map's place. The chosen word changes at once, as PLAN's and DESK's do. -->
+            <Button x:Name="QuestSwitchQuests" Grid.Column="4" Style="{StaticResource ViewSwitchButton}" Click="OnQuestSwitchClick"
+                    Background="{x:Bind SwitchGround(ViewModel.QuestsUp), Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestsSwitchTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSwitch}">
+              <Grid>
+                <Rectangle Width="3" HorizontalAlignment="Left" Fill="{StaticResource AmberBrush}"
+                           Visibility="{x:Bind SwitchBar(ViewModel.QuestsUp), Mode=OneWay}" />
+                <TextBlock Text="{x:Bind local:ViewTexts.QuestsSwitch}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap"
+                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0"
+                           Foreground="{x:Bind SwitchInk(ViewModel.QuestsUp), Mode=OneWay}" />
               </Grid>
             </Button>
           </Grid>
-          <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
-          <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
-               "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
-          <ComboBox x:Name="MapPicker" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" FontStretch="SemiCondensed" FontWeight="SemiBold"
-                    ItemsSource="{x:Bind ViewModel.MapChoices, Mode=OneWay}"
-                    SelectedItem="{x:Bind ViewModel.SelectedMap, Mode=TwoWay}"
-                    ItemContainerStyleSelector="{StaticResource MapChoiceStyles}"
-                    SelectionChanged="OnMapPicked">
-            <ComboBox.ItemTemplate>
-              <DataTemplate x:DataType="rules:MapChoice">
-                <Grid ColumnSpacing="12">
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-                  <!-- The name whole: it wraps where the counts leave it too little room, and the counts wrap past 160 DIP,
-                       so at a large text size neither is squeezed to a few letters a line (2026-10-19: at 150 % the closed
-                       list showed "Streets of Ta…"). -->
-                  <TextBlock Text="{x:Bind Name}" FontFamily="{StaticResource UiFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="14"
-                             TextWrapping="Wrap" VerticalAlignment="Center" Visibility="{x:Bind local:MapChoiceView.ForMap(IsHeader)}" />
-                  <TextBlock Grid.Column="1" Text="{x:Bind Count}" FontFamily="{StaticResource UiFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="12.5"
-                             Foreground="{StaticResource AmberBrush}" VerticalAlignment="Center" Visibility="{x:Bind local:MapChoiceView.ForMap(IsHeader)}"
-                             MaxWidth="160" TextWrapping="Wrap" TextAlignment="Right" />
-                  <!-- OTHER MAPS: a hairline, then the heading in the eyebrow style. -->
-                  <StackPanel Grid.ColumnSpan="2" Visibility="{x:Bind local:MapChoiceView.ForHeader(IsHeader)}">
-                    <Rectangle Height="1" Fill="{StaticResource LineBrush}" Margin="0,2,0,8" />
-                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource EyebrowText}" Margin="0" />
-                  </StackPanel>
-                </Grid>
-              </DataTemplate>
-            </ComboBox.ItemTemplate>
-          </ComboBox>
+          <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3). -->
+          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfNot(ViewModel.QuestsUp), Mode=OneWay}">
+            <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
+            <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
+                 "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
+            <ComboBox x:Name="MapPicker" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" FontStretch="SemiCondensed" FontWeight="SemiBold"
+                      ItemsSource="{x:Bind ViewModel.MapChoices, Mode=OneWay}"
+                      SelectedItem="{x:Bind ViewModel.SelectedMap, Mode=TwoWay}"
+                      ItemContainerStyleSelector="{StaticResource MapChoiceStyles}"
+                      SelectionChanged="OnMapPicked">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="rules:MapChoice">
+                  <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <!-- The name whole: it wraps where the counts leave it too little room, and the counts wrap past 160 DIP,
+                         so at a large text size neither is squeezed to a few letters a line (2026-10-19: at 150 % the closed
+                         list showed "Streets of Ta…"). -->
+                    <TextBlock Text="{x:Bind Name}" FontFamily="{StaticResource UiFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="14"
+                               TextWrapping="Wrap" VerticalAlignment="Center" Visibility="{x:Bind local:MapChoiceView.ForMap(IsHeader)}" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Count}" FontFamily="{StaticResource UiFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="12.5"
+                               Foreground="{StaticResource AmberBrush}" VerticalAlignment="Center" Visibility="{x:Bind local:MapChoiceView.ForMap(IsHeader)}"
+                               MaxWidth="160" TextWrapping="Wrap" TextAlignment="Right" />
+                    <!-- OTHER MAPS: a hairline, then the heading in the eyebrow style. -->
+                    <StackPanel Grid.ColumnSpan="2" Visibility="{x:Bind local:MapChoiceView.ForHeader(IsHeader)}">
+                      <Rectangle Height="1" Fill="{StaticResource LineBrush}" Margin="0,2,0,8" />
+                      <TextBlock Text="{x:Bind Name}" Style="{StaticResource EyebrowText}" Margin="0" />
+                    </StackPanel>
+                  </Grid>
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
         </StackPanel>
         <!-- The trader strip (owner, 2026-10-17: "some players want to level a specific trader or want to work towards
              specific unlocks of these traders ... you can only select by map and not by trader. I at the same time want to
@@ -966,7 +985,7 @@
              width, the portrait and its count scaling down with them, and from ten traders the count stands on the
              portrait as a badge (Rules.TraderStrip). -->
         <ItemsControl x:Name="TraderPortraits" Grid.Row="1" Margin="16,8,16,0" IsTabStop="False"
-                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.Traders), Mode=OneWay}">
+                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.QuestsUp), Mode=OneWay}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
@@ -993,6 +1012,40 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- The quest view's fixed part (docs/QUESTVIEW.md §3): the trader strip as a filter (a click shows only that
+             trader's quests, the portrait held; another click, or another portrait, lifts or moves it), the state chips,
+             and the goals' counts. It doesn't scroll. -->
+        <StackPanel x:Name="QuestRailFixed" Grid.Row="1" Margin="16,8,16,0" Spacing="10" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsUp), Mode=OneWay}">
+          <ItemsControl x:Name="QuestTraderPortraits" IsTabStop="False" ItemsSource="{x:Bind ViewModel.QuestTraders, Mode=OneWay}"
+                        Visibility="{x:Bind ShownIfAny(ViewModel.QuestTraders), Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="local:TraderChip">
+                <Button Width="{x:Bind Width}" Height="28" Margin="{x:Bind Gap}" Padding="0" Style="{StaticResource StripButton}" Tag="{x:Bind TraderId}"
+                        Click="OnQuestTraderClick" ToolTipService.ToolTip="{x:Bind Tip}" AutomationProperties.Name="{x:Bind Tip}"
+                        AutomationProperties.ItemStatus="{x:Bind local:MainWindow.HeldStatus(Held)}">
+                  <StackPanel Orientation="Horizontal" Padding="2" VerticalAlignment="Center">
+                    <Grid>
+                      <controls:Picture TraderId="{x:Bind TraderId}" Size="{x:Bind Portrait}" Held="{x:Bind Held}" Margin="{x:Bind BadgeRoom}"
+                                        HorizontalAlignment="Left" />
+                      <Border Visibility="{x:Bind BadgeVisibility}" HorizontalAlignment="Right" VerticalAlignment="Bottom" MinWidth="11" Padding="2,0"
+                              Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1">
+                        <TextBlock Text="{x:Bind Count}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource AmberBrush}" HorizontalAlignment="Center"
+                                   LineHeight="11" LineStackingStrategy="BlockLineHeight" />
+                      </Border>
+                    </Grid>
+                    <TextBlock Text="{x:Bind Count}" Style="{StaticResource FigureText}" FontSize="{x:Bind CountSize}" Margin="3,0,0,0"
+                               HorizontalAlignment="Left" VerticalAlignment="Center" Visibility="{x:Bind BesideVisibility}" />
+                  </StackPanel>
+                </Button>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <controls:WrapRow x:Name="QuestChips" HorizontalSpacing="6" VerticalSpacing="6" />
+          <StackPanel x:Name="QuestGoals" Spacing="4" />
+        </StackPanel>
         <!-- A new version: a band pinned under MAP, above what scrolls, so it never scrolls away (owner, 2026-10-15: "A
              Beta-tester did not realize there is an update, which shows me that it is currently too subtle. I, however, do
              not want to have a blocking modal like a pop-up"; from a panel of four: B, "A cue, then the band";
@@ -1076,7 +1129,11 @@
         <!-- The rail's typeface and ink are set here: the app's implicit TextBlock style doesn't reach text inside the
              list templates below, which fell back to Segoe UI and white (the raid card's quest names and objective
              lines, the extract rows, BRING in a raid), while Plan's card had the app's own through its button. -->
+        <!-- The quest view's list (docs/QUESTVIEW.md §3; Controls.QuestRows): the search's count and unlocks, Active, and a
+             group per trader. -->
+        <controls:QuestRows x:Name="QuestListRows" Grid.Row="3" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsUp), Mode=OneWay}" />
         <ScrollViewer x:Name="RailScroll" Grid.Row="3" Padding="{x:Bind RailPadding(ViewModel.DeskUp), Mode=OneWay}" ViewChanged="OnRailScrolled"
+                      Visibility="{x:Bind ShownIfNot(ViewModel.QuestsUp), Mode=OneWay}"
                       FontFamily="{StaticResource UiFont}" Foreground="{StaticResource InkBrush}">
           <StackPanel>
             <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintOutsideRaid(ViewModel.Hint, ViewModel.InRaid, ViewModel.DeskUp), Mode=OneWay}"
@@ -1687,6 +1744,32 @@
              cues and notices below draw over it, as over the map. -->
         <controls:DeskBoard x:Name="StashDesk" Visibility="{x:Bind ShownIfTrue(ViewModel.DeskUp), Mode=OneWay}" />
 
+        <!-- The quest view in the map's place out of a raid (docs/QUESTVIEW.md §4, §7): the search at its top on the rail's
+             ground, then the chosen quest's details. Until the web (§5) is built the details take its place too. It
+             slides in from the map column's right edge and out to it (MainWindow.Quests, SlideQuests). -->
+        <Grid x:Name="QuestPanel" Background="{StaticResource GroundBrush}" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+          <Border Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
+            <!-- At most 520 DIP wide, from the left; narrower where the place is. -->
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="520" />
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="QuestSearch" MinHeight="32"
+                       PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
+                       TextChanged="OnQuestSearchChanged" Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
+                       BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
+            </Grid>
+          </Border>
+          <!-- The search's glyph, muted, inside the field's left edge; it takes no clicks. -->
+          <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Center"
+                    Margin="26,0,0,0" IsHitTestVisible="False" />
+          <Grid x:Name="QuestDetailsHost" Grid.Row="1" />
+        </Grid>
+
         <!-- The in-raid glance's plate (owner, 2026-10-19: from its panel, Variant 1, with the looted container's or body's
              layout mirrored; docs/DESIGN.md §4, *The in-raid glance*): at the top of the map's column, under the notes, about
              half the map's height at the most, for about 6 s; nothing on it takes a click (MainWindow.GlancePlate). -->
@@ -1947,7 +2030,7 @@
         </StackPanel>
 
         <!-- Inside the grid's strips while the grid shows, as the notes and the foot are (MainWindow.Grid, PlaceInsideGrid). -->
-        <StackPanel x:Name="MapControls" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" Spacing="4" Visibility="{x:Bind ShownIfNot(ViewModel.DeskUp), Mode=OneWay}">
+        <StackPanel x:Name="MapControls" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" Spacing="4" Visibility="{x:Bind ShownIfNeither(ViewModel.DeskUp, ViewModel.QuestsUp), Mode=OneWay}">
           <!-- Floors, top first. Shturmap shows yours (dot) from each screenshot; a pick here holds until the next one. It
                steps aside unseen, keeping its place (ShowFloors). -->
           <ItemsControl x:Name="FloorList" ItemsSource="{x:Bind ViewModel.Floors, Mode=OneWay}" HorizontalAlignment="Right" Margin="0,0,0,12"
@@ -1990,7 +2073,7 @@
         </StackPanel>
         <!-- Clear of the map buttons' column (16 + 36, and a gap): at a larger text size the credit wraps before it
              rather than running under the buttons (2026-10-19). -->
-        <StackPanel x:Name="MapFoot" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,64,10" Spacing="2" Visibility="{x:Bind ShownIfNot(ViewModel.DeskUp), Mode=OneWay}">
+        <StackPanel x:Name="MapFoot" HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="16,0,64,10" Spacing="2" Visibility="{x:Bind ShownIfNeither(ViewModel.DeskUp, ViewModel.QuestsUp), Mode=OneWay}">
           <!-- The wiki's interactive map, for what Shturmap doesn't draw (loot, containers, stashes). -->
           <HyperlinkButton Padding="0" NavigateUri="{x:Bind ViewModel.WikiMap, Mode=OneWay}" Click="OnWikiMapClick"
                            Visibility="{x:Bind ShownIfLink(ViewModel.WikiMap), Mode=OneWay}"

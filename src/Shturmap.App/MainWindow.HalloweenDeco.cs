@@ -41,6 +41,7 @@ public sealed partial class MainWindow
         _decoLook.Start();
         // The desk takes the map panel's place, and its items with it; the controls they keep clear of may change.
         StashDesk.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => LookAtHalloween());
+        QuestPanel.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => LookAtHalloween());
         Map.SizeChanged += (_, _) => PlaceHalloweenDeco();
         MapFoot.SizeChanged += (_, _) => PlaceHalloweenDeco();
         MapControls.SizeChanged += (_, _) => PlaceHalloweenDeco();
@@ -72,7 +73,7 @@ public sealed partial class MainWindow
         if (_mapDeco is null)
             Dress();
         var deco = _mapDeco!;
-        deco.Visibility = ViewModel.DeskUp ? Visibility.Collapsed : Visibility.Visible;
+        deco.Visibility = ViewModel.DeskUp || ViewModel.QuestsUp ? Visibility.Collapsed : Visibility.Visible;
         deco.BetweenRaids(HalloweenDeco.StandOnTheMap(_phase));
         PlaceHalloweenDeco();
         deco.Answer(DecoAnswers());
@@ -86,7 +87,7 @@ public sealed partial class MainWindow
         else if (!mayMove)
             deco.GhostGone();
         // Under the desk it is hidden: it holds still there too, so that nothing goes on being drawn unseen.
-        if (!mayMove || ViewModel.DeskUp)
+        if (!mayMove || ViewModel.DeskUp || ViewModel.QuestsUp)
         {
             deco.HoldStill();
             return;
@@ -114,7 +115,7 @@ public sealed partial class MainWindow
     // Whether the figures answer the pointer now (owner, 2026-11-01; Rules.DecoReactions.MayAnswer): between raids, with the
     // effects on, outside a picture, the tour closed and the desk down. The effects are asked anew at each touch.
     private bool DecoAnswers() =>
-        DecoReactions.MayAnswer(_phase, DecoSettings.AnimationsEnabled, SnapshotMode || DemoMode, TourOpen, ViewModel.DeskUp);
+        DecoReactions.MayAnswer(_phase, DecoSettings.AnimationsEnabled, SnapshotMode || DemoMode, TourOpen, ViewModel.DeskUp || ViewModel.QuestsUp);
 
     // The tour opened or closed: with it open the figures hold still and take no pointer (the owner's Q2), and a reaction
     // running stops at once.

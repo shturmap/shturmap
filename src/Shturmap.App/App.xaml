@@ -170,6 +170,21 @@
         <Setter Property="TextWrapping" Value="Wrap" />
       </Style>
 
+      <!-- A row that is a button with no chrome of its own, as wide as its list (the quest view's rows; docs/QUESTVIEW.md §3):
+           its looks are its own, the focus ring the system's. -->
+      <Style x:Key="BareRowButton" TargetType="Button">
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <ContentPresenter Content="{TemplateBinding Content}" Background="Transparent" HorizontalContentAlignment="Stretch" />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
       <!-- Ticks in settings: only the box and its words, no button chrome. -->
       <Style x:Key="TickToggle" TargetType="ToggleButton">
         <Setter Property="Template">

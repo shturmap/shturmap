@@ -78,6 +78,7 @@ public sealed partial class MainWindow : Window
         StudyAttention(root);
         _cards = new CardStack(root, CreateCard, CardRoom);
         InstallDesk();
+        InstallQuests();
         InstallGlance();
         InstallControlsOverMap();
         InstallHalloweenDeco();
@@ -689,6 +690,7 @@ public sealed partial class MainWindow : Window
         HoldTraderOnStart(s);
         ReadExampleTasksOnStart(s);
         UpdateDesk(s);
+        UpdateQuests(s);
         ShowDeskExampleOnStart(s);
         UpdateGlance(s);
         ShowGlanceExampleOnStart(s);
@@ -2855,6 +2857,15 @@ public sealed partial class MainWindow : Window
                     e.Handled = true;
                     return;
                 }
+                // And while the quest view is up; PgUp and PgDn go to the scroller with the focus, else the list
+                // (docs/QUESTVIEW.md §5's build ruling).
+                if (_questsChosen && DeskSwitch.MapKey((int)key))
+                {
+                    if (key is Windows.System.VirtualKey.PageUp or Windows.System.VirtualKey.PageDown)
+                        QuestsPageBy(key == Windows.System.VirtualKey.PageDown ? 1 : -1);
+                    e.Handled = true;
+                    return;
+                }
                 Study.Ui("key", ("key", shift ? "Shift+" + key : key.ToString()));
                 action();
                 e.Handled = true;
@@ -2907,7 +2918,7 @@ public sealed partial class MainWindow : Window
         var followKey = new KeyboardAccelerator { Key = Windows.System.VirtualKey.F, Modifiers = Windows.System.VirtualKeyModifiers.Shift };
         followKey.Invoked += (_, e) =>
         {
-            if (ReportOpen || TourOpen || TypingText || _deskChosen)
+            if (ReportOpen || TourOpen || TypingText || _deskChosen || _questsChosen)
                 return;
             Study.Ui("key", ("key", "Shift+F"));
             SetFollow(!Map.Follow, "key");

@@ -1,0 +1,199 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="Shturmap.App.Controls.QuestDetailsPane"
+    FontFamily="{StaticResource UiFont}"
+    Foreground="{StaticResource InkBrush}"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:Shturmap.App.Controls"
+    xmlns:session="using:Shturmap.Session"
+    xmlns:local="using:Shturmap.App">
+
+  <UserControl.Resources>
+    <!-- A button with no chrome of its own: the quest's name in the head, which opens its card. -->
+    <Style x:Key="BareButton" TargetType="Button">
+      <Setter Property="UseSystemFocusVisuals" Value="True" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <ContentPresenter Content="{TemplateBinding Content}" Background="Transparent" HorizontalContentAlignment="Left" />
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- A quest it needs or opens (docs/QUESTVIEW.md §7): 26 DIP high on Raised in a LineStrong frame, its type glyph, its
+         name and its state mark; done, its words step back. A click chooses it. -->
+    <DataTemplate x:Key="QuestChip" x:DataType="session:QuestLink">
+      <Button MinHeight="26" Padding="8,2" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1"
+              Click="OnChipClick" IsEnabled="{x:Bind Known}" Tag="{x:Bind QuestId}"
+              AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Text, Mark)}">
+        <StackPanel Orientation="Horizontal" Spacing="6">
+          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestDetailsPane.GlyphBrush(Mark)}" VerticalAlignment="Center" />
+          <TextBlock Text="{x:Bind Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Mark)}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <ContentControl Content="{x:Bind controls:QuestDetailsPane.StateMark(Mark)}" VerticalAlignment="Center" IsTabStop="False" />
+        </StackPanel>
+      </Button>
+    </DataTemplate>
+  </UserControl.Resources>
+
+  <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
+       nothing is cut. -->
+  <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="False">
+    <StackPanel x:Name="Body" Padding="16,12,16,24" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
+
+      <!-- The head: the trader's portrait, the type glyph and the name (it opens the quest card, where ticks and notes are),
+           the facts, and the state with where it came from, in the quest card's state style. -->
+      <Grid ColumnSpacing="12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+        <controls:Picture TraderId="{x:Bind Details.Card.TraderId}" Size="40" VerticalAlignment="Top" />
+        <StackPanel Grid.Column="1" Spacing="2">
+          <Button x:Name="NameButton" Style="{StaticResource BareButton}" Click="OnNameClick"
+                  ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestsDetailsCardTip}"
+                  AutomationProperties.Name="{x:Bind Details.Card.Name}">
+            <Grid ColumnSpacing="7">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <controls:KindGlyph Kind="{x:Bind Details.Card.Kind}" Brush="{StaticResource AmberBrush}" Margin="0,3,0,0" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Details.Card.Name}" Style="{StaticResource TitleText}" />
+            </Grid>
+          </Button>
+          <TextBlock Text="{x:Bind Details.Card.Facts}" Style="{StaticResource NoteText}" />
+          <TextBlock Text="{x:Bind local:Caps.Of(Details.State)}" Style="{StaticResource StatusText}" FontSize="11"
+                     Foreground="{x:Bind StateBrush(Details.Mark)}" TextWrapping="Wrap" Margin="0,2,0,0" />
+        </StackPanel>
+      </Grid>
+
+      <!-- NEEDS: a chip per quest it needs, or that it is the first of its line; then the level it opens at. -->
+      <StackPanel Spacing="6">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestsDetailsNeeds}" Margin="0" />
+        <ItemsControl ItemsSource="{x:Bind Details.Needs}" ItemTemplate="{StaticResource QuestChip}" IsTabStop="False"
+                      Visibility="{x:Bind ShownIfAny(Details.Needs)}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <TextBlock Text="{x:Bind local:ViewTexts.QuestsDetailsFirstOfLine}" Style="{StaticResource NoteText}"
+                   Visibility="{x:Bind ShownIfNone(Details.Needs)}" />
+        <TextBlock Text="{x:Bind Details.NeedsLevel}" Style="{StaticResource NoteText}"
+                   Visibility="{x:Bind ShownIf(Details.NeedsLevel)}" />
+      </StackPanel>
+
+      <!-- OBJECTIVES: the quest card's rows with their item cells, hand-over marks and several places; ticks show, and the
+           card stays the one place to set them (§1). -->
+      <StackPanel Spacing="4" Visibility="{x:Bind ShownIfAny(Details.Card.Objectives)}">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestsDetailsObjectives}" Margin="0,0,0,2" />
+        <ItemsControl ItemsSource="{x:Bind Details.Card.Objectives}" IsTabStop="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="session:CardObjective">
+              <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3" controls:Linked.Item="{x:Bind ItemId}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestCard.GlyphBrush(Done)}" Margin="0,2,0,0" />
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{x:Bind controls:QuestCard.TextBrush(Done)}" />
+                  <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
+                  <TextBlock Text="{x:Bind With}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(With)}" />
+                  <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,0,1" Visibility="{x:Bind controls:QuestCard.ShownIf(Possible)}">
+                    <Border Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
+                            Padding="3,0" VerticalAlignment="Center">
+                      <TextBlock Text="?" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" />
+                    </Border>
+                    <TextBlock Text="{x:Bind Possible}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Text="{x:Bind Ticked}" Style="{StaticResource StatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(Ticked)}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                  <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="30" Visibility="{x:Bind controls:QuestCard.ShownIf(ItemId)}" />
+                  <controls:HandoverMark TraderId="{x:Bind HandoverTraderId}" Count="{x:Bind HandoverCount}" PortraitSize="22"
+                                         Tip="{x:Bind controls:QuestCard.HandoverTip(Handover)}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- BRING: today's rows for the quest, with what Shturmap learned of having it. -->
+      <StackPanel Spacing="4" Visibility="{x:Bind ShownIfAny(Details.Card.Needs)}">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestCardBring}" Margin="0,0,0,2" />
+        <ItemsControl ItemsSource="{x:Bind Details.Card.Needs}" IsTabStop="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="session:CardNeed">
+              <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3" controls:Linked.Item="{x:Bind ItemId}" controls:Linked.Items="{x:Bind Alternatives}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="34" Glyph="{x:Bind controls:QuestCard.NeedGlyph(Kind)}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                  <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
+                  <Grid ColumnSpacing="5" Visibility="{x:Bind controls:QuestCard.ShownIf(Mark)}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE80A;" FontSize="10" Foreground="{StaticResource InkBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Mark}" FontSize="12" TextWrapping="Wrap" />
+                  </Grid>
+                  <TextBlock Text="{x:Bind Source}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(Source)}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- UNLOCKS: a chip per quest it opens, or that none follows; then each trader sale or barter its completion opens. -->
+      <StackPanel Spacing="6">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestCardUnlocks}" Margin="0" />
+        <ItemsControl ItemsSource="{x:Bind Details.Opens}" ItemTemplate="{StaticResource QuestChip}" IsTabStop="False"
+                      Visibility="{x:Bind ShownIfAny(Details.Opens)}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate><controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6" /></ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <TextBlock Text="{x:Bind local:ViewTexts.QuestsDetailsNoFurther}" Style="{StaticResource NoteText}"
+                   Visibility="{x:Bind ShownIfNone(Details.Opens)}" />
+        <ItemsControl ItemsSource="{x:Bind Details.TraderUnlocks}" IsTabStop="False" Margin="0,4,0,0">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="session:QuestUnlock">
+              <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3" controls:Linked.Item="{x:Bind ItemId}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="34" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{x:Bind ItemName}" TextWrapping="Wrap" />
+                  <TextBlock Text="{x:Bind Offer}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- The quest's wiki page, as on its card. -->
+      <HyperlinkButton NavigateUri="{x:Bind WikiUri(Details.Card.WikiLink)}" Click="OnWikiClick" Padding="0"
+                       Visibility="{x:Bind ShownIfWiki(Details.Card.WikiLink)}"
+                       ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardWikiTip}">
+        <TextBlock Text="{x:Bind local:ViewTexts.QuestCardWikiPage}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
+      </HyperlinkButton>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

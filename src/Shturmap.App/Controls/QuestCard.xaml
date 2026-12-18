@@ -171,12 +171,20 @@
                      Visibility="{x:Bind Shown(View.UnlocksMore)}" />
         </StackPanel>
 
-        <!-- A link that leaves Shturmap, in the look of the others (WIKI MAP ↗, LOG FOLDER ↗): capitals and the arrow. -->
-        <HyperlinkButton NavigateUri="{x:Bind WikiUri(View.WikiLink)}" Click="OnWikiClick" Padding="0"
-                         Visibility="{x:Bind ShownIfWiki(View.WikiLink)}"
-                         ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardWikiTip}">
-          <TextBlock Text="{x:Bind local:ViewTexts.QuestCardWikiPage}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
-        </HyperlinkButton>
+        <!-- The card's foot: its wiki page, then the quest view with this quest chosen (owner, 2026-12-11, approved
+             2026-12-12; docs/QUESTVIEW.md §2), out of a raid only. -->
+        <controls:WrapRow HorizontalSpacing="16" VerticalSpacing="4">
+          <!-- A link that leaves Shturmap, in the look of the others (WIKI MAP ↗, LOG FOLDER ↗): capitals and the arrow. -->
+          <HyperlinkButton NavigateUri="{x:Bind WikiUri(View.WikiLink)}" Click="OnWikiClick" Padding="0"
+                           Visibility="{x:Bind ShownIfWiki(View.WikiLink)}"
+                           ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardWikiTip}">
+            <TextBlock Text="{x:Bind local:ViewTexts.QuestCardWikiPage}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
+          </HyperlinkButton>
+          <HyperlinkButton x:Name="ViewLink" Click="OnViewClick" Padding="0" Visibility="Collapsed"
+                           ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardQuestViewTip}">
+            <TextBlock Text="{x:Bind local:ViewTexts.QuestCardQuestView}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
+          </HyperlinkButton>
+        </controls:WrapRow>
 
         <!-- The player's own notes on the quest (owner, 2026-10-15): newest first, each with when it was written, on any
              card that has them. The field and the × only on a held card: a hover card goes with the pointer. Added and

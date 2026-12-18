@@ -108,8 +108,16 @@ public sealed partial class MainWindow
         var (held, closeCards) = TraderFocus.Escape(_heldTrader, _cards.Cards.Count > 0);
         if (closeCards)
             _cards.CloseAll();
+        else if (_questsChosen)
+            SetQuests(false, "esc");
         else if (_deskChosen)
-            LeaveDesk("esc");
+        {
+            // A desk a stash screenshot opened over the quest view goes back to it (docs/QUESTVIEW.md §2, *Leaving*).
+            var back = QuestsSwitch.Escape(WindowState.Desk, _deskOverQuests) == WindowState.Quests;
+            SetDesk(false, "esc");
+            if (back)
+                SetQuests(true, "esc", motion: false);
+        }
         else if (held != _heldTrader)
             HoldTrader(held, "esc");
     }

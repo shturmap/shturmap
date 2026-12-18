@@ -88,6 +88,12 @@ public static class DevScript
             + "clear, settings opened as the gear opens it and its CLEAR THE DESK clicked, through the code the click calls (settings closed, the page forgotten, "
             + "the made-up one let go, and the notice \"Desk cleared.\" with UNDO), and where the notice, its UNDO "
             + "and settings stand into the app log",
+        ["quests"] = "[show] | plan | choose <quest id or name> | card <quest id or name> | search [<text>] | chip active|done|kappa | trader [<trader's name or id>] "
+            + "| scroll top|end|<dip> | details top|end|<dip> | esc | pointer on|off: the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
+            + "a quest chosen as a click on its row does; card, a quest card's IN THE QUEST WEB → clicked (the filters that would hide it cleared, its row focused); "
+            + "search, the words typed into its field (alone, the field emptied); chip, a filter clicked; trader, a portrait clicked (alone, the trader filter lifted); "
+            + "scroll and details, the list's or the details' scroller at its top, its end or that many DIP down; esc, Esc as the window takes it (in the field, the field's); "
+            + "pointer, the pointer onto the list or off it, as its events do (a layout from the logs waits while it is on)",
         ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
             + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
         ["tasks"] = "[<n>] [ended]: the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, n made-up tasks (3; at most 9: "
@@ -126,6 +132,19 @@ public static class DevScript
     private static readonly HashSet<string> ReviewListKeys = ["down", "up", "pagedown", "pageup", "enter", "esc", "left", "right", "shift-left", "shift-right", "backspace"];
 
     private static readonly HashSet<string> ReviewListColumns = ["status", "trader", "quest", "level", "open", "answered", "agree", "kinds", "lastanswered", "page"];
+
+    /// <summary>Whether a <c>quests</c> step reads: a known act with what it takes.</summary>
+    public static bool QuestsReads(DevStep step) => step.Arg(0, "show").ToLowerInvariant() switch
+    {
+        "show" or "plan" or "esc" => step.Args.Count <= 1,
+        "choose" or "card" => step.Args.Count >= 2,
+        "search" or "trader" => true,
+        "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "done" or "kappa",
+        "scroll" or "details" => step.Args.Count == 2 && (step.Arg(1).ToLowerInvariant() is "top" or "end"
+            || double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
+        "pointer" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "on" or "off",
+        _ => false,
+    };
 
     /// <summary>Whether a <c>review</c> step reads: a known subcommand with what it takes.</summary>
     public static bool ReviewReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
@@ -487,6 +506,12 @@ public static class DevScript
             {
                 errors.Add($"line {i + 1}: 'desk' takes a reading (1 to 3), 'point|pin|copy <region> [<i> <j> | <slot>]', 'unpin [<region> <i> <j> | all]', "
                     + "'pick <region> <i> <j> | <slot> <n>', 'rule match|under:<n>|over:<n>', 'plan', 'show [<n>]', 'prices', 'probe <n>' or 'clear'");
+                continue;
+            }
+            if (verb == "quests" && !QuestsReads(step))
+            {
+                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|done|kappa, trader [<name>], "
+                    + "scroll top|end|<dip>, details top|end|<dip>, esc or pointer on|off");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)

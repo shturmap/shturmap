@@ -511,7 +511,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The stash desk is in the map's place (out of a raid; docs/DESIGN.md §4, principle 3, *Desk*).</summary>
     [ObservableProperty] public partial bool DeskUp { get; set; }
 
-    /// <summary>Plan is on screen: out of a raid, the desk not up.</summary>
+    /// <summary>The quest view is in the map's place (out of a raid; docs/QUESTVIEW.md §2).</summary>
+    [ObservableProperty] public partial bool QuestsUp { get; set; }
+
+    /// <summary>The quest view's trader strip: the portraits as Plan's, each a filter (docs/QUESTVIEW.md §3).</summary>
+    [ObservableProperty] public partial IReadOnlyList<TraderChip> QuestTraders { get; set; } = [];
+
+    /// <summary>Plan is on screen: out of a raid, neither the desk nor the quest view up.</summary>
     [ObservableProperty] public partial bool PlanUp { get; set; } = true;
 
     /// <summary>A raid is loading or running: what comes up by itself and waits for a click stays away until it is
