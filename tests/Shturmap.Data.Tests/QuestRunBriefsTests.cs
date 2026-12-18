@@ -109,6 +109,15 @@ public sealed class QuestRunBriefsTests : IDisposable
     }
 
     [Fact]
+    public void A_number_with_a_leading_point_or_thousands_separators_is_held_whole()
+    {
+        var input = QuestRunBriefs.Question(Errand(Page.Replace("and 2 grenades.", "and 2 grenades. Use .338 rounds; the bounty is 1,000,000 roubles.")))!.Input;
+        Assert.Null(QuestRunBriefs.Problem(input, Brief(("Bring .338 rounds for the locked door.", "Guide"), ("The bounty is 1,000,000 roubles.", "Guide"))));
+        Assert.Contains("1,000 is not in Guide", QuestRunBriefs.Problem(input, Brief(("The bounty is 1,000 roubles.", "Guide"), ("Check the crate.", "Guide"))));
+        Assert.Contains(".33 is not in Guide", QuestRunBriefs.Problem(input, Brief(("Bring .33 rounds for the door.", "Guide"), ("Check the crate.", "Guide"))));
+    }
+
+    [Fact]
     public void Only_a_counted_answer_that_passes_becomes_a_brief_record_under_the_sites_licence()
     {
         var question = QuestRunBriefs.Question(Errand())!;

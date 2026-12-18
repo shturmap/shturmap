@@ -38,14 +38,14 @@ public sealed class WikiPlacesTests : IDisposable
     private static int _picture;
 
     // A mark of a made-up quest at (x, z), its candidates the zones at the distances given, paired with the first.
-    private static MapMark Mark(double x, double z, (string Id, double D)[] zones, MarkHeight? height = null)
+    private static MapMark Mark(double x, double z, (string Id, double D)[] zones, MarkHeight? height = null, IReadOnlyList<string>? inside = null)
     {
         var n = ++_picture;
         var sha1 = $"{n:x4}{new string('0', 36)}";
         var candidates = zones.Select(c => new MarkCandidate(c.Id, "zone", "obj-a", "visit", c.D)).ToList();
         return new MapMark(500, "Test Map Quest", 9001, false, "quest-a", "Test Map Quest", $"Test {n} Map.png", sha1, "map-test", "Testmap",
             ["map-test"], 100 + n, 200, x, z, $"wiki-maps/crops/{sha1[..12]}-{100 + n}-200.png", zones.FirstOrDefault().Id,
-            zones.Length > 0 ? zones[0].D : null, zones.Length > 1 ? zones[1].D : null, zones.FirstOrDefault().Id, candidates, "Testmap:0", height);
+            zones.Length > 0 ? zones[0].D : null, zones.Length > 1 ? zones[1].D : null, zones.FirstOrDefault().Id, candidates, "Testmap:0", height, Inside: inside);
     }
 
     private QuestRunManifest Manifest(IEnumerable<MapMark> marks, params string[] boxes)
@@ -141,5 +141,47 @@ public sealed class WikiPlacesTests : IDisposable
         Assert.Contains(QuestRunMaps.Target(mark), line, StringComparison.Ordinal);
         Assert.Contains(mark.File, line, StringComparison.Ordinal);
         Assert.Equal(0, draft.Added);
+    }
+
+    [Fact]
+    public void A_marks_outline_is_its_frame_for_a_box_and_the_inscribed_ellipse_for_a_ring()
+    {
+        (double, double) Same(double x, double y) => (x, y);
+        (string, double, double)[] places = [("a", 5, 5), ("b", 9.5, 9.5), ("c", 12, 5), ("d", 5, 9.5), ("a", 50, 50)];
+        // A hole filling its frame is a box: its corners hold b; a ring's ellipse leaves b out and holds d.
+        Assert.Equal(["a", "b", "d"], QuestRunMaps.Within(QuestRunMaps.Outline(0, 0, 10, 10, 100, Same), places));
+        Assert.Equal(["a", "d"], QuestRunMaps.Within(QuestRunMaps.Outline(0, 0, 10, 10, 79, Same), places));
+    }
+
+    [Fact]
+    public void A_set_answer_names_two_or_more_candidates_inside_the_marks_outline_and_records_the_mark_for_each()
+    {
+        var framed = Mark(30, 0, [("zone-a", 18), ("zone-b", 21), ("zone-c", 60)], inside: ["zone-a", "zone-b"]);
+        var single = Mark(-200, 0, [("zone-a", 40), ("zone-b", 45)]);
+        var manifest = Manifest([framed, single]);
+        var book = new JudgementBook([]);
+        Facts(manifest, book);
+        var question = Assert.Single(book.Pending, q => q.Key.EndsWith(QuestRunMaps.Target(framed), StringComparison.Ordinal));
+        Assert.Equal("[\"zone-a\",\"zone-b\"]", question.Input["inside"]!.ToJsonString());
+        var other = Assert.Single(book.Pending, q => q.Key.EndsWith(QuestRunMaps.Target(single), StringComparison.Ordinal));
+        Assert.Null(other.Input["inside"]);
+        QuestRunJudge.Write(_root, book);
+        string Answer(string key, params string[] ids)
+        {
+            var path = Path.Combine(_root, $"answers-{Guid.NewGuid():N}.jsonl");
+            File.WriteAllText(path, new JsonObject { ["key"] = key, ["answer"] = new JsonArray([.. ids.Select(i => (JsonNode)i)]), ["why"] = "made-up reason" }.ToJsonString() + "\n");
+            return path;
+        }
+        // Only a set of two or more of the ids inside the outline is taken.
+        foreach (var file in new[] { Answer(question.Key, "zone-a", "zone-c"), Answer(question.Key, "zone-a"), Answer(other.Key, "zone-a", "zone-b") })
+            Assert.Contains("inside the mark's drawn outline", Assert.Throws<ArgumentException>(() => QuestRunJudge.Import(_root, file, "test-model", At)).Message,
+                StringComparison.Ordinal);
+        Assert.Equal(1, QuestRunJudge.Import(_root, Answer(question.Key, "zone-b", "zone-a"), "test-model", At));
+        var facts = Facts(Manifest([framed]), new JudgementBook(QuestRunJudge.ReadAnswers(QuestRunJudge.AnswersPath(_root))));
+        Assert.Equal(2, facts.Count);
+        Assert.All(facts, f => Assert.Equal(QuestRunMaps.Target(framed), f.Target));
+        Assert.Equal(["zone-a", "zone-b"], facts.Select(f => f.Result.Value!["zone"]!.GetValue<string>()).Order(StringComparer.Ordinal));
+        Assert.Equal(2, facts.Select(f => f.Fact).Distinct(StringComparer.Ordinal).Count());
+        Assert.All(facts, f => Assert.Equal("answered", f.Values.Judgement!["state"]!.GetValue<string>()));
     }
 }

@@ -23,7 +23,8 @@ internal static partial class QuestRunBriefs
 
     public const int MinLines = 2, MaxLines = 3, MaxLineLength = 160;
 
-    [GeneratedRegex(@"\d+(?:[.,]\d+)?")]
+    // A number whole: a leading point (".338") and thousands separators or decimals ("1,000,000", "2.5") included.
+    [GeneratedRegex(@"(?:(?<![\d.,])\.)?\d+(?:[.,]\d+)*")]
     private static partial Regex Number();
 
     [GeneratedRegex(@"\b[A-Z][\p{L}\d'\-]{2,}")]

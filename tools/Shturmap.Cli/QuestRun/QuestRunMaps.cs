@@ -46,11 +46,12 @@ internal sealed record MarkHeight(double Low, double High, double Median);
 internal sealed record MarkCandidate(string Id, string Kind, string? Objective, string? Type, double? Distance, string? Text = null, int? Order = null);
 
 /// <summary>A mark of a wiki map picture, kept inside the calibrated area, with where it is and what it is near: one
-/// line of a run's wiki-maps.jsonl.</summary>
+/// line of a run's wiki-maps.jsonl. Inside names the candidates whose place lies within the mark's drawn box or ring,
+/// where two or more do (<see cref="QuestRunMaps.Within"/>).</summary>
 internal sealed record MapMark(long Page, string PageTitle, long Rev, bool Story, string? Quest, string? QuestName,
     string File, string Sha1, string Map, string MapName, IReadOnlyList<string> MapIds, double Px, double Py, double X, double Z,
     string Crop, string? Nearest, double? NearestM, double? RunnerUpM, string? Paired, IReadOnlyList<MarkCandidate> Candidates,
-    string? Panel = null, MarkHeight? Height = null, int? Floor = null);
+    string? Panel = null, MarkHeight? Height = null, int? Floor = null, IReadOnlyList<string>? Inside = null);
 
 /// <summary>
 /// The wiki's flat drawn quest maps as a check-run source of suggested places (owner, 2026-12-18; design §10). Read:
@@ -457,11 +458,15 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                         File.WriteAllBytes(cropPath, MapPictures.Crop(pictures[picture.File], mark.Px, mark.Py));
                     var placed = near.Where(n => n.D <= PairMaxM).Select(n => new MarkCandidate(n.Id, n.Kind, n.Objective, n.Type, Math.Round(n.D, 1))).ToList();
                     var candidates = p.Story ? [] : placed.Concat(unzoned.Where(u => placed.All(c => c.Id != u.Id))).ToList();
+                    var outline = Outline(mark.Box.X, mark.Box.Y, mark.Box.Width, mark.Box.Height, mark.Enclosed,
+                        (px, py) => reg.R.Apply(px, py) is var (ox, oy) ? panel.Fit.Transform.Back(ox * scale, oy * scale) : default);
+                    var inside = Within(outline, zones.Where(zone => placed.Any(c => c.Id == zone.Id)).Select(zone => (zone.Id, zone.X, zone.Z)));
                     lines.Add(new MapMark(p.Page, p.Title, p.Rev, p.Story, questId, questName, picture.File, files[picture.File].Hash, map.Ids[0], map.Title,
                         map.Ids, Math.Round(mark.Px, 1), Math.Round(mark.Py, 1), Math.Round(x, 2), Math.Round(z, 2), Path.Combine(Source, "crops", crop).Replace('\\', '/'),
                         near.FirstOrDefault().Id, near.Count > 0 ? Math.Round(near[0].D, 1) : null, near.Count > 1 ? Math.Round(near[1].D, 1) : null,
                         paired.GetValueOrDefault(mi), candidates, panel.Id,
-                        panel.Height is { } h ? new MarkHeight(Math.Round(h.Low, 2), Math.Round(h.High, 2), h.Median) : null, panel.Floor));
+                        panel.Height is { } h ? new MarkHeight(Math.Round(h.Low, 2), Math.Round(h.High, 2), h.Median) : null, panel.Floor,
+                        p.Story || inside.Count < 2 ? null : inside));
                 }
             }
         }
@@ -537,9 +542,9 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             var wikiFrom = new JsonObject { ["page"] = m.Page, ["rev"] = m.Rev, ["file"] = m.File, ["sha1"] = m.Sha1 };
             var display = $"{m.File} at {m.Px:0},{m.Py:0}";
             var counts = tally.TryGetValue(m.MapName, out var got) ? got : tally[m.MapName] = new int[4];
-            QuestFact Fact(FactValues values, string note, bool gameEquivalent = false) => new()
+            QuestFact Fact(FactValues values, string note, bool gameEquivalent = false, string? place = null) => new()
             {
-                Fact = $"{m.Quest}|{Kind}|{target}|map", Quest = m.Quest!, QuestName = m.QuestName ?? m.Quest!, Modes = ["pve", "regular"],
+                Fact = $"{m.Quest}|{Kind}|{target}|map" + (place is null ? "" : "|" + place), Quest = m.Quest!, QuestName = m.QuestName ?? m.Quest!, Modes = ["pve", "regular"],
                 Kind = Kind, Target = target, Values = values, Notes = [note], GameEquivalent = gameEquivalent,
             };
             FactSource TarkovDev(MarkCandidate place) => new(Value(m, place), new JsonObject
@@ -580,7 +585,7 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             }
             var question = PlaceQuestion(m);
             var answer = book.Ask(question);
-            var state = answer?.Word switch { null => "pending", "unsure" => "unsure", "none" => "rejected", _ => "answered" };
+            var state = answer is null ? "pending" : answer.Word switch { "unsure" => "unsure", "none" => "rejected", _ => "answered" };
             var judgement = new JsonObject { ["type"] = QuestRunJudge.PlaceJudgement, ["state"] = state, ["key"] = question.Key };
             if (answer is not null)
             {
@@ -588,18 +593,22 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 judgement["by"] = answer.Model;
                 judgement["run"] = answer.Run;
             }
-            JsonNode? value = null;
             // A quest item takes the mark's position only where the mark lies within AgreeM of one of the item's
             // possible positions: a mark farther off is lettering or a pointer beside the place (a label, a number), so
             // the answer names the item and its place stays tarkov.dev's.
-            if (state == "answered" && m.Candidates.FirstOrDefault(c => c.Id == answer!.Word) is { } chosen)
-                value = chosen.Kind == "zone" || chosen is { Kind: "item", Distance: > AgreeM } ? Value(m, chosen)
-                    : new JsonObject { ["map"] = m.Map, ["objective"] = chosen.Id, ["x"] = m.X, ["z"] = m.Z };
-            facts.Add(Fact(new FactValues
+            JsonObject? ValueOf(MarkCandidate? chosen) => chosen is null ? null
+                : chosen.Kind == "zone" || chosen is { Kind: "item", Distance: > AgreeM } ? Value(m, chosen)
+                : new JsonObject { ["map"] = m.Map, ["objective"] = chosen.Id, ["x"] = m.X, ["z"] = m.Z };
+            QuestFact Asked(JsonObject? value, string? place = null) => Fact(new FactValues
             {
                 Wiki = new FactSource(value, wikiFrom) { Usable = value is not null, Display = display },
-                Judgement = judgement, Mark = mark,
-            }, "place judgement " + state));
+                Judgement = judgement.DeepClone().AsObject(), Mark = mark.DeepClone().AsObject(),
+            }, "place judgement " + state, place: place);
+            // A set answer, of candidates that all lie within the mark's drawn outline, records the mark for each.
+            if (state == "answered" && QuestRunJudge.SetIds(answer!.Answer) is { Count: >= 2 } set)
+                facts.AddRange(set.Select(id => Asked(ValueOf(m.Candidates.FirstOrDefault(c => c.Id == id)), id)));
+            else
+                facts.Add(Asked(state == "answered" ? ValueOf(m.Candidates.FirstOrDefault(c => c.Id == answer!.Word)) : null));
             counts[3]++;
         }
         manifest.Counts["wiki map places"] = facts.Count;
@@ -621,6 +630,8 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
         var places = m.Candidates.Where(c => c.Distance is not null).ToList();
         if (places.Count > 0 && (places.Count == 1 || places[1].Distance - places[0].Distance >= SuggestMarginM))
             input["suggestion"] = places[0].Id;
+        if (m.Inside is { Count: >= 2 } inside)
+            input["inside"] = new JsonArray([.. inside.Select(id => (JsonNode)id)]);
         return QuestRunJudge.Make(QuestRunJudge.PlaceJudgement, m.Page.ToString(CultureInfo.InvariantCulture), Target(m), input,
             m.Candidates.Select(c => c.Id));
     }
@@ -638,6 +649,23 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             && (b.Footprint.Count > 0 ? MapCalibrator.Distance((m.X, m.Z), b.Footprint) : Math.Sqrt((b.X - m.X) * (b.X - m.X) + (b.Z - m.Z) * (b.Z - m.Z))) <= AgreeM)
             ? paired : null;
     }
+
+    /// <summary>A mark's drawn outline in game positions: the frame of the hole its red encloses, a box where the hole
+    /// fills nearly all of its frame, else a ring (the ellipse inscribed in the frame), its corners or 32 points of the
+    /// ring each taken to the game by <paramref name="toGame"/> from picture pixels.</summary>
+    public static List<(double X, double Z)> Outline(double x, double y, double width, double height, int enclosed,
+        Func<double, double, (double X, double Z)> toGame)
+    {
+        if (enclosed >= 0.9 * width * height)
+            return [toGame(x, y), toGame(x + width, y), toGame(x + width, y + height), toGame(x, y + height)];
+        var (cx, cy, rx, ry) = (x + width / 2, y + height / 2, width / 2, height / 2);
+        return [.. Enumerable.Range(0, 32).Select(i => toGame(cx + rx * Math.Cos(i * Math.PI / 16), cy + ry * Math.Sin(i * Math.PI / 16)))];
+    }
+
+    /// <summary>The places that lie within an outline, by id in order, each once: a place with several positions (a
+    /// zone or a quest item's possible positions) where any of them does.</summary>
+    public static List<string> Within(IReadOnlyList<(double X, double Z)> outline, IEnumerable<(string Id, double X, double Z)> places) =>
+        [.. places.Where(p => MapCalibrator.Inside((p.X, p.Z), outline)).Select(p => p.Id).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     /// <summary>A place as a fact's value: a zone, or an objective (a quest item's place).</summary>
     private static JsonObject Value(MapMark m, MarkCandidate place) => place.Kind == "zone"

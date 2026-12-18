@@ -417,13 +417,16 @@ internal static class QuestRunJudge
         PictureJudgement => "Which objective's place does the wiki picture show? The input gives the quest, the page's heading above the "
             + "picture (section), the file's name and its caption; the candidates are the quest's objectives that happen on a map, each with "
             + "its text and maps. Answer the candidate's id when the picture shows where that objective is done, none when it shows no "
-            + "objective's place (an item, a reward, a trader, a person), or unsure if you cannot tell.",
+            + "objective's place (an item, a reward, a trader, a person), or unsure if you cannot tell. A picture that shows what a kind of "
+            + "thing looks like in general (an example of a door, a container or a device), not where an objective is, is none.",
         PlaceJudgement => "Which place does the red mark on the wiki's quest map show? Look at the picture file the question names (picture): "
             + "a crop of the wiki's map around the mark, the mark at its centre. The input gives the quest (or the story chapter and its "
             + "objective), the map, the mark's game position and, where they lie, the height band and floor of the drawn plan; the candidates "
             + "are the quest's own places near the mark, zones of the game's files or quest items, each with its distance from the mark in "
             + "metres, and its objectives there that name neither, each with its text and its order among the quest's objectives. Answer the "
-            + "candidate's id the mark stands for, none if it stands for no candidate, or unsure if you cannot tell.",
+            + "candidate's id the mark stands for, none if it stands for no candidate, or unsure if you cannot tell. Where the input lists "
+            + "inside (the candidates whose places lie within the mark's drawn box or ring), a mark drawn around several of them, such as a "
+            + "box framing a building, is answered with a JSON array of their ids, two or more from inside.",
         ListJudgement => "Is the wiki's list meant complete? Answer complete, partial, alternatives (one of them is needed) or unsure.",
         _ => "What does the objective line ask? Answer an object with type (one of " + string.Join(", ", ObjectiveTypes)
             + "), count, items and maps (ids from the input), or unsure.",
@@ -606,6 +609,10 @@ internal static class QuestRunJudge
         if (question.Type == MatchJudgement && answer is JsonArray)
             return SetIds(answer) is { Count: >= 2 } set && Alternatives(question).Any(g => set.All(g.Contains)) ? null
                 : "a set answer needs two or more ids of one alternatives group";
+        if (question.Type == PlaceJudgement && answer is JsonArray)
+            return SetIds(answer) is { Count: >= 2 } places && question.Input["inside"] is JsonArray inside
+                && places.All(id => inside.Any(i => i?.GetValue<string>() == id)) ? null
+                : "a set answer needs two or more ids that lie inside the mark's drawn outline (inside)";
         if (question.Type != ObjectiveJudgement || answer is not JsonObject fields)
             return "the answer must be one allowed word or id";
         if (fields["type"]?.GetValue<string>() is not { } t || !ObjectiveTypes.Contains(t))

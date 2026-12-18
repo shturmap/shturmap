@@ -1230,7 +1230,10 @@ quoting it anywhere new.
   path) beside the candidates and their distances from the mark, and the quest's objectives there with no place by
   their text and order in the quest; an answer naming a quest item takes the mark's position only within 15 m of one
   of the item's possible positions, since a mark farther off is lettering or a pointer beside the place (build
-  ruling, 2026-12-18). The check of places has known places the game's files confirm (a mark inside exactly one candidate
+  ruling, 2026-12-18). A mark whose drawn outline, the frame of the hole its red encloses (a box, or the ellipse in it
+  for a ring) taken to the game, holds two or more candidates' places lists them (inside), and its answer may name a
+  set of two or more of them, the import refusing any other set; the mark is then recorded for each (build ruling,
+  2026-12-19: a box framing a building that holds two visit zones). The check of places has known places the game's files confirm (a mark inside exactly one candidate
   zone's box, or within 15 m of tarkov.dev's paired zone where the game's files hold that zone within 15 m too), and
   only what the strongest model can't settle goes to a person. The known answers are a set a person checked
   (`judgements\known.curated.jsonl`, each with the input it was checked on), about ten a type whose answers the game's
@@ -1298,9 +1301,11 @@ quoting it anywhere new.
   and items (the page's item table) it requires, names and counts only (build ruling, 2026-12-18); the answer is two or three
   lines of at most 160 characters, each naming its section, and a line whose section is not the question's or that
   names a number or proper name its section, the quest's name, objectives, keys and items do not hold (a possessive
-  or plural s counts as the name) is refused at the import
+  or plural s counts as the name; a number is read whole, with a leading point or thousands separators, ".338" or
+  "1,000,000") is refused at the import
   and again for the draft. A `picture` question asks which of the quest's objectives with a map a gallery picture of
-  its page shows (none for an item, a reward or a person), outside Rewards and Requirements and without the pictures
+  its page shows (none for an item, a reward or a person, or a picture of what a kind of thing looks like in general;
+  build ruling, 2026-12-19), outside Rewards and Requirements and without the pictures
   that may be maps, which the wiki-maps step reads; the place stays open (`place` null). Credits come from the file
   pages (`WikiApi.FilePagesAsync`, 50 files a request, kept in the shared cache's `wiki\credits.json`): the current
   file's uploader from imageinfo, the page's own licence template (Creative Commons or public domain), the site's
