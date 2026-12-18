@@ -132,6 +132,9 @@ The rail keeps its 384 DIP width. From the top:
      read whole. Absent when nothing is active. It follows the filters and the search as every group does *(spec
      ruling)*; the `Active` chip stays;
   4. `Story`: story chapters, which belong to no trader (owner, 2026-12-12; approved from the mock-up);
+     **A story step's name** (owner, 2026-12-18): `{chapter} · part {number}`, the chapter's name and the step's
+     1-based place in the chapter's list of steps, wherever a step shows: SPT's texts name 2 of the 189 steps. Nothing
+     shows a step yet;
   5. one group per trader in the strip's order, head `{trader} · {done} of {count} done`, plus ` · {n} can't follow`
      where it has quests the logs can't follow (those stay out of both counts). Rows by level.
      **Level order keeps quest lines together** (owner, 2026-12-18): a row sorts by its quest's level where the data
@@ -787,6 +790,7 @@ today's are reused.
 | details, under the name | {trader} · from level {playerLevel} · loyalty {loyaltyLevel} · needed for Kappa · needed for Lightkeeper |
 | details, state lines | Active · from the game log, {date} (today's) · Done · from the game log, {date} · Done · because {quest} needs it (reuse today's implied source) · Failed · from the game log, {date} (reuse today's failure/source) · Available · start it at {trader} · Locked · needs {quests} · Locked · from level {playerLevel} |
 | details, a story chapter's trader | Story |
+| a story step's name (planned, `QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
 | details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |
