@@ -275,6 +275,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             Artwork = new ArtworkProvider(new ArtworkCache(new CachedHttp(http, paths.ArtworkCache)), paths.PictureCache,
                 new CachedHttp(http, paths.MapTileCache));
             Art = new GameArt(http, paths.GameArtCache);
+            OpenQuestPictures();
             if (Enum.TryParse<GameMode>(_store.GetSetting("mode"), out var savedMode) && savedMode != GameMode.Unknown)
                 _mode = savedMode;
             _deleteScreenshots = DeleteScreenshotsOn(_store.GetSetting(DeleteScreenshotsSetting));
@@ -1002,6 +1003,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     AppLog.Warn(line);
                 else
                     AppLog.Info(line);
+                LogQuestCorrections(data);
                 MissingLanguageSaid(data);
                 if (data.LanguageFailure is { } failure)
                     LanguageNotLoaded(mode, failure);
@@ -1992,6 +1994,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             id => tasks?.GetValueOrDefault(id)?.TaskRequirements?.Select(r => new QuestRequirement(r.Task, r.Status ?? [])) ?? [],
             id => tasks?.GetValueOrDefault(id)?.Name ?? id);
         var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToList();
+        PrefetchQuestPictures(active);
         // A picked quest the log reports completed or failed has nothing left to do: it leaves the picks by itself.
         foreach (var done in _picks?.Prune(_mode, _quests) ?? [])
             Study.Ui("unpick", ("quest", done), ("how", "done"));

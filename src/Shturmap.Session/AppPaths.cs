@@ -108,6 +108,9 @@ public sealed class AppPaths(string root, string? cacheRoot = null, DataFolderKi
     /// <summary>Trader portraits and item icons from tarkov.dev, fetched when first shown.</summary>
     public string GameArtCache => Path.Combine(CacheRoot, "game-art");
 
+    /// <summary>The wiki's pictures of the quests' places, fetched for the quest view (docs/QUESTVIEW.md §10).</summary>
+    public string WikiPictureCache => Path.Combine(CacheRoot, "wiki-pictures");
+
     /// <summary>tarkov.dev's tile renders of the maps without SVG artwork, fetched as a view needs them.</summary>
     public string MapTileCache => Path.Combine(CacheRoot, "map-tiles");
 

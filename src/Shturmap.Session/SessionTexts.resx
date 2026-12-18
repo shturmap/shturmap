@@ -932,4 +932,72 @@
     <value>Lightkeeper: {done} of {all} done, {left} to go</value>
     <comment>Quest view, a row under the filters: the quests marked as needed for Lightkeeper (the trader, the game's name). {done}: how many are done. {all}: how many are marked. {left}: how many are not done yet.</comment>
   </data>
+  <data name="QuestViewBriefHead" xml:space="preserve">
+    <value>Raid brief</value>
+    <comment>Quest view, the head of a quest's raid brief, under the quest's head in the details and in a raid (a section label, shown in capitals): two or three short lines on where exactly, what to bring and the catch, taken from the quest's page on the Escape from Tarkov wiki.</comment>
+  </data>
+  <data name="QuestViewBriefCredit" xml:space="preserve">
+    <value>From the wiki · {licence}</value>
+    <comment>Quest view, the credit under a raid brief's lines. {licence}: the licence of the wiki's text, as the wiki names it, 'CC BY-NC-SA 3.0'. 'The wiki' is the Escape from Tarkov wiki.</comment>
+  </data>
+  <data name="QuestViewBriefSource" xml:space="preserve">
+    <value>[{n}]</value>
+    <comment>Quest view, the source mark after a raid brief's line, which opens the wiki page at the section the line came from. {n}: the line's number, 1.</comment>
+  </data>
+  <data name="QuestViewBriefSourceTip" xml:space="preserve">
+    <value>Wiki: {section}</value>
+    <comment>Quest view, the tooltip of a raid brief's source mark. {section}: the heading of the wiki page's section the line came from, as the wiki writes it, 'Guide'.</comment>
+  </data>
+  <data name="QuestViewBriefSourceName" xml:space="preserve">
+    <value>Source for line {n}: wiki, {section}</value>
+    <comment>Quest view, what a screen reader says for a raid brief's source mark. {n}: the line's number, 1. {section}: the heading of the wiki page's section the line came from, 'Guide'.</comment>
+  </data>
+  <data name="QuestViewPictureCredit" xml:space="preserve">
+    <value>Picture: {author} · {licence} · from the wiki</value>
+    <comment>Quest view, the credit under a picture of an objective's place, under its caption. {author}: who made the picture, as the wiki's file page names them. {licence}: its licence, as the file page names it, 'CC BY-NC-SA 3.0'. 'The wiki' is the Escape from Tarkov wiki.</comment>
+  </data>
+  <data name="QuestViewPictureShowLarger" xml:space="preserve">
+    <value>Show larger (Enter)</value>
+    <comment>Quest view, the tooltip of a picture of an objective's place: a click or Enter shows it larger in the details' place.</comment>
+  </data>
+  <data name="QuestViewPictureLoading" xml:space="preserve">
+    <value>Loading picture…</value>
+    <comment>Quest view, in a picture's frame while the picture is still being downloaded from the wiki.</comment>
+  </data>
+  <data name="QuestViewPictureFailed" xml:space="preserve">
+    <value>Picture didn't load.</value>
+    <comment>Quest view, in a picture's frame, beside a warning sign, when the picture couldn't be had from the wiki. A link to the picture's page on the wiki (QuestViewPictureOpenOnWiki) stands under it.</comment>
+  </data>
+  <data name="QuestViewPictureOpenOnWiki" xml:space="preserve">
+    <value>Open on the wiki ↗</value>
+    <comment>Quest view, a link under a picture that didn't load and in the larger view of a picture: opens the picture's own page on the Escape from Tarkov wiki in the browser. The arrow says it leaves Shturmap.</comment>
+  </data>
+  <data name="QuestViewPicturesOffline" xml:space="preserve">
+    <value>Pictures need the internet; everything else here works without them.</value>
+    <comment>Quest view, the chosen quest's details out of a raid: one line in place of the pictures of its objectives' places when there is no connection and none of them was downloaded before.</comment>
+  </data>
+  <data name="QuestViewPicturesOfflineInRaid" xml:space="preserve">
+    <value>No pictures: they were fetched before the raid only where there was a connection.</value>
+    <comment>Quest view in a raid: one line in place of the pictures of the quest's places when there is no connection and none of them was downloaded before the raid. Shturmap downloads the pictures of active quests at its start and when a quest becomes active.</comment>
+  </data>
+  <data name="QuestViewPictureLargerHead" xml:space="preserve">
+    <value>{quest} · picture {k} of {n}</value>
+    <comment>Quest view, the head of a picture shown larger in the details' place. {quest}: the quest's name. {k}: which picture it is among the pictures of that objective's place, 2. {n}: how many there are, 3.</comment>
+  </data>
+  <data name="QuestViewPictureClose" xml:space="preserve">
+    <value>Close</value>
+    <comment>Quest view, the button at the head of a picture shown larger: closes it and returns to the details.</comment>
+  </data>
+  <data name="QuestViewPictureName" xml:space="preserve">
+    <value>Picture: {caption}</value>
+    <comment>Quest view, what a screen reader says for a picture of an objective's place. {caption}: the picture's caption from the wiki, or its file name where it has none.</comment>
+  </data>
+  <data name="QuestViewPictureContext" xml:space="preserve">
+    <value>{objective} · {map} · {place}</value>
+    <comment>Quest view, the line under a picture shown larger: what it shows. {objective}: the objective's text. {map}: the map's name. {place}: the place's name.</comment>
+  </data>
+  <data name="QuestViewPictureContextNoPlace" xml:space="preserve">
+    <value>{objective} · {map}</value>
+    <comment>Quest view, as QuestViewPictureContext for a picture whose place has no name. {objective}: the objective's text. {map}: the map's name.</comment>
+  </data>
 </root>

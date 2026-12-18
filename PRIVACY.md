@@ -79,6 +79,15 @@ or position is sent with them. On those
 three maps the part displayed in a raid is usually the part you are in, so the requests for its picture can show
 roughly where on the map that is, to tarkov.dev's image service and to no one else.
 
+Shturmap's own corrections to the quest data (facts checked against the Escape from Tarkov wiki, and the short raid
+briefs taken from it) are downloaded from Shturmap's repository on GitHub's file hosting with the quest data, at most
+once an hour. The quest view shows the wiki's pictures of a quest's places, downloaded from the Escape from Tarkov
+wiki (operated by Fandom, Inc., USA): first the picture's address from the wiki, then the picture, each request naming
+the wiki page the picture is on. Shturmap fetches them for the quests your game log shows active, at start and when a
+quest becomes active, and for a quest you open when its pictures aren't kept yet; each is kept in the download cache
+and asked about again at most once a week. Fandom sees your internet address and which pictures are asked for, so
+the requests show which quests you have active or looked at. No account, profile or position is sent with them.
+
 What is never sent
 ------------------
 Your Windows user folder is masked in everything that is sent (written as %USERPROFILE%), as are your user name

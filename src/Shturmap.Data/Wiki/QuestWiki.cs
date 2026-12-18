@@ -1,0 +1,115 @@
+using System.Text.Json.Nodes;
+
+namespace Shturmap.Data.Wiki;
+
+/// <summary>A line of a raid brief and the wiki section it came from: its heading as the page shows it, and the anchor
+/// the source mark opens the page at (docs/QUESTVIEW.md §9).</summary>
+public sealed record RaidBriefLine(string Text, string Section, string Anchor);
+
+/// <summary>
+/// A quest's raid brief, two or three lines written in the developer check from the quest's wiki page and shipped in
+/// the corrections file under its licence (docs/QUESTVIEW.md §9, §11): the page and revision the lines were checked
+/// against, its language and the licence its credit names.
+/// </summary>
+public sealed record RaidBrief(string Quest, string Language, long Page, long Revision, string Title, string Licence,
+    IReadOnlyList<RaidBriefLine> Lines)
+{
+    /// <summary>The quest's wiki page, where the brief came from.</summary>
+    public Uri PageUrl => QuestWiki.PageUrl(Title);
+
+    /// <summary>The wiki page at the line's section: where its source mark leads.</summary>
+    public Uri SourceOf(RaidBriefLine line) => QuestWiki.PageUrl(Title, line.Anchor);
+}
+
+/// <summary>
+/// One of the wiki's pictures of an objective's place, as the developer check reviewed it (docs/QUESTVIEW.md §10): the
+/// quest, objective and place it belongs to, the quest page it is shown on (the Referer of its request), its file, the
+/// file's own page, author and licence, and its caption where the wiki gives one.
+/// </summary>
+public sealed record QuestPicture(string Quest, string Objective, string? Place, string Page, string File, Uri FilePage,
+    string Author, string Licence, string? Caption)
+{
+    /// <summary>The caption, or the file's title without "File:" where it has none.</summary>
+    public string Shown => Caption ?? File["File:".Length..];
+}
+
+/// <summary>The pictures of one objective's place, in the order the corrections file gives them.</summary>
+public sealed record QuestPictureSet(string Quest, string Objective, string? Place, IReadOnlyList<QuestPicture> Pictures);
+
+/// <summary>
+/// Reads the raid briefs and picture associations of the corrections file. A record without what its display needs
+/// (a resolvable source for a brief line; a file page, author and licence for a picture) is left out on its own, never
+/// completed here, and never stops the file's facts from applying.
+/// </summary>
+public static class QuestWiki
+{
+    public const string Host = "escapefromtarkov.fandom.com";
+
+    /// <summary>A wiki page's address, with its section's anchor where given.</summary>
+    public static Uri PageUrl(string title, string? anchor = null)
+    {
+        var path = Uri.EscapeDataString(title.Replace(' ', '_')).Replace("%2F", "/", StringComparison.Ordinal)
+            .Replace("%3A", ":", StringComparison.Ordinal);
+        var fragment = string.IsNullOrEmpty(anchor) ? "" : "#" + Uri.EscapeDataString(anchor.Replace(' ', '_'));
+        return new Uri($"https://{Host}/wiki/{path}{fragment}");
+    }
+
+    /// <summary>Whether the address is a file's page on the wiki, over https.</summary>
+    public static bool IsFilePage(Uri? uri) =>
+        uri is { IsAbsoluteUri: true } && uri.Scheme == Uri.UriSchemeHttps && string.Equals(uri.IdnHost, Host, StringComparison.OrdinalIgnoreCase)
+        && uri.AbsolutePath.StartsWith("/wiki/File:", StringComparison.Ordinal);
+
+    public static IReadOnlyList<RaidBrief> ReadBriefs(JsonNode? node)
+    {
+        var briefs = new List<RaidBrief>();
+        foreach (var entry in (node as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (Text(entry["quest"]) is not { } quest || Text(entry["lang"]) is not { } language || Number(entry["page"]) is not { } page
+                || Number(entry["rev"]) is not { } rev || Text(entry["title"]) is not { } title || Text(entry["licence"]) is not { } licence)
+                continue;
+            var lines = (entry["lines"] as JsonArray ?? []).OfType<JsonObject>()
+                .Select(l => Text(l["text"]) is { } text && Text(l["section"]) is { } section && Text(l["anchor"]) is { } anchor
+                    && !anchor.Contains('#') ? new RaidBriefLine(text, section, anchor) : null)
+                .OfType<RaidBriefLine>().ToList();
+            if (lines.Count > 0 && !briefs.Any(b => b.Quest == quest && b.Language == language))
+                briefs.Add(new RaidBrief(quest, language, page, rev, title, licence, lines));
+        }
+        return briefs;
+    }
+
+    public static IReadOnlyList<QuestPicture> ReadPictures(JsonNode? node)
+    {
+        var pictures = new List<QuestPicture>();
+        foreach (var entry in (node as JsonArray ?? []).OfType<JsonObject>())
+        {
+            if (Text(entry["quest"]) is not { } quest || Text(entry["objective"]) is not { } objective || Text(entry["page"]) is not { } page
+                || Text(entry["file"]) is not { Length: > 5 } file || !file.StartsWith("File:", StringComparison.Ordinal)
+                || !Uri.TryCreate(Text(entry["filePage"]), UriKind.Absolute, out var filePage) || !IsFilePage(filePage)
+                || Text(entry["author"]) is not { } author || Text(entry["licence"]) is not { } licence)
+                continue;
+            var place = entry["place"] is null ? null : Text(entry["place"]);
+            if (entry["place"] is not null && place is null)
+                continue;
+            pictures.Add(new QuestPicture(quest, objective, place, page, file, filePage, author, licence, Text(entry["caption"])));
+        }
+        return pictures;
+    }
+
+    /// <summary>A quest's picture sets, by objective and place in the order their first picture comes.</summary>
+    public static IReadOnlyList<QuestPictureSet> SetsOf(IEnumerable<QuestPicture> pictures, string quest) =>
+        pictures.Where(p => p.Quest == quest).GroupBy(p => (p.Objective, p.Place))
+            .Select(g => new QuestPictureSet(quest, g.Key.Objective, g.Key.Place, g.ToList())).ToList();
+
+    /// <summary>The quest's brief in the language, else its English one (owner, 2026-12-13; docs/QUESTVIEW.md §11).</summary>
+    public static RaidBrief? BriefOf(IEnumerable<RaidBrief> briefs, string quest, string language)
+    {
+        var all = briefs.Where(b => b.Quest == quest).ToList();
+        return all.FirstOrDefault(b => b.Language == language) ?? all.FirstOrDefault(b => b.Language == "en");
+    }
+
+    private static string? Text(JsonNode? node) =>
+        node is JsonValue v && v.TryGetValue<string>(out var s) && s.Trim().Length > 0 ? s.Trim() : null;
+
+    private static long? Number(JsonNode? node) =>
+        node is JsonValue v && v.TryGetValue<long>(out var n) && n > 0 ? n : null;
+}

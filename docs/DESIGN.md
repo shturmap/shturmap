@@ -1241,6 +1241,23 @@ quoting it anywhere new.
   most are in-game screenshots, and stopped if the wiki's operator objects. The briefs live in
   Shturmap's corrections file, under CC BY-NC-SA 4.0 with the wiki's credit, and reach players with it (owner,
   2026-12-12).
+  **How it is fetched** *(build rulings, 2026-12-18; the quest view's data side)*. The corrections file is fetched at
+  runtime from the repository, `data/quest-corrections.json` on `main` through `raw.githubusercontent.com`
+  (`GameDataLoader.CorrectionsUri`; an hour's copy, revalidated with its ETag; none published is not asked again within
+  the hour), so a push to `main` publishes it. The build's copy stands in where the download is missing, fails or has a
+  format the build can't read, and the later `run` of the two applies; neither is part of the data load's success or
+  of its being offline. Beside the facts, format 1 carries `briefs` (quest id, language, page id, revision, page title,
+  licence and lines, each with its text, section heading and anchor) and `pictures` (quest, objective and place ids,
+  the quest page the picture is shown on, file title, file page, author, licence, caption where the wiki has one; a
+  set's order is the file's), read by `QuestWiki`; a record without its source, file page, author or licence is left
+  out on its own, and never stops the facts from applying. The pictures come through the app's only client for the
+  wiki, `QuestPictureFetcher`, apart from `CachedHttp` (which keeps refusing the wiki): GET only, to `api.php`
+  (imageinfo, 50 files a request) and to the wiki's own folder on its image host, no redirect followed, one request
+  at a time and 1.1 s apart, with `CachedHttp.UserAgent`. A picture is kept in the shared cache's `wiki-pictures`
+  (the SHA-1 of its file title, with the file's SHA-1 in a note beside it), shown from there offline, and asked about
+  again at most once a week: downloaded only when the file's SHA-1 changed. Each file is tried once per run; a 403,
+  429 or a challenge stops every further wiki request of the run, and the app log says so. Nothing is fetched while
+  the file has no picture records.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.

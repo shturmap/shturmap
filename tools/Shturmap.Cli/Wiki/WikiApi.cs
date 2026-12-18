@@ -15,9 +15,9 @@ internal sealed record WikiMember(long PageId, string Title, bool Subcategory);
 internal sealed record WikiPageSource(string Title, long PageId, long RevId, long ParentId, DateTimeOffset Timestamp, DateTimeOffset ReadAt, string Content);
 
 /// <summary>
-/// The developer's wiki-check asks the Escape from Tarkov wiki's MediaWiki API, and nothing else. This is the only
-/// code that contacts the wiki, and it lives in the developer CLI only (tools\Shturmap.Cli): the app's own client
-/// (Shturmap.Data's CachedHttp) keeps refusing the wiki (AllowedHostsTests). Requests go in batches of
+/// The developer's wiki-check asks the Escape from Tarkov wiki's MediaWiki API, and nothing else. It lives in the
+/// developer CLI only (tools\Shturmap.Cli); the app asks the wiki only for the quest view's pictures, with a client of
+/// its own (Shturmap.Data's QuestPictureFetcher), and its CachedHttp keeps refusing the wiki (AllowedHostsTests). Requests go in batches of
 /// <see cref="Batch"/> titles and carry the app's User-Agent; a page's source is kept in the shared cache's wiki
 /// folder as &lt;pageid&gt;-&lt;revid&gt;.json, so a revision is downloaded once and old ones stay for later diffs.
 /// </summary>
