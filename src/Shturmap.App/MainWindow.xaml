@@ -939,7 +939,7 @@
             </Button>
           </Grid>
           <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3). -->
-          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfNot(ViewModel.QuestsUp), Mode=OneWay}">
+          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}">
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
             <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
                  "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
@@ -985,7 +985,7 @@
              width, the portrait and its count scaling down with them, and from ten traders the count stands on the
              portrait as a badge (Rules.TraderStrip). -->
         <ItemsControl x:Name="TraderPortraits" Grid.Row="1" Margin="16,8,16,0" IsTabStop="False"
-                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.QuestsUp), Mode=OneWay}">
+                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.PlanRailUp), Mode=OneWay}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
@@ -1015,7 +1015,7 @@
         <!-- The quest view's fixed part (docs/QUESTVIEW.md §3): the trader strip as a filter (a click shows only that
              trader's quests, the portrait held; another click, or another portrait, lifts or moves it), the state chips,
              and the goals' counts. It doesn't scroll. -->
-        <StackPanel x:Name="QuestRailFixed" Grid.Row="1" Margin="16,8,16,0" Spacing="10" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsUp), Mode=OneWay}">
+        <StackPanel x:Name="QuestRailFixed" Grid.Row="1" Margin="16,8,16,0" Spacing="10" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}">
           <ItemsControl x:Name="QuestTraderPortraits" IsTabStop="False" ItemsSource="{x:Bind ViewModel.QuestTraders, Mode=OneWay}"
                         Visibility="{x:Bind ShownIfAny(ViewModel.QuestTraders), Mode=OneWay}">
             <ItemsControl.ItemsPanel>
@@ -1131,9 +1131,9 @@
              lines, the extract rows, BRING in a raid), while Plan's card had the app's own through its button. -->
         <!-- The quest view's list (docs/QUESTVIEW.md §3; Controls.QuestRows): the search's count and unlocks, Active, and a
              group per trader. -->
-        <controls:QuestRows x:Name="QuestListRows" Grid.Row="3" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsUp), Mode=OneWay}" />
+        <controls:QuestRows x:Name="QuestListRows" Grid.Row="3" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}" />
         <ScrollViewer x:Name="RailScroll" Grid.Row="3" Padding="{x:Bind RailPadding(ViewModel.DeskUp), Mode=OneWay}" ViewChanged="OnRailScrolled"
-                      Visibility="{x:Bind ShownIfNot(ViewModel.QuestsUp), Mode=OneWay}"
+                      Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}"
                       FontFamily="{StaticResource UiFont}" Foreground="{StaticResource InkBrush}">
           <StackPanel>
             <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintOutsideRaid(ViewModel.Hint, ViewModel.InRaid, ViewModel.DeskUp), Mode=OneWay}"

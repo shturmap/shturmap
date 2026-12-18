@@ -83,6 +83,12 @@ internal sealed partial class QuestRows : Grid
             return;
         }
         _pending = null;
+        // The same rows in the same order: only their words and marks change, nothing moves.
+        if (keys.SequenceEqual(_order))
+        {
+            Fill(view, chosen);
+            return;
+        }
         Apply(view, chosen, keys, motion && _order.Count > 0);
     }
 
@@ -267,10 +273,10 @@ internal sealed partial class QuestRows : Grid
     private FrameworkElement Make(string key)
     {
         if (key == "line")
-            return new TextBlock { Tag = key, Style = Style("NoteText"), Margin = new Thickness(0, 14, 0, 0) };
+            return new TextBlock { Tag = key, Style = StyleOf("NoteText"), Margin = new Thickness(0, 14, 0, 0) };
         if (key.StartsWith("head:", StringComparison.Ordinal))
         {
-            var head = new TextBlock { Tag = key, Style = Style("EyebrowText"), Margin = new Thickness(0, 20, 0, 4), TextWrapping = TextWrapping.Wrap };
+            var head = new TextBlock { Tag = key, Style = StyleOf("EyebrowText"), Margin = new Thickness(0, 20, 0, 4), TextWrapping = TextWrapping.Wrap };
             AutomationProperties.SetHeadingLevel(head, Microsoft.UI.Xaml.Automation.Peers.AutomationHeadingLevel.Level2);
             return head;
         }
@@ -313,7 +319,7 @@ internal sealed partial class QuestRows : Grid
         }
     }
 
-    private static Style Style(string key) => (Style)Application.Current.Resources[key];
+    private static Style StyleOf(string key) => (Style)Application.Current.Resources[key];
 
     private static Brush Brush(string key) => (Brush)Application.Current.Resources[key];
 
@@ -327,12 +333,13 @@ internal sealed partial class QuestRows : Grid
         private readonly Rectangle _tint = new() { Fill = Brush("LinkBrush"), Opacity = 0, IsHitTestVisible = false };
         private readonly KindGlyph _glyph = new() { VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _name = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Border _kappa = Mark(ViewTexts.QuestsMarkKappaLetter, ViewTexts.QuestsMarkKappaTip);
-        private readonly Border _lightkeeper = Mark(ViewTexts.QuestsMarkLightkeeperLetter, ViewTexts.QuestsMarkLightkeeperTip);
+        private readonly Border _kappa = Mark();
+        private readonly Border _lightkeeper = Mark();
         private readonly TextBlock _level = new() { FontSize = 12, Foreground = Brush("MutedBrush"), MinWidth = 16, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
         private readonly Grid _state = new() { MinWidth = 12, VerticalAlignment = VerticalAlignment.Center };
         private readonly Picture _trader = new() { Size = 16, VerticalAlignment = VerticalAlignment.Center };
         private QuestMark? _mark;
+        private string? _language;
 
         public QuestRowButton(string key)
         {
@@ -365,8 +372,9 @@ internal sealed partial class QuestRows : Grid
             grid.Children.Add(element);
         }
 
-        // K or L: 9.5 bold in a 1 DIP LineStrong frame; its tooltip says what it means.
-        private static Border Mark(string letter, string meaning)
+        // K or L: 9.5 bold in a 1 DIP LineStrong frame; its tooltip says what it means (both set as the row is filled, so a
+        // new language reaches them).
+        private static Border Mark()
         {
             var mark = new Border
             {
@@ -374,9 +382,8 @@ internal sealed partial class QuestRows : Grid
                 BorderThickness = new Thickness(1),
                 Padding = new Thickness(3, 0, 3, 0),
                 VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = letter, FontSize = 9.5, FontWeight = Microsoft.UI.Text.FontWeights.Bold },
+                Child = new TextBlock { FontSize = 9.5, FontWeight = Microsoft.UI.Text.FontWeights.Bold },
             };
-            ToolTipService.SetToolTip(mark, meaning);
             AutomationProperties.SetAccessibilityView(mark, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
             return mark;
         }
@@ -391,12 +398,13 @@ internal sealed partial class QuestRows : Grid
             _name.Text = row.Name;
             _name.Foreground = Brush(quiet || row.Mark == QuestMark.Failed ? "MutedBrush" : "InkBrush");
             ToolTipService.SetToolTip(_name, row.Name);
-            _kappa.Visibility = row.Kappa ? Visibility.Visible : Visibility.Collapsed;
-            _lightkeeper.Visibility = row.Lightkeeper ? Visibility.Visible : Visibility.Collapsed;
+            SetMark(_kappa, row.Kappa, ViewTexts.QuestsMarkKappaLetter, ViewTexts.QuestsMarkKappaTip);
+            SetMark(_lightkeeper, row.Lightkeeper, ViewTexts.QuestsMarkLightkeeperLetter, ViewTexts.QuestsMarkLightkeeperTip);
             _level.Text = row.Level > 0 ? row.Level.ToString(Core.UiLanguage.Culture) : "";
-            if (_mark != row.Mark)
+            if (_mark != row.Mark || _language != Core.UiLanguage.Code)
             {
                 _mark = row.Mark;
+                _language = Core.UiLanguage.Code;
                 _state.Children.Clear();
                 if (StateMark(row.Mark) is { } mark)
                 {
@@ -420,12 +428,21 @@ internal sealed partial class QuestRows : Grid
             AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsChosen : "");
         }
 
+        private static void SetMark(Border mark, bool shown, string letter, string meaning)
+        {
+            mark.Visibility = shown ? Visibility.Visible : Visibility.Collapsed;
+            if (!shown)
+                return;
+            ((TextBlock)mark.Child).Text = letter;
+            ToolTipService.SetToolTip(mark, meaning);
+        }
+
         // Active: a filled 9 DIP square in amber; done: a check, muted; failed: the word, muted; not started: none.
         private static FrameworkElement? StateMark(QuestMark mark) => mark switch
         {
             QuestMark.Active => new Rectangle { Width = 9, Height = 9, Fill = Brush("AmberBrush"), HorizontalAlignment = HorizontalAlignment.Center },
             QuestMark.Done => new FontIcon { Glyph = "", FontSize = 11, Foreground = Brush("MutedBrush"), HorizontalAlignment = HorizontalAlignment.Center },
-            QuestMark.Failed => new TextBlock { Text = Caps.Of(QuestList.StateWord(mark)), Style = Style("StatusText"), FontSize = 10.5, Foreground = Brush("MutedBrush") },
+            QuestMark.Failed => new TextBlock { Text = Caps.Of(QuestList.StateWord(mark)), Style = StyleOf("StatusText"), FontSize = 10.5, Foreground = Brush("MutedBrush") },
             _ => null,
         };
     }
@@ -438,7 +455,7 @@ internal sealed partial class QuestRows : Grid
     {
         private readonly Picture _cell = new() { Size = 30, VerticalAlignment = VerticalAlignment.Center };
         private readonly TextBlock _name = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
-        private readonly TextBlock _line = new() { Style = Style("NoteText") };
+        private readonly TextBlock _line = new() { Style = StyleOf("NoteText") };
 
         public UnlockLine(string key)
         {

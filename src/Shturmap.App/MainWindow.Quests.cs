@@ -62,6 +62,7 @@ public sealed partial class MainWindow
         MakeQuestChips();
         // Focused, the field wears the app's focus ring colour (docs/QUESTVIEW.md §4).
         QuestSearch.Resources["TextControlBorderBrushFocused"] = Application.Current.Resources["SystemControlFocusVisualPrimaryBrush"];
+        QuestSearch.Resources["TextControlBorderThemeThicknessFocused"] = new Thickness(2);
         QuestSearch.Resources["TextControlBackgroundFocused"] = Resource("CardBrush");
         QuestSearch.Resources["TextControlBackgroundPointerOver"] = Resource("CardBrush");
         QuestSearch.Resources["TextControlBorderBrushPointerOver"] = Resource("LineStrongBrush");
@@ -92,18 +93,34 @@ public sealed partial class MainWindow
         SlideQuests(_questsChosen, motion ?? QuestsMotion);
     }
 
-    // The view comes over the map from its right edge, its rail body fading in; back, it slides out to the right and
-    // Plan's rail body fades in (§12). With the effects off, in a snapshot and for a raid, at once.
+    // The view comes over the map from its right edge, its rail body fading in as the old one fades out; back, it slides
+    // out to the right and Plan's rail body comes the same way (§12). With the effects off, in a snapshot and for a raid,
+    // at once.
     private void SlideQuests(bool up, bool motion)
     {
         QuestMotion.Settle(QuestPanel);
+        var old = RailBodies(!up).ToList();
+        foreach (var body in old.Concat(RailBodies(up)))
+            QuestMotion.Settle(body);
+        ViewModel.QuestsRailUp = true;
+        ViewModel.PlanRailUp = true;
         if (!motion)
         {
             QuestPanel.Visibility = up ? Visibility.Visible : Visibility.Collapsed;
-            foreach (var body in RailBodies())
-                QuestMotion.Settle(body);
+            ShowRailBody(up);
             return;
         }
+        // The old body fades out over 105 ms and goes; a change back in the meantime keeps it.
+        var shown = up;
+        foreach (var body in old)
+            QuestMotion.Run(body, null, null, 0, 105, QuestMotion.Out, done: () =>
+            {
+                if (_questsChosen == shown)
+                {
+                    ShowRailBody(shown);
+                    QuestMotion.Settle(body);
+                }
+            });
         var width = MapPanel.ActualWidth;
         if (up)
         {
@@ -122,17 +139,23 @@ public sealed partial class MainWindow
                 }
             });
         }
-        foreach (var body in RailBodies())
+        foreach (var body in RailBodies(up))
         {
             body.Opacity = 0;
             QuestMotion.Run(body, null, null, 1, 165, QuestMotion.Out, delay: 75);
         }
     }
 
-    // The rail's body of the view now shown: the quest view's fixed part and list, or Plan's (and the desk's) MAP list,
+    // The rail's body of a view: the quest view's fixed part and list, or Plan's (and the desk's and the raid's) MAP list,
     // trader strip and what scrolls.
-    private IEnumerable<UIElement> RailBodies() =>
-        _questsChosen ? [QuestRailFixed, QuestListRows] : [PlanMapPart, TraderPortraits, RailScroll];
+    private IEnumerable<UIElement> RailBodies(bool quests) =>
+        quests ? [QuestRailFixed, QuestListRows] : [PlanMapPart, TraderPortraits, RailScroll];
+
+    private void ShowRailBody(bool quests)
+    {
+        ViewModel.QuestsRailUp = quests;
+        ViewModel.PlanRailUp = !quests;
+    }
 
     // Each snapshot: a raid takes the window (at once, under the RAID LOADING cue), a new mode starts the memory afresh,
     // and the list and details follow what changed.
@@ -485,5 +508,5 @@ public sealed partial class MainWindow
 
     public Visibility ShownIfNeither(bool a, bool b) => a || b ? Visibility.Collapsed : Visibility.Visible;
 
-    public Visibility PlanStripShown(IReadOnlyList<TraderChip>? traders, bool questsUp) => !questsUp && traders is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PlanStripShown(IReadOnlyList<TraderChip>? traders, bool planRail) => planRail && traders is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
 }

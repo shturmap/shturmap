@@ -39,7 +39,8 @@
 
   <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
        nothing is cut. -->
-  <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="False">
+  <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="True"
+                AutomationProperties.Name="{x:Bind Details.Card.Name}">
     <StackPanel x:Name="Body" Padding="16,12,16,24" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
 
       <!-- The head: the trader's portrait, the type glyph and the name (it opens the quest card, where ticks and notes are),

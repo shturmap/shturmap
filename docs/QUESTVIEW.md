@@ -722,10 +722,10 @@ map and rail under the RAID LOADING cue, without travelling Plan rows or a view 
 (DESIGN.md §4 principle 3) *(spec ruling, 2026-12-18)*.
 
 The quest view's own entrance, exit and rail-body fades above remain approved.
-*As built out of a raid (2026-12-18)*: the entrance and exit slides, the new rail body's fade-in, another quest's
+*As built out of a raid (2026-12-18)*: the entrance and exit slides with the rail bodies' fades, another quest's
 details and the list's re-orders (travel, entry from 6 DIP below, leaving rows fading where they stood, a row
-travelling more than 8 DIP drawn above). Not yet built: the old rail body's 105 ms fade-out (it goes at once) and the
-travelling row's shadow beyond 60 DIP. Rows outside the list's viewport and its neighbouring screens stand at once. Plan and Desk keep today's immediate
+travelling more than 8 DIP drawn above). Not yet built: the travelling row's shadow beyond 60 DIP. Rows outside the
+list's viewport and the screens beside it stand at once. Plan and Desk keep today's immediate
 replacement of map/desk and rail contents (DESIGN.md, "The stash desk", *When the desk comes and goes*), and their
 switch changes at once *(spec ruling, 2026-12-18)*.
 
