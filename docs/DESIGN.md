@@ -1584,6 +1584,11 @@ quoting it anywhere new.
     the quest's card, one of its places on the map) the quest stays lit and that objective is marked within it; on a
     need cell beside a quest's name, or on the gold line that names one key, it is that item (the review of
     2026-10-04; "Visual language", linked highlight).
+13. **Up and down, never sideways** (owner, 2026-12-18). A mouse wheel scrolls up and down, so nothing the player
+    reads or chooses scrolls sideways, at any window size, in a raid or out of it: lists, cards, details, graphs and
+    strips fit their width; the map, which pans, is no list. Text wraps, tiles and columns narrow, rows of tiles or
+    tabs wrap, far columns go. A scroller wider than its viewport is a defect, not a fallback. docs/QUESTVIEW.md (its
+    head, §§5, 6 and 8) applies it to the quest view.
 
 ### Design system
 

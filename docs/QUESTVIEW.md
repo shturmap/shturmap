@@ -27,7 +27,7 @@ Windows' setting times the app's step, capped at 225 %, through its text-sizing 
 boxes, rail and details widths and the 1100 DIP width breakpoint do not scale. The smallest window keeps 900 DIP
 width and grows to `560 + 410 × (factor − 1)` DIP high, limited by the monitor's work area, as today. The fixed
 sizes below describe the 100 % layout; they do not establish that its contents fit at every text size. Every example
-name in this document is invented, as in the mock-up.
+name in this document is invented, as in the mock-up; a quest named as a fact of today's data is the game's own.
 
 **Content fit** *(build ruling)*: the named control and tile heights are minimums at 100 %, not clipping boxes.
 Measure the text at the current language and text size, keep the specified padding and widths, and let controls,
@@ -41,14 +41,28 @@ controls remain reachable by Tab. The details retain their own scroller. This is
 height or text size; it does not change the width breakpoint or the content omissions in §8.
 
 **Built out of a raid, slice 1** *(build ruling, 2026-12-18)*: §2's entry points out of a raid, §3, §4, §7 out of a
-raid (without the brief, the pictures and the sources line), their motions (§12) and texts (§13). The web (§5), the ways
-(§6), the raid (§8), the briefs (§9) and the pictures (§10) follow; where the built parts would lead to them, the entry
-is left out (no `Show the way`, no way's line or group), not shown doing nothing. This text moves into DESIGN.md
-once the view's parts out of a raid have all landed.
+raid (without the brief, the pictures and the sources line), their motions (§12) and texts (§13). The web (§5), the
+answers (§6), the raid (§8), the briefs (§9) and the pictures (§10) follow; where the built parts would lead to them,
+the entry is left out (no question buttons, no answer), not shown doing nothing. This text moves into DESIGN.md once
+the view's parts out of a raid have all landed.
 
 **Built out of a raid, slice 2** *(build ruling, 2026-12-18)*: §5's web around one quest, with the details beside it
-or under it as §5 places them, its motion (§12) and texts (§13). The ways' web (§6) follows with the ways. Slice 1's
-interim placing, the details alone in the web's place, at most 720 DIP from the left, is gone.
+or under it as §5 places them, its motion (§12) and texts (§13); built and merged. Slice 1's interim placing, the
+details alone in the web's place, at most 720 DIP from the left, is gone. Still to build out of a raid: the map
+filter, `Not seen yet` and `Could start` (§3), the answers and the goal graph (§6), and the web's fit without sideways
+scrolling (§5), which replaces the sideways fallback slice 2 built.
+
+**Answers and the goal graph** (owner, 2026-12-18, from the quests mock-up v4, after four rounds that day): the list
+leads; a question turns it into its complete answer; a goal graph in the middle explains an answer that branches or
+joins. They replace the ways of the earlier §6 and their line at the search. There is no overview of the whole quest
+network (owner, 2026-12-18): the data's quest links are too sparse for one to read, most quests needing no other
+quest, and an answer drawn in it was a knot of lines.
+
+**Up and down, never sideways** (owner, 2026-12-18; DESIGN.md §4, principle 13): a mouse wheel scrolls up and down, so
+nothing in the quest view scrolls sideways at any window size, the raid's included. The list, the answer's header,
+the details, the web (§5), the goal graph (§6) and the raid's quest strip (§8) fit their width: names wrap, tiles and
+columns narrow, steps and tabs wrap into rows, far columns go. A scroller wider than its viewport is a defect; every
+state is checked at 1600 × 900 and 1920 × 1080, and the stacked form below 1100 DIP keeps the rule.
 
 ## 1. What it is, and why
 
@@ -56,15 +70,18 @@ interim placing, the details alone in the web's place, at most 720 DIP from the 
   unlocks and long goals (Kappa, Lightkeeper) as much as by map, and the quest card shows one quest at a time with no
   way along its line. **Departs from DESIGN.md**, §1 (the three questions; "When in doubt, leave it out").
 - **Out of a raid**, a view of its own in the map's place, beside Plan and the desk: every quest in a list, a search,
-  a web around one quest or the way to a goal, and the chosen quest's details.
+  a map filter for planning a raid, answers to the player's questions (what a quest still needs, what it opens, what
+  is left for Kappa or Lightkeeper) with a goal graph where an answer branches, a web around one quest, and the
+  chosen quest's details.
 - **In a raid**, information only, never the web (owner, 2026-12-12): the rail keeps the raid card's head, NEXT and
   EXIT, and becomes the details of the quest nearest to the player, so the brief, the open objectives with distance
   and direction, gear and landmark pictures stand beside a map that keeps all the remaining width. Nothing in it needs
   a click (principle 1); a pin is optional.
 - **Quest states come from the logs alone** (principle 7). A quest whose state the logs cannot carry says so and gets
-  no guessed state (§3, *Honest states*). The view shows ticks and never sets them: the quest card stays the one place
-  to tick an objective (DESIGN.md "Quest cards", *Ticks*). An ordinary quest with no observation is not evidence
-  of availability or a lock: a quest begun before the oldest log is unknown (DESIGN.md §8, *Quest progress*).
+  no guessed state (§3, *Honest states*). A quest the logs have never shown is `Not seen yet` (owner, 2026-12-18): the
+  logs never prove that a quest was not started. The view shows ticks and never sets them: the quest card stays the
+  one place to tick an objective (DESIGN.md "Quest cards", *Ticks*). An ordinary quest with no observation is not
+  evidence of availability or a lock: a quest begun before the oldest log is unknown (DESIGN.md §8, *Quest progress*).
   Completion inferred from a later quest remains identified as inferred, rather than a dated log event (§7).
 
 ## 2. Entry points
@@ -89,48 +106,65 @@ interim placing, the details alone in the web's place, at most 720 DIP from the 
   loading takes the window from the quest view as it does from the desk: the view is replaced by the raid map and
   rail at once, under today's RAID LOADING cue (DESIGN.md §4 principle 3 and "The stash desk",
   *When the desk comes and goes*) *(spec ruling, 2026-12-18)*; the raid's end goes back to Plan, as today.
-- **View memory** *(build ruling)*: keep selection, search, chips, trader/Story filter, way, Show all and scroll
-  positions in memory while this window stays in the same game mode, across Plan/Desk/Quests, screenshots and raids.
-  Choosing QUESTS again changes none of them. A restart or mode change starts with the empty filters/search already
-  specified, no way, scroll at the start, and the first quest in catalogue order selected; with no catalogue yet,
-  leave web and details empty until it arrives. Reconcile retained ids against accepted data, keeping surviving ids;
-  if the selected quest disappears, use the first remaining quest. A card link chooses its explicit target, clears
-  ordinary filters/search only if they would hide it, and reveals its ordinary group row; choosing it otherwise
-  follows §6 and preserves a drawn goal. Opening by that link focuses the row; opening by QUESTS keeps focus on
-  QUESTS. A language change reformats the retained view after its data arrives, without saving new preferences.
+- **View memory** *(build ruling)*: keep selection, search, chips, trader/Story filter, map, answer (with its
+  shown later quests and shown done quests) and scroll positions in memory while this window stays in the same game
+  mode, across Plan/Desk/Quests, screenshots and raids. Choosing QUESTS again changes none of them. A restart or mode
+  change starts with the empty filters/search already specified, no answer, scroll at the start, and the first quest
+  in catalogue order selected; with no catalogue yet, leave web and details empty until it arrives. Reconcile retained
+  ids against accepted data, keeping surviving ids; if the selected quest disappears, use the first remaining quest. A
+  card link chooses its explicit target, clears ordinary filters/search only if they would hide it, and reveals its
+  ordinary group row; choosing it otherwise follows §6 and keeps a shown answer. Opening by that link focuses the row;
+  opening by QUESTS keeps focus on QUESTS. A language change reformats the retained view after its data arrives,
+  without saving new preferences.
 
 ## 3. The list (the rail)
 
 The rail keeps its 384 DIP width. From the top:
 
-- **Fixed** (does not scroll): `Plan | Desk | Quests`; the trader strip; the state filters; the two goal rows.
+- **Fixed** (does not scroll): `Plan | Desk | Quests`; the trader strip; the map menu; the state filters; the two
+  goal rows; the questions; while an answer shows, its header (§6).
 - **The trader strip as a filter**: today's strip (one portrait per trader, the figure its active quests' count). A
   click shows only that trader's quests and marks the portrait held; another click, or another portrait, lifts or moves
   it. Tooltip `{trader}: show only this trader's quests`. After the traders, a `Story` button with the book glyph
   (tooltip `Story chapters`) shows only the Story group. In the view the strip filters; it does not hold Plan's focus.
-- **State filters**: chips `Active`, `Available`, `Locked`, `Done`, `Kappa`, any number at once; a quest shows when it
-  matches any chosen chip (Kappa: needed for Kappa). Chip 24 DIP high, a 1 DIP `Line` frame, square corners, words in
-  status-word style (Bahnschrift semi-condensed semibold 12), `Muted`; chosen: `Raised`, `Amber` words,
-  a 3 DIP `Amber` bar at its left, taking today's switch as the nearest control
-  *(spec ruling, 2026-12-18: today's look)*.
-  Initially no chip or trader is chosen: no chips means all states. Within the chips the test is OR; that result,
-  the trader/Story filter and the search are combined with AND for the ordinary groups. Story uses the same single
+- **Map** (owner, 2026-12-18), for planning a raid: a menu `Map` with `All maps` and every map an objective names, in
+  the data's language, under the strip across the rail's width, in today's menu style *(spec ruling, 2026-12-18:
+  today's look)*. With a map chosen the list holds the quests that are active or could start (*Could start* below)
+  with at least one objective on that map; each such row adds `{n} objectives on this map`. It combines with the
+  trader filter, chips and search by AND. The logs show no single objective, so every objective of such a quest
+  counts as open; an objective without a map counts for no map; a note under the groups says so. The middle keeps
+  the map. `All maps` lifts it; `Clear filters` beside the chips lifts trader, map and chips together.
+- **State filters**: chips `Active`, `Could start`, `Done`, `Kappa`, any number at once; a quest shows when it
+  matches any chosen chip (Kappa: in Kappa's 1.0 set, §6). Chip 24 DIP high, a 1 DIP `Line` frame, square corners,
+  words in status-word style (Bahnschrift semi-condensed semibold 12), `Muted`; chosen: `Raised`, `Amber` words, a 3
+  DIP `Amber` bar at its left, taking today's switch as the nearest control *(spec ruling, 2026-12-18: today's look)*.
+  Initially no chip or trader is chosen: no chips means all states. Within the chips the test is OR; that result, the
+  trader/Story filter and the search are combined with AND for the ordinary groups. Story uses the same single
   trader-filter slot as the portraits: another click clears it; a portrait replaces it, and Story replaces a portrait.
-  A quest with honest words instead of a state matches no state chip; it can match Kappa if its data marks it for
-  Kappa, without entering the goal count. The way's own group remains complete (§6).
-  *(Build ruling, 2026-12-18)*: `Available` and `Locked` are not offered: the logs give no quest either state (§11,
-  2026-12-13), so they would never match. They come back with a rule that gives evidence for them.
+  A quest with honest words instead of a state matches no state chip; it can match Kappa if it is in Kappa's set,
+  without entering the goal count. An answer remains complete (§6). `Available` and `Locked` are not offered: the logs
+  give no quest either state; `Could start` takes the place of `Available` (owner, 2026-12-18), and `Locked` has no
+  rule.
   *(Build ruling, 2026-12-18)*: story chapters and quests known only to the wiki have no data before the corrections
   file (§11): the `Story` button, group and honest words appear only when the data holds such quests, none yet.
+- **Could start** (owner, 2026-12-18): a quest the logs have not shown whose quest needs are all met by the states
+  the logs show (each need's accepted statuses, §5). Level and loyalty never decide it: Shturmap knows neither the
+  player's level nor loyalty and asks for neither (owner, 2026-12-18), so the row names them (`Could start · needs
+  level 42`, `Could start · needs {trader} loyalty 2`). It is an estimate from the quest data, never `Available`: the
+  logs never say a quest is offered. An active quest is not `Could start`.
 - **Goal rows**: `Kappa: {done} of {all} done, {left} to go` and the same for `Lightkeeper`, each on `Panel` with
-  `Show the way` at its right (`Clear the way` while that goal is drawn, its row then with a 3 DIP `Amber` bar
-  at its left). Counts take only quests the logs can follow.
-  *(Build ruling, 2026-12-18)*: a goal's row shows only where the data marks a quest for that goal; tarkov.dev marks
-  none for Lightkeeper, so his row comes with his way (§6). `Show the way` and `Clear the way` come with §6.
+  `What's left?` at its right, which shows that goal's answer (§6); while it shows, the row has a 3 DIP `Amber` bar
+  at its left. Kappa counts the game's 1.0 set (§6), never tarkov.dev's Kappa marks (owner, 2026-12-18); the K mark
+  and the `Kappa` chip use the same set. Counts take only quests the logs can follow.
+  *(Build ruling, 2026-12-18)*: Lightkeeper's row comes with his route's data (§6). `What's left?` comes with §6.
+- **Questions** (owner, 2026-12-18): under the goal rows, `What do I still need?` and `What does it open?` for the
+  chosen quest, in today's button style; without a chosen quest they are off. The same two stand at the details'
+  head (§7).
 - **Scrolling part**, in this order, on the rail's `Rail` ground, with `EyebrowText` heads and today's
   12–18 DIP between groups and 20 DIP above a section label (DESIGN.md, "Design system"):
   1. while a search is typed: one line, `{n} quests and {m} unlocks match "{text}"`, then the `Unlocks` group (§4);
-  2. while a way is drawn: `The way, in order`, every quest on the way in its order (§6);
+  2. while an answer shows, the answer instead of items 1 and 3–5 (§6); the search, chips, trader and map stay set
+     and come back when the answer is cleared;
   3. **`Active`** (owner, 2026-12-12; not in the mock-up): every quest the player has active, from all traders, in
      level order, the same row as elsewhere with the trader's portrait letter visible at its right. A shortcut, not a
      move: the trader groups below stay complete, with active rows still marked there, so a trader's count and line
@@ -148,17 +182,24 @@ The rail keeps its 384 DIP width. From the top:
      level for many quests, and sorting those as 0 split a line across a trader's group. The row still shows the
      data's level. The same order holds in Active and in the details' list of what a quest opens.
   A group with nothing to show after filters and search shows no heading or gap.
-- **A row**: type glyph, name (13 semibold `Ink`, trimmed with "…"), Kappa and Lightkeeper marks, level (12, `Muted`,
-  tabular), state mark; under the name, for a quest the logs can't follow, its words (§3, *Honest states*, 11,
+- **A row**: type glyph, name (13 semibold `Ink`, wrapping to two lines, then trimmed with "…", the full name in the
+  tooltip and the accessible name; owner, 2026-12-18), Kappa and Lightkeeper marks, level (12, `Muted`, tabular),
+  state mark; under the name, for a quest the logs can't follow, its words (§3, *Honest states*, 11,
   `Muted`). Rows use 3 DIP above and below and 10 DIP either side, taking the upper end of today's 2–3 DIP
   inside-row spacing (DESIGN.md, "Design system") *(spec ruling, 2026-12-18: today's look)*.
   Marks: `K` and `L`, 9.5 bold in a 1 DIP `LineStrong` frame with square corners. State marks: active a filled 9 DIP square in `Amber`;
-  available an open 7 DIP square with a 1.5 DIP `Ink` edge; done a check in `Muted`; locked a padlock in `Muted`. Done
-  and locked names are `Muted`. Tooltips name the state (`Active`, `Available`, `Locked`, `Done`) and the marks
+  done a check in `Muted`; `Not seen yet` and `Could start` have none (owner, 2026-12-18). Done names are `Muted`.
+  Tooltips name the state (`Active`, `Could start`, `Not seen yet`, `Done`, `Failed`) and the marks
   (`Needed for Kappa`, `Needed for Lightkeeper`).
 - **Chosen row**: `Raised`. Under the pointer: today's linked fill, `Amber` at 18 %, over the row's base
   (`Raised` when chosen, `Rail` otherwise; DESIGN.md, "Design system", *Colours*).
-  A quest on the drawn way outside the way's own group: its name underlined in `Amber`, 3 DIP below the baseline.
+- **Two quests with one name** (owner, 2026-12-18): the name carries what tells them apart wherever it shows (row,
+  tile, chip, details, answer header): another trader, `{quest} · {trader}`; the same trader and different factions,
+  `{quest} · BEAR only` / `USEC only`; otherwise one level of what it follows, `{quest} · after {needed quest}`,
+  naming the first quest it needs that its twin does not, by its plain name; where that still leaves two equal
+  names, its maps follow (`… · after {needed quest} · {map}`). Only where even the maps are equal
+  does the next level of what it follows come in, `{quest} · after {needed quest} after {quest before it}` (today the
+  two `The Price of Independence` of BTR Driver, both after a `Battery Change`) *(build ruling, 2026-12-18)*.
 - **Choosing**: a click, Enter or Space on a row chooses the quest: the web and the details follow. The list holds no
   hover card; the details are the quest's card here *(as the mock-up)*.
   Each displayed row is a Tab stop, in displayed order; Shift+Tab goes back. This does not restore the removed
@@ -187,18 +228,17 @@ The rail keeps its 384 DIP width. From the top:
   Kappa or Lightkeeper count and in no trader's done count.
 - **Counts and ties**: portrait figures are the unfiltered active counts. Trader heads count all that trader's
   trackable quests and completions, regardless of search or chips; Story is outside those totals, and wiki-only
-  quests are counted separately as `can't follow`. Goal rows count the trackable quests marked for that goal in
-  the data, not their prerequisite closure; a quest marked for both counts once in each goal. The search count is
-  distinct matching quests after the ordinary filters, not row appearances in Active, the way and trader groups;
-  its unlock count is the search's unlock matches. Sort-level ties keep catalogue order once needs are placed; equal
-  trader totals in the way summary keep strip order. The first search match is the first in catalogue order.
-- **Unobserved and failed quests** *(build ruling)*: retain today's `Not started` text for an ordinary quest with
-  no resolved observation, without a state mark or invented provenance. This does not establish Available/Locked
-  membership: their eligibility rule remains a product decision. Keep the existing failed state and its provenance;
-  its filter/way membership and new row/tile mark also remain a product decision.
+  quests are counted separately as `can't follow`. Kappa's goal row counts the trackable quests of its 1.0 set,
+  the reward quest with everything it needs (§6; owner, 2026-12-18); Lightkeeper's, his route's quests (§6); a quest in
+  both counts once in each goal. The search count is distinct matching quests after the ordinary filters, not row
+  appearances in Active and trader groups; its unlock count is the search's unlock matches. Sort-level ties keep
+  catalogue order once needs are placed. The first search match is the first in catalogue order.
+- **Unobserved and failed quests** (owner, 2026-12-18): an ordinary quest with no resolved observation says
+  `Not seen yet`, without a state mark or invented provenance, in place of today's `Not started`; with its quest
+  needs met it is `Could start` instead (above). Keep the existing failed state and its provenance.
   *(Build ruling, 2026-12-18, after §11's 2026-12-13 decision)*: a failed row's mark is the word `Failed` in the
-  status words' style, `Muted`, in the state mark's place, its name `Muted`; a not-started row has no mark. Tooltips and
-  screen readers name the state, `Not started` and `Failed` included.
+  status words' style, `Muted`, in the state mark's place, its name `Muted`; a row not seen yet has no mark. Tooltips
+  and screen readers name the state, `Not seen yet`, `Could start` and `Failed` included.
 - **The Active shortcut's extra letter** *(build ruling)*: reserve an auto-sized slot after the state mark, using
   the strip portrait's letter and tooltip; the name takes the remaining width and trims as already specified.
   K / L marks, level and state keep their existing order. The accessible name already names the trader in full.
@@ -215,14 +255,14 @@ The rail keeps its 384 DIP width. From the top:
   (accessible name `Search the quests`); focused, a 2 DIP `AmberHi` ring with `Ground` inside
   (DESIGN.md, "Design system", *Colours*).
   It starts empty. The header is on `Rail`, padding 10 above and below, 14 either side, 10 DIP between pieces,
-  a 1 DIP `Line` rule at its foot. Search takes the available width up to its maximum; then the way's line,
-  Show all / Show the next steps and Clear the way. Below 1100 DIP the header wraps, with the way's line last on
-  a full-width row. Its height follows its contents; §5's percentages and web height use the room below it.
-  At every width wrap when the pieces do not fit, rather than squeeze or trim their text. The search's minimum
-  width is `min(240 DIP, available inner width)`; each action needs its measured label plus its padding. Give the
-  way's line a full-width row when it cannot share; action buttons then wrap onto following rows, in reading order.
-  The trader breakdown wraps with that line. The header's actual height, including every wrapped row, is subtracted
-  before laying out web/details; the general fixed-region overflow rule applies *(build ruling)*.
+  a 1 DIP `Line` rule at its foot. Search takes the available width up to its maximum; then `Clear search` while
+  the field holds text, and at the right the catalogue's count `{quests} quests · {traders} traders` (`Muted`;
+  owner, 2026-12-18, from the mock-up v4). Below 1100 DIP the header wraps. Its height follows its contents; §5's
+  percentages and web height use the room below it. At every width wrap when the pieces do not fit, rather than
+  squeeze or trim their text. The search's minimum width is `min(240 DIP, available inner width)`; each action needs
+  its measured label plus its padding; pieces that cannot share a row wrap onto following rows, in reading order. The
+  header's actual height, including every wrapped row, is subtracted before laying out web/details; the general
+  fixed-region overflow rule applies *(build ruling)*.
 - **What it searches**: quest names, traders, objective texts, maps, items and unlocks (what a quest's completion lets
   a trader sell or barter). Trim leading/trailing whitespace, split on runs of whitespace and ignore case; each
   piece must occur as a substring, in any order, in the combined quest name, trader name, objective texts, maps,
@@ -232,26 +272,25 @@ The rail keeps its 384 DIP width. From the top:
   Sale/barter is the offer kind; ammunition is an item type, not a third offer kind *(build ruling)*.
 - **What it does**: matching quests fill the list (with the filters) and light in the web (the linked fill); matching
   unlocks get the `Unlocks` group, one row each: the item's cell, its name, `{trader} · loyalty {n} · after {quest}`
-  and `Show the way`. When exactly one unlock matches and the text holds a word of three characters or more, its way
-  is drawn at once and its quest chosen. When no unlock matches, a drawn unlock's way is cleared (Kappa's and
-  Lightkeeper's stay). A single qualifying unlock replaces any existing way, including Kappa or Lightkeeper;
-  several matching unlocks leave the existing way. An unlock's quest stays chosen while its way is drawn.
+  and `What do I still need?`, which shows the answer `To unlock {item}` (§6) and replaces any answer. When exactly one
+  unlock matches and the text holds a word of three characters or more, its quest is chosen; no answer comes by
+  itself.
   Otherwise, if the chosen quest doesn't match, the first quest match is chosen; with no quest match the selection
-  stays. Clearing the field clears an unlock's way and restores the ordinary list, while Kappa/Lightkeeper's way
-  stays. Choosing a goal does not clear the search, chips or trader filter; its complete way remains visible (§6).
+  stays. While an answer shows, the search keeps its text and count and changes neither the answer nor the list
+  under it; the answer's header says so (§6).
   Unlock rows come from the existing trader sale offers and barters with a known task unlock. Their displayed
   identity is `(mode, item id, sale/barter, trader id, loyalty level, unlock quest id)`; collapse duplicates of that
   tuple, irrespective of price or barter ingredients, which this view does not show. Different traders, loyalty
-  levels or prerequisite quests remain separate matches and keep separate Show the way actions. Preserve source
-  catalogue order for ties. An offer with no resolvable unlock quest supplies no quest-way row. A zero-match search
-  uses the existing count sentence with zeroes, omits empty groups and keeps the selected details; it needs no
+  levels or prerequisite quests remain separate matches and keep separate `What do I still need?` actions. Preserve
+  source catalogue order for ties. An offer with no resolvable unlock quest supplies no quest-way row. A zero-match
+  search uses the existing count sentence with zeroes, omits empty groups and keeps the selected details; it needs no
   additional empty-result message *(build ruling)*.
 - *(Build ruling, 2026-12-18)*: notices (DESIGN.md §4, the one-line notices at the map's top centre) keep clear of the
   search header and the details' head while the quest view shows: they stand 8 DIP under the header, at the top centre
   of the view's place, and while one shows the web and the details start 8 DIP under it; when it goes they move back up.
-- *(Build ruling, 2026-12-18)*: until the ways are built (§6) an unlock's row has no `Show the way` and chooses
-  nothing; a single qualifying unlock still chooses its quest. The search's words for an offer's kind are texts of
-  their own (`sale`, `barter`), so the search finds them in the language in use.
+- *(Build ruling, 2026-12-18)*: until the answers are built (§6) an unlock's row has no `What do I still need?` and
+  chooses nothing; a single qualifying unlock still chooses its quest. The search's words for an offer's kind are
+  texts of their own (`sale`, `barter`), so the search finds them in the language in use.
 - Typing keeps the focus and puts the caret at the end after each input change, including insertion, deletion and
   paste in the middle; the list moves as the player's own action (§3).
   Keep one native TextBox alive across result updates. During IME composition leave provisional text, selection
@@ -278,7 +317,8 @@ not several prerequisites. An absent status list does not mean `complete`. Keep 
 log evidence. These are graph integrity rules, not a policy for choosing a route through conditional, unknown or
 untrackable steps: that route policy remains a product decision *(build ruling)*.
 
-**Around one quest** (no way drawn): columns left to right, each with its head 8 DIP from the top:
+**Around one quest** (no answer, or an answer that is one straight line, §6): columns left to right, each with its
+head 8 DIP from the top:
 
 | column | holds | head |
 | --- | --- | --- |
@@ -288,28 +328,27 @@ untrackable steps: that route policy remains a product decision *(build ruling)*
 | 1 | what it leads to | `Leads to` |
 | 2 | what those lead to | `and after` |
 
-- **What fits**: only as many columns as stand side by side, at least 3, `floor((width − 20) / 200)`; the farthest go
-  first (the farther of the two ends; at equal distance the far left). No tile is cut by its layout container.
-  Use `max(3, floor((width − 20) / 200))` as the column budget, capped at the number of nonempty columns. When the
-  viewport cannot hold that budget, keep the columns and allow horizontal scrolling: the content extent is at
-  least `20 + columns × 200` DIP. The viewport can show part of that extent while panning; the chosen tile is
-  initially brought fully into view. The minimum does not invent empty columns. This scrolling fallback takes
-  priority over fitting three whole columns simultaneously in the viewport *(build ruling)*.
+- **What fits**: only as many columns as stand side by side, never scrolling sideways (owner, 2026-12-18, replacing
+  the sideways fallback of slice 2): `floor((width − 20) / 200)` columns, at least three where three fit at 150 DIP
+  (`width ≥ 470`), otherwise as many as fit at 150 DIP, never more than the nonempty columns; the farthest go first
+  (the farther of the two ends; at equal distance the far left). No tile is cut by its layout container. `width`
+  leaves out a vertical scroll bar's room where it takes room *(build ruling, 2026-12-18)*.
   A quest appears once: breadth-first needs traversal gives its shortest distance back from the chosen quest;
   descendants use their shortest forward distance, up to two, and do not duplicate a quest already placed. Empty
   depths have no column. Within a depth the initial order is level, then catalogue order.
-- **Columns**: width `clamp(200, (width − 20) / columns, 240)` DIP; tiles 30 DIP narrower than their column,
+- **Columns**: width `clamp(150, (width − 20) / columns, 240)` DIP, so they always fit; tiles 30 DIP narrower than
+  their column, names wrapping within their two lines,
   the columns centred. In a column, tiles 8 DIP apart, the column centred in height, its top at least 32 DIP down,
   in level order. Capacity is `max(3, floor((height − 40) / (tile + 8)))` slots; if the column exceeds it, show
   `capacity − 1` quest tiles and a `+ {n} more` tile for every omitted quest. That summary occupies the last slot
   (28 DIP high, a 1 DIP dashed `LineStrong` frame, `Muted`); it is not an action or a focus stop. The list still
   gives access to the omitted quests; choosing one makes it the centre quest. This cap is for the around-one-quest
-  web, not ways. Short ways keep all their steps and scroll horizontally rather than drop far columns.
-- **Scrolling**: when the web is wider than its place, the chosen quest stands in the middle; when it sits below the
-  fold, it is scrolled to the middle. The wheel scrolls; a drag on empty space moves it (a grab pointer). A fade of
-  `Ground` at the right (48 DIP) or foot (40 DIP) says more lies there, while it does.
+  web, not the goal graph (§6).
+- **Scrolling**: up and down only. When the chosen quest sits below the fold, it is scrolled to the middle. The wheel
+  scrolls; a drag on empty space moves it up and down (a grab pointer). A fade of `Ground` at the foot (40 DIP) says
+  more lies there, while it does.
   The web viewport is focusable, and each quest tile is a separate Tab stop; Enter/Space chooses the focused tile.
-  The viewport is a native two-axis scroll viewer: while it has focus, arrows, Page Up/Down and Home/End scroll
+  The viewport is a native vertical scroll viewer: while it has focus, arrows, Page Up/Down and Home/End scroll
   using its normal keyboard behavior. On a tile, Enter/Space activates and Tab continues through tiles in column/
   step order, then row order; rail arrows remain unchanged. Expose tiles as Invoke controls with the same full
   names/status as rows, and accessible relationship text `Needs: {quests}. Leads to: {quests}.`, including the
@@ -321,16 +360,16 @@ untrackable steps: that route policy remains a product decision *(build ruling)*
 a 1 DIP `Line` frame, square corners, padding 4 × 8: type glyph; name (12.5 semibold, up to two lines); under it
 `{trader} · {level}` (11, `Muted`) or the honest words; at the right the K / L marks over the state mark. Tooltip
 `{quest} · {trader} · level {level} · {state}`. A click, Enter or Space chooses it.
-- Chosen: `Raised` with a 1.5 DIP `Amber` outline. On the drawn way: a 1 DIP `Amber` frame. Active:
-  a 1 DIP `LineStrong` frame. A search match: the linked fill. Done: name and glyph `Muted`; locked: name `Muted`
-  *(spec ruling: words step back instead of the mock-up's 55 % opacity)*.
-  Border priority is on-way over active over the plain frame; the chosen outline stands over any of these. Chosen
-  uses `Raised`; search-match fill is the linked overlay on that base (or on `Panel` when unchosen), as for rows
-  *(spec ruling, 2026-12-18: today's look)*. Muted done/locked words and K / L marks keep their meaning in every
-  combination; the keyboard's 2 DIP focus ring is separate from the chosen outline.
+- Chosen: `Raised` with a 1.5 DIP `Amber` outline. On an answer's longest remaining chain: a 1 DIP `Amber` frame.
+  Active: a 1 DIP `LineStrong` frame. A search match: the linked fill. Done: name and glyph `Muted`; locked: name
+  `Muted` *(spec ruling: words step back instead of the mock-up's 55 % opacity)*. Border priority is on-chain over
+  active over the plain frame; the chosen outline stands over any of these. Chosen uses `Raised`; search-match fill is
+  the linked overlay on that base (or on `Panel` when unchosen), as for rows *(spec ruling, 2026-12-18: today's
+  look)*. Muted done/locked words and K / L marks keep their meaning in every combination; the keyboard's 2 DIP focus
+  ring is separate from the chosen outline.
 
 **Lines**: from what is needed (the tile's right middle) to what needs it (the left middle), a curve whose bends sit
-halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on a drawn way: `Amber`,
+halfway, at least 12 DIP out. A line to or from the chosen quest: `Amber`,
 2.5 DIP; the rest `LineStrong`, 1.5 DIP. Lines are drawn only between tiles shown.
 
 **As built, around one quest** *(build ruling, 2026-12-18; slice 2)*: where §5 and §13 are silent:
@@ -343,7 +382,7 @@ halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on
 - *Lines not drawn*: a need between two tiles of one column, or from a tile to one at its left (possible where the
   shortest distances back and on meet), has no line; the tile's relationship text and the details still name it.
 - *A tile*: the K and L marks side by side over the state mark (a row's marks: a filled `Amber` square, a `Muted`
-  check, the word `Failed`, none for `Not started`); `{trader}` alone where the data names no level, and the tooltip
+  check, the word `Failed`, none for `Not seen yet`); `{trader}` alone where the data names no level, and the tooltip
   and the screen reader's name without its level then, as a row's name (no "level 0"). Under the pointer the linked
   fill, as a row; the keyboard's ring is the app's focus visual. A web's tiles all take the height its tallest needs
   (§1, *Content fit*), never less than 56 DIP, measured at the text size in use, a new tile as one already shown, and
@@ -351,74 +390,116 @@ halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on
 - *Honest words*: none yet, as in the list (§3's build ruling): the data holds no story chapter or wiki-only quest
   before the corrections file, so tiles are 56 DIP and the 104 DIP height comes with those quests.
 - *`+ {n} more`*: its words 12 DIP `Muted`, 8 DIP in from the left, in a 4 + 3 DIP dash.
-- *Scrolling*: another quest, or a new size of the web's place, centres the chosen quest as §5 says; a live update
-  (states from the log, the search lighting tiles) keeps where the web stood, within its new extent. The grab pointer
-  is Windows' move pointer over the web's empty space (Windows has no grab hand); a tile keeps the arrow. The fades
-  show and go at once. A drag moves the web with a mouse or a pen; touch pans the scroller itself.
+- *Scrolling*: another quest, or a new size of the web's place, brings the chosen quest to the middle as §5 says; a
+  live update (states from the log, the search lighting tiles) keeps where the web stood, within its new extent. The
+  grab pointer is Windows' move pointer over the web's empty space (Windows has no grab hand); a tile keeps the arrow.
+  The fades show and go at once. A drag moves the web with a mouse or a pen; touch pans the scroller itself.
 - *Choosing a tile* chooses its quest as a row does: the list marks it where it shows, the details follow; the list
   does not scroll to it, as for a chip in the details.
 
-## 6. Kappa, Lightkeeper and the way to an unlock
+## 6. Answers and the goal graph
 
-- **The way**: every unfinished quest the goal still needs, all the way back across traders (for Kappa or
-  Lightkeeper, every unfinished quest needed for it, with everything they need); done quests are not on it.
-  The target set for each long goal is its data flag, distinct from the unfinished prerequisites added to reach it.
-  Shared prerequisites appear once, by quest id; a marked quest needed by another marked quest counts as a goal
-  quest, not again among `they need`. Traversal stops at done quests. A chosen way is independent of the ordinary
-  list's trader, state and search filters: the full way appears in its own list group and in the web.
-- **Its order**: each quest after everything it needs; at the same step, what is open now (active or available)
-  first, then by level, then catalogue order. A quest's step is zero when it has no unfinished prerequisite on the
-  way, otherwise one plus the greatest prerequisite step. Each quest appears once at this longest dependency
-  depth; no empty step is drawn. The list's `The way, in order` follows that order. The web starts with it, then
-  applies the two sweeps below within each step; the list does not take the web's crossing-reduction order.
-- **Its line**, at the search's right: `To {what}: {count} ({trader} {n}, …; {open} open now)`, traders most first;
-  `{what}` is `finish Kappa`, `finish Lightkeeper`, `unlock {item}` or `reach {quest}`; `{count}` is `{n} quests to
-  go`, or for a goal `{g} Kappa quests and {o} they need, {n} in all`. With `Clear the way` beside it.
-- **Choosing a goal** chooses its first quest that isn't locked (Kappa, Lightkeeper) or the unlock's quest, and
-  resets Show all to the initial form. Choosing another quest, on the way or outside it, keeps the same goal and
-  way; only choosing/clearing a goal or the search rule (§4) replaces it.
-- **A way of up to 12 quests is drawn whole**: one column per step, left to right, heads `Open now`, then none, the
-  last `The goal` (an unlock) or `Last on the way` (Kappa, Lightkeeper). A single-step way has `Open now` only.
-  The whole short way may scroll horizontally; it does not use §5's far-column dropping or tile cap. If progress
-  reduces a Show all way to 12 quests or fewer, use this whole short form and remove the Show all/back button.
-- **A longer way starts with its next steps** (owner, 2026-12-11; approved 2026-12-12): what is open now, and each
-  quest that needs only those (or nothing else on the way), as two columns `Open now` and `Then`; `Show all {n}`
-  (the whole way's count) beside the line, and `Show the next steps` back.
-- **Show all** lays the way out top to bottom so it always fits the width: per step a head (`Open now`, then
-  `Step {n}`) and its quests across the width in rows, tiles 176 DIP wide, 14 DIP apart, the rows centred, 18 DIP
-  between steps; it scrolls down. Within a step the quests follow the order of what they need (two sweeps, each tile
-  at the mean place of its needs in the steps above, needs elsewhere last). Each sweep runs from the first step
-  towards the last, sorting a step by the mean zero-based row indices of its prerequisites in all earlier steps;
-  rows are numbered afresh within each earlier step. No such prerequisite sorts last; equal means keep the incoming
-  order. The second sweep uses the first sweep's result. These sweeps take priority over the initial level/open-first
-  order in the web only. Lines run downward from a tile's foot to the next one's top; a line to the next step is
-  `Amber` 2.5 DIP, one that skips steps `LineStrong` 1 DIP at
-  60 %, so the near ones read first. Columns of the shorter forms get the same two sweeps.
-- **Kappa's requirements beyond quests** (owner, 2026-12-13): since game 1.0 the quest that gives Kappa needs four
-  quests directly, ten with what they need, and also a player level and trader standing (level 40, a loyalty level
-  with seven traders and a standing with Fence when this was written); the game's own quest data and the wiki's page
-  of that quest agree. The way's quests are tarkov.dev's Kappa marks with their prerequisites, as above; the check run
-  compares them with that wiki page and marks a difference "Sources differ". The other requirements are lines of their
-  own under the way's quests, in the details and in the list's way group: `Level {n}` with the player's level, and
-  `{trader}: loyalty level {n}` and `Fence: standing {n}` without progress, since Shturmap reads neither; they count
-  in no quest total. The wiki's former per-quest Kappa field described the game before 1.0 and is not used.
-- **Lightkeeper's way** (owner, 2026-12-13): tarkov.dev marks no quest as needed for Lightkeeper and lacks the eleven
-  quests that lead to him, which the wiki has and the game's own quest data has with their ids. Unlocking him needs those
-  eleven quests, a step of the Tour story chapter, a loyalty level with six traders and an item the quests name; his own
-  line then has ten quests. The way's quests come from the wiki's route, cross-checked by the check run against the
-  game's quest data, and reach players in Shturmap's corrections file with the quests tarkov.dev lacks (§11), so this
-  way is built after that file. The story step, the loyalty levels and the item are lines of their own without
-  progress, as for Kappa; where the wiki and the game's data differ on a link, the way shows the wiki's and marks it
+A question turns the list into its complete answer (owner, 2026-12-18, the quests mock-up v4). An answer is about
+quests; level, loyalty and standing stand on its rows as facts.
+
+- **The questions**: `What do I still need?` and `What does it open?` for the chosen quest (rail, §3, and details,
+  §7), `What's left?` on a goal row (Kappa, Lightkeeper) and `What do I still need?` on an unlock's row (§4). Asking
+  chooses the quest it is about (for Kappa, the quest that gives the container). A new question replaces the answer.
+- **Complete and independent**: the answer holds everything that answers it, whatever the trader, map, chips and
+  search; they stay set and come back when it is cleared. It stays until `Clear answer`, Esc (with nothing else to
+  close) or another question. Choosing another quest, in the answer or outside it, keeps the answer: the details
+  follow the choice and the goal graph marks it.
+- **The header**, fixed above the rail's scrolling part, 14 DIP in from the rail's sides: `Panel`, a 1 DIP `Line`
+  rule on top, a 3 DIP `Amber` bar at its left, padding 10 × 12: `COMPLETE ANSWER` (`EyebrowText`) with `Clear
+  answer` at its right; the title (`TitleText`, wrapping): `Before {quest}`, `What {quest} opens`, `To Kappa`, `To
+  Lightkeeper`, `To unlock {item}`; the count (`NoteText`, `Ink`); `Independent of trader, map, state and search
+  filters.` (`NoteText`).
+- **What a quest still needs**: every quest with an unmet condition on the way back from it, followed through their
+  own unmet conditions, across traders; a met condition ends the walk. Shared needs appear once, by quest id. The
+  quest asked about stands after them under `The goal`, outside the count. A need for a quest the data lacks stays a
+  named need (§5), never a guessed route.
+- **Kappa** (owner, 2026-12-18, building on 2026-12-13): the game's 1.0 rule: the quest whose reward is the Kappa
+  container, found in the data by that reward, its direct needs and everything they need; the answer is the part of
+  that set not done. tarkov.dev's Kappa marks count nowhere (goal row, K mark, chip, answer). The check run compares
+  the set with the wiki's page of that quest and marks a difference "Sources differ". Its player level and trader
+  standing (a loyalty level with seven traders and a standing with Fence when this was written) stand on that
+  quest's row (below), not as lines of their own; the wiki's former per-quest Kappa field described the game before
+  1.0 and is not used.
+- **Lightkeeper** (owner, 2026-12-13): tarkov.dev marks no quest as needed for Lightkeeper and lacks the eleven
+  quests that lead to him, which the wiki has and the game's own quest data has with their ids. Unlocking him needs
+  those eleven quests, a step of the Tour story chapter, a loyalty level with six traders and an item the quests
+  name; his own line then has ten quests. The answer's quests come from the wiki's route, cross-checked by the check
+  run against the game's quest data, and reach players in Shturmap's corrections file with the quests tarkov.dev
+  lacks (§11), so this answer is built after that file. The story step, loyalty levels and item stand on the rows
+  they belong to; where the wiki and the game's data differ on a link, the answer shows the wiki's and marks it
   "Sources differ".
-- **Progress** stays in the goal rows (§3); nothing celebrates or counts beyond them.
-- **Empty and changing ways** *(build ruling)*: goal actions stay available and turn into Clear the way as usual.
-  With no remaining quest, draw no steps and use the same zero-count summary; retain the selected details. If no
-  step qualifies for the selection rule, retain the current selection rather than invent an open step. A completed
-  unlock quest can still be selected, but it contributes no remaining step. A live update recomputes the way and
-  counts without changing a surviving selected quest, even if it has just left the way. Preserve scroll by the
-  first visible surviving tile/row and its offset, clamped to the new extent; a deliberate goal action instead
-  reveals its chosen step. `reach {quest}` is the generic single-quest formatter, not an additional entry point or
-  control. Unknown/untrackable and conditional-path membership remains subject to the route decision in §5.
+- **What a quest opens**: the quests that need it, `Direct follow-ups` first, each with what else it still needs
+  once the chosen quest is done; the later ones are counted and folded, `Show {n} later quests` / `Hide later
+  quests`.
+- **Steps**: each quest after everything it needs in the answer; a quest's step is zero with no need in the answer,
+  else one plus its greatest need's step. Groups: step zero splits into `Can start now` (its quest needs met; an
+  active quest here says `Already active`) and `Needs another state` (a quest kept because another needs it active
+  or failed, below); then `After those` (step one) and `Later · step {n}`. In a step: active first, then could
+  start, then level, then catalogue order. Level and loyalty never move a row out of `Can start now` (owner,
+  2026-12-18).
+- **Rows** are the list's rows (§3) with, in order under the name: `{trader} · {level} · {state}` (11, `Muted`);
+  `Longest chain` (11 semibold `Amber`) on the longest remaining chain; the gates, once, in one line (11, `Ink`):
+  `Needs {list}` with `{quest} {statuses}` for each unmet quest need, `level {n}`, `{trader} loyalty {n}`,
+  `{trader} standing at least {n}` (or `at most`, `below`); a row whose quest needs are met says `Could start` and,
+  where it has them, `· needs {level and loyalty}`. Under the groups, where rows name them: `Your level isn't known,
+  so level gates are listed without a verdict.` and `Shturmap can't see loyalty or standing: check them with the
+  trader.` (`NoteText`).
+- **Needs the logs can't show** (owner, 2026-12-18): a need for a quest to be active or failed that the logs don't
+  show for it (done, or not seen) keeps the whole chain in the answer; both rows are marked with a line of their own,
+  a dotted 2 DIP `Amber` rule at its left: `STATE NEED` (`StatusText`, `Amber`) and `Needs {quest} {statuses} · your
+  log shows it {state}` on the quest that needs it, `{quest} needs it {statuses} · your log shows it {state}` on the
+  other (`your log hasn't seen it yet` for a quest not seen). That need leaves the gates line.
+- **One of these** (owner, 2026-12-18): needs that exclude each other (followed back, they ask the same quest to be
+  failed on one side and done on the other, with no accepted state in common) are routes, of which the player takes
+  one, never both needed. The answer keeps the quests both routes need in its steps and puts each route's own quests
+  in a group `One of these`, one sub-head per route named by its deciding condition (`If {quest} is done`, `If
+  {quest} failed`), each route in its own steps. The count reads the shorter route (`… · or {count} by the other
+  route`); the longest remaining chain is measured on the shorter route (ties: the first). The goal graph draws
+  every route; a route's tiles carry its condition on their state line, and the lines into the quest where routes
+  join are dashed *(spec ruling, 2026-12-18: the routes' layout is not pictured in the mock-up)*.
+- **The longest remaining chain** counts quests not done along the longest line of needs, the goal included; never
+  time. Of equal chains the first in step order is marked; the graph's line says `One of the longest chains · quests
+  counted, never time.`
+
+**The goal graph** (owner, 2026-12-18), in the middle beside the details, only where the answer branches or joins:
+
+- **When**: if within the answer (done quests folded, below) every quest needs at most one other and leads to at most
+  one other, the answer is one straight line and the list shows it all: no graph; the middle says `A straight line:
+  the list shows it all` (`One quest: the list shows it all` for one quest), `Each quest needs only the one before it.
+  All {count} are in order in the list. Below: the small web around {quest}.`, and shows §5's web around the chosen
+  quest. Otherwise the graph.
+- **Head**: `THE GOAL GRAPH` (`EyebrowText`; `NO GRAPH NEEDED` over a straight line), the title (`TitleText`: `The way
+  to your goal`, `To Kappa`, `To Lightkeeper`, `To unlock {item}`, `Direct and later follow-ups`); `Longest remaining
+  quest chain · {count} quests` (`Amber`, the status words' size) and its line (`NoteText`); then `{n} done, hidden ·
+  Show` / `{n} done · Fold` (a button), `First steps` and `Go to goal →` (`Go to chosen quest →` for what a quest
+  opens) as text links.
+- **Top to bottom, fitting the width** (owner, 2026-12-18): per step a head (`Step {n}`, the last `Step {n} · The
+  goal`; `EyebrowText`, 28 DIP), then its tiles across the width in rows. With `aw` the viewport's width less 18 DIP
+  inset at the left and 36 DIP at the right (a scroll bar's room): tiles per row `min(floor((aw + 20) / 200), the
+  widest step)`, at least one; tile width `min(260, floor((aw − 20 × (perRow − 1)) / perRow))`; 20 DIP between tiles,
+  14 DIP between rows of a step, 36 DIP after a step *(build ruling, 2026-12-18, from the mock-up)*. It scrolls down,
+  never sideways. Within a step, the steps' order above.
+- **Tiles**: §5's tiles with, under `{trader} · {level}`, the state (`Not seen yet`, `Could start`, `Active`, `Done`,
+  `Failed`, with `· state need` where it applies) and at the foot `━ Longest chain` (11, `Amber`) on the chain; all
+  tiles of a graph take its tallest tile's measured height (§1's head, *Content fit*). On the longest chain a 1 DIP
+  `Amber` frame; chosen `Raised` with the 1.5 DIP `Amber` outline; done as §5.
+- **Lines** from a tile's foot centre to the next one's top centre, bending halfway: on the longest chain `Amber`
+  2.5 DIP, the rest `LineStrong` 1.5 DIP; a need for an active or failed state dashed (4, 4).
+- **Done quests folded** (owner, 2026-12-18): the answer's done quests are left out of the graph and counted in
+  `{n} done, hidden · Show`; `Show` draws them in place (`Muted`, §5), `Fold` hides them again. A done quest needed
+  in another state stays drawn.
+- Choosing a tile chooses its quest (the details follow; the answer stays); `First steps` scrolls to the top, `Go to
+  goal →` brings the goal's tile into view. Keyboard and accessibility as §5's tiles, in step and row order.
+- **Progress** stays in the goal rows (§3); nothing celebrates.
+- **Changing answers** *(build ruling)*: a live update recomputes the answer and counts without changing a surviving
+  chosen quest, even if it has just left the answer; scroll keeps the first visible surviving row or tile and its
+  offset, clamped to the new extent. An answer with nothing left shows `No unmet quest conditions.` under its header
+  and draws no graph.
 
 ## 7. The details (out of a raid)
 
@@ -427,8 +508,9 @@ The chosen quest, in the details column, padding 12 × 16, scrolling inside. In 
 1. **Head**: the trader portrait (40 DIP; the book glyph for a story chapter), type glyph and name (Bahnschrift
    semi-condensed semibold 17, `TitleText`), `{trader} · from level {n} · loyalty {n}`, then ` · needed for Kappa`
    and ` · needed for Lightkeeper` where they hold; the state line in the quest card's state style: `Active · from
-   the game log, {date}`, `Done · from the game log, {date}`, `Available · start it at {trader}`, `Locked · needs
-   {quest}, {quest}` (the unfinished ones) or `Locked · from level {n}`, or the honest words. For a story chapter
+   the game log, {date}`, `Done · from the game log, {date}`, `Could start · start it at {trader}`, `Not seen yet ·
+   needs {quest}, {quest}` (the unmet ones) or `Not seen yet · needs level {n}` (owner, 2026-12-18), or the honest
+   words. Under the head, `What do I still need?` and `What does it open?` (§6). For a story chapter
    `Story` stands for the trader. State provenance remains the quest card's: log completion has its observed day;
    implied completion says `Done · because {quest} needs it` (today's `QuestStateImplied`), with no invented log
    source or date. A failed quest keeps `Failed · from the game log, {date}` (today's `QuestLost` and source text).
@@ -440,8 +522,10 @@ The chosen quest, in the details column, padding 12 × 16, scrolling inside. In 
    player level, then quest loyalty, using whole localized requirement entries. This formats requirements without
    deriving an unobserved quest's state *(build ruling)*.
 2. **The raid brief** where the quest has one (§9): directly under the head, always.
-3. **Needs**: a chip per needed quest (type glyph, name, state mark; 26 DIP high, `Raised`, a 1 DIP `LineStrong`
-   frame; on a drawn way an `Amber` frame; done `Muted`), or `Nothing: the first of its line.`; then `Level
+3. **Needs**: while the chosen quest stands as a row in the shown answer, only `Its needs and gates are in the answer
+   list.` (`NoteText`): gates stand once (owner, 2026-12-18). Otherwise a chip per needed quest (type glyph, name,
+   state mark; 26 DIP high, `Raised`, a 1 DIP `LineStrong` frame; on the longest remaining chain an `Amber` frame;
+   done `Muted`), or `Nothing: the first of its line.`; then `Level
    {n} · {trader} loyalty {n}` (`Muted`). A chip chooses its quest.
 4. **Objectives**: each with its type glyph, its text, and under it where (`{map} · {place}`) or `Done · ticked by you,
    {date}`; the pictures of its place (§10). A fact the sources disagree on carries the quest card's mark and line
@@ -517,7 +601,8 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
   `Stays until unpinned or raid end`); at the right `Pin` (tooltip `Keep this quest until unpinned or raid end`) or
   `Unpin` (tooltip `Return to Nearest at your current position`), then `Close details`. Pinned, the band stands on
   `Raised` with a 3 DIP `Ink` bar at its left and the quest's name turns bold (700). No mode colour.
-- **The quest strip** (`Rail`, a 1 DIP `Line` rule under it, padding 0 × 12, tabs 10 DIP apart sharing the width):
+- **The quest strip** (`Rail`, a 1 DIP `Line` rule under it, padding 0 × 12, tabs 10 DIP apart sharing the width;
+  when they don't fit, a second row and more, never scrolling sideways; owner, 2026-12-18):
   every picked quest not yet complete, also one with no map objective left; the shown quest first if it isn't picked;
   `After` (the next other quest in NEXT's picked-first order) if it isn't picked. After orders open placed objectives
   by distance among picks first, then by distance among the rest, takes distinct quests and skips the shown quest;
@@ -550,8 +635,9 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
   Done objectives group when its count is zero.
   Omit Open objectives when it is empty, including for a pinned completed quest. With neither a pin nor a shown
   quest, Pin is disabled; it cannot pin a stale planning selection. Valid strip tabs remain available to pin their
-  own quest even when Nearest has no candidate; an empty strip contributes no tabs. Strip overflow remains a
-  product decision *(build ruling)*.
+  own quest even when Nearest has no candidate; an empty strip contributes no tabs. A tab is never narrower than
+  its longest word allows; tabs that don't fit wrap to the next row in the strip's order, each row's tabs sharing
+  its width *(build ruling, 2026-12-18)*.
 
 **Which quest: Nearest and Pinned** (owner, 2026-12-12):
 
@@ -711,15 +797,18 @@ The raid briefs live in the same corrections file, under CC BY-NC-SA 4.0 with th
 with it (owner, 2026-12-12): the one place in the repository that holds wiki-derived text.
 
 **Settled on 2026-12-13** (owner, 2026-12-13, from the open questions listed here before):
-- Quests the logs have never shown keep `Not started` and stay outside the `Available` and `Locked` filters until
-  there is evidence; no availability is claimed.
+- Quests the logs have never shown say `Not seen yet`; `Could start` marks one whose quest needs the logs show as
+  met, an estimate that never claims a quest is offered (owner, 2026-12-18, in place of 2026-12-13's `Not started`
+  and the withheld `Available` / `Locked`).
 - A failed quest shows the word `Failed` in the full list and among Kappa's quests; it is in none of `Active`,
-  `Available`, `Locked` or `Done`, and on no ordinary way.
-- A way that depends on an unresolved step (a missing quest, an unknown condition, a step the logs can't follow) is
-  withheld; its requirement is shown as a fact, never as an invented route.
+  `Could start` or `Done`, and an answer shows it only where a need names it (`Failed in your log`, §6).
+- An answer that depends on a need the logs can't show keeps its whole chain and marks it; needs that exclude each
+  other are `One of these` routes; a missing quest stays a named need, never an invented route (owner, 2026-12-18,
+  §6, in place of 2026-12-13's withheld way).
 - Before the raid's first position fix the details say `Waiting for your position`, with no quest chosen and no
   distances.
-- The raid strip is one row that scrolls sideways; the shown tab is always scrolled into view.
+- The raid strip wraps to a second row when its tabs don't fit; nothing scrolls sideways (owner, 2026-12-18, in
+  place of 2026-12-13's one row scrolling sideways; §8).
 - Notes and ticks stay on the quest card: the details' quest name opens the card.
 - A raid's details show every open objective, labelled: this map's with distance and direction, `Anywhere`, another
   map by its name, and hand-overs `After the raid`.
@@ -741,7 +830,7 @@ newest state, which takes the pointer and the keyboard at once. **With Windows' 
 | --- | --- | --- | --- |
 | **The view comes over the map** | QUESTS, or a quest card's link | the quest view slides in from the map column's right edge; its rail body fades in as the old one fades out. Back: the quest view slides out to the right. The switch's chosen state changes at once | in 300 ms in-out; out 300 ms out; old rail body 105 ms out; new rail body 165 ms out after 75 ms |
 | **Another quest is chosen** | a row, tile, chip, search or goal | tiles that stay travel to their new places; new tiles fade in from 6 DIP below; tiles that go fade where they were; the lines wait, hidden, and fade in once the tiles have landed; the details' new contents fade in from 6 DIP below, the old fade where they were | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out; lines hidden 280 ms, then fade 120 ms out |
-| **The way is drawn, widened or cleared** | Show the way, Show all, Show the next steps, Clear the way | the same, every tile of the old and new web | as above (Show all moves every tile at once) |
+| **An answer comes, unfolds or goes** | a question, `What's left?`, `Show {n} later quests`, `{n} done, hidden · Show` / `Fold`, `Clear answer` | the list's rows as *The list re-orders*; the middle's tiles as *Another quest is chosen*, every tile of the old and new graph or web; the answer's header fades in from 6 DIP below and out where it stands | as above; the header in 180 ms out after 60 ms, out 150 ms out |
 | **The list re-orders** | filters, search, the strip's filter, a state from the log, new data | surviving row instances travel from their drawn places to the new ones, neighbouring rows making room or closing gaps; new rows and heads fade in from 6 DIP below; departing rows fade where they stand. The pointer rule below and §3 apply | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out |
 | **A larger picture opens** | a click or Enter on a picture | fades in over the details' place; closing is instant | 180 ms out |
 | **The raid details open** (layout A) | by themselves, `Quest details`, a quest book | the details slide in from the rail's left edge over the lists | 300 ms in-out |
@@ -777,16 +866,16 @@ replacement of map/desk and rail contents (DESIGN.md, "The stash desk", *When th
 switch changes at once *(spec ruling, 2026-12-18)*.
 
 **Row identity with shortcuts** *(build ruling)*: within this view key a rendered row by `(group id, quest id)`, with
-stable group ids for Active, The way, Story and each trader, independent of translated headings. Selection remains
-one quest id, shared by every occurrence. Only the same instance travels; an instance that leaves fades in its own
-group, and an instance newly appearing elsewhere enters there. Never move a duplicate from another group to fill
+stable group ids for Active, the answer's groups, Story and each trader, independent of translated headings. Selection
+remains one quest id, shared by every occurrence. Only the same instance travels; an instance that leaves fades in its
+own group, and an instance newly appearing elsewhere enters there. Never move a duplicate from another group to fill
 its place. Keep keyboard focus on its surviving instance and use §3's recovery when it leaves.
 
 ## 13. Texts
 
 New English texts for the player. Each goes into its `<Name>Texts.resx` and every supported and in-translation
-language (docs/LANGUAGES.md), with whole sentences, named placeholders and plurals in the text. Texts named as
-today's are reused.
+language (docs/LANGUAGES.md), with whole sentences, named placeholders and plurals in the text; while German is paused,
+new texts are English only (owner, 2026-12-18). Texts named as today's are reused.
 
 | where | text |
 | --- | --- |
@@ -794,9 +883,18 @@ today's are reused.
 | quest card, link | In the quest web → |
 | trader strip, a portrait's tooltip | {trader}: show only this trader's quests |
 | trader strip, Story | Story · tooltip: Story chapters |
-| filters | Active · Available · Locked · Done · Kappa |
+| filters | Active · Could start · Done · Kappa · Clear filters |
+| map menu | Map · All maps |
+| raid planning, count | {count, plural, one {# quest} other {# quests}} active or could start with objectives on {map} |
+| raid planning, a row | {count, plural, one {# objective on this map} other {# objectives on this map}} |
+| raid planning, note | Every objective of these quests counts as open: the log doesn't show single objectives. Objectives without a map are left out. |
+| states | Not seen yet · Could start · No level (a row's or tile's level where the data gives none) |
+| questions | What do I still need? · What does it open? |
+| catalogue count | {quests, plural, one {# quest} other {# quests}} · {traders, plural, one {# trader} other {# traders}} |
+| search, clearing | Clear search · No quests match. Clear search or filters to return. |
+| two quests with one name | {quest} · {trader} · {quest} · BEAR only · {quest} · USEC only · {quest} · after {neededQuest} · {quest} · after {neededQuest} · {maps} · {quest} · after {neededQuest} after {earlierQuest} |
 | goal rows | Kappa: {done} of {all} done, {left} to go · Lightkeeper: {done} of {all} done, {left} to go |
-| goal buttons | Show the way · Clear the way |
+| goal rows' action | What's left? |
 | search, placeholder | Search quests, objectives, items, unlocks, maps |
 | search, accessible name | Search the quests |
 | search, count | {quests} quests and {unlocks} unlocks match "{text}" (plurals: 1 quest, 1 unlock) |
@@ -804,29 +902,34 @@ today's are reused.
 | web tile, relationships | Needs: {quests}. Leads to: {quests}. · use localized None for an empty list |
 | a conditional need | {quest}: {statuses} · statuses use localized Started / Completed / Failed / Not started; alternatives use a localized list |
 | an automatic quest handoff | Quest details: {quest} |
-| list, groups | Unlocks · The way, in order · Active · Story |
+| list, groups | Unlocks · Active · Story |
 | list, a trader's group | {trader} · {done} of {count} done · with some not followed: {trader} · {done} of {count} done · {n} can't follow |
 | an unlock's row | {trader} · loyalty {level} · after {quest} |
-| state marks' tooltips | Active · Available · Locked · Done |
+| state marks' tooltips | Active · Could start · Not seen yet · Done · Failed |
 | marks' tooltips | Needed for Kappa · Needed for Lightkeeper |
 | honest states | Story progress isn't in the game's log · Not in the game's log yet |
 | web, heads | Needs · and before · This quest · Leads to · and after |
-| web, the way's heads | Open now · Then · The goal · Last on the way · Step {n} |
 | web, more | + {n} more |
 | web, a tile | {trader} · {level} · tooltip: {quest} · {trader} · level {level} · {state} |
 | web, accessible name | The quest web: scroll, or drag to move it |
-| the way's line, Kappa | To finish Kappa: {goalQuests, plural, one {# Kappa quest} other {# Kappa quests}} and {otherQuests} they need, {total} in all ({byTrader}; {open} open now) |
-| the way's line, Lightkeeper | To finish Lightkeeper: {goalQuests, plural, one {# Lightkeeper quest} other {# Lightkeeper quests}} and {otherQuests} they need, {total} in all ({byTrader}; {open} open now) |
-| the way's line, unlock | To unlock {item}: {remaining, plural, one {# quest to go} other {# quests to go}} ({byTrader}; {open} open now) |
-| the way's line, quest | To reach {quest}: {remaining, plural, one {# quest to go} other {# quests to go}} ({byTrader}; {open} open now) |
-| the way's trader-count entry | {trader} {count} |
-| the way's buttons | Show all {n} · Show the next steps · Clear the way |
+| answer header | COMPLETE ANSWER · Clear answer · Independent of trader, map, state and search filters. |
+| answer titles | Before {quest} · What {quest} opens · To Kappa · To Lightkeeper · To unlock {item} |
+| answer counts | {count, plural, one {# quest with unmet conditions} other {# quests with unmet conditions}} · {count, plural, one {# quest left} other {# quests left}} · {count, plural, one {# follow-up} other {# follow-ups}} · {direct} direct, {later} later · or {count} by the other route |
+| answer groups | Can start now · Needs another state · After those · Later · step {n} · The goal · Direct follow-ups · Later · One of these · If {quest} is done · If {quest} failed |
+| answer, later quests | Show {count, plural, one {# later quest} other {# later quests}} · Hide later quests |
+| answer rows | Longest chain · Needs {list} · {quest} {statuses} · level {playerLevel} · {trader} loyalty {loyaltyLevel} · {trader} standing at least {value} · {trader} standing at most {value} · {trader} standing below {value} · Could start · Could start · needs {list} · Could start after this · Already active · Failed in your log · Done |
+| answer, state needs | STATE NEED · Needs {quest} {statuses} · your log shows it {state} · Needs {quest} {statuses} · your log hasn't seen it yet · {quest} needs it {statuses} · your log shows it {state} · {quest} needs it {statuses} · your log hasn't seen it yet |
+| answer, notes | Your level isn't known, so level gates are listed without a verdict. · Shturmap can't see loyalty or standing: check them with the trader. · No unmet quest conditions. |
+| goal graph, heads | THE GOAL GRAPH · NO GRAPH NEEDED · The way to your goal · Direct and later follow-ups · A straight line: the list shows it all · One quest: the list shows it all |
+| goal graph, lines | Longest remaining quest chain · {count, plural, one {# quest} other {# quests}} · One of the longest chains · quests counted, never time. · A quest here needs another to be active or failed, which your log doesn't show. The whole chain is still listed; the list marks it. · Each quest needs only the one before it. All {count} are in order in the list. Below: the small web around {quest}. · The answer is one quest. Below: the small web around {quest}. |
+| goal graph, controls | {count} done, hidden · Show · {count} done · Fold · First steps · Go to goal → · Go to chosen quest → |
+| goal graph, steps and tiles | Step {n} · Step {n} · The goal · state need · ━ Longest chain |
 | details, under the name | {trader} · from level {playerLevel} · loyalty {loyaltyLevel} · needed for Kappa · needed for Lightkeeper |
-| details, state lines | Active · from the game log, {date} (today's) · Done · from the game log, {date} · Done · because {quest} needs it (reuse today's implied source) · Failed · from the game log, {date} (reuse today's failure/source) · Available · start it at {trader} · Locked · needs {quests} · Locked · from level {playerLevel} |
+| details, state lines | Active · from the game log, {date} (today's) · Done · from the game log, {date} · Done · because {quest} needs it (reuse today's implied source) · Failed · from the game log, {date} (reuse today's failure/source) · Could start · start it at {trader} · Not seen yet · needs {quests} · Not seen yet · needs level {playerLevel} |
 | details, a story chapter's trader | Story |
 | a story step's name (planned, `QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
 | details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
-| details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} |
+| details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} · Its needs and gates are in the answer list. |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |
 | details, sources | as the quest card (DESIGN.md, "Quest cards", *Sources differ*): Sources differ · The wiki says {value} · Wiki {value} · tarkov.dev {value} · showing the wiki's · Wiki: {value} · tarkov.dev: {value} · showing tarkov.dev's |
 | details, where facts come from | Your own games first, then the wiki, then tarkov.dev; places from the game's own files count as your games do. Where they disagree, it says Sources differ and which is shown. Pictures from the wiki, each with its author and licence. (§11) |
@@ -853,19 +956,16 @@ source is `SessionTexts.QuestStateImplied`, failure `QuestLost`, log source `Que
 completion label is `Done` as specified here. `{playerLevel}` and `{loyaltyLevel}` are distinct values, never two
 arguments named `{level}` in the same text.
 
-The way's four lines are whole sentence templates, not fragments to concatenate. `{goalQuests}` counts remaining
-flagged quests, `{otherQuests}` the additional prerequisites, `{total}` their distinct union, `{remaining}` an
-unlock/quest way's count, and `{open}` its active/available count. A trader-count entry is its own `{trader} {count}`
-text; the ordered entries form the `{byTrader}` list in each whole sentence *(spec ruling: named formatter boundary)*.
+Answer counts and lines are whole sentence templates, not fragments to concatenate. `{list}` is formatted by the
+list formatter below; `{statuses}` with its alternatives separator; `{state}` is the state word in lower case
+*(spec ruling: named formatter boundary)*.
 Words the game or data name (traders, quests, items, maps, places) come from the data in its language, as today.
 
-**Formatter contract** *(build ruling)*: format each trader/count entry first, then join entries with a localized
-list-separator resource (English `, `), in the order specified in §3. Supply the resulting list as `{byTrader}`;
-use whole-sentence variants without that placeholder and its separator when the list is empty, retaining the
-`{open} open now` part. Zero remaining quests uses the existing plural templates; there is no success or blocked
-message. Use the same localized list formatter for quest/status relationship lists, with a separate alternatives
-separator (English ` or `) for acceptable statuses. The ordinary `Not started` state reuses today's
-`SessionTexts.QuestNotStarted`; no new guessed-state text is introduced.
+**Formatter contract** *(build ruling)*: join list entries with a localized list-separator resource (English `, `);
+use the same formatter for quest/status relationship lists and gates, with a separate alternatives separator
+(English ` or `) for acceptable statuses. Zero remaining quests shows `No unmet quest conditions.`; there is no
+success message. `Not seen yet` and `Could start` are new texts of this view (owner, 2026-12-18), in place of
+today's `SessionTexts.QuestNotStarted` here.
 
 Sources differ uses the quest card's whole templates (DESIGN.md, "Quest cards", *Sources differ*; owner,
 2026-12-18): the mark `Sources differ · The wiki says {value}`, and the line `Wiki {value} · tarkov.dev {value} ·
@@ -902,3 +1002,8 @@ fakes:
 
 The fitting measurements hold for the default contents at 100 % text with done objectives folded, in Linux Chromium;
 Windows rendering, real data lengths and other languages are unmeasured.
+
+The quests mock-up v4 (2026-12-18), approved for §§3–6, used the local PvE cache's quest metadata (names, links,
+levels, traders, factions, maps, loyalty numbers) and a made-up player; it fakes the map (a drawn placeholder),
+objective progress (none), menus for trader and map (the app keeps the strip), and a level field for review (the app
+has none). Its visual contract lists where the view follows this text instead of its pictures.
