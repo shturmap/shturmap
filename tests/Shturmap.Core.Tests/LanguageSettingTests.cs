@@ -16,14 +16,23 @@ public class LanguageSettingTests
         Assert.Equal(UiLanguage.Supported, UiLanguage.Offered);
 #endif
 
-    // German is finished (2026-10-10): offered in every build, and Automatic takes it from the game or from Windows.
+    // German is paused until Shturmap is feature complete (owner, 2026-12-18): in translation, offered only by a
+    // developer build, and never taken by Automatic, from the game or from Windows.
     [Fact]
-    public void German_is_offered_and_taken_by_itself()
+    public void German_is_in_translation_and_never_taken_by_itself()
     {
-        Assert.Equal([UiLanguage.English, UiLanguage.German], UiLanguage.Offered.Take(2));
+        Assert.Equal([UiLanguage.English], UiLanguage.Supported);
+        Assert.Contains(UiLanguage.German, UiLanguage.InTranslation);
+        Assert.True(UiLanguage.IsWritten(UiLanguage.German));
+        Assert.Equal("en", UiLanguage.Choose(null, "ge", "en-US").Ui);
+        Assert.Equal(new LanguageChoice("en", "ru", LanguageSource.Default), UiLanguage.Choose(null, "ru", "de-DE"));
+#if DEVTOOLS
+        Assert.Equal([UiLanguage.English, UiLanguage.German], UiLanguage.Offered);
         Assert.Equal(new LanguageChoice("de", "de", LanguageSource.Setting), UiLanguage.Choose("de", "ru", "en-US"));
-        Assert.Equal(new LanguageChoice("de", "de", LanguageSource.Game), UiLanguage.Choose(null, "ge", "en-US"));
-        Assert.Equal(new LanguageChoice("de", "ru", LanguageSource.Windows), UiLanguage.Choose(null, "ru", "de-DE"));
+#else
+        Assert.Equal([UiLanguage.English], UiLanguage.Offered);
+        Assert.Equal("en", UiLanguage.Choose("de", "ru", "en-US").Ui);
+#endif
     }
 
     // A language in translation, French say, while only English is finished: a German game on a German Windows reads

@@ -64,8 +64,11 @@ change is judged by come first; what didn't fit is listed as not run:
 | the rail, a card, a cue, a dialog, the status bar, help, settings, a text | the views plan, raid, quest (help and settings in each) it reaches, en-US at 900x560 and 1600x900, de-DE at 900x560 (both sizes only when a text changed), folder build; the layout check only when a text or the layout changed, for those views, en-US and de-DE (qps-ploc before a release) |
 | map drawing | `shturmap-cli render` of the maps it reaches (with `--pointer <fx> <fy>` where it reaches the grid under the pointer); `shturmap-cli frames` in the scene the change reaches, with `--glide`, `--notch` or `--step 2` only when the change moves the view (`--pointer` where it draws under the pointer); the raid view at the smallest window |
 | an animation or a flow | the replay script of that flow, or one drafted in the pass folder for a flow without one; `frames` for a map animation |
-| the layout, in any language | the layout check, every view, en-US, de-DE and qps-ploc, both sizes |
+| the layout, in any language | the layout check, every view, en-US and qps-ploc, both sizes |
 | a release | the views as in the first row; the tour's seven chapters in both languages; the new What's New card and each of its lines' previews (older cards' are not checked); every replay script once, as its `.md` says; the layout check in full with `-SwitchCheck` |
+
+While German is paused (owner, 2026-12-18; docs/LANGUAGES.md), the de-DE runs here and in `tools\qa\` are left out:
+German is in translation, and only the languages offered are checked.
 
 ```powershell
 # Views (folder build): plan, raid (a PMC raid on Streets, a list read, a walk), quest (Dandies' card and its item's)
@@ -76,7 +79,7 @@ change is judged by come first; what didn't fit is listed as not run:
 # (glance: the in-raid glance's plate over the map in a fake Scav raid, no cue with it; UI QA pass of 2026-10-19, F6;
 # desk: the made-up desk's reading 1, in screens where its page runs past the desk: desk, desk-2, desk-3 …, the summary
 # saying how many; UI QA pass of step 2, F4, 2026-10-25)
-.\tools\layout-check.ps1 -Out "$pass\layout" -Exe artifacts\layout-check\app\Shturmap.exe -Languages en-US,de-DE,qps-ploc -Sizes 900x560,1600x900 -States plan,raid,quest -MoreArgs '--data', "$pass\layout\data"
+.\tools\layout-check.ps1 -Out "$pass\layout" -Exe artifacts\layout-check\app\Shturmap.exe -Languages en-US,qps-ploc -Sizes 900x560,1600x900 -States plan,raid,quest -MoreArgs '--data', "$pass\layout\data"
 # Map drawing; each frames run again with --glide, and list-read with --notch and with --step 2, into a folder of its own
 .\eng\dotnet.ps1 run --project tools\Shturmap.Cli -- render streets-of-tarkov "$pass\render\streets.png" --data "$pass\render\data"
 .\eng\dotnet.ps1 run --project tools\Shturmap.Cli -- frames customs "$pass\frames\list-read" --data "$pass\frames\data"

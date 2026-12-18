@@ -290,6 +290,8 @@ public class WhatsNewTests
 
     // Each translated What's New in docs: a language Shturmap knows, only versions the English file has, each with the
     // English section's lines (their previews, in order) and the card's limits (docs/whats-new.de.md, and each one after it).
+    // A language in translation may lag: a section without the English lines shows in English (WhatsNew.InLanguage), so
+    // it isn't checked (German paused; owner, 2026-12-18).
     [Fact]
     public void Each_translated_list_has_only_versions_and_lines_the_english_has()
     {
@@ -304,6 +306,8 @@ public class WhatsNewTests
             {
                 var source = english.FirstOrDefault(s => s.Version == section.Version);
                 Assert.True(source is not null, $"{name}: {section.Label} isn't a version of docs/whats-new.md");
+                if (!UiLanguage.IsSupported(language) && !source.Items.Select(i => i.Preview).SequenceEqual(section.Items.Select(i => i.Preview)))
+                    continue;
                 Assert.True(source.Items.Select(i => i.Preview).SequenceEqual(section.Items.Select(i => i.Preview)),
                     $"{name}, {section.Label}: the lines' previews aren't the English section's ({string.Join(", ", source.Items.Select(i => i.Preview))})");
                 Assert.All(section.Items, item =>

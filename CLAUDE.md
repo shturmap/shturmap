@@ -105,11 +105,13 @@ broader wording. Ask the owner if a layout-change/exemption boundary is unclear.
 Texts and languages (owner, 2026-10-10): normal product UI words belong in `<Name>Texts.resx`, never code or XAML; use
 whole sentences, named placeholders and plurals in the text. Tour/What's New Markdown and developer-only English are
 existing exceptions. Follow [docs/LANGUAGES.md](docs/LANGUAGES.md): new/changed English is translated into every
-`UiLanguage.Supported` and `UiLanguage.InTranslation` language in the same commit, with `en: <the English text>`
-comments. An independent senior translator reviews before the commit, again after fixes until nothing remains; tracked
-docs/LANGUAGES.md supplies the role if the local `.claude/agents/senior-translator.md` is absent. `TranslationTests`
-enforce the files. Run every language and the pseudo-language's layout check before releases and after layout changes;
-use docs/LANGUAGES.md's checklist for a new language.
+`UiLanguage.Supported` language in the same commit, with `en: <the English text>` comments. An independent senior
+translator reviews before the commit, again after fixes until nothing remains; tracked docs/LANGUAGES.md supplies the
+role if the local `.claude/agents/senior-translator.md` is absent. German is paused until Shturmap is feature complete
+(owner, 2026-12-18): in translation, new texts English only, its files left as they are; it returns only after
+docs/LANGUAGES.md's full checklist. `TranslationTests` enforce the files. Run every supported language and the
+pseudo-language's layout check before releases and after layout changes; use docs/LANGUAGES.md's checklist for a new
+language.
 
 Keep the tour current (owner, 2026-10-09): changes to what a chapter shows update `docs/tour.md` in the same commit;
 mention changed chapters in release notes. What's New opens no tour (owner, 2026-10-27, D4 B): a new feature gets its

@@ -167,7 +167,8 @@ public class TourTests
 
     // Each translated tour in docs: a language Shturmap knows, exactly the English tour's chapters and the parts they
     // frame (the x:Names), the same keys for the words the app finds by key, the placeholders those words fill in, and
-    // the band's limits (docs/tour.de.md, and each one after it).
+    // the band's limits (docs/tour.de.md, and each one after it). A language in translation may lag: a tour without the
+    // English chapters isn't shown (Tour.InLanguage), so it isn't checked (German paused; owner, 2026-12-18).
     [Fact]
     public void Each_translated_tour_has_the_english_tours_chapters_and_anchors()
     {
@@ -179,6 +180,8 @@ public class TourTests
             var language = name["tour.".Length..^".md".Length];
             Assert.True(UiLanguage.IsWritten(language), $"{name}: '{language}' is neither offered nor being translated (UiLanguage)");
             var translated = Tour.Parse(File.ReadAllText(file));
+            if (!UiLanguage.IsSupported(language) && !Tour.SameFrame(english, translated))
+                continue;
             Assert.Equal(english.Select(c => c.Stage), translated.Select(c => c.Stage));
             foreach (var (en, tr) in english.Zip(translated))
             {

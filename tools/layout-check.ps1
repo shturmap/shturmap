@@ -3,7 +3,7 @@
 # whose snapshot writes beside each picture its texts (<picture>.texts.txt), its problems (<picture>.layout.json) and
 # the picture with them boxed (<picture>.problems.png; src\Shturmap.App\Dev\LayoutCheck.cs), and sums them up in
 # <Out>\summary.md.
-# Usage: .\tools\layout-check.ps1 -Out <folder> [-Exe <a developer build's Shturmap.exe>] [-Languages en-US,de-DE,qps-ploc]
+# Usage: .\tools\layout-check.ps1 -Out <folder> [-Exe <a developer build's Shturmap.exe>] [-Languages en-US,qps-ploc]
 #        [-Sizes 900x560,1600x900] [-States plan,raid,...] [-SwitchCheck] [-SummaryOnly] [-MoreArgs '--data', <folder>]
 # Exit code: 0 when every language but the pseudo-language is free of problems (the pseudo-language's are warnings:
 # they forecast what a longer language will break) and no picture misses a text it always shows (in any language, the
@@ -14,8 +14,9 @@ param(
   # A developer build's Shturmap.exe (Debug, or built with ShturmapDev=true): the check is compiled into those only.
   # Empty: built into artifacts\layout-check\app.
   [string] $Exe,
-  # Cultures, as --culture takes them; qps-ploc is the pseudo-language.
-  [string[]] $Languages = @('en-US', 'de-DE', 'qps-ploc'),
+  # Cultures, as --culture takes them; qps-ploc is the pseudo-language. de-DE is left out while German is paused (owner,
+  # 2026-12-18; docs/LANGUAGES.md).
+  [string[]] $Languages = @('en-US', 'qps-ploc'),
   # Window sizes in DIP, as Windows counts a window (title bar and frame included): 900x560 is the smallest Shturmap
   # allows (docs/DESIGN.md §4, "The window"). Scaled to the pixels of the monitor the app opens on.
   [string[]] $Sizes = @('900x560', '1600x900'),

@@ -10,7 +10,10 @@ The game data's names (quests, items, maps, extracts, traders) are tarkov.dev's,
 fr, hu, it, ja, ko, pl, pt, ro, ru, sk, tr, zh (json.tarkov.dev answered for each, 2026-10-10). Shturmap's own words
 (about 800 texts) are written here. A language is offered only once all of them are translated and reviewed
 (`UiLanguage.Supported`); until then it is "in translation" (`UiLanguage.InTranslation`) and shows only in a
-developer build's settings and a developer run, `--culture <culture>`. Offered: English, and German from 2026-10-10.
+developer build's settings and a developer run, `--culture <culture>`. Offered: English. German was offered from
+2026-10-10 to 2026-12-18 and is paused until Shturmap is feature complete (owner, 2026-12-18): in translation, new texts
+are English only, and its files stay as they are until one full translation and review pass, the checklist below from
+"2. Translate" on, brings it back.
 
 ## Writing a text
 
@@ -30,8 +33,9 @@ Every word Shturmap shows lives in a project's texts file (`src/**/<Name>Texts.r
 
 ## Translating
 
-Every new or changed English text is translated into every language in `UiLanguage.Supported` and
-`UiLanguage.InTranslation` **in the same commit**, and reviewed before that commit. **Whoever translates or reviews,
+Every new or changed English text is translated into every language in `UiLanguage.Supported` **in the same
+commit**, and reviewed before that commit; a language in translation may lag, its missing texts shown in English, but
+what it has must pass `TranslationTests`. **Whoever translates or reviews,
 into any language, takes the role of an expert Escape from Tarkov player and a distinguished, academically trained
 expert of that language** (owner, 2026-10-10): someone who knows how that language's players talk about the game and
 writes the language faultlessly.
@@ -96,9 +100,9 @@ with a fresh start in that language; a difference is a text that was kept from b
 **Running it.**
 
 ```powershell
-.\tools\layout-check.ps1 -Out <folder>                    # every view in en-US, de-DE and qps-ploc, 900x560 and 1600x900
+.\tools\layout-check.ps1 -Out <folder>                    # every view in en-US and qps-ploc, 900x560 and 1600x900
 .\tools\layout-check.ps1 -Out <folder> -Languages qps-ploc -States plan,raid -Sizes 900x560
-.\tools\layout-check.ps1 -Out <folder> -Languages de-DE -SwitchCheck  # also the switch from English
+.\tools\layout-check.ps1 -Out <folder> -Languages en-US,qps-ploc -SwitchCheck  # also the switch from English
 .\tools\layout-check.ps1 -Out <folder> -MoreArgs '--data', <folder>   # more app flags for every run: here the runs' app log, not in %LOCALAPPDATA%\Shturmap-dev
 ```
 

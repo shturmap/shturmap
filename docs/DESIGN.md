@@ -3987,8 +3987,8 @@ through the same timer and player, at its real volume.
     word, "IN", and the German one its "MIT", "DRUCK" alone on the next line; `MainWindow.ShowCueLine`, which UPDATE
     READY's line takes too). At 900 × 560 it stands in two lines in English, German and the pseudo-language.
 - **Settings** (the gear, Ctrl+,): SETTINGS, then PREFERENCES: "Keep a study log" (developer builds only), "Language"
-  (AUTOMATIC, then each language Shturmap is translated into, in its own name: ENGLISH, DEUTSCH; developer builds also
-  list the ones still in translation, "FRANÇAIS · IN TRANSLATION", to try them; a choice applies at once, and under it
+  (AUTOMATIC, then each language Shturmap is translated into, in its own name: ENGLISH; developer builds also
+  list the ones still in translation, "DEUTSCH · IN TRANSLATION", to try them; a choice applies at once, and under it
   one line says what Automatic comes to and why: "Automatic: English, from the game.", "…, from Windows.", or that
   neither the game's nor Windows' language is translated yet; §8, "The app's own language"), "Text size" (NORMAL ·
   LARGER · LARGEST, on top of Windows' text size, which each choice's tooltip names; a choice applies at once; *Text
@@ -6789,7 +6789,7 @@ tarkov.dev has to follow). **One language for everything**: Shturmap's own texts
 5,000 ₽" and "25 Sep" in English, "5.000 ₽" and "25. Sept." in German, never Windows' formats inside another language's
 sentences; review of 2026-10-04) and the game data's names all follow one choice (owner, 2026-10-10: "the app should
 switch languages entirely, otherwise that makes it weird mixing the two"). `UiLanguage.Choose` makes it:
-1. the player's choice in settings, "Language: Automatic · English · Deutsch", each language in its own name;
+1. the player's choice in settings, "Language: Automatic · English", each language in its own name;
 2. else the game's language (its settings' `Language`, `GameLanguage.Common`), when Shturmap's texts are complete in it;
 3. else Windows' display language (the one Windows' own menus are in, read once at start before anything sets the
    app's), when they are complete in it; Windows' regional formats don't count;
@@ -6799,10 +6799,12 @@ A game language Shturmap's texts aren't written in yet (Russian, say) keeps the 
 game shows them, and only Shturmap's own words take Windows' language or English, as before 2026-10-10, until that
 language's texts are written (owner, 2026-10-10). The pseudo-language (`UiLanguage.Pseudo`, developer runs only;
 docs/LANGUAGES.md) shows English game names. A language is offered, and chosen by itself, only once every text of it is
-translated and reviewed (`UiLanguage.Supported`: English, and German from 2026-10-10, once its texts, tour and What's
-New were reviewed and the layout check passed in it); one being translated (`UiLanguage.InTranslation`, none at the
-moment) shows only in a developer build's settings and a developer run (`--culture fr-FR`), English where a text isn't
-written yet. The language **switches while Shturmap
+translated and reviewed (`UiLanguage.Supported`: English; German was offered from 2026-10-10, once its texts, tour and
+What's New were reviewed and the layout check passed in it, and is paused until Shturmap is feature complete, owner,
+2026-12-18: new texts English only, German back after one full translation and review pass, docs/LANGUAGES.md); one
+being translated (`UiLanguage.InTranslation`: German) shows only in a developer build's settings and a developer run
+(`--culture de-DE`), English where a text isn't written yet. A saved choice of a language no longer offered counts as
+Automatic, without a word to the player. The language **switches while Shturmap
 runs** (owner, 2026-10-10), from settings at once: every text on screen, the formats and the map's labels change, the
 game data is loaded in the new language as when the game language's texts arrive late (below), and what was on screen
 is the same as after a fresh start in that language (the layout check compares the two; docs/LANGUAGES.md). A new

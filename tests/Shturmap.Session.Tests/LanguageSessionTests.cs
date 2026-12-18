@@ -75,10 +75,40 @@ public class LanguageSessionTests
     [InlineData("xx", GameSession.AutomaticLanguage)]
     [InlineData("qps-ploc", GameSession.AutomaticLanguage)]
     [InlineData("en", "en")]
-    // German is offered in every build since 2026-10-10; until then a release read a saved "de" as automatic.
+    // German was offered in every build from 2026-10-10 and is paused since 2026-12-18 (owner): a release reads a saved
+    // "de" as automatic again, a developer build, which offers it in translation, as German.
+#if DEVTOOLS
     [InlineData("de", "de")]
+#else
+    [InlineData("de", GameSession.AutomaticLanguage)]
+#endif
     public void A_saved_value_is_a_language_offered_or_automatic(string? saved, string setting) =>
         Assert.Equal(setting, GameSession.LanguageSettingOf(saved));
+
+    // A player who chose German before it was paused (owner, 2026-12-18): a release starts as Automatic, in English, and
+    // says nothing about it; the saved value stays as it was. A developer build still takes German.
+    [Fact]
+    public async Task A_saved_german_is_automatic_in_a_release_and_german_in_a_developer_build()
+    {
+        var asked = new List<string>();
+        await using var rig = Rig("en", asked);
+        await rig.StartAsync();
+        await rig.Until(s => s.Data is not null, "the data");
+        rig.Session.SetSetting(GameSession.LanguageSetting, UiLanguage.German);
+        await rig.RestartAsync();
+#if DEVTOOLS
+        Assert.Equal(new LanguageChoice("de", "de", LanguageSource.Setting), rig.Session.Open());
+#else
+        Assert.Equal(new LanguageChoice("en", "en", LanguageSource.Game), rig.Session.Open());
+        await rig.StartAsync();
+        var s = await rig.Until(s => s.Data is not null, "the data");
+        Assert.Equal("en", s.Data!.Language);
+        Assert.Equal(GameSession.AutomaticLanguage, s.Language.Setting);
+        Assert.Equal(UiLanguage.German, rig.Session.GetSetting(GameSession.LanguageSetting));
+        Assert.Empty(rig.Notices);
+        Assert.Equal(["en"], asked.Distinct());
+#endif
+    }
 
     [Fact]
     public async Task At_start_a_game_language_without_texts_keeps_its_game_names_and_windows_decides_the_texts()
