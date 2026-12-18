@@ -11,9 +11,10 @@ internal sealed record SptFile(string? Path, string Commit, string Hash, DateTim
 
 /// <summary>An objective of a story step: one of the step's conditions for finishing, typed by Shturmap's words for
 /// objectives where one fits, else <c>condition</c> with SPT's condition type as its kind. Ids, numbers and yes or no
-/// only. Maps are the condition's own; Location is its step's map, where the step names one.</summary>
+/// only. Maps are the condition's own; Location is its step's map, where the step names one. Text is the condition's
+/// English words, held in memory only to match the wiki's lines (<see cref="QuestRunStory.TextMatches"/>), never written.</summary>
 internal sealed record SptObjective(string Id, string Kind, string Type, int? Count, IReadOnlyList<string> Items, bool FoundInRaid,
-    IReadOnlyList<string> Maps, IReadOnlyList<string> Zones, string? Parent, string? Location = null);
+    IReadOnlyList<string> Maps, IReadOnlyList<string> Zones, string? Parent, string? Location = null, string? Text = null);
 
 /// <summary>A story chapter (Chapter null, Steps in order) or one of its steps (Chapter set, Objectives in order).</summary>
 internal sealed record SptQuest(string Id, string? Name, string? Trader, string? Chapter, int? MinLevel,
@@ -27,8 +28,9 @@ internal sealed record SptStory(IReadOnlyList<SptQuest> Chapters, IReadOnlyDicti
 /// Single Player Tarkov's quest templates (CC BY-NC-SA 4.0) at a pinned commit of SP-Tushonka/server-csharp, the fork
 /// whose data follows the live game (owner, 2026-12-18: the story chapters' objectives come from them). The file is
 /// asked for from GitHub's raw host, and from its LFS media host where the raw host answers with an LFS pointer; it is
-/// kept per commit in the shared cache and asked for only while none with the pinned SHA-256 is there. Only ids, numbers and yes or no are read from it, and a short
-/// English name; none of its texts.
+/// kept per commit in the shared cache and asked for only while none with the pinned SHA-256 is there. Ids, numbers and
+/// yes or no are read from it, and a short English name; of its texts only the English objective texts, to match the
+/// wiki's lines in memory, never written to a file (DESIGN.md §3).
 /// </summary>
 internal static partial class QuestRunSpt
 {
@@ -160,7 +162,7 @@ internal static partial class QuestRunSpt
                 leftOut += Conditions(step, "AvailableForStart").Count(c => Type(c) is not ("Quest" or "Level"));
                 var location = step["location"]?.GetValue<string>() is { } l && GameId().IsMatch(l) ? l : null;
                 steps[stepId] = new SptQuest(stepId, Name(step, stepId), step["traderId"]?.GetValue<string>(), id, Level(step),
-                    Prerequisites(step), [], Conditions(step, "AvailableForFinish").Select(c => Objective(c, location)).OfType<SptObjective>().ToList());
+                    Prerequisites(step), [], Conditions(step, "AvailableForFinish").Select(c => Objective(c, location, step)).OfType<SptObjective>().ToList());
             }
         }
         return new(chapters, steps, missing, leftOut, unknown.ToList());
@@ -174,7 +176,7 @@ internal static partial class QuestRunSpt
             .SelectMany(c => States(c).Select(s => (c["target"]?.GetValue<string>() ?? "", s))).Where(p => p.Item1.Length > 0)
             .Distinct().ToList();
 
-        SptObjective? Objective(JsonObject c, string? location)
+        SptObjective? Objective(JsonObject c, string? location, JsonObject step)
         {
             var kind = Type(c);
             if (c["id"]?.GetValue<string>() is not { Length: > 0 } id)
@@ -218,7 +220,7 @@ internal static partial class QuestRunSpt
             var parent = c["parentId"]?.GetValue<string>() is { Length: > 0 } p ? p : null;
             return new SptObjective(id, kind, type, count, items.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
                 c["onlyFoundInRaid"]?.GetValue<bool>() == true, maps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
-                zones, parent, location);
+                zones, parent, location, step["localization"]?["en"]?[id]?.GetValue<string>() is { Length: > 0 } text ? text : null);
         }
     }
 

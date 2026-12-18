@@ -349,6 +349,20 @@ internal static class QuestRunJudge
             if (kept.Count >= 2)
                 groups.Add(kept);
         }
+        // A member left out joins the one group alike but in items, whose items its own contain or are contained in, of
+        // whose parts none is its own or follows or precedes it: an ending's find that lists one item more.
+        var byId = all.ToDictionary(c => c.Id, StringComparer.Ordinal);
+        string Kind(string alike) => string.Join("|", alike.Split('|').Where((_, i) => i != 2));
+        HashSet<string> ItemsOf(string alike) => alike.Split('|')[2].Split(',', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        foreach (var c in all.Where(c => c.Some && !groups.Any(g => g.Contains(c.Id))).ToList())
+        {
+            var items = ItemsOf(c.Alike);
+            var fits = groups.Where(g => byId[g[0]] is var first && Kind(first.Alike) == Kind(c.Alike) && items.Count > 0
+                && (items.IsSubsetOf(ItemsOf(first.Alike)) || items.IsSupersetOf(ItemsOf(first.Alike)))
+                && g.All(m => byId[m].Part != c.Part && !Follows(c.Part, byId[m].Part) && !Follows(byId[m].Part, c.Part))).ToList();
+            if (fits is [var only])
+                only.Add(c.Id);
+        }
         return groups;
     }
 

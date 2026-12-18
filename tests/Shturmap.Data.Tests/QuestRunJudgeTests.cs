@@ -490,11 +490,10 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     [Fact]
-    public void A_line_matched_by_its_map_goes_to_the_part_the_lines_matched_by_their_items_put_it_in()
+    public void A_line_its_maps_leave_several_objectives_for_is_asked_and_the_page_order_decides_nothing()
     {
         // A chapter that visits one map in its first and its third part, each unlocking the next, with an item line
-        // between them: the page's only line naming the map comes after the item line, so it is the third part's, and of
-        // the third part's two visits there the first one's.
+        // between them, and no objective texts: the line naming the map fits all three visits, so code pairs none.
         const string chapter = "bbbbbbbbbbbbbbbbbbbb0061", stepA = "bbbbbbbbbbbbbbbbbbbb0062", stepB = "bbbbbbbbbbbbbbbbbbbb0063", stepC = "bbbbbbbbbbbbbbbbbbbb0064";
         static JsonObject Quest(string id, string name, JsonArray finish, string? after = null) => new()
         {
@@ -528,13 +527,150 @@ public sealed class QuestRunJudgeTests : IDisposable
         var facts = QuestRunStory.Facts(QuestRunSpt.Parse(templates, MapIds), Spt, [new StoryPage(7003, 7103, "Map Chapter (story chapter)",
             "==Objectives==\n* Locate a made-up house\n* Obtain the [[Test Widget]]\n* Locate the made-up mark on [[Test Map A]]\n")], Cat(), zones,
             new QuestRunManifest { Run = 1 }, book).Select(QuestRunRules.Decide).ToList();
-        Assert.Equal("line 3", Fact(facts, stepC, QuestRunStory.Objective, C(93)).Values.Wiki?.Display);
-        Assert.Null(Fact(facts, stepC, QuestRunStory.Objective, C(94)).Values.Wiki?.Display);
+        Assert.All(new[] { (stepA, C(91)), (stepC, C(93)), (stepC, C(94)) }, x => Assert.Null(Fact(facts, x.Item1, QuestRunStory.Objective, x.Item2).Values.Wiki?.Display));
         Assert.Equal("line 2", Fact(facts, stepB, QuestRunStory.Objective, C(92)).Values.Wiki?.Display);
-        Assert.Null(Fact(facts, stepA, QuestRunStory.Objective, C(91)).Values.Wiki?.Display);
-        // The first part's visit stays open: the line without a map is asked against it.
-        var question = Line(book, "Locate a made-up house");
-        Assert.Contains(C(91), question.Allowed);
-        Assert.DoesNotContain(C(93), question.Allowed);
+        Assert.Equal([C(91), C(93), C(94), "none", "unsure"], Line(book, "Locate the made-up mark").Allowed);
+        Assert.Equal([C(91), C(93), C(94), "none", "unsure"], Line(book, "Locate a made-up house").Allowed);
+    }
+
+    // A made-up chapter of one step and alternatives after it, each objective with an English text as SPT's file gives one.
+    private static string TextTemplates(params (string Step, string? After, JsonObject[] Objectives)[] steps)
+    {
+        const string chapter = "bbbbbbbbbbbbbbbbbbbb0071";
+        static JsonObject Quest(string id, string name, JsonArray finish, JsonObject texts, string? after = null)
+        {
+            texts[id + " name"] = name;
+            return new()
+            {
+                ["_id"] = id, ["isStoryQuest"] = true, ["location"] = "any", ["traderId"] = "",
+                ["localization"] = new JsonObject { ["en"] = texts },
+                ["conditions"] = new JsonObject
+                {
+                    ["AvailableForStart"] = after is null ? new JsonArray()
+                        : new JsonArray(new JsonObject { ["id"] = C(189), ["conditionType"] = "Quest", ["target"] = after, ["status"] = new JsonArray(4) }),
+                    ["AvailableForFinish"] = finish, ["Fail"] = new JsonArray(),
+                },
+            };
+        }
+        var templates = new JsonObject
+        {
+            [chapter] = Quest(chapter, "Text Chapter", new JsonArray([.. steps.Select((s, i) => (JsonNode)new JsonObject
+            {
+                ["id"] = C(180 + i), ["conditionType"] = "Quest", ["target"] = s.Step, ["status"] = new JsonArray(4), ["index"] = i,
+            })]), new JsonObject()),
+        };
+        foreach (var (step, after, objectives) in steps)
+        {
+            var texts = new JsonObject();
+            foreach (var o in objectives)
+            {
+                texts[o["id"]!.GetValue<string>()] = o["text"]!.GetValue<string>();
+                o.Remove("text");
+            }
+            templates[step] = Quest(step, "", new JsonArray([.. objectives]), texts, after);
+        }
+        return templates.ToJsonString();
+    }
+
+    private static JsonObject TextVisit(int n, string zone, string text) =>
+        new() { ["id"] = C(n), ["conditionType"] = "VisitPlace", ["target"] = zone, ["value"] = 1, ["index"] = 0, ["parentId"] = "", ["text"] = text };
+
+    private static JsonObject TextFind(int n, string text, params string[] items) => new()
+    {
+        ["id"] = C(n), ["conditionType"] = "FindItem", ["target"] = new JsonArray([.. items.Select(i => (JsonNode)i)]), ["value"] = 1, ["index"] = 0,
+        ["parentId"] = "", ["text"] = text,
+    };
+
+    private static JsonObject TextExtract(int n, string text) => new()
+    {
+        ["id"] = C(n), ["conditionType"] = "CounterCreator", ["value"] = 1, ["index"] = 0, ["parentId"] = "", ["text"] = text,
+        ["counter"] = new JsonObject
+        {
+            ["conditions"] = new JsonArray(new JsonObject { ["conditionType"] = "ExitStatus", ["status"] = new JsonArray("Survived") },
+                new JsonObject { ["conditionType"] = "Location", ["target"] = new JsonArray("testmap_b") }),
+        },
+    };
+
+    private static (List<QuestFact> Facts, JudgementBook Book, QuestRunManifest Manifest) RunText(string templates, string page,
+        Dictionary<string, List<GameZone>> zones)
+    {
+        var book = new JudgementBook([]);
+        var manifest = new QuestRunManifest { Run = 1 };
+        var facts = QuestRunStory.Facts(QuestRunSpt.Parse(templates, MapIds), Spt, [new StoryPage(7004, 7104, "Text Chapter (story chapter)", page)], Cat(), zones,
+            manifest, book).Select(QuestRunRules.Decide).ToList();
+        return (facts, book, manifest);
+    }
+
+    [Fact]
+    public void A_line_goes_to_the_objective_whose_text_it_repeats_whatever_the_page_order()
+    {
+        // Two parts, one after the other, each visiting the same map: the page lists the second part's visit first, and
+        // words a little apart from SPT's for the first part's. Order would pair them the other way round.
+        const string first = "bbbbbbbbbbbbbbbbbbbb0072", second = "bbbbbbbbbbbbbbbbbbbb0073";
+        var templates = TextTemplates((first, null, [TextVisit(101, "zone_pump", "Reach the made-up pump room on Test Map A")]),
+            (second, first, [TextVisit(102, "zone_fan", "Turn on the made-up fan")]));
+        var zones = new Dictionary<string, List<GameZone>>(StringComparer.Ordinal)
+        {
+            ["zone_pump"] = [new GameZone(MapA, 0, 0, 0, [530])], ["zone_fan"] = [new GameZone(MapA, 50, 0, 50, [530])],
+        };
+        var (facts, book, manifest) = RunText(templates,
+            "==Objectives==\n* Reach the made-up fan room on [[Test Map A]]\n* (Optional) Reach the made-up pump room at [[Test Map A]]\n", zones);
+        // The second line is near SPT's words ("at" for "on"); the first is like no text, so it is matched by its map, to
+        // the only visit there no line's words match.
+        Assert.Equal("line 2", Fact(facts, first, QuestRunStory.Objective, C(101)).Values.Wiki?.Display);
+        Assert.Equal("line 1", Fact(facts, second, QuestRunStory.Objective, C(102)).Values.Wiki?.Display);
+        Assert.Empty(book.Pending);
+        Assert.Equal(1, manifest.Counts["story lines matched by text"]);
+
+        // A line whose words match no objective never takes one another line's words match.
+        var (other, otherBook, _) = RunText(templates,
+            "==Objectives==\n* Locate the made-up shed on [[Test Map A]]\n* Reach the made-up pump room on Test Map A\n", zones);
+        Assert.Equal("line 2", Fact(other, first, QuestRunStory.Objective, C(101)).Values.Wiki?.Display);
+        Assert.Equal("line 1", Fact(other, second, QuestRunStory.Objective, C(102)).Values.Wiki?.Display);
+        Assert.Empty(otherBook.Pending);
+    }
+
+    [Fact]
+    public void A_line_repeating_alternatives_words_matches_each_ending_and_a_tie_in_parts_that_follow_one_another_is_asked()
+    {
+        // One part, then three endings after it, none after another: each ends with the same extract and the same find,
+        // the second ending's find listing one item more. The first part and the first ending repeat a visit's words.
+        const string start = "bbbbbbbbbbbbbbbbbbbb0074", endA = "bbbbbbbbbbbbbbbbbbbb0075", endB = "bbbbbbbbbbbbbbbbbbbb0076", endC = "bbbbbbbbbbbbbbbbbbbb0077";
+        var templates = TextTemplates((start, null, [TextVisit(110, "zone_gate", "Arrive at the made-up gate")]),
+            (endA, start, [TextVisit(111, "zone_gate", "Arrive at the made-up gate"), TextExtract(112, "Escape from the made-up port"),
+                TextFind(113, "Obtain the made-up diagram", Widget)]),
+            (endB, start, [TextExtract(122, "Escape from the made-up port"), TextFind(123, "Obtain the made-up diagram", Widget, Gadget)]),
+            (endC, start, [TextExtract(132, "Escape from the made-up port"), TextFind(133, "Obtain the made-up diagram", Widget)]));
+        var zones = new Dictionary<string, List<GameZone>>(StringComparer.Ordinal) { ["zone_gate"] = [new GameZone(MapA, 0, 0, 0, [530])] };
+        var (facts, book, manifest) = RunText(templates,
+            "==Objectives==\n* Arrive at the made-up gate\n* Escape from the made-up port\n* (Optional) Obtain the made-up diagram\n", zones);
+        Assert.All(new[] { (endA, C(112)), (endB, C(122)), (endC, C(132)) },
+            x => Assert.Equal("line 2", Fact(facts, x.Item1, QuestRunStory.Objective, x.Item2).Values.Wiki?.Display));
+        Assert.All(new[] { (endA, C(113)), (endB, C(123)), (endC, C(133)) },
+            x => Assert.Equal("line 3", Fact(facts, x.Item1, QuestRunStory.Objective, x.Item2).Values.Wiki?.Display));
+        // The visit's two objectives lie in parts one after the other: a model's question, with only those two.
+        var gate = Assert.Single(book.Pending);
+        Assert.Equal([C(110), C(111), "none", "unsure"], gate.Allowed);
+        Assert.Null(Fact(facts, start, QuestRunStory.Objective, C(110)).Values.Wiki?.Display);
+        Assert.Equal((2, 1), (manifest.Counts["story lines matched by text"], manifest.Counts["story lines tied by text"]));
+    }
+
+    [Fact]
+    public void An_ending_find_that_lists_one_item_more_joins_its_alternatives()
+    {
+        static JsonObject Find(string id, int part, params string[] items) => new()
+        {
+            ["id"] = id, ["step"] = "s" + part, ["part"] = part, ["type"] = "findItem", ["count"] = 1, ["order"] = 1,
+            ["items"] = new JsonArray([.. items.Select(i => (JsonNode)QuestRunJudge.Named(i, "made-up item"))]),
+        };
+        // Three endings each find X; the first and the third find Y, the second X and Y.
+        var input = new JsonObject
+        {
+            ["chapter"] = Chapter, ["line"] = "Obtain the made-up diagram",
+            ["candidates"] = new JsonArray(Find(C(141), 10, Widget), Find(C(142), 20, Widget), Find(C(143), 30, Widget),
+                Find(C(151), 10, Gadget), Find(C(152), 20, Widget, Gadget), Find(C(153), 30, Gadget)),
+        };
+        var question = QuestRunJudge.Make("match", "7001", "diagram", input, [C(141), C(142), C(143), C(151), C(152), C(153)]);
+        Assert.Equal([[C(141), C(142), C(143)], [C(151), C(153), C(152)]], QuestRunJudge.Alternatives(question));
     }
 }

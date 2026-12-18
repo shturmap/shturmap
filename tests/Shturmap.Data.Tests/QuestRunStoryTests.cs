@@ -226,6 +226,36 @@ public sealed class QuestRunStoryTests
     }
 
     [Fact]
+    public void A_line_matches_the_objectives_whose_words_it_repeats_or_the_one_it_is_near_alike_to_on_both_sides()
+    {
+        // Made-up texts: counts, "(Optional)", articles, punctuation and a plural s are not words that tell apart.
+        Assert.Equal("hand over made up widget to test trader", QuestRunStory.TextKey("(Optional) Hand over 4 made-up Widgets to the Test Trader's"));
+        Assert.Equal(1, QuestRunStory.Alike("same", "same"));
+        IReadOnlyList<(int, string)> lines =
+        [
+            (0, "Eliminate any 3 targets on [[Test Map A]]"), (1, "Locate the made-up shed"), (2, "Reach the made-up roof at the depot"),
+            (3, "Locate the made-up shed"), (4, "Inspect the made-up crate"), (5, "Inspect the made-up crane"),
+        ];
+        IReadOnlyList<(string, string?)> objectives =
+        [
+            ("o1", "Eliminate any target on Test Map A"), ("o2", "Locate the made-up shed"), ("o3", "Locate the made-up shed"),
+            ("o4", "Reach the made-up roof of the depot"), ("o5", "Inspect the made-up crates"), ("o6", null), ("o7", "Inspect the made-up crafts"),
+        ];
+        var matches = QuestRunStory.TextMatches(lines, objectives);
+        Assert.Equal(["o1"], matches[0]);
+        // Equal words tie: both lines name both objectives.
+        Assert.Equal(["o2", "o3"], matches[1]);
+        Assert.Equal(["o2", "o3"], matches[3]);
+        // "at" for "of": near enough, and each the other's best.
+        Assert.True(QuestRunStory.Alike(QuestRunStory.TextKey("Reach the made-up roof at the depot"), QuestRunStory.TextKey("Reach the made-up roof of the depot"))
+            >= QuestRunStory.NearTextMin);
+        Assert.Equal(["o4"], matches[2]);
+        // "crate" equals o5's words; "crane" is near o5 and o7 alike, which is no single best, and o5 is taken.
+        Assert.Equal(["o5"], matches[4]);
+        Assert.False(matches.ContainsKey(5));
+    }
+
+    [Fact]
     public void The_draft_adds_each_chapter_and_its_steps_as_story_quests_with_ids_numbers_and_short_names_only()
     {
         var (story, facts, _) = Run();
