@@ -11,6 +11,72 @@ public sealed partial class GameSession
     /// at once, <see cref="QuestPictureFetcher.GetAsync"/> for the rest. Null before the session starts.</summary>
     public QuestPictureFetcher? QuestPictures { get; private set; }
 
+    /// <summary>A picture's load ended (shown, failed or offline): the details showing it are drawn again. Raised off the
+    /// window's thread.</summary>
+    public event Action? QuestPicturesChanged;
+
+    // The pictures whose load is watched already, so each ends in one change.
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _picturesWatched = new(StringComparer.Ordinal);
+
+    /// <summary>The quest's raid brief in the language in use, else its English one; null without one (§9, §11).</summary>
+    public RaidBrief? QuestBrief(GameData data, string quest) =>
+        MadeUpBrief(quest) ?? data.RaidBrief(quest, Shturmap.Core.UiLanguage.Code);
+
+    /// <summary>The wiki's picture sets of the quest's objectives' places (§10).</summary>
+    public IReadOnlyList<QuestPictureSet> QuestPictureSets(GameData data, string quest) => MadeUpPictureSets(quest) ?? data.PictureSets(quest);
+
+    /// <summary>
+    /// What the details show of these sets (<see cref="QuestPictureShelf.Plan"/>): a picture not had yet is asked of the
+    /// wiki now, once per run (§10, *Fetched before a raid*: one not fetched yet loads like any other), and its end raises
+    /// <see cref="QuestPicturesChanged"/>.
+    /// </summary>
+    public PictureShelf QuestPictureShelfOf(IReadOnlyList<QuestPictureSet> sets, bool inRaid)
+    {
+        if (MadeUpPictureLoads() is { } dev)
+            return QuestPictureShelf.Plan(sets, dev.Load, dev.Offline, inRaid);
+        if (QuestPictures is not { } fetcher)
+            return QuestPictureShelf.Plan(sets, _ => null, offline: false, inRaid);
+        return QuestPictureShelf.Plan(sets, p => LoadOf(fetcher, p), fetcher.Offline, inRaid);
+    }
+
+    private PictureLoad? LoadOf(QuestPictureFetcher fetcher, QuestPicture picture)
+    {
+        var load = fetcher.GetAsync(picture);
+        if (load.IsCompletedSuccessfully)
+            return load.Result;
+        if (_picturesWatched.TryAdd(picture.File, true))
+            _ = load.ContinueWith(_ => QuestPicturesChanged?.Invoke(), TaskScheduler.Default);
+        return null;
+    }
+
+#if DEVTOOLS
+    private RaidBrief? MadeUpBrief(string quest) => DevWiki?.Brief(quest);
+
+    private IReadOnlyList<QuestPictureSet>? MadeUpPictureSets(string quest) => DevWiki?.Sets(quest);
+
+    private (Func<QuestPicture, PictureLoad?> Load, bool Offline)? MadeUpPictureLoads() => DevWiki is { } dev ? (dev.Load, dev.Offline) : null;
+
+    /// <summary>The developer script's made-up briefs and pictures ("wiki demo"), in place of the corrections file's.</summary>
+    public DevWikiPictures? DevWiki { get; private set; }
+
+    /// <summary>"wiki demo": made-up briefs and pictures for these quests, drawn into the data folder's dev-wiki; "wiki
+    /// off" (no quests): the corrections file's again.</summary>
+    public void SetDevWiki(GameData? data, IReadOnlyList<string> quests)
+    {
+        DevWiki = data is null || quests.Count == 0 ? null : new DevWikiPictures(data, quests, Path.Combine(paths.Root, "dev-wiki"));
+        QuestPicturesChanged?.Invoke();
+    }
+
+    /// <summary>"wiki pictures …": the made-up pictures' state changed.</summary>
+    public void DevWikiChanged() => QuestPicturesChanged?.Invoke();
+#else
+    private static RaidBrief? MadeUpBrief(string quest) => null;
+
+    private static IReadOnlyList<QuestPictureSet>? MadeUpPictureSets(string quest) => null;
+
+    private static (Func<QuestPicture, PictureLoad?> Load, bool Offline)? MadeUpPictureLoads() => null;
+#endif
+
     private void OpenQuestPictures() =>
         QuestPictures = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(), paths.WikiPictureCache, message => AppLog.Warn(message));
 

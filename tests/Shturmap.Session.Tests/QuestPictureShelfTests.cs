@@ -65,4 +65,28 @@ public class QuestPictureShelfTests
         Assert.Equal("Find the thing · Grey Harbour · Pier", QuestPictureShelf.Context("Find the thing", "Grey Harbour", "Pier"));
         Assert.Equal("Find the thing · Grey Harbour", QuestPictureShelf.Context("Find the thing", "Grey Harbour", null));
     }
+
+    [Fact]
+    public void The_raid_landmarks_are_the_open_objectives_sets_one_per_place()
+    {
+        var d = Picture("d.png") with { Objective = "o2" };
+        var e = Picture("e.png", null) with { Objective = "o3" };
+        IReadOnlyList<QuestPictureSet> sets =
+        [
+            new("q1", "o1", "zone_a", [A, B]), new("q1", "o2", "zone_a", [d]), new("q1", "o1", "zone_b", [C]), new("q1", "o3", null, [e]),
+            new("q1", "o4", "zone_c", [Picture("f.png", "zone_c")]),
+        ];
+        var landmarks = QuestPictureShelf.Landmarks(sets, new HashSet<string> { "o1", "o2", "o3" });
+        // zone_a once (o1's set, the first), zone_b, and o3's set without a place; o4 isn't open.
+        Assert.Equal([("o1", "zone_a"), ("o1", "zone_b"), ("o3", (string?)null)], landmarks.Select(s => (s.Objective, s.Place)));
+        Assert.Empty(QuestPictureShelf.Landmarks(sets, new HashSet<string>()));
+    }
+
+    [Fact]
+    public void The_larger_views_line_leaves_out_what_it_lacks_with_its_separator()
+    {
+        Assert.Equal("Find the folder · Test Map · the cellar", QuestPictureShelf.Context("Find the folder", "Test Map", "the cellar"));
+        Assert.Equal("Find the folder · Test Map", QuestPictureShelf.Context("Find the folder", "Test Map", null));
+        Assert.Equal("Find the folder on Test Map", QuestPictureShelf.Context("Find the folder on Test Map", "", null));
+    }
 }
