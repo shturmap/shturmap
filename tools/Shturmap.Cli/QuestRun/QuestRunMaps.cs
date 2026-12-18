@@ -18,7 +18,7 @@ internal sealed record WikiMapRow(string Title, string? Model, int Found, int Ke
     public Dictionary<string, int> Unsupported { get; init; } = [];
 
     /// <summary>Trader quest marks decided by rule (agreement with tarkov.dev; a game box agreeing with its pairing or
-    /// changing it) and those asked of a person.</summary>
+    /// changing it) and those asked in place questions.</summary>
     public int Agreed { get; init; }
     public int BoxAgreed { get; init; }
     public int BoxChanged { get; init; }
@@ -57,8 +57,9 @@ internal sealed record MapMark(long Page, string PageTitle, long Rev, bool Story
 /// and story chapter pages that may be maps on a calibrated map, listed with imageinfo and downloaded once by SHA-1
 /// into the shared cache's wiki-maps folder at <see cref="MapPictures.Width"/> px. Analyse: each picture registered
 /// onto its map's base, its red marks found and taken to game positions by the validated panel whose controls support
-/// them (<see cref="MapPanels"/>), the others dropped as unsupported, and paired with the quest's own zones. Facts: one fact and one person's question a mark; a person
-/// confirms each, and no fact of this kind reaches the corrections file.
+/// them (<see cref="MapPanels"/>), the others dropped as unsupported, and paired with the quest's own zones. Facts: one fact a mark,
+/// and a place question where no rule decides, for models first and a person only where the strongest cannot settle
+/// it (owner, 2026-12-18); no fact of this kind reaches the corrections file.
 /// </summary>
 internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
 {
@@ -302,7 +303,7 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
     private sealed record Cached(int Version, double[] A, int Inliers, int Good, double RmsPx);
 
     /// <summary>Registers, finds marks and writes them to the run's wiki-maps.jsonl, a source item of the run; crops go to
-    /// quest-run\wiki-maps\crops under a name that stays from run to run, so a person's answer is replayed.</summary>
+    /// quest-run\wiki-maps\crops under a name that stays from run to run, so an answer is replayed.</summary>
     public static void Analyse(string root, string runFolder, QuestRunManifest manifest, Func<SourceItem, SourceItem> use)
     {
         var plan = MakePlan(manifest);
@@ -513,8 +514,9 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
     /// <summary>One fact a trader quest's mark. Decided by rule where it can be (owner, 2026-12-18): a mark within
     /// <see cref="AgreeM"/> of its paired own place as tarkov.dev gives it agrees with it; else a mark inside the game's
     /// box (within <see cref="BoxMarginM"/>, and overlapping its height band where it has one) of exactly one of its
-    /// candidate zones picks that zone, agreeing with tarkov.dev's pairing or not. Every other mark waits for a person's
-    /// answer to its question.</summary>
+    /// candidate zones picks that zone, agreeing with tarkov.dev's pairing or not. Every other mark waits for the answer
+    /// to its place question. A mark the game's files settle (<see cref="Settled"/>) is a known place question for the
+    /// models' check, in the form an asked one has.</summary>
     public static List<QuestFact> Facts(QuestRunManifest manifest, JudgementBook book)
     {
         var facts = new List<QuestFact>();
@@ -540,6 +542,8 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 ["quest"] = m.Quest, ["objective"] = place.Objective, [place.Kind == "zone" ? "zone" : "item"] = place.Id, ["distance"] = place.Distance,
             }) { Display = $"{place.Kind} {place.Id}, {place.Distance:0.0} m from the mark" };
 
+            if (Settled(m, zones) is { } settled)
+                book.Known.Add(new KnownJudgement(PlaceQuestion(m), settled.Id));
             var paired = m.Candidates.FirstOrDefault(p => p.Id == m.Paired && p.Distance is not null);
             if (paired is { Distance: <= AgreeM })
             {
@@ -569,14 +573,7 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
                 counts[same ? 1 : 2]++;
                 continue;
             }
-            var input = Where(m);
-            input["quest"] = QuestRunJudge.Named(m.Quest!, m.QuestName ?? m.Quest!);
-            input["candidates"] = new JsonArray([.. m.Candidates.Select(c => (JsonNode)JsonSerializer.SerializeToNode(c, QuestRunReader.Json)!)]);
-            var places = m.Candidates.Where(c => c.Distance is not null).ToList();
-            if (places.Count > 0 && (places.Count == 1 || places[1].Distance - places[0].Distance >= SuggestMarginM))
-                input["suggestion"] = places[0].Id;
-            var question = QuestRunJudge.Make(QuestRunJudge.PlaceJudgement, m.Page.ToString(CultureInfo.InvariantCulture), target, input,
-                m.Candidates.Select(c => c.Id));
+            var question = PlaceQuestion(m);
             var answer = book.Ask(question);
             var state = answer?.Word switch { null => "pending", "unsure" => "unsure", "none" => "rejected", _ => "answered" };
             var judgement = new JsonObject { ["type"] = QuestRunJudge.PlaceJudgement, ["state"] = state, ["key"] = question.Key };
@@ -606,6 +603,33 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
         manifest.WikiMaps = manifest.WikiMaps?.Select(row => tally.TryGetValue(row.Title, out var t)
             ? row with { Agreed = t[0], BoxAgreed = t[1], BoxChanged = t[2], Asked = t[3] } : row).ToList();
         return facts;
+    }
+
+    /// <summary>A trader quest mark's place question: the mark with its crop and the quest's own places near it.</summary>
+    private static Judgement PlaceQuestion(MapMark m)
+    {
+        var input = Where(m);
+        input["quest"] = QuestRunJudge.Named(m.Quest!, m.QuestName ?? m.Quest!);
+        input["candidates"] = new JsonArray([.. m.Candidates.Select(c => (JsonNode)JsonSerializer.SerializeToNode(c, QuestRunReader.Json)!)]);
+        var places = m.Candidates.Where(c => c.Distance is not null).ToList();
+        if (places.Count > 0 && (places.Count == 1 || places[1].Distance - places[0].Distance >= SuggestMarginM))
+            input["suggestion"] = places[0].Id;
+        return QuestRunJudge.Make(QuestRunJudge.PlaceJudgement, m.Page.ToString(CultureInfo.InvariantCulture), Target(m), input,
+            m.Candidates.Select(c => c.Id));
+    }
+
+    /// <summary>The candidate zone the game's files settle a mark to, or null: the one candidate zone whose game box holds
+    /// the mark (<see cref="BoxOf"/>), else tarkov.dev's paired zone within <see cref="AgreeM"/> of the mark that the
+    /// game's files also hold within <see cref="AgreeM"/> of it. A quest item's place, which the game's zone files do
+    /// not give, settles nothing here.</summary>
+    public static MarkCandidate? Settled(MapMark m, IReadOnlyDictionary<string, List<GameZone>> zones)
+    {
+        if (BoxOf(m, zones) is { } box)
+            return m.Candidates.First(c => c.Kind == "zone" && c.Id == box.Zone);
+        var paired = m.Candidates.FirstOrDefault(p => p.Id == m.Paired && p.Kind == "zone" && p.Distance is <= AgreeM);
+        return paired is not null && (zones.GetValueOrDefault(paired.Id) ?? []).Any(b => m.MapIds.Contains(b.Map)
+            && (b.Footprint.Count > 0 ? MapCalibrator.Distance((m.X, m.Z), b.Footprint) : Math.Sqrt((b.X - m.X) * (b.X - m.X) + (b.Z - m.Z) * (b.Z - m.Z))) <= AgreeM)
+            ? paired : null;
     }
 
     /// <summary>A place as a fact's value: a zone, or an objective (a quest item's place).</summary>

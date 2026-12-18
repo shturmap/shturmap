@@ -189,7 +189,8 @@ public sealed class QuestRunTests
             return handler.Requests - start;
         };
         var first = await f.Run();
-        Assert.Equal(15, first.DataRequests);
+        // Seven files per mode, the map definitions and Shturmap's corrections file.
+        Assert.Equal(16, first.DataRequests);
         var second = await f.Run();
         Assert.Equal(0, second.DataRequests);
         var metaPath = Path.Combine(f.DataCache, "pve_tasks.json.meta.json");

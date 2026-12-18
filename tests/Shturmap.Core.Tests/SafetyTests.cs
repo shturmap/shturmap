@@ -40,11 +40,13 @@ public class SafetyTests
     // The public data and art Shturmap downloads, and its own project page (named in the User-Agent). Reports go to the
     // address the release is built with (eng\sentry.dsn), never one written in the code (docs/DESIGN.md §8, "Reports").
     // New versions come from the repository's GitHub Releases: Velopack asks api.github.com for the list and downloads
-    // the packages from GitHub's release-asset hosts, which GitHub redirects to (docs/DESIGN.md §8, "Distribution").
+    // the packages from GitHub's release-asset hosts, which GitHub redirects to (docs/DESIGN.md §8, "Distribution"). The
+    // wiki's API names the quest view's pictures and its pages are linked (owner, 2026-12-11 to 2026-12-18; docs/DESIGN.md
+    // §3; QuestPictureFetcher, which asks it with a client of its own).
     private static readonly string[] Hosts =
     [
         "json.tarkov.dev", "assets.tarkov.dev", "raw.githubusercontent.com", "github.com",
-        "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com",
+        "api.github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com", "escapefromtarkov.fandom.com",
     ];
 
     // Pages named for the developer to open by hand, never downloaded (CachedHttp.Hosts refuses them), each only in the

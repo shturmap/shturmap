@@ -91,6 +91,15 @@ public sealed class GameData
     /// <summary>The local quest overlay and its per-entry outcomes, or null when no file was supplied.</summary>
     public QuestCorrections.Result? QuestCorrections { get; init; }
 
+    /// <summary>The quest's raid brief in the language (a UI language's code), else its English one; null without one
+    /// (docs/QUESTVIEW.md §9, §11).</summary>
+    public Wiki.RaidBrief? RaidBrief(string quest, string language) =>
+        Wiki.QuestWiki.BriefOf(QuestCorrections?.Briefs ?? [], quest, language);
+
+    /// <summary>The wiki's pictures of the quest's objectives' places, a set per objective and place (docs/QUESTVIEW.md §10).</summary>
+    public IReadOnlyList<Wiki.QuestPictureSet> PictureSets(string quest) =>
+        Wiki.QuestWiki.SetsOf(QuestCorrections?.Pictures ?? [], quest);
+
     private Dictionary<string, string>? _extractsFrom;
 
     /// <summary>

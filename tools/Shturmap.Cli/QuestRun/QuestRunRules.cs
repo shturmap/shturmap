@@ -66,10 +66,10 @@ internal static class QuestRunRules
             Choose("R4 SPT", "spt", td?.Value);
         else
             Choose("R4 tarkov.dev", "tarkov.dev", td?.Value);
-        // A wiki value a model read off the wiki's words is inferred: recorded by the model, not the wiki. A place a person
-        // confirmed from a wiki map's mark is recorded by the person.
+        // A wiki value a model read off the wiki's words or a wiki map's mark is inferred: recorded by the model, not the
+        // wiki; one a person gave, by the person.
         if (judgement == "answered" && f.Result.By == "wiki")
-            f.Result = f.Result with { By = v.Judgement?["type"]?.GetValue<string>() == QuestRunJudge.PlaceJudgement ? "person" : "model" };
+            f.Result = f.Result with { By = (v.Judgement?["by"] ?? v.Judgement?["model"])?.GetValue<string>() == QuestRunJudge.Person ? "person" : "model" };
 
         f.Correction = f.Rule == "R5 open" ? "open" : Same(f.Result.Value, td?.Value) ? "none" : "set";
         if (f.MarkOnly && !Same(f.Result.Value, td?.Value))

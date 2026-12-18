@@ -83,11 +83,13 @@ public class SharedCacheTests : IDisposable
         File.WriteAllText(temp, "new");
         // A reader in another process: File.ReadAllText's sharing, which Windows won't replace a file under.
         var reader = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var release = Task.Run(async () =>
+        // On a thread of its own: the synchronous replace blocks a thread while it waits, and a busy test run's thread
+        // pool let the reader stay open past the five tries.
+        var release = Task.Factory.StartNew(() =>
         {
-            await Task.Delay(120);
-            await reader.DisposeAsync();
-        });
+            Thread.Sleep(120);
+            reader.Dispose();
+        }, CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
         if (asynchronously)
             await CachedHttp.ReplaceAsync(temp, path);
         else

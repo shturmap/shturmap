@@ -13,11 +13,17 @@ namespace Shturmap.Data.TarkovDev;
 /// translated into the language chosen (docs/DESIGN.md §8, "Language"). Cached copies are revalidated at most once an
 /// hour; offline, the cache is used. Nothing is bundled: see docs/DESIGN.md §3.
 /// </summary>
-public sealed class GameDataLoader(CachedHttp http)
+/// <param name="bundledCorrections">The corrections file the build carries (beside the app unless a test gives its own).</param>
+public sealed class GameDataLoader(CachedHttp http, string? bundledCorrections = null)
 {
     private static readonly Uri JsonApi = new("https://json.tarkov.dev/");
     private static readonly Uri MapDefinitionsUri = new("https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json");
     private static readonly TimeSpan MaxAge = TimeSpan.FromHours(1);
+
+    /// <summary>Shturmap's corrections file, fetched at runtime from the repository (owner, 2026-12-12; docs/DESIGN.md §3).</summary>
+    public static readonly Uri CorrectionsUri = new("https://raw.githubusercontent.com/shturmap/shturmap/main/data/quest-corrections.json");
+
+    private const string CorrectionsKey = "shturmap_quest-corrections.json";
 
     /// <param name="language">The language to load the data in, as the game's settings or tarkov.dev say it ("ge" or "de").</param>
     /// <param name="gameLanguage">
@@ -196,16 +202,7 @@ public sealed class GameDataLoader(CachedHttp http)
             definitionList, englishNames);
 
         var loadedTasks = Section(tasksData, "tasks", ApiJsonContext.Default.DictionaryStringApiTask);
-        QuestCorrections.Result? corrections = null;
-        var correctionsPath = Path.Combine(AppContext.BaseDirectory, "quest-corrections.json");
-        if (File.Exists(correctionsPath))
-        {
-            try { corrections = QuestCorrections.Apply(loadedTasks, await File.ReadAllTextAsync(correctionsPath, ct), mode); }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-            {
-                corrections = new(loadedTasks, [], Problem: LoadProblem.Explain(e));
-            }
-        }
+        var corrections = await CorrectionsAsync(loadedTasks, mode, ct);
 
         return new GameData
         {
@@ -232,6 +229,46 @@ public sealed class GameDataLoader(CachedHttp http)
             CheckedAt = fetches.Min(f => f.Result.FetchedAt),
             Offline = fetches.Any(f => f.Result.Stale),
         };
+    }
+
+    /// <summary>
+    /// The corrections laid over the tasks: the repository's file as downloaded (an hour's copy, revalidated with its
+    /// ETag) or the build's copy, whichever has the later run; the build's alone where the download is missing, fails or
+    /// is in a format this build does not read. Never part of the load's success or of its being offline. Null when
+    /// neither exists.
+    /// </summary>
+    private async Task<QuestCorrections.Result?> CorrectionsAsync(IReadOnlyDictionary<string, ApiTask> tasks, GameMode mode, CancellationToken ct)
+    {
+        QuestCorrections.Result? downloaded = null, build = null;
+        try
+        {
+            if (!http.KnownMissing(CorrectionsKey, MaxAge))
+            {
+                var response = await http.GetAsync(CorrectionsUri, CorrectionsKey, MaxAge, ct, json: true);
+                downloaded = QuestCorrections.Apply(tasks, await File.ReadAllTextAsync(response.FilePath, ct), mode) with { Source = "downloaded" };
+            }
+        }
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            // None published yet: not asked again within the hour.
+            http.RememberMissing(CorrectionsKey);
+        }
+        catch (Exception) when (!ct.IsCancellationRequested)
+        {
+            // No connection and no saved copy, or something that isn't the file: the build's copy, if any, stands in.
+        }
+        var path = bundledCorrections ?? Path.Combine(AppContext.BaseDirectory, "quest-corrections.json");
+        if (File.Exists(path))
+        {
+            try { build = QuestCorrections.Apply(tasks, await File.ReadAllTextAsync(path, ct), mode) with { Source = "build" }; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                build = new(tasks, [], Problem: LoadProblem.Explain(e)) { Source = "build" };
+            }
+        }
+        if (downloaded is { Problem: null } && (build is not { Problem: null } || downloaded.Run >= build.Run))
+            return downloaded;
+        return build ?? downloaded;
     }
 
     /// <summary>

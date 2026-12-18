@@ -1,0 +1,292 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Shturmap.Cli.Wiki;
+using Shturmap.Cli.WikiMaps;
+using Shturmap.Data.TarkovDev;
+
+namespace Shturmap.Cli.QuestRun;
+
+/// <summary>A trader quest with its wiki page, as the raid briefs and the pictures read it: tarkov.dev's objectives that
+/// have a map, each with its text and map names.</summary>
+internal sealed record WikiQuest(string Id, string Name, string Trader, long Page, long Rev, string Title, string Content, List<JsonObject> Objectives)
+{
+    /// <summary>Every objective's text, in tarkov.dev's order.</summary>
+    public List<string> Steps { get; init; } = [];
+}
+
+/// <summary>What a file page says of its picture: the page's address, the uploader of the current file, an author where
+/// the page names one, its licensing templates and the licence they come to (null where none can be shown).</summary>
+internal sealed record PictureCredit(string File, string? FilePage, string? Uploader, string? Author, string? Licence, List<string> Templates);
+
+/// <summary>A gallery picture of a quest page that a model placed under one of the quest's objectives.</summary>
+internal sealed record PlacedPicture(string Quest, string Objective, string Page, string File, string? Caption, int Order);
+
+/// <summary>
+/// The wiki's pictures of the quests' places for the quest view (docs/QUESTVIEW.md §10, DESIGN.md §3). The gallery
+/// pictures of the trader quests' pages, outside their Rewards and Requirements, without those that may be maps (the
+/// wiki-maps step reads those), each a picture question: which objective's place it shows. Credits come from the file
+/// pages (online: one request per <see cref="WikiApi.Batch"/> files not listed yet, kept in the shared cache's
+/// wiki\credits.json; offline: that listing alone), snapshotted per run. The draft takes a picture only with a file
+/// page, its uploader and a licence (owner, 2026-12-18: the wiki names no author; the credit is the uploader's); nothing
+/// is completed here.
+/// </summary>
+internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
+{
+    public const string Source = "wiki-credits";
+
+    public string ListingPath => Path.Combine(cacheRoot, "wiki", "credits.json");
+
+    private string SiteInfoPath => Path.Combine(cacheRoot, "wiki", "siteinfo.json");
+
+    private static readonly string[] LeftOut = ["Rewards", "Requirements"];
+
+    private static JsonNode? Data(QuestRunManifest manifest, string name)
+    {
+        var item = manifest.Items.FirstOrDefault(i => i.Source == "tarkov.dev" && i.Key == name);
+        return item is null || !File.Exists(item.Path) ? null : JsonNode.Parse(QuestRunFacts.ReadSource(item));
+    }
+
+    /// <summary>tarkov.dev's trader quests of both modes (each id once, PvE's first) that have a wiki page in this run.</summary>
+    public static List<WikiQuest> Quests(QuestRunManifest manifest)
+    {
+        var pages = manifest.Items.Where(i => i.Source == "wiki" && i.Key.StartsWith("page:", StringComparison.Ordinal))
+            .ToDictionary(i => long.Parse(i.Key[5..], CultureInfo.InvariantCulture));
+        var found = new Dictionary<string, WikiQuest>(StringComparer.Ordinal);
+        foreach (var mode in new[] { "pve", "regular" })
+        {
+            var raw = Data(manifest, mode + "/tasks");
+            var texts = QuestRunFacts.Texts(Data(manifest, mode + "/tasks_en"));
+            var mapTexts = QuestRunFacts.Texts(Data(manifest, mode + "/maps_en"));
+            var traderTexts = QuestRunFacts.Texts(Data(manifest, mode + "/traders_en"));
+            var maps = QuestRunFacts.Entries(Data(manifest, mode + "/maps")?["data"]?["maps"]).Where(m => m["id"] is not null)
+                .ToDictionary(m => m["id"]!.GetValue<string>(), m => JsonTranslator.Text(m["name"]?.GetValue<string>() ?? "", mapTexts));
+            var traders = QuestRunFacts.Traders(Data(manifest, mode + "/traders")).ToDictionary(t => t["id"]!.GetValue<string>(),
+                t => JsonTranslator.Text(t["name"]?.GetValue<string>() ?? "", traderTexts));
+            foreach (var task in QuestRunFacts.Entries(raw?["data"]?["tasks"]))
+            {
+                var id = task["id"]?.GetValue<string>();
+                var title = TdQuest.WikiTitleOf(task["wikiLink"]?.GetValue<string>());
+                if (id is null || title is null || found.ContainsKey(id))
+                    continue;
+                var revision = manifest.WikiIndex?.Revisions.FirstOrDefault(r =>
+                    string.Equals(r.Asked, title, StringComparison.OrdinalIgnoreCase) || string.Equals(r.Title, title, StringComparison.OrdinalIgnoreCase));
+                if (revision is null || !pages.TryGetValue(revision.PageId, out var item) || !File.Exists(item.Path))
+                    continue;
+                var source = JsonSerializer.Deserialize<WikiPageSource>(QuestRunFacts.ReadSource(item))!;
+                var objectives = (task["objectives"] as JsonArray ?? []).OfType<JsonObject>()
+                    .Where(o => o["id"] is not null && o["maps"] is JsonArray { Count: > 0 })
+                    .Select(o => new JsonObject
+                    {
+                        ["id"] = o["id"]!.GetValue<string>(),
+                        ["text"] = JsonTranslator.Text(o["description"]?.GetValue<string>() ?? "", texts),
+                        ["maps"] = new JsonArray([.. ((JsonArray)o["maps"]!).Select(m => (JsonNode)(maps.GetValueOrDefault(MapId(m)) ?? MapId(m)))]),
+                    }).ToList();
+                found[id] = new WikiQuest(id, JsonTranslator.Text(task["name"]?.GetValue<string>() ?? id, texts),
+                    traders.GetValueOrDefault(task["trader"] is JsonValue trader ? trader.GetValue<string>() : task["trader"]?["id"]?.GetValue<string>() ?? "") ?? "",
+                    source.PageId, source.RevId, source.Title, source.Content, objectives)
+                {
+                    Steps = [.. (task["objectives"] as JsonArray ?? []).OfType<JsonObject>()
+                        .Select(o => JsonTranslator.Text(o["description"]?.GetValue<string>() ?? "", texts)).Where(t => t.Length > 0)],
+                };
+            }
+        }
+        return found.Values.OrderBy(q => q.Id, StringComparer.Ordinal).ToList();
+        static string MapId(JsonNode? m) => m is JsonValue v ? v.GetValue<string>() : m?["id"]?.GetValue<string>() ?? "";
+    }
+
+    /// <summary>The page's gallery pictures in page order, each with the heading above it, outside Rewards and
+    /// Requirements and without those that may be maps (with them, where <paramref name="maps"/> says).</summary>
+    public static List<(string Section, GalleryPicture Picture)> Gallery(string content, bool maps = false)
+    {
+        var found = new List<(string, GalleryPicture)>();
+        content = content.ReplaceLineEndings("\n");
+        foreach (Match g in Regex.Matches(content, @"<gallery[^>]*>.*?</gallery>", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+        {
+            var before = content[..g.Index];
+            var top = Regex.Matches(before, @"^==\s*([^=].*?)\s*==[ \t]*$", RegexOptions.Multiline).LastOrDefault()?.Groups[1].Value;
+            var near = Regex.Matches(before, @"^(=+)\s*(.+?)\s*\1[ \t]*$", RegexOptions.Multiline).LastOrDefault()?.Groups[2].Value;
+            if (top is not null && LeftOut.Contains(WikiText.StripMarkup(top), StringComparer.OrdinalIgnoreCase))
+                continue;
+            foreach (var picture in WikiGallery.Pictures(g.Value).Where(p => maps || !WikiGallery.MayBeMap(p)))
+                found.Add((WikiText.StripMarkup(near ?? ""), picture));
+        }
+        return found.DistinctBy(f => f.Item2.File).ToList();
+    }
+
+    /// <summary>The picture questions of a quest: which of its objectives with a map the picture shows.</summary>
+    public static List<(Judgement Question, string File, string? Caption, int Order)> Questions(WikiQuest quest)
+    {
+        if (quest.Objectives.Count == 0)
+            return [];
+        return Gallery(quest.Content).Select((g, i) =>
+        {
+            var (question, caption) = Question(quest, g.Section, g.Picture);
+            return (question, (string)question.Input["file"]!, caption, i);
+        }).ToList();
+    }
+
+    private static (Judgement Question, string? Caption) Question(WikiQuest quest, string section, GalleryPicture picture)
+    {
+        var caption = WikiText.StripMarkup(picture.Caption) is { Length: > 0 } c ? c : null;
+        var file = "File:" + picture.File;
+        var input = new JsonObject
+        {
+            ["quest"] = quest.Name, ["trader"] = quest.Trader, ["page"] = quest.Title, ["section"] = section, ["file"] = file,
+            ["caption"] = caption, ["candidates"] = new JsonArray([.. quest.Objectives.Select(o => (JsonNode)o.DeepClone())]),
+        };
+        return (QuestRunJudge.Make(QuestRunJudge.PictureJudgement, quest.Id, file, input, quest.Objectives.Select(o => o["id"]!.GetValue<string>())), caption);
+    }
+
+    /// <summary>Known picture questions for the models' check: a gallery picture of a trader quest's page that may be a
+    /// map (never a picture question of its own), whose every mark the game's files settle (<see cref="QuestRunMaps.Settled"/>)
+    /// to a zone of the same one of the quest's objectives with a map. The answer is that objective.</summary>
+    public static IEnumerable<KnownJudgement> Known(IEnumerable<WikiQuest> quests, IReadOnlyList<MapMark> marks, IReadOnlyDictionary<string, List<GameZone>> zones)
+    {
+        static string Name(string file) => file.Replace('_', ' ').Trim();
+        foreach (var quest in quests.Where(q => q.Objectives.Count > 0))
+        {
+            var ids = quest.Objectives.Select(o => o["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+            foreach (var (section, picture) in Gallery(quest.Content, maps: true).Where(g => WikiGallery.MayBeMap(g.Picture)))
+            {
+                var settled = marks.Where(m => !m.Story && m.Quest == quest.Id && string.Equals(Name(m.File), Name(picture.File), StringComparison.OrdinalIgnoreCase))
+                    .Select(m => QuestRunMaps.Settled(m, zones)?.Objective).ToList();
+                if (settled.Count == 0 || settled.Any(o => o is null) || settled.Distinct().Count() != 1 || !ids.Contains(settled[0]!))
+                    continue;
+                yield return new KnownJudgement(Question(quest, section, picture).Question, settled[0]!);
+            }
+        }
+    }
+
+    /// <summary>Asks the picture questions; the pictures whose answer names an objective.</summary>
+    public static List<PlacedPicture> Place(IEnumerable<WikiQuest> quests, JudgementBook book)
+    {
+        var placed = new List<PlacedPicture>();
+        foreach (var quest in quests)
+            foreach (var (question, file, caption, order) in Questions(quest))
+                if (book.Ask(question)?.Word is { } answer && quest.Objectives.Any(o => o["id"]!.GetValue<string>() == answer))
+                    placed.Add(new PlacedPicture(quest.Id, answer, quest.Title, file, caption, order));
+        return placed;
+    }
+
+    /// <summary>S3 for the credits: the file pages of the gallery pictures not listed yet (online), then the listing of
+    /// this run's files and the site's licence, kept as one source item.</summary>
+    public async Task ReadAsync(QuestRunManifest manifest, string root, bool offline, Func<SourceItem, SourceItem> use)
+    {
+        var start = wiki.Requests;
+        var wanted = Quests(manifest).Where(q => q.Objectives.Count > 0).SelectMany(q => Gallery(q.Content)).Select(g => "File:" + g.Picture.File)
+            .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+        var listing = ReadListing(ListingPath);
+        var missing = wanted.Where(w => !listing.ContainsKey(w)).ToList();
+        if (!offline && missing.Count > 0)
+        {
+            try
+            {
+                foreach (var page in await wiki.FilePagesAsync(missing))
+                    listing[page.Asked] = Credit(page.Asked, page.Content, page.Uploader, page.Url);
+            }
+            catch (HttpRequestException e)
+            {
+                manifest.Notes.Add("wiki picture credits: not read further: " + e.Message);
+            }
+            Directory.CreateDirectory(Path.GetDirectoryName(ListingPath)!);
+            var temp = ListingPath + $".{Environment.ProcessId}.tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(new SortedDictionary<string, PictureCredit>(listing, StringComparer.Ordinal), QuestRunReader.Json),
+                new UTF8Encoding(false));
+            File.Move(temp, ListingPath, overwrite: true);
+        }
+        var site = File.Exists(SiteInfoPath) ? JsonNode.Parse(File.ReadAllText(SiteInfoPath))?["licence"]?.GetValue<string>() : null;
+        var snapshot = new JsonObject
+        {
+            ["site"] = site,
+            ["files"] = JsonSerializer.SerializeToNode(wanted.Where(listing.ContainsKey).ToDictionary(w => w, w => listing[w]), QuestRunReader.Json),
+        }.ToJsonString();
+        var hash = QuestRunReader.Hash(snapshot);
+        var path = Path.Combine(root, Source, $"credits.{hash[..16]}.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        if (!File.Exists(path))
+            File.WriteAllText(path, snapshot, new UTF8Encoding(false));
+        use(new SourceItem(Source, "credits", hash[..16], hash, path, manifest.StartedAt, manifest.Run) { Count = wanted.Count });
+        manifest.WikiCreditRequests = wiki.Requests - start;
+        manifest.Counts["wiki gallery pictures"] = wanted.Count;
+        manifest.Counts["wiki gallery pictures without credits listed"] = wanted.Count(w => !listing.ContainsKey(w));
+        manifest.Counts["wiki gallery pictures with an uploader"] = wanted.Count(w => listing.GetValueOrDefault(w)?.Uploader is not null);
+        if (offline && missing.Count > 0)
+            manifest.Notes.Add($"wiki picture credits: {missing.Count} files not listed: offline");
+        if (site is null)
+            manifest.Notes.Add("wiki picture credits: no site licence cached (wiki\\siteinfo.json); no brief or picture is drafted");
+    }
+
+    /// <summary>The run's credits snapshot: the site's licence and each file's credit; empty without one.</summary>
+    public static (string? Site, Dictionary<string, PictureCredit> Files) Credits(QuestRunManifest manifest)
+    {
+        var item = manifest.Items.FirstOrDefault(i => i.Source == Source && i.Key == "credits");
+        if (item is null || !File.Exists(item.Path))
+            return (null, []);
+        var json = JsonNode.Parse(File.ReadAllText(item.Path));
+        return (json?["site"]?.GetValue<string>(),
+            json?["files"]?.Deserialize<Dictionary<string, PictureCredit>>(QuestRunReader.Json) ?? []);
+    }
+
+    private static Dictionary<string, PictureCredit> ReadListing(string path)
+    {
+        try
+        {
+            return File.Exists(path)
+                ? new(JsonSerializer.Deserialize<Dictionary<string, PictureCredit>>(File.ReadAllText(path), QuestRunReader.Json) ?? [], StringComparer.Ordinal)
+                : new(StringComparer.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return new(StringComparer.Ordinal);
+        }
+    }
+
+    /// <summary>A file page's credit. The author only where the page names one (an author field); the licence from a
+    /// licensing template the page carries (a Creative Commons licence or the public domain), the site's where it carries
+    /// none (docs/QUESTVIEW.md §10: the wiki's CC BY-NC-SA or the file's own), and none where it claims fair use or
+    /// another template this does not know.</summary>
+    internal static PictureCredit Credit(string file, string content, string? uploader, string? url)
+    {
+        var templates = Regex.Matches(content, @"\{\{\s*([^|}\n]+?)\s*[|}]").Select(m => m.Groups[1].Value.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        var author = Regex.Match(content, @"\|\s*(?:author|artist)\s*=\s*((?:\[\[[^\]]*\]\]|[^|\n}])+)", RegexOptions.IgnoreCase) is { Success: true } a
+            && WikiText.StripMarkup(Regex.Replace(a.Groups[1].Value, @"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", "$1")) is { Length: > 0 } name ? name : null;
+        string? licence = "site";
+        foreach (var t in templates)
+        {
+            if (Regex.IsMatch(t, @"^cc[- ]?(by|zero|0)", RegexOptions.IgnoreCase))
+                licence = Regex.Replace(t.ToUpperInvariant(), @"^CC[- ]?", "CC ").Replace("-", " ").Replace("CC BY ", "CC BY-").Trim();
+            else if (Regex.IsMatch(t, @"^(pd|public ?domain)", RegexOptions.IgnoreCase))
+                licence = "Public domain";
+            else if (Regex.IsMatch(t, @"fair ?use|copyright|nonfree|non-free|license|licence", RegexOptions.IgnoreCase))
+            {
+                licence = null;
+                break;
+            }
+        }
+        return new PictureCredit(file, url, uploader, author, licence, templates);
+    }
+
+    /// <summary>The draft's picture records: placed pictures with a file page, its uploader and a licence (none for fair
+    /// use or another non-free or unknown licence), by quest and page order.</summary>
+    public static List<JsonObject> Records(IEnumerable<PlacedPicture> placed, string? site, IReadOnlyDictionary<string, PictureCredit> credits)
+    {
+        var records = new List<JsonObject>();
+        foreach (var p in placed.OrderBy(p => p.Quest, StringComparer.Ordinal).ThenBy(p => p.Order))
+        {
+            if (credits.GetValueOrDefault(p.File) is not { FilePage: { } filePage, Uploader: { } uploader, Licence: { } licence })
+                continue;
+            var shown = licence == "site" ? site : licence;
+            if (shown is null)
+                continue;
+            records.Add(new JsonObject
+            {
+                ["quest"] = p.Quest, ["objective"] = p.Objective, ["page"] = p.Page, ["file"] = p.File, ["filePage"] = filePage,
+                ["uploader"] = uploader, ["licence"] = shown, ["caption"] = p.Caption,
+            });
+        }
+        return records;
+    }
+}

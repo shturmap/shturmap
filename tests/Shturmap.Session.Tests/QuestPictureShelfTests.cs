@@ -1,0 +1,68 @@
+using Shturmap.Data.Wiki;
+
+namespace Shturmap.Session.Tests;
+
+// Which wiki pictures the quest view's details show, and how (docs/QUESTVIEW.md §10, *States*, *Rendering and
+// availability*). Made-up files, places and paths.
+public class QuestPictureShelfTests
+{
+    private static QuestPicture Picture(string name, string? place = "zone_a") => new("q1", "o1", place, "Test Alpha", "File:" + name,
+        new Uri("https://escapefromtarkov.fandom.com/wiki/File:" + name), "Made-up author", "Test licence", null);
+
+    private static readonly QuestPicture A = Picture("a.png"), B = Picture("b.png"), C = Picture("c.png", "zone_b");
+
+    private static IReadOnlyList<QuestPictureSet> Sets() => [new("q1", "o1", "zone_a", [A, B]), new("q1", "o1", "zone_b", [C])];
+
+    private static Func<QuestPicture, PictureLoad?> Loads(params (QuestPicture Picture, PictureLoad? Load)[] loads) =>
+        p => loads.FirstOrDefault(l => l.Picture == p).Load;
+
+    [Fact]
+    public void The_credit_names_the_uploader_and_the_licence_where_the_record_carries_one()
+    {
+        Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki · Test licence", QuestPictureShelf.Credit(A));
+        Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki", QuestPictureShelf.Credit(A with { Licence = "" }));
+    }
+
+    [Fact]
+    public void Online_a_pending_picture_loads_and_a_failed_one_fails()
+    {
+        var shelf = QuestPictureShelf.Plan(Sets(), Loads((A, new(PictureOutcome.Shown, "a.png")), (B, new(PictureOutcome.Failed)),
+            (C, new(PictureOutcome.Offline))), offline: false, inRaid: false);
+        Assert.Null(shelf.OfflineLine);
+        Assert.Equal([PictureFrameState.Picture, PictureFrameState.Failed], shelf.Sets[0].Frames.Select(f => f.State));
+        Assert.Equal("a.png", shelf.Sets[0].Frames[0].Path);
+        Assert.Equal(PictureFrameState.Failed, Assert.Single(shelf.Sets[1].Frames).State);
+        Assert.Equal(PictureFrameState.Loading,
+            QuestPictureShelf.Plan(Sets(), Loads(), offline: false, inRaid: false).Sets[0].Frames[0].State);
+    }
+
+    [Fact]
+    public void Offline_only_kept_pictures_show_numbered_within_their_set()
+    {
+        var shelf = QuestPictureShelf.Plan(Sets(), Loads((B, new(PictureOutcome.Shown, "b.png"))), offline: true, inRaid: false);
+        var frame = Assert.Single(Assert.Single(shelf.Sets).Frames);
+        Assert.Equal((B, 1, 1), (frame.Picture, frame.Number, frame.Of));
+        Assert.Null(shelf.OfflineLine);
+    }
+
+    [Fact]
+    public void Offline_with_nothing_kept_one_line_stands_in_place_of_the_frames()
+    {
+        var shelf = QuestPictureShelf.Plan(Sets(), Loads((A, new(PictureOutcome.Offline))), offline: true, inRaid: false);
+        Assert.Empty(shelf.Sets);
+        Assert.Equal("Pictures need the internet; everything else here works without them.", shelf.OfflineLine);
+        Assert.Equal("No pictures: they were fetched before the raid only where there was a connection.",
+            QuestPictureShelf.Plan(Sets(), Loads(), offline: true, inRaid: true).OfflineLine);
+    }
+
+    [Fact]
+    public void A_quest_without_pictures_shows_neither_frames_nor_a_line() =>
+        Assert.Equal(PictureShelf.None, QuestPictureShelf.Plan([], Loads(), offline: true, inRaid: true));
+
+    [Fact]
+    public void The_larger_views_context_leaves_out_a_place_without_a_name()
+    {
+        Assert.Equal("Find the thing · Grey Harbour · Pier", QuestPictureShelf.Context("Find the thing", "Grey Harbour", "Pier"));
+        Assert.Equal("Find the thing · Grey Harbour", QuestPictureShelf.Context("Find the thing", "Grey Harbour", null));
+    }
+}

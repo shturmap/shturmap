@@ -1,19 +1,34 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shturmap.Core.Logs;
+using Shturmap.Data.Wiki;
 
 namespace Shturmap.Data.TarkovDev;
 
-/// <summary>Format 1 quest facts, overlaid after loading tasks. No wiki text is carried here.</summary>
+/// <summary>Format 1 quest facts, overlaid after loading tasks; and the raid briefs and picture associations, the only
+/// wiki-derived text and picture records, carried as they are (<see cref="QuestWiki"/>; docs/QUESTVIEW.md §9 to §11).</summary>
 public static class QuestCorrections
 {
     public sealed record Document(int Run, IReadOnlyList<JsonObject> Facts)
     {
         /// <summary>Added quests: the story chapters and their steps, which tarkov.dev leaves out.</summary>
         public IReadOnlyList<JsonObject> Quests { get; init; } = [];
+
+        public IReadOnlyList<RaidBrief> Briefs { get; init; } = [];
+
+        public IReadOnlyList<QuestPicture> Pictures { get; init; } = [];
     }
     public sealed record Done(JsonObject Entry, string Status, bool SourcesDiffer = false, JsonNode? Other = null);
-    public sealed record Result(IReadOnlyDictionary<string, ApiTask> Tasks, IReadOnlyList<Done> Done, int? Run = null, LoadProblem? Problem = null);
+    public sealed record Result(IReadOnlyDictionary<string, ApiTask> Tasks, IReadOnlyList<Done> Done, int? Run = null, LoadProblem? Problem = null)
+    {
+        public IReadOnlyList<RaidBrief> Briefs { get; init; } = [];
+
+        public IReadOnlyList<QuestPicture> Pictures { get; init; } = [];
+
+        /// <summary>Where the file came from: "downloaded" (the repository's, at runtime) or "build" (the copy the build
+        /// carries).</summary>
+        public string? Source { get; init; }
+    }
 
     public static Document Parse(string json)
     {
@@ -50,7 +65,12 @@ public static class QuestCorrections
                     throw new JsonException("Unsupported quest correction mode.");
                 entries.Add(entry);
             }
-            return new(run, entries) { Quests = quests.Select(ValidateQuest).ToList() };
+            return new(run, entries)
+            {
+                Quests = quests.Select(ValidateQuest).ToList(),
+                Briefs = QuestWiki.ReadBriefs(root["briefs"]),
+                Pictures = QuestWiki.ReadPictures(root["pictures"]),
+            };
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException)
         {
@@ -198,7 +218,7 @@ public static class QuestCorrections
             result[id] = Task(quest);
             done.Add(new(quest, "added"));
         }
-        return new(result, done, document.Run);
+        return new(result, done, document.Run) { Briefs = document.Briefs, Pictures = document.Pictures };
     }
 
     private static ApiTask Task(JsonObject quest) => new(

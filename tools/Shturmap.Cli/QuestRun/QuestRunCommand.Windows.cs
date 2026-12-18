@@ -117,7 +117,8 @@ internal static class QuestRunCommand
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
             Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read,
             offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline),
-            new QuestRunMaps(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot));
+            new QuestRunMaps(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot),
+            new QuestRunPictures(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot));
         var manifest = await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
         // Design §1: exit 2 while judgements wait for a model.
@@ -128,7 +129,7 @@ internal static class QuestRunCommand
         }
     }
 
-    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match>] [--reask] | judge import <file> --model <name> "
+    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match|brief|picture|place>] [--reask] | judge import <file> --model <name> "
         + "| judge check <file> --model <name> [--data <folder>]";
 
     private static void Judge(IReadOnlyList<string> args)
@@ -160,11 +161,16 @@ internal static class QuestRunCommand
                 }
                 case "check" when args.Count == 5 && Option("--model") is { } model && args[3] == "--model":
                 {
-                    var (right, total, wrong) = QuestRunJudge.Check(root, args[2], model);
-                    Console.WriteLine($"{model}: {right} of {total} known answers right; {(right >= QuestRunJudge.CheckPass ? "passes" : "fails")} (needs {QuestRunJudge.CheckPass}).");
-                    foreach (var line in wrong)
-                        Console.WriteLine("wrong: " + line);
-                    if (right < QuestRunJudge.CheckPass)
+                    var scores = QuestRunJudge.Check(root, args[2], model);
+                    foreach (var (type, right, total, wrong) in scores)
+                    {
+                        var passes = QuestRunJudge.Passes(right, total);
+                        Console.WriteLine($"{model}, {type}: {right} of {total} known answers right; {(passes ? "passes" : "fails")} (needs {QuestRunJudge.Needed(total)}).");
+                        foreach (var line in wrong)
+                            Console.WriteLine("wrong: " + line);
+                    }
+                    // Exit 1 where any type fails: the model's answers count only for the types it passed.
+                    if (scores.Any(c => !QuestRunJudge.Passes(c.Right, c.Total)))
                         Environment.ExitCode = 1;
                     return;
                 }

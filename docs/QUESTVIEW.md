@@ -818,8 +818,12 @@ objectives or a larger picture scroll inside the details.
 
 - **Shown to players** (owner, 2026-12-11): under each objective with a place, the wiki's pictures of that place, in
   the planning details two to a row at 16 : 9, 8 DIP apart, each in a 1 DIP `LineStrong` frame with square corners on
-  `Raised`; under each its caption (11.5, `Ink`) and `Picture: {author} · {licence} · from the wiki` (the wiki's
-  CC BY-NC-SA or the file's own licence; note style). In a raid as §8 says.
+  `Raised`; under each its caption (11.5, `Ink`) and `Picture: {uploader}, Escape from Tarkov Wiki · {licence}` (without
+  ` · {licence}` where the record carries none), a link to the file's page (note style; owner, 2026-12-18, in place
+  of `Picture: {author} · {licence} · from the wiki`: the wiki
+  names no author, so the credit names the file's uploader, from its imageinfo). A picture whose file page marks it
+  fair use, or carries another marker of a non-free or unknown licence, is left out; pictures are fetched only at
+  runtime, never shipped. In a raid as §8 says.
 - **A larger view**: a click or Enter on a picture (tooltip `Show larger (Enter)`) shows it in the details' place: head
   `{quest} · picture {k} of {n}` (`k` and `n` within that objective/place's picture set, not the whole quest) with
   `Close` (which takes the focus), the picture at 16 : 9 across the width, its
@@ -830,7 +834,7 @@ objectives or a larger picture scroll inside the details.
   Picture associations are reviewed data in the corrections deliverable: quest id, objective id and supplied
   place id distinguish the sets, including multiple possible places. Do not assign a page's pictures to a place by
   their incidental page order or by whichever possible point is nearest. Require a verified file-page link, image
-  reference, author and licence before displaying a set entry; omit entries without them, without manufacturing
+  reference, uploader and licence before displaying a set entry; omit entries without them, without manufacturing
   credits. For a missing caption use the supplied file title without `File:`, as in the review window. `Open on
   the wiki` targets that file's page; the quest's Wiki page still targets its quest page. External links use the
   existing wiki-link validation. The corrections delivery contract supplies these records; this does not settle
@@ -1014,7 +1018,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | a ticked objective | Done · ticked by you, {date} (today's) |
 | raid brief | Raid brief · From the wiki · {licence} |
 | a source mark | [{n}] · tooltip: Wiki: {section} · accessible name: Source for line {n}: wiki, {section} |
-| a picture's credit | Picture: {author} · {licence} · from the wiki |
+| a picture's credit | Picture: {uploader}, Escape from Tarkov Wiki · {licence} · without a licence: Picture: {uploader}, Escape from Tarkov Wiki |
 | a picture | tooltip: Show larger (Enter) · Loading picture… · Picture didn't load. · Open on the wiki ↗ |
 | pictures offline | Pictures need the internet; everything else here works without them. · in a raid: No pictures: they were fetched before the raid only where there was a connection. |
 | larger picture | {quest} · picture {k} of {n} · Close · accessible name: Picture: {caption} |

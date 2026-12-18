@@ -15,7 +15,7 @@ namespace Shturmap.Cli.QuestRun;
 internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi wiki, Func<Task<int>> refreshData,
     Func<ZoneReading> readZones, IReadOnlyDictionary<string, string> databases,
     Func<SyncStore, IReadOnlyList<SyncSession>>? locateLogs = null, Func<string, IReadOnlyList<GameEvent>>? readSession = null,
-    Func<bool, Task<SptFile>>? readSpt = null, QuestRunMaps? maps = null)
+    Func<bool, Task<SptFile>>? readSpt = null, QuestRunMaps? maps = null, QuestRunPictures? pictures = null)
 {
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -230,12 +230,15 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         }
         manifest.WikiRequests = wiki.Requests - wikiStart;
 
-        // The wiki's flat quest maps: suggested places a person confirms (owner, 2026-12-18; design §10).
+        // The wiki's flat quest maps: suggested places that models, then a person, confirm (owner, 2026-12-18; design §3).
         if (maps is not null)
         {
             await maps.ReadAsync(manifest, previous, offline, Use);
             QuestRunMaps.Analyse(root, runFolder, manifest, Use);
         }
+        // The credits of the quest pages' gallery pictures, for the quest view's pictures (docs/QUESTVIEW.md §10).
+        if (pictures is not null)
+            await pictures.ReadAsync(manifest, root, offline, Use);
 
         var zones = offline ? new ZoneReading(Path.Combine(dataRoot, "zones", "manifest.json"), "zones not re-read: offline; last reading reused") : readZones();
         manifest.Notes.Add(zones.Note);
@@ -335,7 +338,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             manifest.Counts["sync resets"] = manifest.Sync.ResetEvents;
             manifest.Counts["sync untrackable"] = manifest.Sync.Excluded.Count;
         }
-        manifest.Requests = manifest.DataRequests + manifest.WikiRequests + manifest.SptRequests + manifest.WikiMapRequests;
+        manifest.Requests = manifest.DataRequests + manifest.WikiRequests + manifest.SptRequests + manifest.WikiMapRequests + manifest.WikiCreditRequests;
         manifest.Changed = changes.Count;
         foreach (var group in manifest.Items.GroupBy(i => i.Source))
             manifest.Counts[group.Key] = group.Count();

@@ -21,10 +21,11 @@ internal sealed record GameZone(string Map, double X, double Y, double Z, IReadO
 /// <summary>
 /// The story chapters (owner, 2026-12-18): their steps and objectives come from SPT's quest templates, cross-checked
 /// against the wiki's chapter pages. The pages are free text: an objective line is matched to an SPT objective by its
-/// verb, the items it links and its maps, and only what both sides give is compared (counts, items, found in raid, the
-/// chapter's maps and the order of its objectives). A line code leaves unmatched is a match judgement, and a place SPT
-/// does not give, whose objective the wiki describes, a zone judgement (<see cref="QuestRunJudge"/>): their answers
-/// come from the judgement book, and no model is asked here.
+/// words against SPT's English text of it, else by its verb, the items it links and its maps (DESIGN.md §3), and only
+/// what both sides give is compared (counts, items, found in raid, the chapter's maps and the order of its objectives).
+/// A line code leaves unmatched is a match judgement, and a place SPT does not give, whose objective the wiki
+/// describes, a zone judgement (<see cref="QuestRunJudge"/>): their answers come from the judgement book, and no model
+/// is asked here.
 /// </summary>
 internal static partial class QuestRunStory
 {
@@ -50,9 +51,10 @@ internal static partial class QuestRunStory
         var text = OptionalMark().Replace(plain, "").TrimStart();
         foreach (var (pattern, type) in new[]
         {
-            ("^hand over", "giveItem"), ("^(find|obtain|collect|get)\\b", "findItem"), ("^(eliminate|kill|neutralize)\\b", "shoot"),
-            ("^(stash|plant|place|leave|hide|install)\\b", "plantItem"), ("^(survive and extract|escape)\\b", "extract"),
-            ("^(locate|reach|visit|access|search|investigate|find a way|check|explore|inspect)\\b", "visit"),
+            ("^hand over", "giveItem"), ("^(find|obtain|collect|get|retrieve)\\b", "findItem"), ("^(eliminate|kill|neutralize)\\b", "shoot"),
+            ("^(stash|plant|place|leave|hide|install|repair|burn)\\b", "plantItem"), ("^(survive and extract|escape|return to the hideout)\\b", "extract"),
+            ("^(locate|reach|visit|access|search|investigate|find a way|check|explore|inspect|pass|enter|board|drain|thaw|rescue"
+                + "|gain access|turn on|restore power)\\b", "visit"),
             ("^(use|launch|fire)\\b", "useItem"),
         })
             if (Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
@@ -112,15 +114,15 @@ internal static partial class QuestRunStory
 
     /// <summary>The story facts. With a judgement book, lines code leaves unmatched and places without a zone are
     /// asked (or answered from it); <paramref name="named"/> holds the zones tarkov.dev's objectives name, as "map|id".
-    /// A place whose chapter page has a wiki map mark near its candidates is a person's place question instead of a
-    /// model's zone question (owner, 2026-12-18), unless a model answered the zone question already.</summary>
+    /// A place whose chapter page has a wiki map mark near its candidates is a place question, with the mark's crop,
+    /// instead of a zone question (owner, 2026-12-18), unless a model answered the zone question already.</summary>
     public static List<QuestFact> Facts(SptStory story, SourceItem spt, IReadOnlyList<StoryPage> pages, Catalogue cat,
         IReadOnlyDictionary<string, List<GameZone>> zones, QuestRunManifest manifest, JudgementBook? book = null, IReadOnlySet<string>? named = null,
         IReadOnlyList<MapMark>? marks = null)
     {
         var facts = new List<QuestFact>();
         var sptFrom = new JsonObject { ["file"] = "spt/" + QuestRunSpt.Key, ["commit"] = spt.Revision, ["sha"] = spt.Hash };
-        int judgements = 0, unplaced = 0, untyped = 0, conditions = 0, unmatchedChapters = 0, pendingMatch = 0, byModel = 0;
+        int judgements = 0, unplaced = 0, untyped = 0, conditions = 0, unmatchedChapters = 0, pendingMatch = 0, byModel = 0, byText = 0, tiedByText = 0;
         named ??= new HashSet<string>();
         foreach (var chapter in story.Chapters)
         {
@@ -144,72 +146,164 @@ internal static partial class QuestRunStory
             var typed = objectives.Where(x => x.O.Type != "condition").ToList();
             var matchOf = new Dictionary<string, Line>(StringComparer.Ordinal);
             var byItems = new HashSet<string>(StringComparer.Ordinal);
-            // Two passes: by the items a line links (or its maps), then item objectives by count alone (a line naming a
-            // category of items, which resolves to no id). A match after the last one keeps the order where it can.
-            foreach (var pass in new[] { 1, 2 })
+            var stepOf = objectives.GroupBy(x => x.O.Id).ToDictionary(g => g.Key, g => g.First().Step.Id, StringComparer.Ordinal);
+            var objectiveOf = objectives.GroupBy(x => x.O.Id).ToDictionary(g => g.Key, g => g.First().O, StringComparer.Ordinal);
+            bool Follows(string later, string earlier)
             {
-                var last = -1;
-                foreach (var (_, o) in typed)
+                var seen = new HashSet<string>(StringComparer.Ordinal);
+                var next = new Stack<string>([later]);
+                while (next.TryPop(out var step))
+                    foreach (var (quest, _) in story.Steps.GetValueOrDefault(step)?.UnlockedBy ?? [])
+                        if (chapter.Steps.Contains(quest) && seen.Add(quest))
+                        {
+                            if (quest == earlier)
+                                return true;
+                            next.Push(quest);
+                        }
+                return false;
+            }
+            // Objectives in parts none of which follows another along the chapter (its endings), one in each part.
+            bool Alternatives(IReadOnlyList<string> ids) => ids.Count >= 2 && ids.Select(i => stepOf[i]).Distinct().Count() == ids.Count
+                && ids.All(a => ids.All(b => a == b || !Follows(stepOf[a], stepOf[b])));
+            // What a line's links and maps say of an objective: the items it links, or the maps it names.
+            bool Fits(Line l, SptObjective o) => IsItemType(o.Type) ? l.Text.Links.Any(k => cat.Names(k.Target, o.Items))
+                : o.Maps.Count == 0 && l.Maps.Count == 0 || SameMaps(o.Maps, cat).Overlaps(l.Maps);
+            // First by words (DESIGN.md §3): a line whose words are an objective's goes to it, and never to another.
+            var textOf = page is null ? new Dictionary<int, List<string>>()
+                : TextMatches(lines.Select(l => (l.Index, l.Text.Plain)).ToList(), objectives.Select(x => (x.O.Id, x.O.Text)).ToList());
+            var textBound = textOf.Values.SelectMany(v => v).ToHashSet(StringComparer.Ordinal);
+            var inSet = new HashSet<string>(StringComparer.Ordinal);
+            var tied = new Dictionary<int, List<string>>();
+            void Take(Line l, string id)
+            {
+                used.Add(l.Index);
+                matchOf[id] = l;
+                byItems.Add(id);
+            }
+            foreach (var group in lines.Where(l => textOf.ContainsKey(l.Index)).GroupBy(l => string.Join(",", textOf[l.Index])))
+            {
+                var ls = group.ToList();
+                var os = textOf[ls[0].Index];
+                byText += ls.Count;
+                if (os.All(i => objectiveOf[i].Type == "condition"))
                 {
-                    if (matchOf.ContainsKey(o.Id))
+                    // Words of an objective Shturmap shows without progress (talking to a trader): not compared.
+                    used.UnionWith(ls.Select(l => l.Index));
+                    continue;
+                }
+                if (os.Count == 1)
+                {
+                    // Lines repeating one objective's words are its words; the one with its count is compared.
+                    var o = objectiveOf[os[0]];
+                    var withCount = ls.Where(l => CountOf(l, o.Type) == o.Count).ToList();
+                    Take(withCount.Count == 1 ? withCount[0] : ls[0], o.Id);
+                    used.UnionWith(ls.Select(l => l.Index));
+                    continue;
+                }
+                // Several objectives with the line's words: their items, maps and counts pair them where that leaves one
+                // line for one objective; a single line left stands for alternatives; the rest is a model's question.
+                var left = os.ToList();
+                var free = ls.ToList();
+                for (var paired = true; paired && free.Count > 0;)
+                {
+                    paired = false;
+                    var fits = free.ToDictionary(l => l.Index, l => Narrow(l, left.Select(i => objectiveOf[i]).ToList()));
+                    foreach (var l in free.ToList())
+                        if (fits[l.Index] is [var only] && free.Count(m => fits[m.Index].Contains(only)) == 1)
+                        {
+                            Take(l, only);
+                            left.Remove(only);
+                            free.Remove(l);
+                            paired = true;
+                        }
+                }
+                if (free is [var single] && Alternatives(left))
+                {
+                    foreach (var i in left)
                     {
-                        last = matchOf[o.Id].Index;
-                        continue;
+                        Take(single, i);
+                        inSet.Add(i);
                     }
-                    var candidates = lines.Where(l => !used.Contains(l.Index) && l.Type == o.Type && (pass == 1
-                        ? IsItemType(o.Type) ? l.Text.Links.Any(k => cat.Names(k.Target, o.Items))
-                            : o.Maps.Count == 0 && l.Maps.Count == 0 || SameMaps(o.Maps, cat).Overlaps(l.Maps)
-                        : IsItemType(o.Type) && o.Count is not null && l.Count == o.Count))
-                        .OrderBy(l => l.Count == o.Count ? 0 : 1).ToList();
-                    var pick = candidates.FirstOrDefault(l => l.Index > last) ?? candidates.FirstOrDefault();
-                    if (pick is null)
-                        continue;
-                    used.Add(pick.Index);
-                    matchOf[o.Id] = pick;
-                    if (pass == 1)
-                        byItems.Add(o.Id);
-                    last = pick.Index;
+                    free.Clear();
+                }
+                // Lines left with no objective but conditions, or none (repeating the paired ones' words), are theirs.
+                if (left.All(i => objectiveOf[i].Type == "condition"))
+                    used.UnionWith(free.Select(l => l.Index));
+                else
+                {
+                    foreach (var l in free)
+                        tied[l.Index] = left;
+                    byText -= free.Count;
+                    tiedByText += free.Count;
                 }
             }
+            List<string> Narrow(Line l, List<SptObjective> os)
+            {
+                var fit = os.Where(o => Fits(l, o)).ToList();
+                if (fit.Count > 0)
+                    os = fit;
+                var counted = os.Where(o => o.Count is not null && CountOf(l, o.Type) == o.Count).ToList();
+                return (counted.Count > 0 ? counted : os).Select(o => o.Id).ToList();
+            }
+            // Then lines without such words, to the objectives no line's words match: by the items a line links (or its
+            // maps), then item objectives by count alone (a line naming a category of items, which resolves to no id),
+            // only where that leaves one line for one objective. The page's order decides nothing.
+            foreach (var pass in new[] { 1, 2 })
+                for (var paired = true; paired;)
+                {
+                    paired = false;
+                    var free = typed.Select(x => x.O).Where(o => !matchOf.ContainsKey(o.Id) && !textBound.Contains(o.Id)).ToList();
+                    var fits = free.ToDictionary(o => o.Id, o => lines.Where(l => !used.Contains(l.Index) && !textOf.ContainsKey(l.Index) && l.Type == o.Type
+                        && (pass == 1 ? Fits(l, o) : IsItemType(o.Type) && o.Count is not null && l.Count == o.Count)).ToList());
+                    foreach (var o in free)
+                        if (fits[o.Id] is [var only] && !used.Contains(only.Index) && free.Count(p => fits[p.Id].Contains(only)) == 1)
+                        {
+                            used.Add(only.Index);
+                            matchOf[o.Id] = only;
+                            if (pass == 1)
+                                byItems.Add(o.Id);
+                            paired = true;
+                        }
+                }
             // Lines code left unmatched, the verbless ones too, are match judgements against the objectives code left
-            // unmatched. Those stay the candidates whatever a model answers, so an answer never changes another's input.
+            // unmatched: a line tied by its words against those it is tied to, any other against those no line's words
+            // match. Those stay the candidates whatever a model answers, so an answer never changes another's input.
             var unsure = new HashSet<int>();
             if (book is not null && page is not null)
             {
                 var open = typed.Where(x => !matchOf.ContainsKey(x.O.Id)).ToList();
-                var candidates = open.Select(x => MatchCandidate(chapter, x.Step, x.O, cat)).ToList();
                 var targets = new Dictionary<string, int>(StringComparer.Ordinal);
                 foreach (var l in lines.Where(l => !used.Contains(l.Index)))
                 {
-                    var answer = book.Ask(MatchQuestion(chapter, page, lines, l, candidates, open.Select(x => x.O.Id), targets));
+                    var mine = open.Where(x => tied.TryGetValue(l.Index, out var ids) ? ids.Contains(x.O.Id) : !textBound.Contains(x.O.Id)).ToList();
+                    if (mine.Count == 0)
+                        continue;
+                    var candidates = mine.Select(x => MatchCandidate(chapter, x.Step, x.O, cat)).ToList();
+                    var answer = book.Ask(MatchQuestion(chapter, page, lines, l, candidates, mine.Select(x => x.O.Id), targets));
                     if (answer is null)
                         pendingMatch++;
                     else if (answer.Word == "unsure")
                         unsure.Add(l.Index);
-                    else if (answer.Word is { } id && open.Any(x => x.O.Id == id) && !matchOf.ContainsKey(id))
+                    else if (answer.Word is { } id && mine.Any(x => x.O.Id == id) && !matchOf.ContainsKey(id))
                     {
                         // A matched line is compared like one code matched by its items or maps.
-                        used.Add(l.Index);
-                        matchOf[id] = l;
-                        byItems.Add(id);
+                        Take(l, id);
                         byModel++;
                     }
                     // A line that stands for each of a set of alternatives (a chapter's endings) matches all of them.
                     else if (QuestRunJudge.SetIds(answer.Answer) is { Count: >= 2 } set
-                        && set.All(i => open.Any(x => x.O.Id == i) && !matchOf.ContainsKey(i)))
+                        && set.All(i => mine.Any(x => x.O.Id == i) && !matchOf.ContainsKey(i)))
                     {
-                        used.Add(l.Index);
                         foreach (var i in set)
-                        {
-                            matchOf[i] = l;
-                            byItems.Add(i);
-                        }
+                            Take(l, i);
                         byModel++;
                     }
                 }
-                // Known answers for the model check: lines code matched by their items or maps. Some with their
-                // objective among the candidates, some without it (the answer is none), where no candidate looks alike.
-                foreach (var (step, o) in typed.Where(x => byItems.Contains(x.O.Id) && matchOf.ContainsKey(x.O.Id) && !open.Any(y => y.O.Id == x.O.Id)))
+                // Known answers for the model check: lines code matched by their words, items or maps, each to one
+                // objective. Some with their objective among the candidates, some without it (the answer is none), where
+                // no candidate looks alike.
+                foreach (var (step, o) in typed.Where(x => byItems.Contains(x.O.Id) && matchOf.ContainsKey(x.O.Id) && !inSet.Contains(x.O.Id)
+                    && !open.Any(y => y.O.Id == x.O.Id)))
                 {
                     var l = matchOf[o.Id];
                     var withIt = typed.Where(x => x.O.Id == o.Id || open.Any(y => y.O.Id == x.O.Id)).ToList();
@@ -230,7 +324,9 @@ internal static partial class QuestRunStory
                 if (line is not null)
                     matched.Add((o, line));
                 var at = Display(line);
-                facts.Add(Make(chapter, page, step.Id, Objective, o.Id, index, JsonValue.Create(o.Type), line is null ? null : JsonValue.Create(line.Type), true, at));
+                // A line matched by its words repeats the objective's text, so it has the objective's type, whatever its verb.
+                var wikiType = line is null ? null : textOf.ContainsKey(line.Index) ? o.Type : line.Type;
+                facts.Add(Make(chapter, page, step.Id, Objective, o.Id, index, JsonValue.Create(o.Type), wikiType is null ? null : JsonValue.Create(wikiType), true, at));
                 // Only a line matched by its items or maps is compared: one matched by its count alone says nothing more.
                 var compared = line is not null && byItems.Contains(o.Id);
                 if (compared && o.Count is { } count)
@@ -343,6 +439,8 @@ internal static partial class QuestRunStory
         manifest.Counts["judgements pending zone"] = judgements;
         manifest.Counts["judgements pending match"] = pendingMatch;
         manifest.Counts["story lines matched by a model"] = byModel;
+        manifest.Counts["story lines matched by text"] = byText;
+        manifest.Counts["story lines tied by text"] = tiedByText;
         if (story.UnknownLocations.Count > 0)
             manifest.Notes.Add("spt: location names without a tarkov.dev map: " + string.Join(", ", story.UnknownLocations));
         return facts;
@@ -362,6 +460,73 @@ internal static partial class QuestRunStory
                 },
             };
         }
+    }
+
+    /// <summary>How alike a wiki line's words and SPT's text of an objective must be, at least, for a match without a
+    /// model where they are not equal (<see cref="TextMatches"/>): one less their edit distance over the longer one's
+    /// length, of their <see cref="TextKey"/>s.</summary>
+    public const double NearTextMin = 0.92;
+
+    /// <summary>A text's words as the match compares them: lower case, without "(Optional)", possessive 's, punctuation,
+    /// numbers (the wiki's lines give counts SPT's texts leave out), articles and "any", a plural s cut.</summary>
+    internal static string TextKey(string text)
+    {
+        var s = OptionalMark().Replace(WikiText.StripMarkup(text), "").ToLowerInvariant().Replace('\u2019', '\'');
+        s = Regex.Replace(s, @"'s\b", "");
+        var words = Regex.Split(s, @"[^\p{L}\p{Nd}]+").Where(w => w.Length > 0 && !w.All(char.IsDigit) && w is not ("a" or "an" or "the" or "any"))
+            .Select(w => w.Length > 3 && w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal) ? w[..^1] : w);
+        return string.Join(' ', words);
+    }
+
+    /// <summary>One less the edit distance of two texts over the longer one's length: 1 for equal texts.</summary>
+    internal static double Alike(string a, string b)
+    {
+        if (a == b)
+            return 1;
+        var row = Enumerable.Range(0, b.Length + 1).ToArray();
+        for (var i = 1; i <= a.Length; i++)
+        {
+            var (diagonal, row0) = (row[0], i);
+            row[0] = row0;
+            for (var j = 1; j <= b.Length; j++)
+            {
+                var above = row[j];
+                row[j] = Math.Min(Math.Min(row[j] + 1, row[j - 1] + 1), diagonal + (a[i - 1] == b[j - 1] ? 0 : 1));
+                diagonal = above;
+            }
+        }
+        return 1 - (double)row[b.Length] / Math.Max(a.Length, b.Length);
+    }
+
+    /// <summary>
+    /// The objectives each wiki line's words match, in the objectives' order: those whose text has the line's
+    /// <see cref="TextKey"/>; else, for a line and an objective neither of which has an equal one, the objective whose
+    /// text is at least <see cref="NearTextMin"/> alike, where it is the line's single best and the line its single best.
+    /// Lines without a match are left out.
+    /// </summary>
+    internal static Dictionary<int, List<string>> TextMatches(IReadOnlyList<(int Line, string Text)> lines, IReadOnlyList<(string Id, string? Text)> objectives)
+    {
+        var keys = objectives.Where(o => o.Text is not null).Select(o => (o.Id, Key: TextKey(o.Text!))).Where(o => o.Key.Length > 0).ToList();
+        var lineKeys = lines.Select(l => (l.Line, Key: TextKey(l.Text))).Where(l => l.Key.Length > 0).ToList();
+        var matches = new Dictionary<int, List<string>>();
+        foreach (var (line, key) in lineKeys)
+            if (keys.Where(o => o.Key == key).Select(o => o.Id).ToList() is { Count: > 0 } equal)
+                matches[line] = equal;
+        var exact = matches.Values.SelectMany(v => v).ToHashSet(StringComparer.Ordinal);
+        var restLines = lineKeys.Where(l => !matches.ContainsKey(l.Line)).ToList();
+        var restObjectives = keys.Where(o => !exact.Contains(o.Id)).ToList();
+        var score = restLines.ToDictionary(l => l.Line, l => restObjectives.ToDictionary(o => o.Id, o => Alike(l.Key, o.Key), StringComparer.Ordinal));
+        static bool Single<T>(IEnumerable<(T, double)> scores, T best) where T : notnull =>
+            scores.OrderByDescending(x => x.Item2).ToList() is [var first, ..] list && EqualityComparer<T>.Default.Equals(first.Item1, best)
+            && (list.Count == 1 || list[1].Item2 < first.Item2);
+        foreach (var (line, _) in restLines)
+        {
+            if (score[line].Count == 0 || score[line].MaxBy(x => x.Value) is not { Value: >= NearTextMin } best)
+                continue;
+            if (Single(score[line].Select(x => (x.Key, x.Value)), best.Key) && Single(restLines.Select(l => (l.Line, score[l.Line][best.Key])), line))
+                matches[line] = [best.Key];
+        }
+        return matches;
     }
 
     // An SPT objective as a match judgement's candidate: its step and typed fields, with names for its ids.
@@ -433,14 +598,16 @@ internal static partial class QuestRunStory
     private static Judgement ZoneQuestion(SptQuest chapter, StoryPage page, IReadOnlyList<Line> lines, SptQuest step, SptObjective o, Line l,
         List<JsonObject> candidates, Catalogue cat)
     {
-        var input = new JsonObject { ["chapter"] = chapter.Id, ["objective"] = Candidate(step, o, cat) };
+        // The quest is the chapter, as a zone question of a trader quest names its quest; the trader is the step's.
+        var input = new JsonObject { ["chapter"] = chapter.Id, ["quest"] = chapter.Name, ["trader"] = step.Trader is { } trader
+            ? cat.TraderNames.GetValueOrDefault(trader, trader) : null, ["objective"] = Candidate(step, o, cat) };
         Describe(input, lines, l);
         input["candidates"] = new JsonArray([.. candidates.Select(c => (JsonNode)c.DeepClone())]);
         return QuestRunJudge.Make(QuestRunJudge.ZoneJudgement, page.Page.ToString(CultureInfo.InvariantCulture), o.Id, input,
             candidates.Select(c => c["id"]!.GetValue<string>()));
     }
 
-    // A person's place question for a story objective: the chapter page's mark nearest one of the zone candidates on
+    // A place question for a story objective: the chapter page's mark nearest one of the zone candidates on
     // its map (within the pairing cutoff), with the candidates within the cutoff of that mark, nearest first.
     private static Judgement? PlaceQuestion(SptQuest chapter, StoryPage page, IReadOnlyList<Line> lines, SptQuest step, SptObjective o, Line l,
         List<JsonObject> candidates, IReadOnlyDictionary<string, List<GameZone>> zones, IReadOnlyList<MapMark> marks, Catalogue cat)
@@ -598,6 +765,7 @@ internal static partial class QuestRunStory
             + $"{Of("story objectives")} objectives ({Of("story objectives of type condition")} of type condition); "
             + $"wiki cross-check agree {Of("story agree")}, differ {Of("story differ")}, only SPT {Of("story only SPT")}, "
             + $"only the wiki {Of("story only the wiki")}; judgements pending: match {Of("judgements pending match")}, zone {Of("judgements pending zone")}; "
-            + $"lines matched by a model {Of("story lines matched by a model")}";
+            + $"lines matched by text {Of("story lines matched by text")} (tied {Of("story lines tied by text")}), "
+            + $"by a model {Of("story lines matched by a model")}";
     }
 }

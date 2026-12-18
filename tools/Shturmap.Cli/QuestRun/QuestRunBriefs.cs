@@ -1,0 +1,157 @@
+using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
+using Shturmap.Cli.Wiki;
+
+namespace Shturmap.Cli.QuestRun;
+
+/// <summary>
+/// The raid briefs (docs/QUESTVIEW.md §9, DESIGN.md §3): two or three short lines per quest, where exactly, what to
+/// bring and the catch, written by a model from the quest's wiki page through the judgement queue (a brief question),
+/// never by the player app. The question gives the page's Objectives, Guide and Notes sections, each by its heading;
+/// an answer is the lines, each naming the section it came from, or none. Each line is checked against its section
+/// (<see cref="Problem"/>) at the import and again for the draft: a line whose section is not the question's, or that
+/// names a number or a proper name its section, the quest's name and its objectives do not hold, fails it. A new
+/// revision of the page is a new question.
+/// </summary>
+internal static partial class QuestRunBriefs
+{
+    private static readonly string[] Read = ["Objectives", "Guide", "Notes"];
+
+    /// <summary>A section is cut to this many characters for the question.</summary>
+    public const int SectionLength = 2500;
+
+    public const int MinLines = 2, MaxLines = 3, MaxLineLength = 160;
+
+    [GeneratedRegex(@"\d+(?:[.,]\d+)?")]
+    private static partial Regex Number();
+
+    [GeneratedRegex(@"\b[A-Z][\p{L}\d'\-]{2,}")]
+    private static partial Regex Name();
+
+    /// <summary>The page's Objectives, Guide and Notes sections and their sub-sections, each by its heading (the source
+    /// mark's anchor) with its text, markup, pictures, tables and comments taken out.</summary>
+    public static List<(string Section, string Text)> Sections(string content)
+    {
+        content = content.ReplaceLineEndings("\n");
+        var headings = Regex.Matches(content, @"^(=+)\s*(.+?)\s*\1[ \t]*$", RegexOptions.Multiline).ToList();
+        var found = new List<(string, string)>();
+        string? top = null;
+        for (var i = 0; i < headings.Count; i++)
+        {
+            var h = headings[i];
+            var name = WikiText.StripMarkup(h.Groups[2].Value);
+            if (h.Groups[1].Value.Length == 2)
+                top = name;
+            if (top is null || !Read.Contains(top, StringComparer.OrdinalIgnoreCase))
+                continue;
+            var end = i + 1 < headings.Count ? headings[i + 1].Index : content.Length;
+            var text = content[(h.Index + h.Length)..end];
+            text = Regex.Replace(text, "<!--.*?-->", "", RegexOptions.Singleline);
+            text = Regex.Replace(text, @"<gallery[^>]*>.*?</gallery>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+            text = Regex.Replace(text, @"\{\|.*?\n\|\}", "", RegexOptions.Singleline);
+            text = Regex.Replace(text, @"\[\[\s*(?:file|image)\s*:[^\]]*\]\]", "", RegexOptions.IgnoreCase);
+            for (var before = ""; before != text;)
+                (before, text) = (text, Regex.Replace(text, @"\{\{[^{}]*\}\}", ""));
+            text = WikiText.StripMarkup(text.Replace("\n*", "\n• "));
+            if (text.Length >= 20)
+                found.Add((name, text.Length > SectionLength ? text[..SectionLength] : text));
+        }
+        return found;
+    }
+
+    /// <summary>The quest's brief question, or null where its page has no guide to brief from.</summary>
+    public static Judgement? Question(WikiQuest quest)
+    {
+        var sections = Sections(quest.Content);
+        if (!sections.Any(s => !s.Section.Equals("Objectives", StringComparison.OrdinalIgnoreCase) && s.Text.Length >= 80))
+            return null;
+        var input = new JsonObject
+        {
+            ["quest"] = quest.Name, ["trader"] = quest.Trader, ["page"] = quest.Title, ["rev"] = quest.Rev,
+            ["objectives"] = new JsonArray([.. quest.Steps.Select(s => (JsonNode)s)]),
+            ["sections"] = new JsonArray([.. sections.Select(s => (JsonNode)new JsonObject { ["section"] = s.Section, ["text"] = s.Text })]),
+        };
+        return QuestRunJudge.Make(QuestRunJudge.BriefJudgement, quest.Id, quest.Page.ToString(System.Globalization.CultureInfo.InvariantCulture), input, []);
+    }
+
+    /// <summary>Known brief questions for the models' check: a quest whose page has no section but Objectives (so it is
+    /// never asked), each of whose bullet lines (and nothing else) repeats the words of one of the quest's objectives (<see cref="QuestRunStory.TextKey"/>).
+    /// The page gives nothing beyond the objectives: the answer is none. The question has the form an asked one has.</summary>
+    public static IEnumerable<KnownJudgement> Known(IEnumerable<WikiQuest> quests)
+    {
+        foreach (var quest in quests)
+        {
+            if (Question(quest) is not null || Sections(quest.Content) is not [{ Section: "Objectives", Text: var text } only])
+                continue;
+            var steps = quest.Steps.Select(QuestRunStory.TextKey).ToHashSet(StringComparer.Ordinal);
+            var lines = text.Split('•').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            if (lines.Count == 0 || !lines.All(l => steps.Contains(QuestRunStory.TextKey(l))))
+                continue;
+            var input = new JsonObject
+            {
+                ["quest"] = quest.Name, ["trader"] = quest.Trader, ["page"] = quest.Title, ["rev"] = quest.Rev,
+                ["objectives"] = new JsonArray([.. quest.Steps.Select(s => (JsonNode)s)]),
+                ["sections"] = new JsonArray(new JsonObject { ["section"] = only.Section, ["text"] = only.Text }),
+            };
+            yield return new KnownJudgement(QuestRunJudge.Make(QuestRunJudge.BriefJudgement, quest.Id,
+                quest.Page.ToString(System.Globalization.CultureInfo.InvariantCulture), input, []), "none");
+        }
+    }
+
+    /// <summary>Why a brief answer fails, or null: its lines' count and length, each line's section one of the
+    /// question's, and each number and proper name in a line held by that section, the quest's name or its objectives.</summary>
+    public static string? Problem(JsonObject input, JsonNode answer)
+    {
+        if (answer is not JsonObject brief || brief["lines"] is not JsonArray lines)
+            return "a brief answer is an object with lines, or none or unsure";
+        if (lines.Count is < MinLines or > MaxLines)
+            return $"a brief has {MinLines} or {MaxLines} lines";
+        var sections = (input["sections"] as JsonArray ?? []).OfType<JsonObject>()
+            .ToDictionary(s => s["section"]!.GetValue<string>(), s => s["text"]!.GetValue<string>(), StringComparer.Ordinal);
+        var also = string.Join(" ", (input["objectives"] as JsonArray ?? []).Select(o => o?.GetValue<string>()).Append(input["quest"]?.GetValue<string>()));
+        for (var i = 0; i < lines.Count; i++)
+        {
+            if (lines[i] is not JsonObject line || line["text"] is not JsonValue t || !t.TryGetValue<string>(out var text)
+                || line["section"] is not JsonValue s || !s.TryGetValue<string>(out var section))
+                return $"line {i + 1} needs text and section";
+            text = text.Trim();
+            if (text.Length is < 10 or > MaxLineLength || text.Contains('\n'))
+                return $"line {i + 1} must be one line of 10 to {MaxLineLength} characters";
+            if (!sections.TryGetValue(section, out var source))
+                return $"line {i + 1}: {section} is not one of the question's sections";
+            var held = source + " " + also;
+            foreach (Match n in Number().Matches(text))
+                if (!Regex.IsMatch(held, @"(?<![\d.,])" + Regex.Escape(n.Value) + @"(?![\d]|[.,]\d)"))
+                    return $"line {i + 1}: {n.Value} is not in {section}";
+            foreach (Match n in Name().Matches(text))
+            {
+                var start = n.Index == 0 || Regex.IsMatch(text[..n.Index], @"[.:;!?]\s*$|^\W*$");
+                if (!start && !held.Contains(n.Value, StringComparison.OrdinalIgnoreCase))
+                    return $"line {i + 1}: {n.Value} is not in {section}";
+            }
+        }
+        return null;
+    }
+
+    /// <summary>Asks the brief questions; the draft's brief records of the answers that pass <see cref="Problem"/>,
+    /// under the site's licence, by quest.</summary>
+    public static List<JsonObject> Records(IEnumerable<WikiQuest> quests, JudgementBook book, string? site)
+    {
+        var records = new List<JsonObject>();
+        foreach (var quest in quests)
+        {
+            if (Question(quest) is not { } question || book.Ask(question)?.Answer is not JsonObject answer || site is null
+                || Problem(question.Input, answer) is not null)
+                continue;
+            records.Add(new JsonObject
+            {
+                ["quest"] = quest.Id, ["lang"] = "en", ["page"] = quest.Page, ["rev"] = quest.Rev, ["title"] = quest.Title, ["licence"] = site,
+                ["lines"] = new JsonArray([.. answer["lines"]!.AsArray().OfType<JsonObject>().Select(l => (JsonNode)new JsonObject
+                {
+                    ["text"] = l["text"]!.GetValue<string>().Trim(), ["section"] = l["section"]!.GetValue<string>(), ["anchor"] = l["section"]!.GetValue<string>(),
+                })]),
+            });
+        }
+        return records;
+    }
+}
