@@ -1,0 +1,263 @@
+using Shturmap.Core.Logs;
+using Shturmap.Core.Quests;
+using Shturmap.Data.TarkovDev;
+
+namespace Shturmap.Session.Tests;
+
+// The quest view's list, search and details out of a raid (docs/QUESTVIEW.md §3, §4, §7): groups, states from the logs
+// alone, filters, the search with its unlocks, view memory and the details' lines. Every name is made up.
+public class QuestViewTests
+{
+    private const string Bosun = "t-bosun", Vera = "t-vera";
+    private static readonly DateTime Day = new(2026, 1, 1, 12, 0, 0);
+
+    private static ApiTask Quest(string id, string name, string trader, int level, bool kappa = false, bool lightkeeper = false,
+        List<ApiTaskRequirement>? needs = null, string text = "Find the thing", string? map = null, string? item = null) =>
+        new(id, name, null, trader, null, level, kappa, lightkeeper, null, null, null, false, needs,
+            [new ApiObjective("o-" + id, "findItem", text, false, map is null ? null : [map], null, null, 1, null, item is null ? null : [item], null, null, null, false)],
+            null);
+
+    // Catalogue order: q1 … q7. Bosun's quests at levels 5, 3 and 3 (a tie), Vera's at 2, 8, 4 and 1.
+    private static GameData Data() => new()
+    {
+        Mode = GameMode.Pve,
+        Language = "en",
+        Maps = new Dictionary<string, ApiMap> { ["m-harbour"] = new("m-harbour", "Grey Harbour", "grey-harbour", "harbour", null, null, 40, null, null, null, null, null) },
+        Tasks = new[]
+        {
+            Quest("q1", "Cold Storage", Bosun, 5, kappa: true, map: "m-harbour"),
+            Quest("q2", "Dry Archive", Bosun, 3, needs: [new("q1", ["complete"])], item: "i-pump"),
+            Quest("q3", "Glass Archive", Bosun, 3, kappa: true),
+            Quest("q4", "Iron Lung", Vera, 2, needs: [new("q3", ["active", "complete"]), new("q-gone", ["complete"])]),
+            Quest("q5", "Night Shift", Vera, 8, needs: [new("q4", ["complete"])]),
+            Quest("q6", "Open Tide", Vera, 4, kappa: true),
+            Quest("q7", "Paper Ground", Vera, 1),
+        }.ToDictionary(t => t.Id),
+        Traders = new Dictionary<string, ApiTrader> { [Bosun] = new(Bosun, "Bosun", null, null), [Vera] = new(Vera, "Vera", null, null) },
+        ItemNames = new Dictionary<string, string> { ["i-pump"] = "Water pump", ["i-ammo"] = "AR-3 AP rounds", ["i-ammo2"] = "AR-3 HP rounds" },
+        MapDefinitions = [],
+        CheckedAt = DateTimeOffset.Now,
+    };
+
+    // AR-3 AP rounds for sale at Vera from loyalty 3 after Iron Lung, twice in the file and once more from loyalty 4; AR-3
+    // HP rounds bartered at Bosun after Cold Storage; an offer whose quest isn't in the data.
+    private static ItemSources Sources() => new()
+    {
+        Items = new Dictionary<string, ApiItem>
+        {
+            ["i-ammo"] = new("i-ammo", [], 1, 100, [new(Vera, 90, "RUB", 90, 3, "q4"), new(Vera, 95, "RUB", 95, 3, "q4"), new(Vera, 80, "RUB", 80, 4, "q4")]),
+            ["i-pump"] = new("i-pump", [], 1, 100, [new(Bosun, 90, "RUB", 90, 2, "q-unknown")]),
+        },
+        Barters = new List<ApiBarter> { new(Bosun, 2, "q1", [new("i-pump", 1)], new("i-ammo2", 60)) }.ToLookup(b => b.OfferedItem!.Item),
+        Crafts = Array.Empty<ApiCraft>().ToLookup(c => ""),
+        Stations = new Dictionary<string, string>(),
+    };
+
+    // q2 and q6 active, q3 failed, q4 completed in the log; q1 completed because q2 needs it; q5 and q7 never seen.
+    private static Dictionary<string, QuestStatus> States() => new()
+    {
+        ["q2"] = new("q2", QuestState.Active, ObservationSource.Log, Day),
+        ["q6"] = new("q6", QuestState.Active, ObservationSource.Log, Day),
+        ["q3"] = new("q3", QuestState.Failed, ObservationSource.Log, Day),
+        ["q4"] = new("q4", QuestState.Completed, ObservationSource.Log, Day),
+        ["q1"] = new("q1", QuestState.Completed, null, null, "Dry Archive"),
+    };
+
+    private static QuestListView List(QuestFilter? filter = null) => QuestList.Build(Data(), Sources(), States(), filter ?? QuestFilter.None);
+
+    private static string Rows(QuestGroup group) => string.Join(" ", group.Rows.Select(r => r.QuestId));
+
+    [Fact]
+    public void Active_comes_first_then_each_trader_in_the_strips_order_by_level_with_its_whole_count()
+    {
+        var view = List();
+
+        Assert.Equal(["active", "trader:t-bosun", "trader:t-vera"], view.Groups.Select(g => g.Id));
+        // Active across traders by level; a trader's rows by level, a tie in the catalogue's order.
+        Assert.Equal("q2 q6", Rows(view.Groups[0]));
+        Assert.Equal("q2 q3 q1", Rows(view.Groups[1]));
+        Assert.Equal("q7 q4 q6 q5", Rows(view.Groups[2]));
+        Assert.Equal("Active", view.Groups[0].Head);
+        Assert.Equal("Bosun · 1 of 3 done", view.Groups[1].Head);
+        Assert.Equal("Vera · 1 of 4 done", view.Groups[2].Head);
+    }
+
+    [Fact]
+    public void States_come_from_the_logs_alone()
+    {
+        var rows = List().Groups.Skip(1).SelectMany(g => g.Rows).ToDictionary(r => r.QuestId, r => r.Mark);
+
+        Assert.Equal(QuestMark.Done, rows["q1"]);
+        Assert.Equal(QuestMark.Active, rows["q2"]);
+        Assert.Equal(QuestMark.Failed, rows["q3"]);
+        Assert.Equal(QuestMark.Done, rows["q4"]);
+        // Never seen: Not started, whatever its needs (q5 needs q4, which is done; owner, 2026-12-13).
+        Assert.Equal(QuestMark.NotStarted, rows["q5"]);
+        Assert.Equal(QuestMark.NotStarted, rows["q7"]);
+    }
+
+    [Fact]
+    public void Chips_combine_with_or_and_with_the_trader_and_the_search_with_and()
+    {
+        var none = new HashSet<QuestChip>();
+
+        var done = List(QuestFilter.None.WithChip(QuestChip.Done));
+        Assert.Equal("q1 q4", string.Join(" ", done.Matching.Order()));
+        Assert.DoesNotContain(done.Groups, g => g.Id == "active");
+
+        var activeOrKappa = List(QuestFilter.None.WithChip(QuestChip.Active).WithChip(QuestChip.Kappa));
+        Assert.Equal("q1 q2 q3 q6", string.Join(" ", activeOrKappa.Matching.Order()));
+
+        var vera = List(new QuestFilter(new HashSet<QuestChip> { QuestChip.Active, QuestChip.Kappa }, Vera, ""));
+        Assert.Equal(["active", "trader:t-vera"], vera.Groups.Select(g => g.Id));
+        Assert.Equal("q6", string.Join(" ", vera.Matching));
+
+        // A failed quest is in no state chip.
+        Assert.DoesNotContain("q3", List(new QuestFilter(new HashSet<QuestChip> { QuestChip.Active, QuestChip.Done }, null, "")).Matching);
+        // The trader filter lets go when the same portrait is clicked again.
+        Assert.Null(new QuestFilter(none, Vera, "").WithTrader(Vera).Trader);
+        Assert.Equal(Bosun, new QuestFilter(none, Vera, "").WithTrader(Bosun).Trader);
+    }
+
+    [Fact]
+    public void A_group_left_empty_shows_no_heading()
+    {
+        var view = List(new QuestFilter(new HashSet<QuestChip>(), Bosun, ""));
+
+        Assert.Equal(["active", "trader:t-bosun"], view.Groups.Select(g => g.Id));
+        Assert.Equal("q2", Rows(view.Groups[0]));
+    }
+
+    [Theory]
+    [InlineData("archive", "q2 q3")]
+    [InlineData("ARCHIVE glass", "q3")]
+    [InlineData("bosun archive", "q2 q3")]
+    [InlineData("  water   dry ", "q2")] // the objective's item and the name, in any order
+    [InlineData("grey harb", "q1")] // the objective's map
+    [InlineData("vera find", "q4 q5 q6 q7")] // the trader and the objective's text
+    [InlineData("hp rounds", "q1")] // what its completion unlocks
+    [InlineData("zzzz", "")]
+    public void The_search_finds_every_piece_somewhere_in_a_quest(string text, string expected)
+    {
+        var view = List(QuestFilter.None with { Search = text });
+
+        Assert.Equal(expected, string.Join(" ", view.Matching.Order()));
+    }
+
+    [Fact]
+    public void The_search_says_how_many_quests_and_unlocks_match_and_lists_the_unlocks_once()
+    {
+        var view = List(QuestFilter.None with { Search = " ar-3 " });
+
+        // AP rounds at loyalty 3 once (the same sale twice in the file), at loyalty 4 again; HP rounds bartered.
+        Assert.Equal(["AR-3 AP rounds:3:False", "AR-3 AP rounds:4:False", "AR-3 HP rounds:2:True"],
+            view.Unlocks.Select(u => $"{u.ItemName}:{u.Loyalty}:{u.Barter}"));
+        Assert.Equal("Vera · loyalty 3 · after Iron Lung", view.Unlocks[0].Line);
+        Assert.Equal("2 quests and 3 unlocks match \"ar-3\"", view.SearchLine);
+        Assert.Null(view.SingleUnlock);
+
+        Assert.Equal("0 quests and 1 unlock match \"barter\"", List(QuestFilter.None with { Search = "barter" }).SearchLine);
+        Assert.Equal("0 quests and 0 unlocks match \"zzzz\"", List(QuestFilter.None with { Search = "zzzz" }).SearchLine);
+        Assert.Null(List().SearchLine);
+        Assert.Empty(List().Unlocks);
+    }
+
+    [Fact]
+    public void One_unlock_with_a_word_of_three_characters_chooses_its_quest()
+    {
+        var one = List(QuestFilter.None with { Search = "hp rounds" });
+        Assert.Equal("q1", one.SingleUnlock?.QuestId);
+        Assert.Equal("q1", QuestList.ChooseAfterSearch(one, "q7"));
+
+        // No word of three characters: nothing is chosen for the unlock.
+        Assert.Null(List(QuestFilter.None with { Search = "hp" }).SingleUnlock);
+    }
+
+    [Fact]
+    public void The_search_keeps_a_chosen_quest_that_matches_else_takes_the_first_match_else_keeps_it()
+    {
+        var archive = List(QuestFilter.None with { Search = "archive" });
+        Assert.Equal("q3", QuestList.ChooseAfterSearch(archive, "q3"));
+        Assert.Equal("q2", QuestList.ChooseAfterSearch(archive, "q7"));
+
+        var none = List(QuestFilter.None with { Search = "zzzz" });
+        Assert.Equal("q7", QuestList.ChooseAfterSearch(none, "q7"));
+    }
+
+    [Fact]
+    public void A_goal_counts_its_marked_quests_and_none_shows_without_marks()
+    {
+        var view = List();
+
+        // Kappa: q1 (done by inference), q3 (failed) and q6 (active).
+        Assert.Equal(new QuestGoal(1, 3), view.Kappa);
+        Assert.Equal(2, view.Kappa!.Left);
+        // tarkov.dev marks no quest for Lightkeeper: no row.
+        Assert.Null(view.Lightkeeper);
+    }
+
+    [Fact]
+    public void View_memory_keeps_what_the_data_still_has()
+    {
+        var data = Data();
+
+        Assert.Equal("q5", QuestList.Reconcile("q5", data));
+        Assert.Equal("q1", QuestList.Reconcile("q-gone", data));
+        Assert.Equal("q1", QuestList.Reconcile(null, data));
+        Assert.Null(QuestList.Reconcile("q5", null));
+        Assert.Null(QuestList.ReconcileFilter(new QuestFilter(new HashSet<QuestChip>(), "t-gone", ""), data).Trader);
+        Assert.Equal(Vera, QuestList.ReconcileFilter(new QuestFilter(new HashSet<QuestChip>(), Vera, ""), data).Trader);
+    }
+
+    [Fact]
+    public void A_cards_link_clears_only_the_filters_that_would_hide_its_quest()
+    {
+        var data = Data();
+        var filter = new QuestFilter(new HashSet<QuestChip> { QuestChip.Kappa }, Vera, "open");
+
+        // Open Tide is Vera's, for Kappa, and matches "open": everything stays.
+        Assert.Equal(filter, QuestList.Reveal(filter, "q6", data, Sources(), States()));
+        // Cold Storage is Bosun's and for Kappa: the trader and the search go, the chip stays.
+        var cold = QuestList.Reveal(filter, "q1", data, Sources(), States());
+        Assert.Equal([QuestChip.Kappa], cold.Chips);
+        Assert.Null(cold.Trader);
+        Assert.Equal("", cold.Search);
+        // Paper Ground is Vera's, not for Kappa: the chip and the search go.
+        var paper = QuestList.Reveal(filter, "q7", data, Sources(), States());
+        Assert.Empty(paper.Chips);
+        Assert.Equal(Vera, paper.Trader);
+    }
+
+    [Fact]
+    public void The_details_state_line_says_where_the_state_came_from()
+    {
+        var states = States();
+
+        Assert.Equal("Active · from the game log, 1 Jan", QuestList.StateLine(states["q2"]));
+        Assert.Equal("Done · from the game log, 1 Jan", QuestList.StateLine(states["q4"]));
+        Assert.Equal("Done · because Dry Archive needs it", QuestList.StateLine(states["q1"]));
+        Assert.Equal("Failed · from the game log, 1 Jan", QuestList.StateLine(states["q3"]));
+        Assert.Equal("Not started", QuestList.StateLine(null));
+    }
+
+    [Fact]
+    public void The_details_name_what_a_quest_needs_and_opens()
+    {
+        var details = QuestList.Details(Data(), Sources(), States(), "q4")!;
+
+        // Its needs in the data's order: one that also takes the quest started, said in words; one the data lacks, by id.
+        Assert.Equal(["Glass Archive: Started or Completed", "q-gone"], details.Needs.Select(n => n.Text));
+        Assert.Equal([true, false], details.Needs.Select(n => n.Known));
+        Assert.Equal(QuestMark.Failed, details.Needs[0].Mark);
+        Assert.Equal("Level 2", details.NeedsLevel);
+        Assert.Equal(["Night Shift"], details.Opens.Select(o => o.Text));
+        Assert.Equal(["for sale at Vera, loyalty 3", "for sale at Vera, loyalty 4"], details.TraderUnlocks.Select(u => u.Offer));
+        Assert.Equal("Done · from the game log, 1 Jan", details.State);
+
+        var cold = QuestList.Details(Data(), Sources(), States(), "q1")!;
+        Assert.Empty(cold.Needs);
+        Assert.Equal(["barter at Bosun, loyalty 2"], cold.TraderUnlocks.Select(u => u.Offer));
+        Assert.Equal("", QuestList.Details(Data(), Sources(), States(), "q7")!.NeedsLevel);
+        Assert.Null(QuestList.Details(Data(), Sources(), States(), "q-gone"));
+    }
+}
