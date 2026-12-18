@@ -215,6 +215,9 @@ public partial class App : Application
             // first; 2, one that changed the backpack; 3, one that changed nothing) once the data is there, as a reading in the
             // menus brings it (toolsake-raid.ps1 -Desk; Rules.DeskExample).
             DeskOnStart = cli.Contains("--fake-game") && cli.Contains("--desk") ? (int.TryParse(Arg(cli, "--desk"), out var deskReading) ? deskReading : 1) : null,
+            // Developer aid for snapshots: "--quests <quest>" opens the quest view once the data is there, with that quest chosen
+            // (by its id or tarkov.dev's normalized name; tools\layout-check.ps1's quests view; docs/QUESTVIEW.md).
+            QuestsOnStart = Arg(cli, "--quests"),
             // Developer aid for snapshots, with a fake game only: "--glance <n>" shows the made-up in-raid glance's n-th reading (1,
             // a drawer; 2, a body) once a raid is on and the data is there, as a raid screenshot's reading brings it (tools\fake-raid.ps1
             // -Glance; Rules.GlanceExample).

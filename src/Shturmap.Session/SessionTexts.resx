@@ -872,4 +872,64 @@
     <value>Desk cleared.</value>
     <comment>Notice after CLEAR THE DESK in settings (owner, 2026-11-01: "add a button to reset the desk"): the stash desk's page for this game mode was forgotten, and the desk shows its line for no page until the next stash or gear screenshot starts it anew. An UNDO link stands beside it while the notice does (about 8 s) and no screenshot is read meanwhile; it puts the page back as it was. "Desk" is the stash desk, the view beside Plan (PLAN | DESK).</comment>
   </data>
+  <data name="QuestViewActive" xml:space="preserve">
+    <value>Active</value>
+    <comment>Quest view, the list's first group's heading (a section label, shown in capitals): every quest the game log shows active, from all traders.</comment>
+  </data>
+  <data name="QuestViewTraderHead" xml:space="preserve">
+    <value>{trader} · {done} of {count} done</value>
+    <comment>Quest view, the heading of a trader's group in the list (a section label, shown in capitals). {trader}: the trader's name, from the game data. {done}: how many of the trader's quests are done. {count}: all of the trader's quests.</comment>
+  </data>
+  <data name="QuestViewSearchCount" xml:space="preserve">
+    <value>{quests, plural, one {# quest} other {# quests}} and {unlocks, plural, one {# unlock} other {# unlocks}} match "{text}"</value>
+    <comment>Quest view, one line at the top of the list while a search is typed. {quests}: how many quests match. {unlocks}: how many trader sales and barters a quest unlocks match. {text}: what was typed.</comment>
+  </data>
+  <data name="QuestViewUnlockLine" xml:space="preserve">
+    <value>{trader} · loyalty {level} · after {quest}</value>
+    <comment>Quest view, a row of the Unlocks group while a search is typed, under the item's name: who sells or barters it, from which loyalty level, and the quest that unlocks it. {trader}: the trader's name. {level}: the loyalty level, 2. {quest}: the quest's name.</comment>
+  </data>
+  <data name="QuestViewForSaleAt" xml:space="preserve">
+    <value>for sale at {trader}, loyalty {level}</value>
+    <comment>Quest view, the chosen quest's details, UNLOCKS: under an item the quest's completion lets a trader sell. {trader}: the trader's name. {level}: the loyalty level, 2.</comment>
+  </data>
+  <data name="QuestViewBarterAt" xml:space="preserve">
+    <value>barter at {trader}, loyalty {level}</value>
+    <comment>Quest view, the chosen quest's details, UNLOCKS: under an item the quest's completion lets a trader barter. {trader}: the trader's name. {level}: the loyalty level, 2.</comment>
+  </data>
+  <data name="QuestViewKindSale" xml:space="preserve">
+    <value>sale</value>
+    <comment>Quest view, not shown: the word the search finds a trader's sale by, as in 'sale Prapor'. One word, lower case.</comment>
+  </data>
+  <data name="QuestViewKindBarter" xml:space="preserve">
+    <value>barter</value>
+    <comment>Quest view, not shown: the word the search finds a trader's barter by, as in 'barter Prapor'. One word, lower case where the language allows.</comment>
+  </data>
+  <data name="QuestViewNeedsLevel" xml:space="preserve">
+    <value>Level {playerLevel}</value>
+    <comment>Quest view, the chosen quest's details, NEEDS: under the quests it needs, the player level it opens at. {playerLevel}: the level, 15.</comment>
+  </data>
+  <data name="QuestViewDone" xml:space="preserve">
+    <value>Done</value>
+    <comment>Quest view: a quest's state, completed (in the game log, or because a later quest needs it). In the details' state line ('Done · from the game log, 1 Jan'), a row's tooltip and its screen reader's name.</comment>
+  </data>
+  <data name="QuestViewStarted" xml:space="preserve">
+    <value>Started</value>
+    <comment>Quest view, a need that accepts a quest in another state than completed: 'Shady Business: Started or Completed'.</comment>
+  </data>
+  <data name="QuestViewOr" xml:space="preserve">
+    <value> or </value>
+    <comment>Quest view: between the states a need accepts, 'Started or Completed'. Spaces on both sides.</comment>
+  </data>
+  <data name="QuestViewConditionalNeed" xml:space="preserve">
+    <value>{quest}: {statuses}</value>
+    <comment>Quest view, the chosen quest's details, NEEDS: a quest it needs in another state than completed. {quest}: the quest's name. {statuses}: the states it accepts, 'Started or Completed'.</comment>
+  </data>
+  <data name="QuestViewGoalKappa" xml:space="preserve">
+    <value>Kappa: {done} of {all} done, {left} to go</value>
+    <comment>Quest view, a row under the filters: the quests marked as needed for Kappa (the Kappa container, the game's name). {done}: how many are done. {all}: how many are marked. {left}: how many are not done yet.</comment>
+  </data>
+  <data name="QuestViewGoalLightkeeper" xml:space="preserve">
+    <value>Lightkeeper: {done} of {all} done, {left} to go</value>
+    <comment>Quest view, a row under the filters: the quests marked as needed for Lightkeeper (the trader, the game's name). {done}: how many are done. {all}: how many are marked. {left}: how many are not done yet.</comment>
+  </data>
 </root>

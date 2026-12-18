@@ -501,6 +501,12 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 else
                     Say("No quest " + pickName);
                 break;
+            case "quests":
+                // The quest view (docs/QUESTVIEW.md): shown, a quest chosen, a card's link, the search, a filter, a scroll.
+                var questsArg = step.Args.Count > 1 ? string.Join(' ', step.Args.Skip(1)) : "";
+                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" ? QuestNamed(questsArg) : null;
+                Say(window.DevQuests(step.Arg(0, "show").ToLowerInvariant(), questsArg, questsQuest));
+                break;
             case "trader":
                 // A trader's focus held, as a click on its portrait in the strip does; alone, let go (owner, 2026-10-17).
                 if (window.DevHoldTrader(step.Args.Count == 0 ? null : string.Join(' ', step.Args)) is { } noTrader)

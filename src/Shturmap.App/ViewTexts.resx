@@ -718,11 +718,11 @@
   </data>
   <data name="DeskSwitchPlan" xml:space="preserve">
     <value>PLAN</value>
-    <comment>The rail's head, above the MAP heading: the first of the two words that switch the window's view between the raid planner (this) and the stash desk, each in the title style across half the rail (174 DIP); the one on screen in amber. Capitals; keep it short.</comment>
+    <comment>The rail's head, above the MAP heading: the first of the three words that switch the window's view (PLAN | DESK | QUESTS), to the raid planner, each in the title style across a third of the rail (116 DIP); the one on screen in amber. Capitals; keep it short.</comment>
   </data>
   <data name="DeskSwitchDesk" xml:space="preserve">
     <value>DESK</value>
-    <comment>The rail's head, above the MAP heading: the second of the two words that switch the window's view, to the stash desk (your stash and gear from a screenshot, each item with its price), each in the title style across half the rail (174 DIP); the one on screen in amber. Capitals; keep it short.</comment>
+    <comment>The rail's head, above the MAP heading: the second of the three words that switch the window's view, to the stash desk (your stash and gear from a screenshot, each item with its price), each in the title style across a third of the rail (116 DIP); the one on screen in amber. Capitals; keep it short.</comment>
   </data>
   <data name="HalloweenTape" xml:space="preserve">
     <value>QUARANTINE  ✕  КАРАНТИН</value>
@@ -811,5 +811,93 @@
   <data name="SettingsCloseUpNote" xml:space="preserve">
     <value>In a raid, the game's screenshot key pressed twice in quick succession shows the map this close around you; twice again, the area around you.</value>
     <comment>Settings, the note under the close-up row: what the close-up is for. The screenshot key is the game's own key; the area is the second view two taps go to.</comment>
+  </data>
+  <data name="QuestsSwitch" xml:space="preserve">
+    <value>QUESTS</value>
+    <comment>The rail's head, above the trader strip: the third of the three words that switch the window's view (PLAN | DESK | QUESTS), to the quest view: every quest, searchable, with the chosen one's details. In the title style across a third of the rail (116 DIP); the one on screen in amber. Capitals; keep it short.</comment>
+  </data>
+  <data name="QuestsSwitchTip" xml:space="preserve">
+    <value>Every quest, searchable, with what each needs and unlocks</value>
+    <comment>Tooltip of QUESTS at the rail's head (QuestsSwitch).</comment>
+  </data>
+  <data name="QuestsTraderTip" xml:space="preserve">
+    <value>{trader}: show only this trader's quests</value>
+    <comment>Quest view, the trader strip: a portrait's tooltip and screen reader's name; a click shows only that trader's quests in the list, another click shows all again. {trader}: the trader's name, from the game data.</comment>
+  </data>
+  <data name="QuestsChipActive" xml:space="preserve">
+    <value>ACTIVE</value>
+    <comment>Quest view, a filter under the trader strip, in the status words' style: only the quests the game log shows active. Several filters can be on: a quest shows when it matches any of them. Capitals; short (a chip about 70 DIP wide).</comment>
+  </data>
+  <data name="QuestsChipDone" xml:space="preserve">
+    <value>DONE</value>
+    <comment>Quest view, a filter under the trader strip: only the quests done (completed in the game log, or because a later quest needs them). Capitals; short.</comment>
+  </data>
+  <data name="QuestsChipKappa" xml:space="preserve">
+    <value>KAPPA</value>
+    <comment>Quest view, a filter under the trader strip: only the quests needed for Kappa (the Kappa container, the game's name). Capitals; short.</comment>
+  </data>
+  <data name="QuestsSearchPlaceholder" xml:space="preserve">
+    <value>Search quests, objectives, items, unlocks, maps</value>
+    <comment>Quest view, the search field at the top of the map's place, while it is empty (at most 520 DIP wide, at least 240). Unlocks: what a quest's completion lets a trader sell or barter.</comment>
+  </data>
+  <data name="QuestsSearchName" xml:space="preserve">
+    <value>Search the quests</value>
+    <comment>Quest view, the search field's name for a screen reader.</comment>
+  </data>
+  <data name="QuestsChosen" xml:space="preserve">
+    <value>Chosen</value>
+    <comment>Quest view, for a screen reader: the status of the row of the quest whose details show, and of the trader whose filter is on.</comment>
+  </data>
+  <data name="QuestsUnlocks" xml:space="preserve">
+    <value>UNLOCKS</value>
+    <comment>Quest view, the heading of the list's group, while a search is typed, of the trader sales and barters a quest's completion unlocks that the search matches. A section label in capitals.</comment>
+  </data>
+  <data name="QuestsMarkKappaLetter" xml:space="preserve">
+    <value>K</value>
+    <comment>Quest view, a list row: the small framed mark of a quest needed for Kappa (the Kappa container). One letter.</comment>
+  </data>
+  <data name="QuestsMarkLightkeeperLetter" xml:space="preserve">
+    <value>L</value>
+    <comment>Quest view, a list row: the small framed mark of a quest needed for Lightkeeper (the trader). One letter.</comment>
+  </data>
+  <data name="QuestsMarkKappaTip" xml:space="preserve">
+    <value>Needed for Kappa</value>
+    <comment>Quest view, a list row: the tooltip of the K mark. Kappa: the Kappa container, the game's name.</comment>
+  </data>
+  <data name="QuestsMarkLightkeeperTip" xml:space="preserve">
+    <value>Needed for Lightkeeper</value>
+    <comment>Quest view, a list row: the tooltip of the L mark. Lightkeeper: the trader, the game's name.</comment>
+  </data>
+  <data name="QuestsRowName" xml:space="preserve">
+    <value>{quest}, {trader}, level {level}, {state}</value>
+    <comment>Quest view, a list row's name for a screen reader. {quest}: the quest's name. {trader}: its trader's. {level}: the player level it opens at. {state}: Active, Done, Failed or Not started.</comment>
+  </data>
+  <data name="QuestsDetailsCardTip" xml:space="preserve">
+    <value>Open its quest card: ticks and notes are there</value>
+    <comment>Quest view, the chosen quest's details: the tooltip of its name, which opens the quest's card, where objectives are ticked as done and notes written.</comment>
+  </data>
+  <data name="QuestsDetailsNeeds" xml:space="preserve">
+    <value>NEEDS</value>
+    <comment>Quest view, the chosen quest's details: the heading of the quests it needs before it opens. A section label in capitals, like BRING and UNLOCKS beside it.</comment>
+  </data>
+  <data name="QuestsDetailsObjectives" xml:space="preserve">
+    <value>OBJECTIVES</value>
+    <comment>Quest view, the chosen quest's details: the heading of its objectives. A section label in capitals.</comment>
+  </data>
+  <data name="QuestsDetailsFirstOfLine" xml:space="preserve">
+    <value>Nothing: the first of its line.</value>
+    <comment>Quest view, the chosen quest's details, under NEEDS: it needs no other quest, it starts its line of quests.</comment>
+  </data>
+  <data name="QuestsDetailsNoFurther" xml:space="preserve">
+    <value>No further quests.</value>
+    <comment>Quest view, the chosen quest's details, under UNLOCKS: no quest needs this one.</comment>
+  </data>
+  <data name="QuestCardQuestView" xml:space="preserve">
+    <value>IN THE QUEST WEB →</value>
+    <comment>Quest card, at its foot after WIKI PAGE ↗: opens the quest view (QUESTS at the rail's head) with this quest chosen. Out of a raid only. Capitals and the arrow, as the card's other link.</comment>
+  </data>
+  <data name="QuestCardQuestViewTip" xml:space="preserve">
+    <value>This quest in the quest view</value>
+    <comment>Tooltip of IN THE QUEST WEB → on a quest card (QuestCardQuestView).</comment>
   </data>
 </root>

@@ -7,6 +7,9 @@ public enum WindowState
     Plan,
     Desk,
     Raid,
+
+    /// <summary>The quest view in the map's place (docs/QUESTVIEW.md §2), out of a raid.</summary>
+    Quests,
 }
 
 /// <summary>How a reading's needed items are said: the one-line notice, or the SEEN IN YOUR STASH cue (an example only).</summary>

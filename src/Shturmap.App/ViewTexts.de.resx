@@ -812,4 +812,92 @@
     <value>Im Raid zeigt die Screenshot-Taste des Spiels, zweimal schnell gedrückt, die Map so nah um dich herum; wieder zweimal gedrückt, deine Umgebung.</value>
     <comment>en: In a raid, the game's screenshot key pressed twice in quick succession shows the map this close around you; twice again, the area around you.</comment>
   </data>
+  <data name="QuestsSwitch" xml:space="preserve">
+    <value>QUESTS</value>
+    <comment>en: QUESTS</comment>
+  </data>
+  <data name="QuestsSwitchTip" xml:space="preserve">
+    <value>Alle Quests, durchsuchbar, mit dem, was jede braucht und freischaltet</value>
+    <comment>en: Every quest, searchable, with what each needs and unlocks</comment>
+  </data>
+  <data name="QuestsTraderTip" xml:space="preserve">
+    <value>{trader}: nur die Quests dieses Traders zeigen</value>
+    <comment>en: {trader}: show only this trader's quests</comment>
+  </data>
+  <data name="QuestsChipActive" xml:space="preserve">
+    <value>AKTIV</value>
+    <comment>en: ACTIVE</comment>
+  </data>
+  <data name="QuestsChipDone" xml:space="preserve">
+    <value>ERLEDIGT</value>
+    <comment>en: DONE</comment>
+  </data>
+  <data name="QuestsChipKappa" xml:space="preserve">
+    <value>KAPPA</value>
+    <comment>en: KAPPA</comment>
+  </data>
+  <data name="QuestsSearchPlaceholder" xml:space="preserve">
+    <value>Quests, Ziele, Items, Freischaltungen, Maps durchsuchen</value>
+    <comment>en: Search quests, objectives, items, unlocks, maps</comment>
+  </data>
+  <data name="QuestsSearchName" xml:space="preserve">
+    <value>Quests durchsuchen</value>
+    <comment>en: Search the quests</comment>
+  </data>
+  <data name="QuestsChosen" xml:space="preserve">
+    <value>Gewählt</value>
+    <comment>en: Chosen</comment>
+  </data>
+  <data name="QuestsUnlocks" xml:space="preserve">
+    <value>FREISCHALTUNGEN</value>
+    <comment>en: UNLOCKS</comment>
+  </data>
+  <data name="QuestsMarkKappaLetter" xml:space="preserve">
+    <value>K</value>
+    <comment>en: K</comment>
+  </data>
+  <data name="QuestsMarkLightkeeperLetter" xml:space="preserve">
+    <value>L</value>
+    <comment>en: L</comment>
+  </data>
+  <data name="QuestsMarkKappaTip" xml:space="preserve">
+    <value>Nötig für Kappa</value>
+    <comment>en: Needed for Kappa</comment>
+  </data>
+  <data name="QuestsMarkLightkeeperTip" xml:space="preserve">
+    <value>Nötig für Lightkeeper</value>
+    <comment>en: Needed for Lightkeeper</comment>
+  </data>
+  <data name="QuestsRowName" xml:space="preserve">
+    <value>{quest}, {trader}, Level {level}, {state}</value>
+    <comment>en: {quest}, {trader}, level {level}, {state}</comment>
+  </data>
+  <data name="QuestsDetailsCardTip" xml:space="preserve">
+    <value>Quest-Karte öffnen: Dort hakst du Ziele ab und schreibst Notizen</value>
+    <comment>en: Open its quest card: ticks and notes are there</comment>
+  </data>
+  <data name="QuestsDetailsNeeds" xml:space="preserve">
+    <value>BRAUCHT</value>
+    <comment>en: NEEDS</comment>
+  </data>
+  <data name="QuestsDetailsObjectives" xml:space="preserve">
+    <value>ZIELE</value>
+    <comment>en: OBJECTIVES</comment>
+  </data>
+  <data name="QuestsDetailsFirstOfLine" xml:space="preserve">
+    <value>Nichts: die erste Quest ihrer Reihe.</value>
+    <comment>en: Nothing: the first of its line.</comment>
+  </data>
+  <data name="QuestsDetailsNoFurther" xml:space="preserve">
+    <value>Keine weiteren Quests.</value>
+    <comment>en: No further quests.</comment>
+  </data>
+  <data name="QuestCardQuestView" xml:space="preserve">
+    <value>IM QUEST-NETZ →</value>
+    <comment>en: IN THE QUEST WEB →</comment>
+  </data>
+  <data name="QuestCardQuestViewTip" xml:space="preserve">
+    <value>Diese Quest in der Quest-Ansicht</value>
+    <comment>en: This quest in the quest view</comment>
+  </data>
 </root>

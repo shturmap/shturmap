@@ -94,8 +94,10 @@ public sealed partial class MainWindow
     {
         "window" =>
         [
-            ViewTexts.RailMapHeading, "name: " + ViewTexts.HelpButtonName, "name: " + ViewTexts.SettingsButtonName,
-            .. ViewModel.InRaid ? Array.Empty<string>() : [ViewTexts.DeskSwitchPlan, ViewTexts.DeskSwitchDesk],
+            // The quest view's rail has no MAP list (docs/QUESTVIEW.md §3); the switch has its third word out of a raid.
+            .. _questsChosen ? Array.Empty<string>() : [ViewTexts.RailMapHeading],
+            "name: " + ViewTexts.HelpButtonName, "name: " + ViewTexts.SettingsButtonName,
+            .. ViewModel.InRaid ? Array.Empty<string>() : [ViewTexts.DeskSwitchPlan, ViewTexts.DeskSwitchDesk, ViewTexts.QuestsSwitch],
         ],
         "tour" when TourOpen =>
         [

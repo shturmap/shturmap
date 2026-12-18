@@ -47,6 +47,19 @@ public sealed partial class QuestCard : UserControl, ICard
         View = view;
         Bindings.Update();
         ShowNotes();
+        ViewLink.Visibility = OffersView?.Invoke() == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>Whether the cards offer "In the quest web →" now: out of a raid (docs/QUESTVIEW.md §2).</summary>
+    public static Func<bool>? OffersView { get; set; }
+
+    /// <summary>A card's "In the quest web →" was clicked: its quest, for the window to show in the quest view.</summary>
+    public static event Action<string>? ViewAsked;
+
+    private void OnViewClick(object sender, RoutedEventArgs e)
+    {
+        Study.Ui("card.questview", ("quest", View.QuestId));
+        ViewAsked?.Invoke(View.QuestId);
     }
 
     public void SetMode(CardMode mode)

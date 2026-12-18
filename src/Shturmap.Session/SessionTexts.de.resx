@@ -872,4 +872,64 @@
     <value>Desk geleert.</value>
     <comment>en: Desk cleared.</comment>
   </data>
+  <data name="QuestViewActive" xml:space="preserve">
+    <value>Aktiv</value>
+    <comment>en: Active</comment>
+  </data>
+  <data name="QuestViewTraderHead" xml:space="preserve">
+    <value>{trader} · {done} von {count} erledigt</value>
+    <comment>en: {trader} · {done} of {count} done</comment>
+  </data>
+  <data name="QuestViewSearchCount" xml:space="preserve">
+    <value>{quests, plural, one {# Quest} other {# Quests}} und {unlocks, plural, one {# Freischaltung} other {# Freischaltungen}} passen zu „{text}“</value>
+    <comment>en: {quests, plural, one {# quest} other {# quests}} and {unlocks, plural, one {# unlock} other {# unlocks}} match "{text}"</comment>
+  </data>
+  <data name="QuestViewUnlockLine" xml:space="preserve">
+    <value>{trader} · LL{level} · nach {quest}</value>
+    <comment>en: {trader} · loyalty {level} · after {quest}</comment>
+  </data>
+  <data name="QuestViewForSaleAt" xml:space="preserve">
+    <value>zu kaufen bei {trader}, LL{level}</value>
+    <comment>en: for sale at {trader}, loyalty {level}</comment>
+  </data>
+  <data name="QuestViewBarterAt" xml:space="preserve">
+    <value>Barter bei {trader}, LL{level}</value>
+    <comment>en: barter at {trader}, loyalty {level}</comment>
+  </data>
+  <data name="QuestViewKindSale" xml:space="preserve">
+    <value>Kauf</value>
+    <comment>en: sale</comment>
+  </data>
+  <data name="QuestViewKindBarter" xml:space="preserve">
+    <value>Barter</value>
+    <comment>en: barter</comment>
+  </data>
+  <data name="QuestViewNeedsLevel" xml:space="preserve">
+    <value>Level {playerLevel}</value>
+    <comment>en: Level {playerLevel}</comment>
+  </data>
+  <data name="QuestViewDone" xml:space="preserve">
+    <value>Erledigt</value>
+    <comment>en: Done</comment>
+  </data>
+  <data name="QuestViewStarted" xml:space="preserve">
+    <value>Gestartet</value>
+    <comment>en: Started</comment>
+  </data>
+  <data name="QuestViewOr" xml:space="preserve">
+    <value> oder </value>
+    <comment>en:  or </comment>
+  </data>
+  <data name="QuestViewConditionalNeed" xml:space="preserve">
+    <value>{quest}: {statuses}</value>
+    <comment>en: {quest}: {statuses}</comment>
+  </data>
+  <data name="QuestViewGoalKappa" xml:space="preserve">
+    <value>Kappa: {done} von {all} erledigt, {left} offen</value>
+    <comment>en: Kappa: {done} of {all} done, {left} to go</comment>
+  </data>
+  <data name="QuestViewGoalLightkeeper" xml:space="preserve">
+    <value>Lightkeeper: {done} von {all} erledigt, {left} offen</value>
+    <comment>en: Lightkeeper: {done} of {all} done, {left} to go</comment>
+  </data>
 </root>
