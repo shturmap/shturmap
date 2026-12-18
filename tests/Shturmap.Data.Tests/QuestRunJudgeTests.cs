@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Shturmap.Cli.QuestRun;
+using Shturmap.Cli.Wiki;
 using Shturmap.Data.TarkovDev;
 using static Shturmap.Data.Tests.QuestRunStoryTests;
 
@@ -22,9 +23,9 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     private static (List<QuestFact> Facts, JudgementBook Book, QuestRunManifest Manifest) Run(IEnumerable<JudgementAnswer>? answers = null,
-        string page = "", Dictionary<string, List<GameZone>>? zones = null)
+        string page = "", Dictionary<string, List<GameZone>>? zones = null, JudgementBook? from = null)
     {
-        var book = new JudgementBook(answers ?? []);
+        var book = from ?? new JudgementBook(answers ?? []);
         var manifest = new QuestRunManifest { Run = 1 };
         var facts = QuestRunStory.Facts(QuestRunSpt.Parse(Templates(), MapIds), Spt,
             [new StoryPage(7001, 7101, "Test Chapter (story chapter)", page.Length > 0 ? page : Page("\n"))], Cat(), zones ?? Zones(), manifest, book)
@@ -314,5 +315,128 @@ public sealed class QuestRunJudgeTests : IDisposable
             Assert.Equal("unsure", book.Ask(j)!.Word);
         Assert.Empty(book.Pending);
         Assert.Empty(QuestRunJudge.Read(new QuestRunManifest()).Pending);
+    }
+
+    [Fact]
+    public void Answers_count_only_from_a_model_whose_latest_check_passed_and_a_sure_answer_supersedes_an_unsure_one()
+    {
+        Directory.CreateDirectory(_root);
+        var (_, first, _) = Run();
+        var (visit, talk, zone) = (Line(first, "Locate the radio tower"), Line(first, "Talk to"), Assert.Single(first.Pending, j => j.Type == "zone"));
+        JudgementBook Read(params JudgementAnswer[] answers)
+        {
+            var kept = Path.Combine(_root, $"kept-{Guid.NewGuid():N}.jsonl");
+            File.WriteAllLines(kept, answers.Select(a => JsonSerializer.Serialize(a, QuestRunReader.Json)));
+            var checks = Path.Combine(_root, "checks.jsonl");
+            File.WriteAllLines(checks, new[] { ("weak-model", true), ("strong-model", true), ("weak-model", false), ("stronger-model", true) }
+                .Select(c => new JsonObject { ["model"] = c.Item1, ["run"] = 1, ["right"] = c.Item2 ? 9 : 7, ["total"] = 10, ["passed"] = c.Item2 }.ToJsonString()));
+            var manifest = new QuestRunManifest { Run = 2 };
+            manifest.Items.Add(new SourceItem("judgements", "answers", "h", "h", kept, DateTimeOffset.MinValue, 2));
+            manifest.Items.Add(new SourceItem("judgements", "checks", "c", "c", checks, DateTimeOffset.MinValue, 2));
+            return QuestRunJudge.Read(manifest);
+        }
+
+        // The weak model's latest check failed: its answers do not count, so its questions stay pending.
+        var book = Run(from: Read(Answer(visit, C(7), "weak-model"), Answer(talk, "none", "weak-model"), Answer(visit, "unsure", "strong-model"),
+            Answer(zone, "zone_four", "strong-model"), Answer(zone, "unsure", "stronger-model"))).Book;
+        Assert.Equal([talk.Key], book.Pending.Select(j => j.Key));
+        // Unsure is asked again; a later unsure does not undo a sure answer.
+        Assert.Equal([visit.Key], book.Unsure.Select(j => j.Key));
+        Assert.Equal("zone_four", book.Ask(zone)!.Word);
+        QuestRunJudge.Write(_root, book);
+        Assert.Equal([visit.Key], QuestRunJudge.ReadPending(QuestRunJudge.ReaskPath(_root)).Select(j => j.Key));
+        string[] Exported() => [.. JsonNode.Parse(File.ReadAllText(Path.Combine(QuestRunJudge.PromptsFolder(_root), "export.json")))!["keys"]!.AsObject()
+            .Select(k => k.Key)];
+        QuestRunJudge.Export(_root, 20, null);
+        Assert.Equal([talk.Key], Exported());
+        QuestRunJudge.Export(_root, 20, null, reask: true);
+        Assert.Equal(new[] { talk.Key, visit.Key }.Order(StringComparer.Ordinal), Exported());
+        Assert.Equal(1, QuestRunJudge.Import(_root, Lines(Said(visit.Key, C(7))), "stronger-model"));
+
+        // The stronger model's sure answer supersedes the strong model's unsure one.
+        var settled = Run(from: Read(Answer(visit, "unsure", "strong-model"), Answer(visit, C(7), "stronger-model"))).Book;
+        Assert.Empty(settled.Unsure);
+        Assert.Equal(C(7), settled.Ask(visit)!.Word);
+    }
+
+    [Fact]
+    public void A_match_question_tells_steps_and_branches_apart_and_names_quest_items()
+    {
+        var page = Page("\n").Replace("* Locate the radio tower", "===If you take the made-up branch===\n* Locate the radio tower", StringComparison.Ordinal);
+        var visit = Line(Run(page: page).Book, "Locate the radio tower");
+        // Its place among the page's objective lines (headings are not lines) and the branch heading above it.
+        Assert.Equal(5, visit.Input["position"]!.GetValue<int>());
+        Assert.Equal("If you take the made-up branch", visit.Input["section"]!.GetValue<string>());
+        JsonNode Candidate(string id) => visit.Input["candidates"]!.AsArray().Single(c => c!["id"]!.GetValue<string>() == id)!;
+        // The step's part in the chapter, its trader, the parts it follows, and the objective's place in its step.
+        Assert.Equal((1, 2, Trader), (Candidate(C(2))["part"]!.GetValue<int>(), Candidate(C(2))["order"]!.GetValue<int>(),
+            Candidate(C(2))["stepTrader"]!.GetValue<string>()));
+        Assert.Null(Candidate(C(2))["after"]);
+        Assert.Equal("[{\"part\":1,\"state\":\"completed\"}]", Candidate(C(40))["after"]!.ToJsonString());
+        Assert.Equal((2, 1), (Candidate(C(40))["part"]!.GetValue<int>(), Candidate(C(40))["order"]!.GetValue<int>()));
+
+        // A quest item has its English name from tarkov.dev's quest items; an id unknown to both stays as it is.
+        var cat = new Catalogue([], [], new Dictionary<string, string>(), null, new Dictionary<string, string> { [C(90)] = "Made-up quest thing" });
+        Assert.Equal(("Made-up quest thing", C(91)), (cat.ItemName(C(90)), cat.ItemName(C(91))));
+    }
+
+    private static JsonObject Alike(string id, int part, string zone, int? after = null)
+    {
+        var c = new JsonObject { ["id"] = id, ["step"] = "s" + part, ["part"] = part, ["type"] = "visit", ["count"] = 1, ["zones"] = new JsonArray(zone), ["order"] = 1 };
+        if (after is { } a)
+            c["after"] = new JsonArray(new JsonObject { ["part"] = a, ["state"] = "completed" });
+        return c;
+    }
+
+    [Fact]
+    public void A_line_may_match_a_set_of_alternatives_only_when_they_are_alike_and_none_follows_another()
+    {
+        // Parts 36, 42 and 45 repeat one visit; part 50 follows 36, so neither stays; part 2's zone differs.
+        var input = new JsonObject
+        {
+            ["chapter"] = Chapter, ["line"] = "The made-up shared exit",
+            ["candidates"] = new JsonArray(Alike(C(71), 36, "zone_x"), Alike(C(72), 42, "zone_x"), Alike(C(73), 45, "zone_x"), Alike(C(74), 50, "zone_x", 36),
+                Alike(C(75), 2, "zone_y")),
+        };
+        var question = QuestRunJudge.Make("match", "7001", "shared", input, [C(71), C(72), C(73), C(74), C(75)]);
+        Assert.Equal([[C(72), C(73)]], QuestRunJudge.Alternatives(question));
+        var book = new JudgementBook([]);
+        book.Pending.Add(question);
+        QuestRunJudge.Write(_root, book);
+        Assert.Contains($"\"alternatives\":[[\"{C(72)}\",\"{C(73)}\"]]", File.ReadAllText(QuestRunJudge.Export(_root, 20, null).Files[0]), StringComparison.Ordinal);
+        JsonObject Set(params string[] ids) => new() { ["key"] = question.Key, ["answer"] = new JsonArray([.. ids.Select(i => (JsonNode)i)]), ["why"] = "made-up reason" };
+        foreach (var bad in new[] { Set(C(71), C(72)), Set(C(72)), Set(C(72), C(72)), Set(C(72), C(75)) })
+            Assert.Contains("alternatives group", Assert.Throws<ArgumentException>(() => QuestRunJudge.Import(_root, Lines(bad), "test-model")).Message,
+                StringComparison.Ordinal);
+        Assert.Equal(1, QuestRunJudge.Import(_root, Lines(Set(C(73), C(72))), "test-model"));
+    }
+
+    [Fact]
+    public void A_set_answer_matches_the_line_to_each_alternative()
+    {
+        const string chapter = "bbbbbbbbbbbbbbbbbbbb0051", stepA = "bbbbbbbbbbbbbbbbbbbb0052", stepB = "bbbbbbbbbbbbbbbbbbbb0053";
+        static JsonObject Quest(string id, string name, JsonArray finish) => new()
+        {
+            ["_id"] = id, ["isStoryQuest"] = true, ["location"] = "any", ["traderId"] = "",
+            ["localization"] = new JsonObject { ["en"] = new JsonObject { [id + " name"] = name } },
+            ["conditions"] = new JsonObject { ["AvailableForStart"] = new JsonArray(), ["AvailableForFinish"] = finish, ["Fail"] = new JsonArray() },
+        };
+        static JsonObject Step(string id, int index) => new() { ["id"] = C(80 + index), ["conditionType"] = "Quest", ["target"] = id, ["status"] = new JsonArray(4), ["index"] = index };
+        static JsonObject Visit(int n) => new() { ["id"] = C(n), ["conditionType"] = "VisitPlace", ["target"] = "zone_alt", ["value"] = 1, ["index"] = 0, ["parentId"] = "" };
+        var templates = new JsonObject
+        {
+            [chapter] = Quest(chapter, "Alt Chapter", new JsonArray(Step(stepA, 0), Step(stepB, 1))),
+            [stepA] = Quest(stepA, "", new JsonArray(Visit(61))), [stepB] = Quest(stepB, "", new JsonArray(Visit(62))),
+        }.ToJsonString();
+        List<QuestFact> Facts(JudgementBook book) => QuestRunStory.Facts(QuestRunSpt.Parse(templates, MapIds), Spt,
+            [new StoryPage(7002, 7102, "Alt Chapter (story chapter)", "==Objectives==\n* The made-up shared gate\n")], Cat(), Zones(), new QuestRunManifest { Run = 1 }, book)
+            .Select(QuestRunRules.Decide).ToList();
+        var asked = new JudgementBook([]);
+        Facts(asked);
+        var question = Assert.Single(asked.Pending);
+        Assert.Equal([[C(61), C(62)]], QuestRunJudge.Alternatives(question));
+
+        var facts = Facts(new JudgementBook([new(question.Key, question.InputHash, new JsonArray(C(61), C(62)), "made-up reason", "test-model", 1, At)]));
+        Assert.Equal(["line 1", "line 1"], new[] { (stepA, C(61)), (stepB, C(62)) }.Select(x => Fact(facts, x.Item1, QuestRunStory.Objective, x.Item2).Values.Wiki?.Display));
     }
 }

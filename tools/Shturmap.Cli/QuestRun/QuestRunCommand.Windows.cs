@@ -116,7 +116,8 @@ internal static class QuestRunCommand
         };
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
             Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read,
-            offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline));
+            offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline),
+            new QuestRunMaps(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot));
         var manifest = await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
         // Design §1: exit 2 while judgements wait for a model.
@@ -127,7 +128,7 @@ internal static class QuestRunCommand
         }
     }
 
-    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match>] | judge import <file> --model <name> "
+    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match>] [--reask] | judge import <file> --model <name> "
         + "| judge check <file> --model <name> [--data <folder>]";
 
     private static void Judge(IReadOnlyList<string> args)
@@ -140,13 +141,14 @@ internal static class QuestRunCommand
                 throw new InvalidOperationException("The data folder is inside the repository; give another with --data.");
             switch (args.ElementAtOrDefault(1))
             {
-                case "export" when args.Count % 2 == 0 && args.Skip(2).Where((_, i) => i % 2 == 0).All(o => o is "--batch" or "--type"):
+                case "export" when args.Skip(2).Where(a => a != "--reask").ToList() is var options && options.Count % 2 == 0
+                    && options.Where((_, i) => i % 2 == 0).All(o => o is "--batch" or "--type"):
                 {
                     var batch = Option("--batch") is { } b ? int.TryParse(b, out var n) && n > 0 ? n : throw new ArgumentException("--batch takes a positive number.") : 20;
                     var type = Option("--type");
                     if (type is not null && !QuestRunJudge.Types.Contains(type))
                         throw new ArgumentException("--type is one of " + string.Join(", ", QuestRunJudge.Types) + ".");
-                    var (files, bytes) = QuestRunJudge.Export(root, batch, type);
+                    var (files, bytes) = QuestRunJudge.Export(root, batch, type, args.Contains("--reask"));
                     Console.WriteLine($"Wrote {files.Count} prompt files ({bytes} bytes) to {QuestRunJudge.PromptsFolder(root)}.");
                     return;
                 }

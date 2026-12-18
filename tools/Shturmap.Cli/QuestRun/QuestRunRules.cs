@@ -28,7 +28,7 @@ internal static class QuestRunRules
         // A judgement still waiting, or answered unsure or none: its own relation, and the last two are open (R5).
         var judgement = v.Judgement?["state"]?.GetValue<string>();
         var judgementOpen = judgement is "unsure" or "none";
-        if (judgement is "pending" || judgementOpen)
+        if (judgement is "pending" or "rejected" || judgementOpen)
             f.Relation = "judgement " + judgement;
         // Keep disagreements visible even when a value cannot be used to decide the fact.
         var raw = new[] { td, wiki, v.Game }.Where(s => s?.Value is not null).Select(s => s!.Value).ToList();
@@ -66,9 +66,10 @@ internal static class QuestRunRules
             Choose("R4 SPT", "spt", td?.Value);
         else
             Choose("R4 tarkov.dev", "tarkov.dev", td?.Value);
-        // A wiki value a model read off the wiki's words is inferred: recorded by the model, not the wiki.
+        // A wiki value a model read off the wiki's words is inferred: recorded by the model, not the wiki. A place a person
+        // confirmed from a wiki map's mark is recorded by the person.
         if (judgement == "answered" && f.Result.By == "wiki")
-            f.Result = f.Result with { By = "model" };
+            f.Result = f.Result with { By = v.Judgement?["type"]?.GetValue<string>() == QuestRunJudge.PlaceJudgement ? "person" : "model" };
 
         f.Correction = f.Rule == "R5 open" ? "open" : Same(f.Result.Value, td?.Value) ? "none" : "set";
         if (f.MarkOnly && !Same(f.Result.Value, td?.Value))

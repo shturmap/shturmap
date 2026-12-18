@@ -22,22 +22,35 @@ internal sealed record JudgementAnswer(string Key, string InputHash, JsonNode An
 /// <summary>A question whose right answer the run settles by code, to check a model before it answers the queue.</summary>
 internal sealed record KnownJudgement(Judgement Question, string Answer);
 
-/// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers.</summary>
+/// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers. Of several
+/// answers the last sure one stands, else the last: a sure answer of a stronger model supersedes an unsure one (owner,
+/// 2026-12-18; design §3).</summary>
 internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 {
     private readonly Dictionary<(string, string), JudgementAnswer> _answers = answers
-        .GroupBy(a => (a.Key, a.InputHash)).ToDictionary(g => g.Key, g => g.Last());
+        .GroupBy(a => (a.Key, a.InputHash)).ToDictionary(g => g.Key, g => g.LastOrDefault(a => a.Word != "unsure") ?? g.Last());
 
     public List<Judgement> Pending { get; } = [];
+
+    /// <summary>The questions whose answer is unsure: export --reask asks the next stronger model.</summary>
+    public List<Judgement> Unsure { get; } = [];
     public List<KnownJudgement> Known { get; } = [];
     public int Replayed { get; private set; }
 
-    /// <summary>The answer given to this key and input, or null: then the question is pending.</summary>
+    /// <summary>Whether this key and input has an answer (a place question's only from a person).</summary>
+    public bool Answers(Judgement question) => _answers.TryGetValue((question.Key, question.InputHash), out var answer)
+        && (question.Type != QuestRunJudge.PlaceJudgement || answer.Model == QuestRunJudge.Person);
+
+    /// <summary>The answer given to this key and input, or null: then the question is pending. A place question takes
+    /// a person's answer only.</summary>
     public JudgementAnswer? Ask(Judgement question)
     {
-        if (_answers.TryGetValue((question.Key, question.InputHash), out var answer))
+        if (Answers(question))
         {
+            var answer = _answers[(question.Key, question.InputHash)];
             Replayed++;
+            if (answer.Word == "unsure" && Unsure.All(u => u.Key != question.Key))
+                Unsure.Add(question);
             return answer;
         }
         if (Pending.All(p => p.Key != question.Key))
@@ -47,16 +60,22 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 }
 
 /// <summary>
-/// The judgement queue (design §1, "What the model judges"): questions where code cannot turn the wiki's words into ids.
-/// The run writes them; a session outside the run sends them to a model through its own tools and imports the answers,
-/// and the next run replays an answer whose key and input hash still match. No model is called from here. Everything
-/// lives in the data folder's quest-run\judgements: the questions hold the wiki's text, which stays there.
+/// The judgement queue (DESIGN.md §3, "The check run's judgement queue"): questions where code cannot turn the wiki's
+/// words into ids. The run writes them; a session outside the run sends them to a model through its own tools and
+/// imports the answers, and the next run replays an answer whose key and input hash still match. No model is called
+/// from here. Everything lives in the data folder's quest-run\judgements: the questions hold the wiki's text, which
+/// stays there.
 /// </summary>
 internal static class QuestRunJudge
 {
-    public const int PromptVersion = 1;
+    public const int PromptVersion = 2;
     public const string NameJudgement = "name", ListJudgement = "list", ObjectiveJudgement = "objective", ZoneJudgement = "zone", MatchJudgement = "match";
     public static readonly string[] Types = [NameJudgement, ListJudgement, ObjectiveJudgement, ZoneJudgement, MatchJudgement];
+
+    /// <summary>A place a wiki map's mark suggests (<see cref="QuestRunMaps"/>): answered by a person, never a model.
+    /// Export leaves it out, check never scores it, import refuses it; an answer counts only with the model
+    /// <see cref="Person"/>.</summary>
+    public const string PlaceJudgement = "place", Person = "person";
 
     /// <summary>Right answers of <see cref="KnownCount"/> known questions a model needs to be trusted with the queue.</summary>
     public const int KnownCount = 10, CheckPass = 9;
@@ -70,6 +89,8 @@ internal static class QuestRunJudge
     public static string PendingPath(string root) => Path.Combine(Folder(root), "pending.jsonl");
     public static string AnswersPath(string root) => Path.Combine(Folder(root), "answers.jsonl");
     public static string KnownPath(string root) => Path.Combine(Folder(root), "known.jsonl");
+    public static string ChecksPath(string root) => Path.Combine(Folder(root), "checks.jsonl");
+    public static string ReaskPath(string root) => Path.Combine(Folder(root), "reask.jsonl");
     public static string PromptsFolder(string root) => Path.Combine(Folder(root), "prompts");
 
     public static Judgement Make(string type, string scope, string target, JsonObject input, IEnumerable<string> candidates)
@@ -83,10 +104,22 @@ internal static class QuestRunJudge
         return new Judgement($"{type}|{scope}|{target}", type, hash, input, allowed);
     }
 
-    /// <summary>The answers the run's manifest names (a snapshot, so a replay with --as-of gives the same facts).</summary>
-    public static JudgementBook Read(QuestRunManifest manifest) =>
-        new(manifest.Items.FirstOrDefault(i => i.Source == "judgements" && i.Key == "answers") is { } item && File.Exists(item.Path)
-            ? ReadAnswers(item.Path) : []);
+    /// <summary>The answers the run's manifest names (a snapshot, so a replay with --as-of gives the same facts). A
+    /// model's answers count only while its latest known-answer check in the snapshot of checks.jsonl passed; a
+    /// person's always. A manifest without that snapshot (runs before it was taken) replays as it ran.</summary>
+    public static JudgementBook Read(QuestRunManifest manifest)
+    {
+        string? Snapshot(string key) => manifest.Items.FirstOrDefault(i => i.Source == "judgements" && i.Key == key)?.Path;
+        var answers = Snapshot("answers") is { } path && File.Exists(path) ? ReadAnswers(path) : [];
+        if (Snapshot("checks") is { } checks)
+        {
+            var passed = (File.Exists(checks) ? File.ReadLines(checks) : []).Where(l => l.Trim().Length > 0).Select(l => JsonNode.Parse(l)!)
+                .GroupBy(c => c["model"]?.GetValue<string>()).Where(g => g.Last()["passed"]?.GetValue<bool>() == true)
+                .Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+            answers = answers.Where(a => a.Model == Person || passed.Contains(a.Model)).ToList();
+        }
+        return new(answers);
+    }
 
     public static List<JudgementAnswer> ReadAnswers(string path) => File.Exists(path)
         ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<JudgementAnswer>(l, Json)!).ToList() : [];
@@ -97,11 +130,14 @@ internal static class QuestRunJudge
     public static List<KnownJudgement> ReadKnown(string path) => File.Exists(path)
         ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<KnownJudgement>(l, Json)!).ToList() : [];
 
-    /// <summary>pending.jsonl and known.jsonl of this run, each line a whole question, in key order.</summary>
+    /// <summary>pending.jsonl, reask.jsonl (the unsure ones) and known.jsonl of this run, each line a whole question,
+    /// in key order.</summary>
     public static void Write(string root, JudgementBook book)
     {
         Directory.CreateDirectory(Folder(root));
         File.WriteAllLines(PendingPath(root), book.Pending.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => JsonSerializer.Serialize(j, Json)),
+            new UTF8Encoding(false));
+        File.WriteAllLines(ReaskPath(root), book.Unsure.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => JsonSerializer.Serialize(j, Json)),
             new UTF8Encoding(false));
         File.WriteAllLines(KnownPath(root), ChooseKnown(book.Known).Select(k => JsonSerializer.Serialize(k, Json)), new UTF8Encoding(false));
     }
@@ -226,11 +262,61 @@ internal static class QuestRunJudge
 
     public static JsonObject Named(string id, string name) => new() { ["id"] = id, ["name"] = name };
 
+    /// <summary>
+    /// The candidates of a match question that one line may match together: objectives in different parts of the chapter
+    /// alike in type, count, items, maps and zones (with an item or a zone), none of whose parts follows another's along
+    /// the candidates' unlock chain (a chapter's endings). A member that follows or precedes another drops out. Read
+    /// from the question's own input, so its hash covers them.
+    /// </summary>
+    public static List<List<string>> Alternatives(Judgement question)
+    {
+        if (question.Type != MatchJudgement || question.Input["candidates"] is not JsonArray candidates)
+            return [];
+        static string Ids(JsonNode? list) => string.Join(",", (list as JsonArray ?? []).Select(x => x is JsonValue v ? v.GetValue<string>() : x?["id"]?.GetValue<string>()));
+        var all = candidates.OfType<JsonObject>().Where(c => c["part"] is not null).Select(c => (Id: c["id"]!.GetValue<string>(),
+            Part: c["part"]!.GetValue<int>(), After: (c["after"] as JsonArray ?? []).Select(a => a!["part"]!.GetValue<int>()).ToList(),
+            Alike: $"{c["type"]}|{c["count"]}|{Ids(c["items"])}|{Ids(c["maps"])}|{Ids(c["zones"])}", Some: c["items"] is not null || c["zones"] is not null)).ToList();
+        var after = all.GroupBy(c => c.Part).ToDictionary(g => g.Key, g => g.SelectMany(c => c.After).ToHashSet());
+        bool Follows(int part, int earlier)
+        {
+            var seen = new HashSet<int>();
+            var next = new Stack<int>([part]);
+            while (next.TryPop(out var p))
+                foreach (var a in after.GetValueOrDefault(p) ?? [])
+                {
+                    if (a == earlier)
+                        return true;
+                    if (seen.Add(a))
+                        next.Push(a);
+                }
+            return false;
+        }
+        var groups = new List<List<string>>();
+        foreach (var alike in all.Where(c => c.Some).GroupBy(c => c.Alike))
+        {
+            var members = alike.ToList();
+            var kept = members.Where(c => members.All(o => o.Id == c.Id || o.Part != c.Part && !Follows(c.Part, o.Part) && !Follows(o.Part, c.Part)))
+                .Select(c => c.Id).ToList();
+            if (kept.Count >= 2)
+                groups.Add(kept);
+        }
+        return groups;
+    }
+
+    /// <summary>The ids of a set answer, or null when it is not an array of distinct ids.</summary>
+    public static List<string>? SetIds(JsonNode? answer) =>
+        answer is JsonArray set && set.All(x => x is JsonValue v && v.TryGetValue<string>(out _))
+        && set.Select(x => x!.GetValue<string>()).ToList() is var ids && ids.Distinct(StringComparer.Ordinal).Count() == ids.Count ? ids : null;
+
     private static string Instruction(string type) => type switch
     {
         MatchJudgement => "Which objective does the wiki line describe? The candidates are the objectives of the chapter that the run could not match "
-            + "by code; each gives its step, type, count, items, maps and zone ids. Answer the candidate's id, none if no candidate is "
-            + "what the line describes (a note, a hint, a line about something else), or unsure if you cannot tell.",
+            + "by code; each gives its step, the step's part number in the chapter, its trader and the parts that unlock it (after), its order "
+            + "among the step's objectives, and its type, count, items, maps and zone ids. The line gives its position among the page's "
+            + "objective lines and the page's sub-heading above it (section), where the page splits the chapter into branches. Answer the "
+            + "candidate's id, none if no candidate is what the line describes (a note, a hint, a line about something else), or unsure if you "
+            + "cannot tell. Where a question lists alternatives (alike objectives of parts that do not follow each other, such as a chapter's "
+            + "endings), a line that stands for each of them is answered with a JSON array of their ids, all from one group.",
         ZoneJudgement => "Which game zone is the place of this objective? The line tells where it happens; the candidates are zones of the "
             + "game's files on the objective's map, each with its family (visit, place, flare, kill) and size in metres. Answer one "
             + "candidate's id, none if no candidate fits, or unsure if you cannot tell.",
@@ -243,11 +329,13 @@ internal static class QuestRunJudge
     /// <summary>
     /// Batch prompt files for the questions not yet answered: about <paramref name="batch"/> questions a file, those
     /// sharing a candidate list together, with the list once. Also the known questions, as known.txt, unmarked. The
-    /// folder is replaced, and export.json keeps each exported key's input hash for the import.
+    /// folder is replaced, and export.json keeps each exported key's input hash for the import. With
+    /// <paramref name="reask"/> the questions answered unsure are asked again, for the next stronger model.
     /// </summary>
-    public static (List<string> Files, long Bytes) Export(string root, int batch, string? type)
+    public static (List<string> Files, long Bytes) Export(string root, int batch, string? type, bool reask = false)
     {
-        var pending = ReadPending(PendingPath(root)).Where(j => type is null || j.Type == type).ToList();
+        var pending = ReadPending(PendingPath(root)).Concat(reask ? ReadPending(ReaskPath(root)) : []).DistinctBy(j => j.Key)
+            .Where(j => j.Type != PlaceJudgement && (type is null || j.Type == type)).ToList();
         var folder = PromptsFolder(root);
         if (Directory.Exists(folder))
             Directory.Delete(folder, true);
@@ -313,7 +401,13 @@ internal static class QuestRunJudge
                 input.Remove("candidates");
             var allowed = shared ? "the id of one candidate above, " + string.Join(", ", q.Allowed.Where(a => a is "none" or "unsure"))
                 : string.Join(", ", q.Allowed);
-            text.Append(new JsonObject { ["key"] = q.Key, ["input"] = input, ["allowed"] = allowed }.ToJsonString(Json)).Append('\n');
+            var line = new JsonObject { ["key"] = q.Key, ["input"] = input, ["allowed"] = allowed };
+            if (Alternatives(q) is { Count: > 0 } groups)
+            {
+                line["allowed"] = allowed + ", or a JSON array of the ids of one alternatives group";
+                line["alternatives"] = new JsonArray([.. groups.Select(g => (JsonNode)new JsonArray([.. g.Select(id => (JsonNode)id)]))]);
+            }
+            text.Append(line.ToJsonString(Json)).Append('\n');
         }
         text.Append('\n');
         return text.ToString();
@@ -360,15 +454,16 @@ internal static class QuestRunJudge
     }
 
     /// <summary>
-    /// Appends a model's answers to answers.jsonl after checking every line: its key is a pending question's, its
-    /// answer one the question allows, and its question unchanged since the export (and since the line's own input
+    /// Appends a model's answers to answers.jsonl after checking every line: its key is a pending or unsure question's,
+    /// its answer one the question allows, and its question unchanged since the export (and since the line's own input
     /// hash, where it gives one). Any invalid line rejects the whole file.
     /// </summary>
     public static int Import(string root, string file, string model, DateTimeOffset? at = null)
     {
         if (string.IsNullOrWhiteSpace(model))
             throw new ArgumentException("Name the model with --model.");
-        var pending = ReadPending(PendingPath(root)).ToDictionary(j => j.Key, StringComparer.Ordinal);
+        var pending = ReadPending(PendingPath(root)).Concat(ReadPending(ReaskPath(root))).DistinctBy(j => j.Key)
+            .ToDictionary(j => j.Key, StringComparer.Ordinal);
         var exportPath = Path.Combine(PromptsFolder(root), "export.json");
         var exported = File.Exists(exportPath) ? JsonNode.Parse(File.ReadAllText(exportPath))?["keys"] as JsonObject : null;
         var lines = ReadModelLines(file);
@@ -380,6 +475,8 @@ internal static class QuestRunJudge
                 problems.Add($"line {line.Number}: {line.Key} answered twice");
             else if (!pending.TryGetValue(line.Key, out var question))
                 problems.Add($"line {line.Number}: {line.Key} is no pending question");
+            else if (question.Type == PlaceJudgement)
+                problems.Add($"line {line.Number}: {line.Key} is a person's question, not a model's");
             else if (exported?[line.Key] is { } hash && hash.GetValue<string>() != question.InputHash)
                 problems.Add($"line {line.Number}: {line.Key} changed since the export; export again");
             else if (Problem(question, line.Answer) is { } problem)
@@ -400,6 +497,9 @@ internal static class QuestRunJudge
     {
         if (answer is JsonValue v && v.TryGetValue<string>(out var word))
             return question.Allowed.Contains(word) ? null : $"answer {word} is not allowed";
+        if (question.Type == MatchJudgement && answer is JsonArray)
+            return SetIds(answer) is { Count: >= 2 } set && Alternatives(question).Any(g => set.All(g.Contains)) ? null
+                : "a set answer needs two or more ids of one alternatives group";
         if (question.Type != ObjectiveJudgement || answer is not JsonObject fields)
             return "the answer must be one allowed word or id";
         if (fields["type"]?.GetValue<string>() is not { } t || !ObjectiveTypes.Contains(t))
@@ -433,7 +533,7 @@ internal static class QuestRunJudge
         }
         var right = known.Count - wrong.Count;
         Directory.CreateDirectory(Folder(root));
-        File.AppendAllLines(Path.Combine(Folder(root), "checks.jsonl"), [new JsonObject
+        File.AppendAllLines(ChecksPath(root), [new JsonObject
         {
             ["model"] = model, ["run"] = LatestRun(root), ["right"] = right, ["total"] = known.Count, ["passed"] = right >= CheckPass,
             ["at"] = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture),

@@ -31,6 +31,8 @@ internal sealed class FactValues
     public FactSource? Game { get; set; }
     public FactOwner? Owner { get; set; }
     public JsonNode? Judgement { get; set; }
+    /// <summary>A wiki map picture's mark: where it is and what it is near (<see cref="QuestRunMaps"/>).</summary>
+    public JsonObject? Mark { get; set; }
 }
 
 internal sealed class QuestFact

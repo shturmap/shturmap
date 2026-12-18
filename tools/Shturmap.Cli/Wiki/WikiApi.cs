@@ -32,7 +32,9 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
     public int Requests { get; private set; }
 
     /// <summary>Where the API's imageinfo puts the wiki's pictures and their thumbnails: Fandom's image host, under the
-    /// wiki's own folder. The CLI never asks it: the review window's browser view loads the pictures (owner, 2026-11-18).</summary>
+    /// wiki's own folder. The review window's browser view loads the pictures there (owner, 2026-11-18); the check run
+    /// downloads the thumbnails imageinfo names, each asked with the page it belongs to (owner, 2026-12-13 and
+    /// 2026-12-18; <see cref="PictureAsync"/>).</summary>
     public const string ImageHost = "static.wikia.nocookie.net";
 
     public const string ImageFolder = "/escapefromtarkov_gamepedia/";
@@ -46,10 +48,17 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
         uri is { IsAbsoluteUri: true } && uri.Scheme == Uri.UriSchemeHttps && uri.IdnHost == ImageHost
         && uri.AbsolutePath.StartsWith(ImageFolder, StringComparison.Ordinal);
 
-    /// <summary>A client that sends only where <see cref="Allows"/> lets it, with the given User-Agent.</summary>
-    public static HttpClient CreateClient(string userAgent, HttpMessageHandler? transport = null)
+    /// <summary>The least time between the end of one request to the wiki and the start of the next.</summary>
+    public static readonly TimeSpan MinGap = TimeSpan.FromSeconds(1.1);
+
+    /// <summary>A client that sends only where <see cref="Allows"/> lets it (and GETs of the wiki's pictures), with the
+    /// given User-Agent, one request at a time and <paramref name="gap"/> apart: by default <see cref="MinGap"/> on the
+    /// network and none on a given transport (a test's). Redirects are not followed, so no answer leads elsewhere.</summary>
+    public static HttpClient CreateClient(string userAgent, HttpMessageHandler? transport = null, TimeSpan? gap = null)
     {
-        var client = new HttpClient(new WikiOnly(transport ?? new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All }))
+        var paced = new Paced(transport ?? new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All, AllowAutoRedirect = false },
+            gap ?? (transport is null ? MinGap : TimeSpan.Zero));
+        var client = new HttpClient(new WikiOnly(paced))
         {
             Timeout = TimeSpan.FromSeconds(60),
         };
@@ -60,9 +69,63 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
     private sealed class WikiOnly(HttpMessageHandler transport) : DelegatingHandler(transport)
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
-            Allows(request.RequestUri)
+            Allows(request.RequestUri) || request.Method == HttpMethod.Get && IsWikiPicture(request.RequestUri)
                 ? base.SendAsync(request, ct)
                 : Task.FromException<HttpResponseMessage>(new HttpRequestException($"Not asked: {request.RequestUri?.Host} is not the wiki's API"));
+    }
+
+    // Sequential, and the gap between one answer's end and the next request's start.
+    private sealed class Paced(HttpMessageHandler transport, TimeSpan gap) : DelegatingHandler(transport)
+    {
+        private readonly SemaphoreSlim _one = new(1, 1);
+        private DateTimeOffset _last = DateTimeOffset.MinValue;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            await _one.WaitAsync(ct);
+            try
+            {
+                var wait = _last + gap - DateTimeOffset.UtcNow;
+                if (wait > TimeSpan.Zero)
+                    await Task.Delay(wait, ct);
+                var response = await base.SendAsync(request, ct);
+                // The whole answer is read before the next request starts.
+                await response.Content.LoadIntoBufferAsync(ct);
+                return response;
+            }
+            finally
+            {
+                _last = DateTimeOffset.UtcNow;
+                _one.Release();
+            }
+        }
+    }
+
+    /// <summary>The wiki page's own address, the Referer a picture request names (the page the picture belongs to).</summary>
+    public static Uri PageUrl(string title) =>
+        new("https://escapefromtarkov.fandom.com/wiki/" + Uri.EscapeDataString(title.Replace(' ', '_')).Replace("%2F", "/", StringComparison.Ordinal)
+            .Replace("%3A", ":", StringComparison.Ordinal));
+
+    /// <summary>The image host refused (a challenge, 403 or 429): no further picture is asked in this run.</summary>
+    public sealed class Refused(string message) : HttpRequestException(message);
+
+    /// <summary>
+    /// A picture's bytes from the address imageinfo gave (never one built here), asked with the Referer of the wiki page
+    /// it belongs to and Shturmap's own User-Agent. A challenge, 403 or 429 throws <see cref="Refused"/>.
+    /// </summary>
+    public async Task<(byte[] Bytes, string Mime)> PictureAsync(Uri thumb, string pageTitle, CancellationToken ct = default)
+    {
+        if (!IsWikiPicture(thumb))
+            throw new ArgumentException("Not one of the wiki's pictures: " + thumb.Host);
+        Requests++;
+        using var request = new HttpRequestMessage(HttpMethod.Get, thumb);
+        request.Headers.Referrer = PageUrl(pageTitle);
+        using var response = await http.SendAsync(request, ct);
+        if (response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.TooManyRequests
+            || response.Headers.Contains("cf-mitigated"))
+            throw new Refused($"the image host answered {(int)response.StatusCode} for {thumb.AbsolutePath}");
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadAsByteArrayAsync(ct), response.Content.Headers.ContentType?.MediaType ?? "");
     }
 
     /// <summary>The current revision of each title, ids and time only (no content): the cheap ask a later re-check
@@ -175,17 +238,18 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
         return sources;
     }
 
-    /// <summary>Each file's picture as the API's imageinfo gives it: the thumbnail <see cref="ThumbWidth"/> px wide, its
+    /// <summary>Each file's picture as the API's imageinfo gives it: the thumbnail <paramref name="width"/> px wide
+    /// (<see cref="ThumbWidth"/> unless given), its
     /// original size and type, and the licence and author where the file page gives them. Titles are asked as
     /// "File:Name.png", <see cref="Batch"/> a request; files the wiki hasn't got are left out.</summary>
-    public async Task<List<WikiImageInfo>> ImageInfoAsync(IReadOnlyList<string> fileTitles, CancellationToken ct = default)
+    public async Task<List<WikiImageInfo>> ImageInfoAsync(IReadOnlyList<string> fileTitles, CancellationToken ct = default, int width = ThumbWidth)
     {
         var found = new List<WikiImageInfo>();
         foreach (var batch in fileTitles.Distinct().Chunk(Batch))
         {
             var json = await QueryAsync(new()
             {
-                ["action"] = "query", ["prop"] = "imageinfo", ["iiprop"] = "url|size|mime|extmetadata", ["iiurlwidth"] = ThumbWidth.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                ["action"] = "query", ["prop"] = "imageinfo", ["iiprop"] = "url|size|mime|sha1|extmetadata", ["iiurlwidth"] = width.ToString(System.Globalization.CultureInfo.InvariantCulture),
                 ["titles"] = string.Join("|", batch), ["format"] = "json", ["formatversion"] = "2",
             }, ct);
             found.AddRange(WikiImageInfo.Read(json, batch));

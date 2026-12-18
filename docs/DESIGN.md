@@ -1194,18 +1194,50 @@ quoting it anywhere new.
   reader's browser loads them, only the pictures and never the wiki page around them, and only once a card with
   pictures is shown under FROM THE WIKI; the browser's own data (cookies, cache) lives in the data folder's
   `wiki-check\browser`, and the app writes no picture file of its own (owner, 2026-11-18). The image host had answered
-  the CLI's downloads with 403 Forbidden: Cloudflare's challenge to clients that aren't browsers, which Shturmap does not
-  evade (no other User-Agent, referrer or borrowed cookies); a picture the view can't load lets that check run once per
-  card in the view itself, as in a browser.
+  the CLI's downloads with 403 Forbidden: Cloudflare's challenge to clients that aren't browsers; a picture the view
+  can't load lets that check run once per card in the view itself, as in a browser. This rule of the window was
+  followed by the quest view's (below, owner, 2026-12-13): a picture is asked at the address the wiki's API gives for
+  it, naming the wiki page it belongs to (the Referer) and Shturmap by its own User-Agent, and the developer's check
+  run asks its pictures the same way. The check run (the CLI's `quest-run`) takes the wiki's flat drawn quest maps,
+  the art of its interactive maps' bases, as a source of suggested places that a person confirms where the rules below
+  do not decide, never a correction by itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). Each base is calibrated to the game from
+  its markers matched by category and name to tarkov.dev's objects, each object on its own (owner, 2026-12-18):
+  extracts, transits and locks, and on a map where they lower those three's leave-one-out error, its containers,
+  loose keys, player spawns, stationary weapons and switches. The floor and building plans drawn beside the main map
+  are found at the base's empty margins and fitted each on its own (similarity, affine only where it validates clearly
+  better; at least 4 controls; leave-one-out at most 5 m median and 10 m p90 beside the main map, 15 m and 25 m for
+  any). A mark counts only inside a validated plan's controls and is dropped as unsupported elsewhere; the main
+  drawing keeps the first rules of use (at least 5 points, a median of at most 12 m). Interchange's main drawing, a
+  top-down render of its exterior, counts as flat art under those rules (owner, 2026-12-18). A plan whose controls lie
+  within 2.5 m of height gives its marks that height band, which is not proof of the objective's floor, and a floor
+  number only where its rooms' keys name one floor. Two rules decide before a person is asked (owner, 2026-12-18): a
+  trader quest's mark within 15 m of its paired own place as tarkov.dev gives it (a zone, or a quest item's possible
+  position) is recorded as the wiki agreeing; else a mark inside the game's own box of exactly one of its candidate
+  zones (within 2 m, its height band overlapping the box's heights where it has one) picks that zone, among the
+  candidates only. A pick other than tarkov.dev's pairing is a rule decision of the game files that the corrections
+  draft names, not shipped while zones have no corrections kind. Every other mark (a place tarkov.dev lacks, a
+  disagreement, several boxes or none) stays a person's question. It lists the pictures of the quest and
+  story chapter pages' galleries that may be maps with imageinfo, 50 at a time, and downloads them and the bases at
+  1,600 px (owner, 2026-12-18), one request at a time and 1.1 s apart, once per file by its SHA-1 into the shared
+  cache's `wiki-maps`; their crops stay in the data folder, and nothing of them is in the repository. Only the CLI and
+  its tests use OpenCV (OpenCvSharp4) for it, never a project the app ships. The check run's judgement queue, the
+  questions code cannot settle from the wiki's words (which objective a line describes, which game zone is a place),
+  is answered by models outside the run: an answer counts only from a model whose latest check on the run's known
+  answers passed (9 of 10), and a place question's only from a person. An unsure answer, or one from a model that
+  fails the check, goes to the next stronger model before any person, and a sure answer of a model that passed
+  supersedes an earlier unsure one; a person sees only what the strongest model still cannot settle (owner,
+  2026-12-18).
   **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
   of an objective's place are shown to players, each with its caption, author and licence (the wiki's CC BY-NC-SA or
   the file's own) and a larger view, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid
   brief of two or three lines per quest, written by a model in the developer check from the quest's wiki page, never
   by the player app, is shown to players with the credit "From the wiki · CC BY-NC-SA" and a source mark per line
   naming the wiki section it came from (owner, 2026-12-12). Both are exceptions to *Not used* above (text from the
-  wiki) and to "Nothing of it reaches players yet"; the pictures are fetched at runtime from the wiki's API as 640 px
-  thumbnails, each request naming the wiki page the picture belongs to and Shturmap by its own name, once per file
-  until the file changes: about 21 requests and 1 MB for eight active quests (owner, 2026-12-13); never bundled, since
+  wiki) and to "Nothing of it reaches players yet"; the pictures are fetched at runtime at the address the wiki's API
+  gives for them 1,600 px wide (owner, 2026-12-18, in place of the 640 px thumbnails of 2026-12-13), each request naming
+  the wiki page the picture belongs to and Shturmap by its own name, once per file until the file changes: about 21
+  requests and 5 MB for eight active quests (the check run's 1,600 px pictures averaged 256 KB; owner, 2026-12-13
+  for the rest); never bundled, since
   most are in-game screenshots, and stopped if the wiki's operator objects. The briefs live in
   Shturmap's corrections file, under CC BY-NC-SA 4.0 with the wiki's credit, and reach players with it (owner,
   2026-12-12).

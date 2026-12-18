@@ -7,6 +7,12 @@
     <AssemblyName>shturmap-cli</AssemblyName>
   </PropertyGroup>
 
+  <!-- The check run's wiki map pictures: registration and mark finding (WikiMaps; owner, 2026-12-18). -->
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp4" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\..\src\Shturmap.Core\Shturmap.Core.csproj" />
     <ProjectReference Include="..\..\src\Shturmap.Game\Shturmap.Game.csproj" />

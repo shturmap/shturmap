@@ -724,9 +724,10 @@ with it (owner, 2026-12-12): the one place in the repository that holds wiki-der
 - A raid's details show every open objective, labelled: this map's with distance and direction, `Anywhere`, another
   map by its name, and hand-overs `After the raid`.
 - Where the app's language has no reviewed raid brief, the English brief shows, with its credit.
-- Pictures are fetched from the wiki's API as 640 px thumbnails, the request naming the wiki page the picture belongs to
-  and Shturmap by its own name, once per file and kept until the file changes (its timestamp or SHA-1); about
-  21 requests and 1 MB for eight active quests, nothing for an unchanged picture. They are never bundled: most are
+- Pictures are fetched at the address the wiki's API gives for them 1,600 px wide (owner, 2026-12-18, in place of
+  640 px thumbnails), the request naming the wiki page the picture belongs to and Shturmap by its own name, once per
+  file and kept until the file changes (its timestamp or SHA-1); about 21 requests and 5 MB for eight active quests
+  (1,600 px pictures averaged 256 KB in the check run's study), nothing for an unchanged picture. They are never bundled: most are
   in-game screenshots. Fetching stops if the wiki's operator objects.
 
 ## 12. Motion

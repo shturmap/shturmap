@@ -15,7 +15,7 @@ namespace Shturmap.Cli.QuestRun;
 internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi wiki, Func<Task<int>> refreshData,
     Func<ZoneReading> readZones, IReadOnlyDictionary<string, string> databases,
     Func<SyncStore, IReadOnlyList<SyncSession>>? locateLogs = null, Func<string, IReadOnlyList<GameEvent>>? readSession = null,
-    Func<bool, Task<SptFile>>? readSpt = null)
+    Func<bool, Task<SptFile>>? readSpt = null, QuestRunMaps? maps = null)
 {
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -230,6 +230,13 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         }
         manifest.WikiRequests = wiki.Requests - wikiStart;
 
+        // The wiki's flat quest maps: suggested places a person confirms (owner, 2026-12-18; design §10).
+        if (maps is not null)
+        {
+            await maps.ReadAsync(manifest, previous, offline, Use);
+            QuestRunMaps.Analyse(root, runFolder, manifest, Use);
+        }
+
         var zones = offline ? new ZoneReading(Path.Combine(dataRoot, "zones", "manifest.json"), "zones not re-read: offline; last reading reused") : readZones();
         manifest.Notes.Add(zones.Note);
         if (zones.ManifestPath is { } zoneManifest && File.Exists(zoneManifest)
@@ -297,13 +304,15 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
                 Count = text.Split('\n').Count(l => l.Trim().Length > 0),
             });
         }
-        // The model's answers to the judgement queue, kept as read so a replay decides the same.
+        // The model's answers to the judgement queue and the models' known-answer checks, kept as read so a replay
+        // decides the same.
+        foreach (var (key, path) in new[] { ("answers", QuestRunJudge.AnswersPath(root)), ("checks", QuestRunJudge.ChecksPath(root)) })
         {
-            var text = File.Exists(QuestRunJudge.AnswersPath(root)) ? File.ReadAllText(QuestRunJudge.AnswersPath(root)) : "";
+            var text = File.Exists(path) ? File.ReadAllText(path) : "";
             var hash = Hash(text);
-            var kept = Path.Combine(QuestRunJudge.Folder(root), "kept", $"answers.{hash[..16]}.jsonl");
+            var kept = Path.Combine(QuestRunJudge.Folder(root), "kept", $"{key}.{hash[..16]}.jsonl");
             KeepText(kept, text);
-            Use(new SourceItem("judgements", "answers", hash, hash, kept, manifest.StartedAt, manifest.Run)
+            Use(new SourceItem("judgements", key, hash, hash, kept, manifest.StartedAt, manifest.Run)
             {
                 Count = text.Split('\n').Count(l => l.Trim().Length > 0),
             });
@@ -326,7 +335,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             manifest.Counts["sync resets"] = manifest.Sync.ResetEvents;
             manifest.Counts["sync untrackable"] = manifest.Sync.Excluded.Count;
         }
-        manifest.Requests = manifest.DataRequests + manifest.WikiRequests + manifest.SptRequests;
+        manifest.Requests = manifest.DataRequests + manifest.WikiRequests + manifest.SptRequests + manifest.WikiMapRequests;
         manifest.Changed = changes.Count;
         foreach (var group in manifest.Items.GroupBy(i => i.Source))
             manifest.Counts[group.Key] = group.Count();
@@ -335,10 +344,10 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         File.AppendAllLines(Path.Combine(root, "sources.jsonl"), changes.Select(i => JsonSerializer.Serialize(i, Json)), new UTF8Encoding(false));
         var summary = new StringBuilder();
         summary.AppendLine($"quest-run {manifest.Run}: S1–S6, S8–S9, {manifest.Requests} requests, {manifest.DurationSeconds:0.0} s");
-        foreach (var source in new[] { "tarkov.dev", "wiki", "spt", "game", "history", "owner" })
+        foreach (var source in new[] { "tarkov.dev", "wiki", QuestRunMaps.Source, "spt", "game", "history", "owner" })
         {
             var total = manifest.Items.Count(i => i.Source == source);
-            if (source == "spt" && total == 0)
+            if (source is "spt" or QuestRunMaps.Source && total == 0)
                 continue;
             var firstRead = changes.Count(i => i.Source == source && i.Previous is null);
             var moved = changes.Count(i => i.Source == source && i.Previous is not null);

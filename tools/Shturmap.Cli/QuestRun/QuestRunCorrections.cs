@@ -87,6 +87,14 @@ internal static class QuestRunCorrections
                 notes.Add($"{fact.Kind}: not shipped ({fact.Fact})");
                 continue;
             }
+            // A game box picking another zone than tarkov.dev's pairing of a wiki map's mark: a rule decision the
+            // draft names; zones have no corrections kind yet, so it is not shipped.
+            if (fact.Kind == QuestRunMaps.Kind && fact.Rule == "R2 game files" && fact.Correction == "set")
+            {
+                notes.Add($"{fact.Kind}: R2 game files: the game's box of zone {fact.Result.Value?["zone"]} holds the wiki's mark {fact.Target} "
+                    + $"({fact.Values.Wiki?.Display}); tarkov.dev's nearest place is {fact.Values.TarkovDev?.Display}; not shipped: zones have no corrections kind yet ({fact.Fact})");
+                continue;
+            }
             var kind = Kind(fact.Kind);
             if (kind is null || fact.Rule is "R1 agree" or "R4 tarkov.dev")
                 continue;
