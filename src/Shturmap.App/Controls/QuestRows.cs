@@ -325,6 +325,26 @@ internal sealed partial class QuestRows : Grid
 
     // ---- a row ----
 
+    /// <summary>
+    /// A quest's name for a screen reader, a row's and a web tile's alike (§3, §5): its name, trader, level and state, the
+    /// level left out where the data names none, then what it is needed for.
+    /// </summary>
+    internal static string SpokenName(QuestRow row)
+    {
+        var state = QuestList.StateWord(row.Mark);
+        var said = new List<string>
+        {
+            row.Level > 0
+                ? ViewTexts.QuestsRowName(quest: row.Name, trader: row.TraderName, level: row.Level, state: state)
+                : ViewTexts.QuestsRowNameNoLevel(quest: row.Name, trader: row.TraderName, state: state),
+        };
+        if (row.Kappa)
+            said.Add(SessionTexts.QuestForKappa);
+        if (row.Lightkeeper)
+            said.Add(SessionTexts.QuestForLightkeeper);
+        return string.Join(", ", said);
+    }
+
     /// <summary>A quest's row (§3, *A row*): type glyph, name, K and L marks, level, state mark, and in Active the trader's
     /// portrait; Raised while chosen, the linked tint under the pointer.</summary>
     private sealed partial class QuestRowButton : Button
@@ -419,12 +439,7 @@ internal sealed partial class QuestRows : Grid
                 _trader.TraderId = row.TraderId;
                 _trader.Title = row.TraderName;
             }
-            var said = new List<string> { ViewTexts.QuestsRowName(quest: row.Name, trader: row.TraderName, level: row.Level, state: QuestList.StateWord(row.Mark)) };
-            if (row.Kappa)
-                said.Add(SessionTexts.QuestForKappa);
-            if (row.Lightkeeper)
-                said.Add(SessionTexts.QuestForLightkeeper);
-            AutomationProperties.SetName(this, string.Join(", ", said));
+            AutomationProperties.SetName(this, SpokenName(row));
             AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsChosen : "");
         }
 

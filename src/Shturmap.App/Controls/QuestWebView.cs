@@ -97,6 +97,9 @@ internal sealed partial class QuestWebView : Grid
         Lay(motion, centre);
     }
 
+    /// <summary>The text size changed: every tile measured again at it, the web where it stands.</summary>
+    public void Refit() => Lay(motion: false, centre: false);
+
     /// <summary>A shown tile's button, or null.</summary>
     public Button? TileOf(string questId) => _shown.GetValueOrDefault("tile:" + questId) as Button;
 
@@ -145,6 +148,8 @@ internal sealed partial class QuestWebView : Grid
             element.Fill(tile, tile.QuestId == graph.Chosen, _matching?.Contains(tile.QuestId) == true);
             element.Width = tileWidth;
             element.Stretch(double.NaN);
+            // A new tile takes the window's text size before it is measured, as those already shown have it (§1).
+            TextScale.Probe(element);
             element.Measure(new Size(tileWidth, double.PositiveInfinity));
             tallest = Math.Max(tallest, Math.Ceiling(element.DesiredSize.Height));
         }
@@ -543,12 +548,7 @@ internal sealed partial class QuestWebView : Grid
                 : ViewTexts.QuestsWebTileTipNoLevel(quest: row.Name, trader: row.TraderName, state: state));
 
             // A screen reader hears the row's name, Chosen, and what it needs and leads to, all of it (§5).
-            var said = new List<string> { ViewTexts.QuestsRowName(quest: row.Name, trader: row.TraderName, level: row.Level, state: state) };
-            if (row.Kappa)
-                said.Add(SessionTexts.QuestForKappa);
-            if (row.Lightkeeper)
-                said.Add(SessionTexts.QuestForLightkeeper);
-            AutomationProperties.SetName(this, string.Join(", ", said));
+            AutomationProperties.SetName(this, QuestRows.SpokenName(row));
             AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsChosen : "");
             AutomationProperties.SetHelpText(this, ViewTexts.QuestsWebRelations(needs: List(tile.Needs), leadsTo: List(tile.LeadsTo)));
         }

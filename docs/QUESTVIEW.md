@@ -342,8 +342,10 @@ halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on
   shortest distances back and on meet), has no line; the tile's relationship text and the details still name it.
 - *A tile*: the K and L marks side by side over the state mark (a row's marks: a filled `Amber` square, a `Muted`
   check, the word `Failed`, none for `Not started`); `{trader}` alone where the data names no level, and the tooltip
-  without its level then. Under the pointer the linked fill, as a row; the keyboard's ring is the app's focus visual.
-  A web's tiles all take the height its tallest needs (§1, *Content fit*), never less than 56 DIP.
+  and the screen reader's name without its level then, as a row's name (no "level 0"). Under the pointer the linked
+  fill, as a row; the keyboard's ring is the app's focus visual. A web's tiles all take the height its tallest needs
+  (§1, *Content fit*), never less than 56 DIP, measured at the text size in use, a new tile as one already shown, and
+  measured again when the text size changes.
 - *Honest words*: none yet, as in the list (§3's build ruling): the data holds no story chapter or wiki-only quest
   before the corrections file, so tiles are 56 DIP and the 104 DIP height comes with those quests.
 - *`+ {n} more`*: its words 12 DIP `Muted`, 8 DIP in from the left, in a 4 + 3 DIP dash.

@@ -53,6 +53,7 @@ public sealed partial class MainWindow
             UpdateTraders(s);
         FitStatusBar();
         FitGlance();
+        QuestWebPane.Refit();
         Map.Redraw();
         PlaceInsideGrid();
         ApplySmallestSize();

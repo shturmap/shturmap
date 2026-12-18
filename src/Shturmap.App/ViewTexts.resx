@@ -870,7 +870,11 @@
   </data>
   <data name="QuestsRowName" xml:space="preserve">
     <value>{quest}, {trader}, level {level}, {state}</value>
-    <comment>Quest view, a list row's name for a screen reader. {quest}: the quest's name. {trader}: its trader's. {level}: the player level it opens at. {state}: Active, Done, Failed or Not started.</comment>
+    <comment>Quest view, a list row's or a web tile's name for a screen reader. {quest}: the quest's name. {trader}: its trader's. {level}: the player level it opens at. {state}: Active, Done, Failed or Not started.</comment>
+  </data>
+  <data name="QuestsRowNameNoLevel" xml:space="preserve">
+    <value>{quest}, {trader}, {state}</value>
+    <comment>Quest view, a list row's or a web tile's name for a screen reader, for a quest the data names no level for. {quest}: the quest's name. {trader}: its trader's. {state}: Active, Done, Failed or Not started.</comment>
   </data>
   <data name="QuestsDetailsCardTip" xml:space="preserve">
     <value>Open its quest card: ticks and notes are there</value>
