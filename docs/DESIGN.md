@@ -1211,9 +1211,11 @@ quoting it anywhere new.
   brief of two or three lines per quest, written by a model in the developer check from the quest's wiki page, never
   by the player app, is shown to players with the credit "From the wiki · CC BY-NC-SA" and a source mark per line
   naming the wiki section it came from (owner, 2026-12-12). Both are exceptions to *Not used* above (text from the
-  wiki) and to "Nothing of it reaches players yet"; the pictures are fetched at runtime from the wiki's API as 640 px
-  thumbnails, each request naming the wiki page the picture belongs to and Shturmap by its own name, once per file
-  until the file changes: about 21 requests and 1 MB for eight active quests (owner, 2026-12-13); never bundled, since
+  wiki) and to "Nothing of it reaches players yet"; the pictures are fetched at runtime at the address the wiki's API
+  gives for them 1,600 px wide (owner, 2026-12-18, in place of the 640 px thumbnails of 2026-12-13), each request naming
+  the wiki page the picture belongs to and Shturmap by its own name, once per file until the file changes: about 21
+  requests and 5 MB for eight active quests (the check run's 1,600 px pictures averaged 256 KB; owner, 2026-12-13
+  for the rest); never bundled, since
   most are in-game screenshots, and stopped if the wiki's operator objects. The briefs live in
   Shturmap's corrections file, under CC BY-NC-SA 4.0 with the wiki's credit, and reach players with it (owner,
   2026-12-12).
