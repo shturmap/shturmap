@@ -1222,8 +1222,13 @@ quoting it anywhere new.
   cache's `wiki-maps`; their crops stay in the data folder, and nothing of them is in the repository. Only the CLI and
   its tests use OpenCV (OpenCvSharp4) for it, never a project the app ships. The check run's judgement queue, the
   questions code cannot settle from the wiki's words (which objective a line describes, which game zone is a place),
-  is answered by models outside the run: an answer counts only from a model whose latest check on the run's known
-  answers passed (9 of 10), and a place question's only from a person. An unsure answer, or one from a model that
+  is answered by models outside the run: an answer counts only from a model whose latest check on the known answers
+  passed (nine in ten right), and a place question's only from a person. The known answers are a set a person checked
+  (`judgements\known.curated.jsonl`, each with the input it was checked on), which the run never writes; a known
+  question whose input changed, or that the run no longer asks, is left out of the check and listed until a person
+  checks it again. A zone question names its quest and trader. A line code matches by its map alone goes to another
+  open objective on that map whose step fits better the order of the lines matched by their items, along the steps
+  that unlock one another. An unsure answer, or one from a model that
   fails the check, goes to the next stronger model before any person, and a sure answer of a model that passed
   supersedes an earlier unsure one; a person sees only what the strongest model still cannot settle (owner,
   2026-12-18).

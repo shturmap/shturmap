@@ -161,10 +161,11 @@ internal static class QuestRunCommand
                 case "check" when args.Count == 5 && Option("--model") is { } model && args[3] == "--model":
                 {
                     var (right, total, wrong) = QuestRunJudge.Check(root, args[2], model);
-                    Console.WriteLine($"{model}: {right} of {total} known answers right; {(right >= QuestRunJudge.CheckPass ? "passes" : "fails")} (needs {QuestRunJudge.CheckPass}).");
+                    var passes = QuestRunJudge.Passes(right, total);
+                    Console.WriteLine($"{model}: {right} of {total} known answers right; {(passes ? "passes" : "fails")} (needs {QuestRunJudge.Needed(total)}).");
                     foreach (var line in wrong)
                         Console.WriteLine("wrong: " + line);
-                    if (right < QuestRunJudge.CheckPass)
+                    if (!passes)
                         Environment.ExitCode = 1;
                     return;
                 }

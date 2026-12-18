@@ -22,6 +22,14 @@ internal sealed record JudgementAnswer(string Key, string InputHash, JsonNode An
 /// <summary>A question whose right answer the run settles by code, to check a model before it answers the queue.</summary>
 internal sealed record KnownJudgement(Judgement Question, string Answer);
 
+/// <summary>A known answer a person checked, in judgements\known.curated.jsonl: the question's key, the input hash it was
+/// checked against, and the right answer. The run never writes this file.</summary>
+internal sealed record CuratedKnown(string Key, string InputHash, string Answer);
+
+/// <summary>A curated known answer the run leaves out of the check: its question changed (current is its new input hash)
+/// or is no longer asked (current is null).</summary>
+internal sealed record StaleKnown(string Key, string InputHash, string Answer, string? Current);
+
 /// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers. Of several
 /// answers the last sure one stands, else the last: a sure answer of a stronger model supersedes an unsure one (owner,
 /// 2026-12-18; design §3).</summary>
@@ -37,6 +45,10 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
     public List<KnownJudgement> Known { get; } = [];
     public int Replayed { get; private set; }
 
+    /// <summary>Every question asked this run by its key (the first, where a key repeats): a curated known answer is
+    /// checked against it.</summary>
+    public Dictionary<string, Judgement> Asked { get; } = new(StringComparer.Ordinal);
+
     /// <summary>Whether this key and input has an answer (a place question's only from a person).</summary>
     public bool Answers(Judgement question) => _answers.TryGetValue((question.Key, question.InputHash), out var answer)
         && (question.Type != QuestRunJudge.PlaceJudgement || answer.Model == QuestRunJudge.Person);
@@ -45,6 +57,7 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
     /// a person's answer only.</summary>
     public JudgementAnswer? Ask(Judgement question)
     {
+        Asked.TryAdd(question.Key, question);
         if (Answers(question))
         {
             var answer = _answers[(question.Key, question.InputHash)];
@@ -77,8 +90,17 @@ internal static class QuestRunJudge
     /// <see cref="Person"/>.</summary>
     public const string PlaceJudgement = "place", Person = "person";
 
-    /// <summary>Right answers of <see cref="KnownCount"/> known questions a model needs to be trusted with the queue.</summary>
-    public const int KnownCount = 10, CheckPass = 9;
+    /// <summary>The known questions the run chooses while no curated set exists.</summary>
+    public const int KnownCount = 10;
+
+    /// <summary>The share of the known questions, in tenths, a model must answer right to be trusted with the queue: nine
+    /// in ten (18 of 20).</summary>
+    public const int PassTenths = 9;
+
+    public static bool Passes(int right, int total) => total > 0 && right * 10 >= total * PassTenths;
+
+    /// <summary>The right answers <see cref="Passes"/> needs of this many known questions.</summary>
+    public static int Needed(int total) => (total * PassTenths + 9) / 10;
 
     // The objective types an objective judgement may answer with (design §3's verb table).
     private static readonly string[] ObjectiveTypes = ["giveItem", "findItem", "shoot", "plantItem", "mark", "visit", "extract", "useItem"];
@@ -89,6 +111,8 @@ internal static class QuestRunJudge
     public static string PendingPath(string root) => Path.Combine(Folder(root), "pending.jsonl");
     public static string AnswersPath(string root) => Path.Combine(Folder(root), "answers.jsonl");
     public static string KnownPath(string root) => Path.Combine(Folder(root), "known.jsonl");
+    public static string CuratedPath(string root) => Path.Combine(Folder(root), "known.curated.jsonl");
+    public static string StalePath(string root) => Path.Combine(Folder(root), "known.stale.jsonl");
     public static string ChecksPath(string root) => Path.Combine(Folder(root), "checks.jsonl");
     public static string ReaskPath(string root) => Path.Combine(Folder(root), "reask.jsonl");
     public static string PromptsFolder(string root) => Path.Combine(Folder(root), "prompts");
@@ -130,16 +154,35 @@ internal static class QuestRunJudge
     public static List<KnownJudgement> ReadKnown(string path) => File.Exists(path)
         ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<KnownJudgement>(l, Json)!).ToList() : [];
 
+    public static List<CuratedKnown>? ReadCurated(string path) => File.Exists(path)
+        ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<CuratedKnown>(l, Json)!).ToList() : null;
+
     /// <summary>pending.jsonl, reask.jsonl (the unsure ones) and known.jsonl of this run, each line a whole question,
-    /// in key order.</summary>
-    public static void Write(string root, JudgementBook book)
+    /// in key order. known.jsonl holds the curated known answers whose question this run asks with the same input
+    /// hash; the others are left out and listed in known.stale.jsonl, which the method returns. Without a curated set
+    /// the run chooses <see cref="KnownCount"/> of the questions code settles.</summary>
+    public static List<StaleKnown> Write(string root, JudgementBook book)
     {
         Directory.CreateDirectory(Folder(root));
         File.WriteAllLines(PendingPath(root), book.Pending.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => JsonSerializer.Serialize(j, Json)),
             new UTF8Encoding(false));
         File.WriteAllLines(ReaskPath(root), book.Unsure.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => JsonSerializer.Serialize(j, Json)),
             new UTF8Encoding(false));
-        File.WriteAllLines(KnownPath(root), ChooseKnown(book.Known).Select(k => JsonSerializer.Serialize(k, Json)), new UTF8Encoding(false));
+        var curated = ReadCurated(CuratedPath(root));
+        var stale = new List<StaleKnown>();
+        var known = curated is null ? ChooseKnown(book.Known) : [];
+        foreach (var c in curated ?? [])
+        {
+            var current = book.Asked.GetValueOrDefault(c.Key) ?? book.Known.FirstOrDefault(k => k.Question.Key == c.Key)?.Question;
+            if (current?.InputHash == c.InputHash)
+                known.Add(new KnownJudgement(current, c.Answer));
+            else
+                stale.Add(new StaleKnown(c.Key, c.InputHash, c.Answer, current?.InputHash));
+        }
+        File.WriteAllLines(KnownPath(root), known.OrderBy(k => k.Question.Key, StringComparer.Ordinal).Select(k => JsonSerializer.Serialize(k, Json)),
+            new UTF8Encoding(false));
+        File.WriteAllLines(StalePath(root), stale.Select(k => JsonSerializer.Serialize(k, Json)), new UTF8Encoding(false));
+        return stale;
     }
 
     /// <summary>
@@ -226,7 +269,8 @@ internal static class QuestRunJudge
     }
 
     /// <summary>Known zone questions: tarkov.dev objectives with exactly one zone, which the game's files hold on its
-    /// map in a family that fits. The objective's own text stands in for a wiki line.</summary>
+    /// map in a family that fits. The objective's own text stands in for a wiki line; an optional objective whose text
+    /// names no place (not even its map) is left out. The input names the quest and its trader.</summary>
     public static IEnumerable<KnownJudgement> KnownZones(JsonNode? tasks, IReadOnlyDictionary<string, string> texts, Catalogue cat,
         IReadOnlyDictionary<string, List<GameZone>> zones, IReadOnlySet<string> named)
     {
@@ -239,6 +283,9 @@ internal static class QuestRunJudge
                     || o["description"]?.GetValue<string>() is not { } description)
                     continue;
                 var (zone, map) = (ids[0].Id!, ids[0].Map!);
+                var line = JsonTranslator.Text(description, texts);
+                if (o["optional"]?.GetValue<bool>() == true && !line.Contains(cat.MapTitles.GetValueOrDefault(map, map), StringComparison.OrdinalIgnoreCase))
+                    continue;
                 var candidates = ZoneCandidates(type, [map], zones, named, [zone], cat.MapTitles);
                 if (candidates.Count < 3 || candidates.All(c => c["id"]!.GetValue<string>() != zone))
                     continue;
@@ -246,13 +293,15 @@ internal static class QuestRunJudge
                     .Select(i => i is JsonValue v ? v.GetValue<string>() : i["id"]?.GetValue<string>()).OfType<string>().Distinct().ToList();
                 var input = new JsonObject
                 {
+                    ["quest"] = JsonTranslator.Text(task["name"]?.GetValue<string>() ?? task["id"]?.GetValue<string>() ?? "", texts),
+                    ["trader"] = task["trader"]?.GetValue<string>() is { } trader ? cat.TraderNames.GetValueOrDefault(trader, trader) : null,
                     ["objective"] = new JsonObject
                     {
                         ["id"] = objective, ["type"] = type,
                         ["items"] = new JsonArray([.. items.Select(i => (JsonNode)Named(i, cat.ItemName(i)))]),
                         ["maps"] = new JsonArray(Named(map, cat.MapTitles.GetValueOrDefault(map, map))),
                     },
-                    ["line"] = JsonTranslator.Text(description, texts),
+                    ["line"] = line,
                     ["candidates"] = new JsonArray([.. candidates]),
                 };
                 var question = Make(ZoneJudgement, task["id"]?.GetValue<string>() ?? "", objective, input, candidates.Select(c => c["id"]!.GetValue<string>()));
@@ -317,7 +366,8 @@ internal static class QuestRunJudge
             + "candidate's id, none if no candidate is what the line describes (a note, a hint, a line about something else), or unsure if you "
             + "cannot tell. Where a question lists alternatives (alike objectives of parts that do not follow each other, such as a chapter's "
             + "endings), a line that stands for each of them is answered with a JSON array of their ids, all from one group.",
-        ZoneJudgement => "Which game zone is the place of this objective? The line tells where it happens; the candidates are zones of the "
+        ZoneJudgement => "Which game zone is the place of this objective? The input names its quest and trader, and the line tells where it "
+            + "happens; the candidates are zones of the "
             + "game's files on the objective's map, each with its family (visit, place, flare, kill) and size in metres. Answer one "
             + "candidate's id, none if no candidate fits, or unsure if you cannot tell.",
         NameJudgement => "Which quest, item or map does the wiki link mean? Answer one candidate's id, none, or unsure.",
@@ -535,7 +585,7 @@ internal static class QuestRunJudge
         Directory.CreateDirectory(Folder(root));
         File.AppendAllLines(ChecksPath(root), [new JsonObject
         {
-            ["model"] = model, ["run"] = LatestRun(root), ["right"] = right, ["total"] = known.Count, ["passed"] = right >= CheckPass,
+            ["model"] = model, ["run"] = LatestRun(root), ["right"] = right, ["total"] = known.Count, ["passed"] = Passes(right, known.Count),
             ["at"] = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture),
         }.ToJsonString(Json)], new UTF8Encoding(false));
         return (right, known.Count, wrong);
