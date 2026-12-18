@@ -116,7 +116,8 @@ internal static class QuestRunCommand
         };
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
             Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read,
-            offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline));
+            offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline),
+            new QuestRunMaps(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot));
         var manifest = await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
         // Design §1: exit 2 while judgements wait for a model.

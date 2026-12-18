@@ -1194,9 +1194,17 @@ quoting it anywhere new.
   reader's browser loads them, only the pictures and never the wiki page around them, and only once a card with
   pictures is shown under FROM THE WIKI; the browser's own data (cookies, cache) lives in the data folder's
   `wiki-check\browser`, and the app writes no picture file of its own (owner, 2026-11-18). The image host had answered
-  the CLI's downloads with 403 Forbidden: Cloudflare's challenge to clients that aren't browsers, which Shturmap does not
-  evade (no other User-Agent, referrer or borrowed cookies); a picture the view can't load lets that check run once per
-  card in the view itself, as in a browser.
+  the CLI's downloads with 403 Forbidden: Cloudflare's challenge to clients that aren't browsers; a picture the view
+  can't load lets that check run once per card in the view itself, as in a browser. This rule of the window was
+  followed by the quest view's (below, owner, 2026-12-13): a picture is asked at the address the wiki's API gives for
+  it, naming the wiki page it belongs to (the Referer) and Shturmap by its own User-Agent, and the developer's check
+  run asks its pictures the same way. The check run (the CLI's `quest-run`) takes the wiki's flat drawn quest maps,
+  the art of its interactive maps' bases, as a source of suggested places that a person confirms, never a correction by
+  itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). It lists the pictures of the quest and
+  story chapter pages' galleries that may be maps with imageinfo, 50 at a time, and downloads them and the bases at
+  1,600 px (owner, 2026-12-18), one request at a time and 1.1 s apart, once per file by its SHA-1 into the shared
+  cache's `wiki-maps`; their crops stay in the data folder, and nothing of them is in the repository. Only the CLI and
+  its tests use OpenCV (OpenCvSharp4) for it, never a project the app ships.
   **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
   of an objective's place are shown to players, each with its caption, author and licence (the wiki's CC BY-NC-SA or
   the file's own) and a larger view, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid

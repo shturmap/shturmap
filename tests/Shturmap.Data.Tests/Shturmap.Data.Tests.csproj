@@ -26,6 +26,13 @@
     <Compile Include="..\..\tools\Shturmap.Cli\Zones\*.cs" LinkBase="Zones" />
   </ItemGroup>
 
+  <!-- quest-run's wiki map pictures (tools\Shturmap.Cli\WikiMaps), tested on pictures the tests draw. -->
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp4" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" />
+    <Compile Include="..\..\tools\Shturmap.Cli\WikiMaps\*.cs" LinkBase="WikiMaps" />
+  </ItemGroup>
+
   <!-- quest-run's S1–S5 provenance and skip logic; the Windows command adapter stays in the CLI. -->
   <ItemGroup>
     <Compile Include="..\..\tools\Shturmap.Cli\QuestRun\*.cs" Exclude="..\..\tools\Shturmap.Cli\QuestRun\*.Windows.cs" LinkBase="QuestRun" />

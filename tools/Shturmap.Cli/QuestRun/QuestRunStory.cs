@@ -98,9 +98,12 @@ internal static partial class QuestRunStory
     private static bool PlaceBound(SptObjective o) => o.Type != "condition" && (o.Zones.Count > 0 || o.Type is "visit" or "plantItem");
 
     /// <summary>The story facts. With a judgement book, lines code leaves unmatched and places without a zone are
-    /// asked (or answered from it); <paramref name="named"/> holds the zones tarkov.dev's objectives name, as "map|id".</summary>
+    /// asked (or answered from it); <paramref name="named"/> holds the zones tarkov.dev's objectives name, as "map|id".
+    /// A place whose chapter page has a wiki map mark near its candidates is a person's place question instead of a
+    /// model's zone question (owner, 2026-12-18), unless a model answered the zone question already.</summary>
     public static List<QuestFact> Facts(SptStory story, SourceItem spt, IReadOnlyList<StoryPage> pages, Catalogue cat,
-        IReadOnlyDictionary<string, List<GameZone>> zones, QuestRunManifest manifest, JudgementBook? book = null, IReadOnlySet<string>? named = null)
+        IReadOnlyDictionary<string, List<GameZone>> zones, QuestRunManifest manifest, JudgementBook? book = null, IReadOnlySet<string>? named = null,
+        IReadOnlyList<MapMark>? marks = null)
     {
         var facts = new List<QuestFact>();
         var sptFrom = new JsonObject { ["file"] = "spt/" + QuestRunSpt.Key, ["commit"] = spt.Revision, ["sha"] = spt.Hash };
@@ -233,13 +236,20 @@ internal static partial class QuestRunStory
                         f.Values.Wiki!.Notes.Add("wiki: free text only");
                         var zoneMaps = QuestRunJudge.ZoneMaps(o.Maps, o.Zones, zones);
                         var zoneCandidates = QuestRunJudge.ZoneCandidates(o.Type, zoneMaps, zones, named, o.Zones, cat.MapTitles);
-                        var answer = book is null || zoneCandidates.Count == 0 ? null
-                            : book.Ask(ZoneQuestion(chapter, page!, lines, step, o, line, zoneCandidates, cat));
+                        var zoneQuestion = book is null || zoneCandidates.Count == 0 ? null : ZoneQuestion(chapter, page!, lines, step, o, line, zoneCandidates, cat);
+                        var placeQuestion = zoneQuestion is null || book!.Answers(zoneQuestion) ? null
+                            : PlaceQuestion(chapter, page!, lines, step, o, line, zoneCandidates, zones, marks ?? [], cat);
+                        var answer = placeQuestion is not null ? book!.Ask(placeQuestion) : zoneQuestion is null ? null : book!.Ask(zoneQuestion);
                         var state = book is not null && zoneCandidates.Count == 0 ? "none" : answer?.Word switch
                         {
                             null => "pending", "none" => "none", "unsure" => "unsure", _ => "answered",
                         };
-                        var judgement = new JsonObject { ["type"] = QuestRunJudge.ZoneJudgement, ["state"] = state };
+                        var judgement = new JsonObject
+                        {
+                            ["type"] = placeQuestion is null ? QuestRunJudge.ZoneJudgement : QuestRunJudge.PlaceJudgement, ["state"] = state,
+                        };
+                        if (placeQuestion is not null)
+                            judgement["key"] = placeQuestion.Key;
                         if (answer is not null)
                         {
                             judgement["answer"] = answer.Answer.DeepClone();
@@ -250,12 +260,13 @@ internal static partial class QuestRunStory
                         if (state == "answered" && QuestRunJudge.PlaceOf(answer!.Word!, zoneMaps, zones) is { } place)
                             f.Values.Wiki = f.Values.Wiki with { Value = place, Usable = true };
                         f.Values.Judgement = judgement;
+                        var asked = placeQuestion is null ? "zone" : "place";
                         f.Notes.Add(state switch
                         {
-                            "pending" => "zone judgement pending", "answered" => "zone judgement answered",
+                            "pending" => asked + " judgement pending", "answered" => asked + " judgement answered",
                             _ => book is not null && zoneCandidates.Count == 0 ? "zone: no candidate on the objective's maps" : "zone judgement " + state,
                         });
-                        if (state == "pending")
+                        if (state == "pending" && placeQuestion is null)
                             judgements++;
                         facts.Add(f);
                     }
@@ -381,6 +392,45 @@ internal static partial class QuestRunStory
         input["candidates"] = new JsonArray([.. candidates.Select(c => (JsonNode)c.DeepClone())]);
         return QuestRunJudge.Make(QuestRunJudge.ZoneJudgement, page.Page.ToString(CultureInfo.InvariantCulture), o.Id, input,
             candidates.Select(c => c["id"]!.GetValue<string>()));
+    }
+
+    // A person's place question for a story objective: the chapter page's mark nearest one of the zone candidates on
+    // its map (within the pairing cutoff), with the candidates within the cutoff of that mark, nearest first.
+    private static Judgement? PlaceQuestion(SptQuest chapter, StoryPage page, IReadOnlyList<Line> lines, SptQuest step, SptObjective o, Line l,
+        List<JsonObject> candidates, IReadOnlyDictionary<string, List<GameZone>> zones, IReadOnlyList<MapMark> marks, Catalogue cat)
+    {
+        (MapMark Mark, List<(JsonObject Candidate, double Distance)> Near)? best = null;
+        foreach (var m in marks.Where(m => m.Page == page.Page))
+        {
+            var near = new List<(JsonObject, double)>();
+            foreach (var c in candidates)
+            {
+                var id = c["id"]!.GetValue<string>();
+                var zone = id.LastIndexOf('@') is var at and > 0 ? id[..at] : id;
+                var d = (zones.GetValueOrDefault(zone) ?? []).Where(v => m.MapIds.Contains(v.Map))
+                    .Select(v => Math.Sqrt((v.X - m.X) * (v.X - m.X) + (v.Z - m.Z) * (v.Z - m.Z))).DefaultIfEmpty(double.MaxValue).Min();
+                if (d <= QuestRunMaps.PairMaxM)
+                    near.Add((c, Math.Round(d, 1)));
+            }
+            near = [.. near.OrderBy(n => n.Item2).ThenBy(n => n.Item1["id"]!.GetValue<string>(), StringComparer.Ordinal)];
+            if (near.Count > 0 && (best is null || near[0].Item2 < best.Value.Near[0].Distance))
+                best = (m, near);
+        }
+        if (best is not { } chosen)
+            return null;
+        var input = new JsonObject { ["chapter"] = chapter.Id, ["objective"] = Candidate(step, o, cat) };
+        Describe(input, lines, l);
+        input["mark"] = QuestRunMaps.Where(chosen.Mark);
+        input["candidates"] = new JsonArray([.. chosen.Near.Select(n =>
+        {
+            var c = (JsonObject)n.Candidate.DeepClone();
+            c["distance"] = n.Distance;
+            return (JsonNode)c;
+        })]);
+        if (chosen.Near.Count == 1 || chosen.Near[1].Distance - chosen.Near[0].Distance >= QuestRunMaps.SuggestMarginM)
+            input["suggestion"] = chosen.Near[0].Candidate["id"]!.GetValue<string>();
+        return QuestRunJudge.Make(QuestRunJudge.PlaceJudgement, page.Page.ToString(CultureInfo.InvariantCulture), o.Id, input,
+            chosen.Near.Select(n => n.Candidate["id"]!.GetValue<string>()));
     }
 
     // A line's count: for items, its first number outside links ("Hand over 5 [[…]]"); for other objectives only a number

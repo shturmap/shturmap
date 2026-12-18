@@ -159,6 +159,8 @@ internal static class QuestRunFacts
             facts.AddRange(QuestRunGame.Facts(manifest, mode, raw!, cat, answers, old));
         }
         var book = QuestRunJudge.Read(manifest);
+        facts.AddRange(QuestRunMaps.Facts(manifest, book).Select(QuestRunRules.Decide));
+        var marks = QuestRunMaps.Marks(manifest).Where(m => m.Story).ToList();
         if (StorySource(manifest) is { } spt && storyCat is not null)
         {
             var story = QuestRunSpt.Read(spt.Path, spt.Hash, MapIds(manifest));
@@ -170,12 +172,15 @@ internal static class QuestRunFacts
                 return new StoryPage(id, source.RevId, source.Title, source.Content);
             }).ToList();
             var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
-            var storyFacts = QuestRunStory.Facts(story, spt, storyPages, storyCat, zones, manifest, book, named).Select(QuestRunRules.Decide).ToList();
+            var storyFacts = QuestRunStory.Facts(story, spt, storyPages, storyCat, zones, manifest, book, named, marks).Select(QuestRunRules.Decide).ToList();
             QuestRunStory.Tally(storyFacts, manifest);
             facts.AddRange(storyFacts);
             book.Known.AddRange(QuestRunJudge.KnownZones(storyTasks, storyTexts, storyCat, zones, named));
         }
-        manifest.JudgementsAsked = book.Pending.Count;
+        // Place questions wait for a person, not a model: counted apart.
+        manifest.JudgementsAsked = book.Pending.Count(j => j.Type != QuestRunJudge.PlaceJudgement);
+        if (book.Pending.Count(j => j.Type == QuestRunJudge.PlaceJudgement) is > 0 and var places)
+            manifest.Counts["judgements pending place"] = places;
         manifest.JudgementsReplayed = book.Replayed;
         if (!replay)
             QuestRunJudge.Write(root, book);
@@ -243,7 +248,7 @@ internal static class QuestRunFacts
     {
         f.Rule, f.Result, f.Alternatives,
         td = f.Values.TarkovDev?.Value, spt = f.Values.Spt?.Value, wiki = f.Values.Wiki?.Value, game = f.Values.Game?.Value,
-        history = f.Values.History, owner = f.Values.Owner?.Value, judgement = f.Values.Judgement,
+        history = f.Values.History, owner = f.Values.Owner?.Value, judgement = f.Values.Judgement, mark = f.Values.Mark,
         conflicts = f.Values.WikiConflicts.Select(s => s.Value),
     }, QuestRunReader.Json);
 
@@ -382,6 +387,8 @@ internal static class QuestRunFacts
     {
         if (manifest.Counts.ContainsKey("story chapters"))
             summary.AppendLine(QuestRunStory.Summary(manifest));
+        if (manifest.Counts.ContainsKey("wiki maps calibrated"))
+            summary.AppendLine(QuestRunMaps.Summary(manifest));
         summary.AppendLine($"facts: {manifest.FactCounts.Values.Sum(c => c.Values.Sum())}, {manifest.FactsExtracted} extracted, {manifest.FactsCarried} carried, {manifest.FactsChanged} decisions changed");
         foreach (var (kind, counts) in manifest.FactCounts)
             summary.AppendLine($"{kind}: {string.Join(", ", counts.Select(c => $"{c.Key} {c.Value}"))}");

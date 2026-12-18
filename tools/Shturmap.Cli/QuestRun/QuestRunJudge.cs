@@ -32,11 +32,17 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
     public List<KnownJudgement> Known { get; } = [];
     public int Replayed { get; private set; }
 
-    /// <summary>The answer given to this key and input, or null: then the question is pending.</summary>
+    /// <summary>Whether this key and input has an answer (a place question's only from a person).</summary>
+    public bool Answers(Judgement question) => _answers.TryGetValue((question.Key, question.InputHash), out var answer)
+        && (question.Type != QuestRunJudge.PlaceJudgement || answer.Model == QuestRunJudge.Person);
+
+    /// <summary>The answer given to this key and input, or null: then the question is pending. A place question takes
+    /// a person's answer only.</summary>
     public JudgementAnswer? Ask(Judgement question)
     {
-        if (_answers.TryGetValue((question.Key, question.InputHash), out var answer))
+        if (Answers(question))
         {
+            var answer = _answers[(question.Key, question.InputHash)];
             Replayed++;
             return answer;
         }
@@ -57,6 +63,11 @@ internal static class QuestRunJudge
     public const int PromptVersion = 1;
     public const string NameJudgement = "name", ListJudgement = "list", ObjectiveJudgement = "objective", ZoneJudgement = "zone", MatchJudgement = "match";
     public static readonly string[] Types = [NameJudgement, ListJudgement, ObjectiveJudgement, ZoneJudgement, MatchJudgement];
+
+    /// <summary>A place a wiki map's mark suggests (<see cref="QuestRunMaps"/>): answered by a person, never a model.
+    /// Export leaves it out, check never scores it, import refuses it; an answer counts only with the model
+    /// <see cref="Person"/>.</summary>
+    public const string PlaceJudgement = "place", Person = "person";
 
     /// <summary>Right answers of <see cref="KnownCount"/> known questions a model needs to be trusted with the queue.</summary>
     public const int KnownCount = 10, CheckPass = 9;
@@ -247,7 +258,7 @@ internal static class QuestRunJudge
     /// </summary>
     public static (List<string> Files, long Bytes) Export(string root, int batch, string? type)
     {
-        var pending = ReadPending(PendingPath(root)).Where(j => type is null || j.Type == type).ToList();
+        var pending = ReadPending(PendingPath(root)).Where(j => j.Type != PlaceJudgement && (type is null || j.Type == type)).ToList();
         var folder = PromptsFolder(root);
         if (Directory.Exists(folder))
             Directory.Delete(folder, true);
@@ -380,6 +391,8 @@ internal static class QuestRunJudge
                 problems.Add($"line {line.Number}: {line.Key} answered twice");
             else if (!pending.TryGetValue(line.Key, out var question))
                 problems.Add($"line {line.Number}: {line.Key} is no pending question");
+            else if (question.Type == PlaceJudgement)
+                problems.Add($"line {line.Number}: {line.Key} is a person's question, not a model's");
             else if (exported?[line.Key] is { } hash && hash.GetValue<string>() != question.InputHash)
                 problems.Add($"line {line.Number}: {line.Key} changed since the export; export again");
             else if (Problem(question, line.Answer) is { } problem)

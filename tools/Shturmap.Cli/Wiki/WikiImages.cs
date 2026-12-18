@@ -12,6 +12,9 @@ namespace Shturmap.Cli.Wiki;
 internal sealed record WikiImageInfo(string Asked, string Title, Uri? ThumbUrl, int Width, int Height, long Bytes, string Mime,
     string? Licence, string? Artist, string? Credit, string? FilePage)
 {
+    /// <summary>The SHA-1 of the file's original, as the wiki gives it: it changes when the file is uploaded again.</summary>
+    public string? Sha1 { get; init; }
+
     /// <summary>Reads the imageinfo answer for the titles asked: each through the wiki's normalisation to its file.</summary>
     public static IEnumerable<WikiImageInfo> Read(JsonNode? json, IEnumerable<string> asked)
     {
@@ -38,7 +41,10 @@ internal sealed record WikiImageInfo(string Asked, string Title, Uri? ThumbUrl, 
                 Uri.TryCreate(info["thumburl"]?.GetValue<string>(), UriKind.Absolute, out var thumb) ? thumb : null,
                 info["width"]?.GetValue<int>() ?? 0, info["height"]?.GetValue<int>() ?? 0, info["size"]?.GetValue<long>() ?? 0,
                 info["mime"]?.GetValue<string>() ?? "", Meta("LicenseShortName"), Meta("Artist"), Meta("Credit"),
-                info["descriptionurl"]?.GetValue<string>());
+                info["descriptionurl"]?.GetValue<string>())
+            {
+                Sha1 = info["sha1"]?.GetValue<string>(),
+            };
         }
     }
 
