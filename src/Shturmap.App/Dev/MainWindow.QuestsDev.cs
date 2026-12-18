@@ -56,6 +56,21 @@ public sealed partial class MainWindow
                 if (_questDetails is { } details)
                     DevScrollTo(details.Scroll, arg);
                 break;
+            case "tile":
+                // A tile in the web clicked (docs/QUESTVIEW.md §5).
+                if (quest is null || !QuestWebPane.DevClick(quest))
+                    return $"quests tile {arg}: no such tile in the web";
+                break;
+            case "focus":
+                // A tile in the web given the keyboard's focus, as Tab brings it there, and into view.
+                if (quest is null || QuestWebPane.TileOf(quest) is not { } tile)
+                    return $"quests focus {arg}: no such tile in the web";
+                tile.Focus(FocusState.Keyboard);
+                tile.StartBringIntoView(new Microsoft.UI.Xaml.BringIntoViewOptions { AnimationDesired = false });
+                break;
+            case "web":
+                DevScrollWeb(arg);
+                break;
             case "esc":
                 if (TypingText)
                     QuestSearch.Text = "";
@@ -68,9 +83,39 @@ public sealed partial class MainWindow
         }
         var line = $"quests {act} {arg}".TrimEnd() + $": {State}, chosen {_questChosen ?? "none"}, "
             + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} search \"{_questFilter.Search}\", "
-            + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows";
+            + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, web {DevWeb()}";
         AppLog.Info("Developer view: " + line);
         return line;
+    }
+
+    // The web's columns as laid out: "-1:2 0:1 1:2+3" (depth: tiles shown, + those a summary stands for), its size and
+    // where it is scrolled.
+    private string DevWeb()
+    {
+        if (QuestWebPane.Layout is not { } layout)
+            return "none";
+        var columns = string.Join(' ', layout.Columns.Select(c => $"{c.Depth}:{c.Tiles.Count}" + (c.More > 0 ? $"+{c.More}" : "")));
+        var scroll = QuestWebPane.Scroll;
+        return string.Create(CultureInfo.InvariantCulture,
+            $"[{columns}] {layout.Width:0}x{layout.Height:0} in {scroll.ViewportWidth:0}x{scroll.ViewportHeight:0} at {scroll.HorizontalOffset:0},{scroll.VerticalOffset:0}");
+    }
+
+    // "quests web left|right|top|end|<x> <y>": the web's scroller moved, as the wheel, the keys or a drag move it.
+    private void DevScrollWeb(string where)
+    {
+        var scroll = QuestWebPane.Scroll;
+        scroll.UpdateLayout();
+        var parts = where.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        (double? X, double? Y) to = where switch
+        {
+            "left" => (0, null),
+            "right" => (scroll.ScrollableWidth, null),
+            "top" => (null, 0),
+            "end" => (null, scroll.ScrollableHeight),
+            _ when parts.Length == 2 => (double.Parse(parts[0], NumberStyles.Float, CultureInfo.InvariantCulture), double.Parse(parts[1], NumberStyles.Float, CultureInfo.InvariantCulture)),
+            _ => (null, null),
+        };
+        scroll.ChangeView(to.X, to.Y, null, disableAnimation: true);
     }
 
     private static void DevScrollTo(Microsoft.UI.Xaml.Controls.ScrollViewer scroll, string where)

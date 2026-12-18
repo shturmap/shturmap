@@ -89,10 +89,13 @@ public static class DevScript
             + "the made-up one let go, and the notice \"Desk cleared.\" with UNDO), and where the notice, its UNDO "
             + "and settings stand into the app log",
         ["quests"] = "[show] | plan | choose <quest id or name> | card <quest id or name> | search [<text>] | chip active|done|kappa | trader [<trader's name or id>] "
-            + "| scroll top|end|<dip> | details top|end|<dip> | esc | pointer on|off: the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
+            + "| scroll top|end|<dip> | details top|end|<dip> | tile <quest id or name> | focus <quest id or name> | web left|right|top|end|<x> <y> | esc "
+            + "| pointer on|off: the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
             + "a quest chosen as a click on its row does; card, a quest card's IN THE QUEST WEB → clicked (the filters that would hide it cleared, its row focused); "
             + "search, the words typed into its field (alone, the field emptied); chip, a filter clicked; trader, a portrait clicked (alone, the trader filter lifted); "
-            + "scroll and details, the list's or the details' scroller at its top, its end or that many DIP down; esc, Esc as the window takes it (in the field, the field's); "
+            + "scroll and details, the list's or the details' scroller at its top, its end or that many DIP down; tile, a tile in the web clicked; focus, a tile "
+            + "in the web given the keyboard's focus and brought into view; web, the web's scroller at its left or right end, its top or foot, or that many DIP "
+            + "across and down; esc, Esc as the window takes it (in the field, the field's); "
             + "pointer, the pointer onto the list or off it, as its events do (a layout from the logs waits while it is on)",
         ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
             + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
@@ -137,12 +140,14 @@ public static class DevScript
     public static bool QuestsReads(DevStep step) => step.Arg(0, "show").ToLowerInvariant() switch
     {
         "show" or "plan" or "esc" => step.Args.Count <= 1,
-        "choose" or "card" => step.Args.Count >= 2,
+        "choose" or "card" or "tile" or "focus" => step.Args.Count >= 2,
         "search" or "trader" => true,
         "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "done" or "kappa",
         "scroll" or "details" => step.Args.Count == 2 && (step.Arg(1).ToLowerInvariant() is "top" or "end"
             || double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
         "pointer" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "on" or "off",
+        "web" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "left" or "right" or "top" or "end"
+            || step.Args.Count == 3 && step.Args.Skip(1).All(a => double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
         _ => false,
     };
 
@@ -511,7 +516,7 @@ public static class DevScript
             if (verb == "quests" && !QuestsReads(step))
             {
                 errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|done|kappa, trader [<name>], "
-                    + "scroll top|end|<dip>, details top|end|<dip>, esc or pointer on|off");
+                    + "scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc or pointer on|off");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)

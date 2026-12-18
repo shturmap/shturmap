@@ -3,7 +3,7 @@
 The quest view (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md) answers what a quest needs, what it leads to
 and what is left; slice 1 builds it out of a raid: QUESTS beside PLAN and DESK at the rail's head and a quest card's IN
 THE QUEST WEB → (§2); the list with its groups, states from the logs alone, chips, trader filter and memory (§3); the
-search with its unlocks (§4); the chosen quest's details (§7); their motions (§12) and texts (§13). The web (§5), the
+search with its unlocks (§4); the chosen quest's details (§7); their motions (§12) and texts (§13). Slice 2 adds the web around one quest (§5). The
 ways (§6), the raid's details (§8), the briefs (§9) and the pictures (§10) come later, and so do story chapters and
 quests known only to the wiki, which need the corrections file: no still shows them.
 
@@ -35,8 +35,10 @@ may end with exit code -1073740286 before the first still; run it on the logged-
 Every still: the switch's three words in one frame, QUESTS on Raised with its amber bar and amber word while the view
 is up; the rail's fixed part (the trader strip, the chips ACTIVE · DONE · KAPPA, Kappa's count on Panel; no Lightkeeper
 row, as tarkov.dev marks no quest for him) over the list; the search at the top of the map's place, at most 520 DIP wide;
-the chosen quest's details under it. No map buttons, map foot or floor list while the view is up. No text cut without
-"…" (a row's name may end in one), no overlap.
+the web around the chosen quest under it, and its details: at 1600x900 a column 440 DIP wide at the right behind a
+Line rule, at 900x560 under the web, the web the upper 44 % and the details the lower 56 %. No map buttons, map foot or
+floor list while the view is up. No text cut without "…" (a row's or a tile's name may end in one), no overlap; the
+web's edges may cut tiles where it scrolls.
 
 - `entering`: taken right after QUESTS; with animation effects on, the view part-way in from the map column's right
   edge, or already in place where the still came late (a still's time varies; §12's 300 ms).
@@ -54,6 +56,26 @@ the chosen quest's details under it. No map buttons, map foot or floor list whil
 - `detail-unlocks` and `detail-lower`: Worst Job in the World: UNLOCKS "No further quests." and four trader unlocks,
   each with its item's cell and "for sale at Peacekeeper, loyalty 4" or "barter at …"; then WIKI PAGE ↗ (lower: the
   details scrolled to their end).
+- `web`: Chemical - Part 4 chosen: NEEDS Chemical - Part 3 (done: its name and glyph Muted, a check, K), THIS QUEST
+  Chemical - Part 4 on Raised with an Amber outline and the active square, LEADS TO Out of Curiosity, Big Customer and
+  Loyalty Buyout (level order), each "{trader} · 9"; Amber lines from the needed tile's right middle to the needing
+  one's left middle. 1600x900: three columns of 240 DIP, centred, nothing to scroll. 900x560: three columns of 200 DIP,
+  scrolled so the chosen tile stands in the middle, the needs' tile cut at the left, fades at the right and the foot.
+- `web-tile`: Out of Curiosity's tile clicked: the web centred on it (AND BEFORE Chemical - Part 3, NEEDS Chemical -
+  Part 4, THIS QUEST Out of Curiosity, its words "Therapist · 9"); its details NOT STARTED with the need "Chemical - Part
+  4: Started"; its row Raised in Therapist's group where that shows.
+- `web-states`: The Tarkov Shooter - Part 2, active, chosen; Part 1 done (because Part 2 needs it) at its left, Part 3
+  at its right; the K marks over the state marks.
+- `web-more`: Keeper's Word: AND BEFORE two quests, NEEDS six. 1600x900: all six, lines from each to Keeper's Word,
+  LineStrong lines from the two at the left. 900x560: two of the six and "+ 4 more" in a dashed frame in the last slot,
+  the fade at the foot over it.
+- `web-deep`: Offensive Reconnaissance, a line six columns deep: only NEEDS (Hidden Layer, "Mechanic" without a level),
+  THIS QUEST and LEADS TO (five quests at 1600x900; two and "+ 3 more" at 900x560); tiles as high as the two-line name.
+- `web-scrolled`: the web at its right end and foot: at 1600x900 unchanged (nothing to scroll); at 900x560 the LEADS TO
+  column whole at the right, no fade at the right or the foot.
+- `web-focus`: Hypotheses Testing's tile with the keyboard's focus ring, inside the web.
+- `web-search`: Chemical - Part 4 chosen, "chemical" typed: the matching tiles (Chemical - Part 3, Chemical - Part 4,
+  Out of Curiosity, Big Customer) with the linked fill, Loyalty Buyout without it.
 - `filter-active`, `filter-done`, `filter-kappa`: the chip on Raised with amber words and its amber bar; only active,
   only done, only Kappa quests; a group with nothing left shows no head.
 - `filter-or`: ACTIVE and KAPPA with Prapor's portrait held (framed in amber): Prapor's active quests alone.

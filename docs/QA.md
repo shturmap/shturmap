@@ -223,8 +223,9 @@ place selected, nudged and saved (the ring at tarkov.dev's place), dragged, said
 values), a new quest's card with a place added and its record accepted, a quest without a wiki page, the list of
 checked quests sorted, filtered, searched and opened, an answered quest answered again, and the map's size and edge
 (f1, f2a to f2c). `quest-view` (2026-12-18) the quest view out of a raid (`quests …`): QUESTS, the list's groups and
-states, the details of a quest in each state, the chips and the trader filter, the search with its unlocks, a layout
-from the log waiting for the pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's
+states, the details of a quest in each state, the web around a quest (since slice 2: a tile chosen, a column too long
+for the place, a deep line scrolled, a tile focused, the search lighting tiles), the chips and the trader filter, the
+search with its unlocks, a layout from the log waiting for the pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's
 desk over the view and a raid taking the window.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for

@@ -1,8 +1,9 @@
-# QA replay of the quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2, §3, §4, §7,
-# §12; slice 1): QUESTS at the rail's head, the list's groups and states from the logs alone, the chips and the trader
-# filter, the search with its unlocks, the details of quests in each state, a layout from the logs waiting for the
-# pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's desk over the view, and a
-# raid taking the window. The quests are tarkov.dev's, by their ids so every language finds them; their states are made
+# QA replay of the quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2, §3, §4, §5,
+# §7, §12; slices 1 and 2): QUESTS at the rail's head, the list's groups and states from the logs alone, the chips and the
+# trader filter, the search with its unlocks, the details of quests in each state, the web around a quest (a tile chosen,
+# a column too long for the place, a deep line scrolled, a tile focused, the search lighting tiles), a layout from the
+# logs waiting for the pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's desk over
+# the view, and a raid taking the window. The quests are tarkov.dev's, by their ids so every language finds them; their states are made
 # up through the fake game's log. A developer build plays it with --dev-view --dev-script; how to run it, and what each
 # still must show: quest-view.md beside this file. Times are in seconds.
 
@@ -52,6 +53,41 @@ quests details end
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\detail-lower
 quests details top
+
+# The web around one quest (slice 2): Chemical - Part 4 with what it needs and leads to (web); Out of Curiosity's tile
+# clicked, the web centred on it (web-tile); The Tarkov Shooter - Part 2, done and active tiles (web-states); Keeper's
+# Word, six needs (web-more: "+ n more" where the place is low); Offensive Reconnaissance, a line six columns deep
+# (web-deep), scrolled to its right end and foot (web-scrolled), one of its tiles focused (web-focus); "chemical" typed,
+# the matching tiles lit (web-search).
+quests choose 597a0f5686f774273b74f676
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web
+quests tile 597a160786f77477531d39d2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web-tile
+quests choose 5bc479e586f7747f376c7da3
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web-states
+quests choose 67a09761e720611a6a01f288
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web-more
+quests choose 67a0970744893b9f3f0d9b68
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web-deep
+quests web right
+quests web end
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web-scrolled
+quests focus 67a0970f05d1611ed90be75d
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web-focus
+quests choose 597a0f5686f774273b74f676
+quests search chemical
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\web-search
+quests esc
+quests choose 63a9b229813bba58a50c9ee5
+wait 1
 
 # The chips, alone and together, and the trader filter with them.
 quests chip active
