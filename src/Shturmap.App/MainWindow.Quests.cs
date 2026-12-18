@@ -315,22 +315,28 @@ public sealed partial class MainWindow
         var inAnswer = _questAnswer?.Quests.Contains(quest) == true;
         var chain = _questAnswer?.Chain ?? (IReadOnlySet<string>)new HashSet<string>();
         var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code, inAnswer, string.Join(' ', chain.Order()));
+        // Its raid brief and the wiki's pictures of its places (§9, §10).
+        var brief = _session.QuestBrief(data, quest);
+        var shelf = _session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), inRaid: false);
         if (_questDetails is { } shown && shown.Details.Card.QuestId == quest)
         {
             if (!Equals(_questDetailsOf, madeOf))
                 shown.Show(details, inAnswer, chain);
+            shown.ShowWiki(brief, shelf);
             _questDetailsOf = madeOf;
             return;
         }
         _questDetailsOf = madeOf;
         var old = _questDetails;
-        var pane = new QuestDetailsPane(details, inAnswer, chain);
+        var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf) { Motion = QuestsMotion };
         pane.Chosen += q => ChooseQuest(q, "details");
         pane.CardAsked += (anchor, q) => _cards.Click(anchor, new CardKey.Quest(q));
         pane.Asked += (question, q) => Ask(question == QuestQuestion.Opens ? QuestAsk.Opens(q) : QuestAsk.Needs(q), "details");
         _questDetails = pane;
         // Keyboard focus in the old details goes to the new ones' scroller; none is taken from another pane (§7).
         var focusInside = old is not null && FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && IsInside(focused, old);
+        // Another quest closes the last one's larger picture with it (§7).
+        old?.CloseLarger(focus: false);
         QuestDetailsHost.Children.Add(pane);
         if (old is not null)
         {
@@ -724,5 +730,6 @@ public sealed partial class MainWindow
 
     public Visibility ShownIfNeither(bool a, bool b) => a || b ? Visibility.Collapsed : Visibility.Visible;
 
-    public Visibility PlanStripShown(IReadOnlyList<TraderChip>? traders, bool planRail) => planRail && traders is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PlanStripShown(IReadOnlyList<TraderChip>? traders, bool planRail, bool raidDetails) =>
+        planRail && !raidDetails && traders is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
 }

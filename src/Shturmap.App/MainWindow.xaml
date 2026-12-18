@@ -212,6 +212,7 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <!-- COMPLETE and PROGRESS quests alike: a quest that only progresses is still this raid's work (owner,
                  2026-10-03); the section heading says which. -->
@@ -220,6 +221,12 @@
             <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
             <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
             <controls:Picture Grid.Column="4" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
+            <!-- The book: the quest details pinned to this quest (docs/QUESTVIEW.md §2, §8). -->
+            <Button Grid.Column="5" Width="24" Height="22" Padding="0" Margin="0,-2,0,0" VerticalAlignment="Top" Click="OnRaidBookClick" Tag="{x:Bind QuestId}"
+                    Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidDetailsBookTip}"
+                    AutomationProperties.Name="{x:Bind local:MainWindow.BookName(Name)}">
+              <FontIcon Glyph="&#xE736;" FontSize="13" Foreground="{StaticResource InkBrush}" />
+            </Button>
           </Grid>
           <ItemsControl ItemsSource="{x:Bind Objectives}" Margin="26,2,0,0">
             <ItemsControl.ItemTemplate>
@@ -869,7 +876,8 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="384" />
+        <!-- 384 DIP, and 440 in a raid, open or closed (docs/QUESTVIEW.md §8, layout A; MainWindow.RaidDetails). -->
+        <ColumnDefinition x:Name="RailColumn" Width="384" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
@@ -939,7 +947,7 @@
             </Button>
           </Grid>
           <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3). -->
-          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}">
+          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
             <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
                  "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
@@ -985,7 +993,7 @@
              width, the portrait and its count scaling down with them, and from ten traders the count stands on the
              portrait as a badge (Rules.TraderStrip). -->
         <ItemsControl x:Name="TraderPortraits" Grid.Row="1" Margin="16,8,16,0" IsTabStop="False"
-                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.PlanRailUp), Mode=OneWay}">
+                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
@@ -1143,13 +1151,23 @@
              scrolling down in the quest window it gets pushed outside of view. It should always stay on top"). The
              card is drawn in two parts that meet without a seam: this head, open at its foot, and the body below,
              open at its top. -->
-        <StackPanel Grid.Row="2" Margin="16,0,16,0" Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
+        <!-- While the raid's quest details are open (docs/QUESTVIEW.md §8) the head stands alone at the rail's top, 8 DIP
+             down and 14 in, the clock at its right without MIN IN or its rule (MainWindow.RaidDetails, LayRaidHead). -->
+        <StackPanel x:Name="RaidHeadOuter" Grid.Row="2" Margin="16,0,16,0" Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
           <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintInRaid(ViewModel.Hint, ViewModel.InRaid), Mode=OneWay}"
-                     Style="{StaticResource NoteText}" Margin="0,16,0,0" TextWrapping="Wrap" />
-          <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidHeading}" Margin="0,18,0,6" />
+                     Style="{StaticResource NoteText}" Margin="0,16,0,0" TextWrapping="Wrap" x:Name="RaidHint" />
+          <TextBlock x:Name="RaidEyebrow" Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidHeading}" Margin="0,18,0,6" />
           <Border x:Name="RaidHead" Padding="14,12,14,6" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1,1,1,0">
-            <StackPanel Spacing="3">
-              <Grid>
+            <Grid x:Name="RaidHeadLayout" RowSpacing="3" ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <Grid Grid.ColumnSpan="2" x:Name="RaidTitleRow">
                 <TextBlock Text="{x:Bind ViewModel.RaidTitle, Mode=OneWay}" Style="{StaticResource TitleText}" CharacterSpacing="60" />
                 <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"
                            Visibility="{x:Bind ShownIfNot(ViewModel.SideSwitchable), Mode=OneWay}"
@@ -1169,8 +1187,8 @@
                    right under the map's name, over a rule of the raid's length (owner, 2026-10-04: "This is crucial
                    information"; 2026-10-05: "should be more visible ... a prominent item in the UI"). It changes once
                    a minute, without motion (Controls.RaidClock, Rules.RaidTime). -->
-              <controls:RaidClock Reading="{x:Bind ViewModel.RaidClock, Mode=OneWay}" />
-            </StackPanel>
+              <controls:RaidClock x:Name="RaidClockView" Grid.Row="1" Grid.ColumnSpan="2" Reading="{x:Bind ViewModel.RaidClock, Mode=OneWay}" />
+            </Grid>
           </Border>
         </StackPanel>
         <!-- The rail's typeface and ink are set here: the app's implicit TextBlock style doesn't reach text inside the
@@ -1180,7 +1198,7 @@
              group per trader. -->
         <controls:QuestRows x:Name="QuestListRows" Grid.Row="3" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}" />
         <ScrollViewer x:Name="RailScroll" Grid.Row="3" Padding="{x:Bind RailPadding(ViewModel.DeskUp), Mode=OneWay}" ViewChanged="OnRailScrolled"
-                      Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}"
+                      Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidListsHidden), Mode=OneWay}"
                       FontFamily="{StaticResource UiFont}" Foreground="{StaticResource InkBrush}">
           <StackPanel>
             <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintOutsideRaid(ViewModel.Hint, ViewModel.InRaid, ViewModel.DeskUp), Mode=OneWay}"
@@ -1781,6 +1799,9 @@
             </ScrollViewer>
           </Border>
         </Grid>
+        <!-- The raid's quest details over the raid card's lists (docs/QUESTVIEW.md §8, layout A): they slide in from the
+             rail's left edge and out to it (MainWindow.RaidDetails). -->
+        <controls:RaidDetailsPane x:Name="RaidPane" Grid.Row="3" Grid.RowSpan="2" Visibility="Collapsed" />
       </Grid>
 
       <!-- The map. -->
@@ -2116,6 +2137,16 @@
         </StackPanel>
 
         <!-- Inside the grid's strips while the grid shows, as the notes and the foot are (MainWindow.Grid, PlaceInsideGrid). -->
+        <!-- Quest details, at the map's top right clear of its buttons, while the raid's details are closed (docs/QUESTVIEW.md
+             §2, §8): it opens them again on the pinned or nearest quest. -->
+        <Button x:Name="RaidDetailsButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,164,0" Padding="10,5" Visibility="Collapsed"
+                Click="OnRaidDetailsButtonClick" BorderBrush="{StaticResource LineStrongBrush}" Background="{StaticResource CardBrush}"
+                AutomationProperties.Name="{x:Bind local:ViewTexts.RaidDetailsOpen}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <FontIcon Glyph="&#xE736;" FontSize="13" Foreground="{StaticResource InkBrush}" />
+            <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsOpen}" FontSize="12.5" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
         <StackPanel x:Name="MapControls" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" Spacing="4" Visibility="{x:Bind ShownIfNeither(ViewModel.DeskUp, ViewModel.QuestsUp), Mode=OneWay}">
           <!-- Floors, top first. Shturmap shows yours (dot) from each screenshot; a pick here holds until the next one. It
                steps aside unseen, keeping its place (ShowFloors). -->

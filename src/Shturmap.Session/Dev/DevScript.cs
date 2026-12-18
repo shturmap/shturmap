@@ -91,7 +91,8 @@ public static class DevScript
         ["quests"] = "[show] | plan | choose <quest id or name> | card <quest id or name> | search [<text>] | chip active|couldstart|done|kappa "
             + "| trader [<trader's name or id>] | map <map's name>|all | filters clear "
             + "| scroll top|end|<dip> | details top|end|<dip> | tile <quest id or name> | focus <quest id or name> | web left|right|top|end|<x> <y> | esc "
-            + "| pointer on|off | ask needs|opens [<quest id or name>] | ask kappa | ask unlock [<n>] | answer clear | later | done | graph first|goal: "
+            + "| pointer on|off | ask needs|opens [<quest id or name>] | ask kappa | ask unlock [<n>] | answer clear | later | done | graph first|goal "
+            + "| picture <n>|close: "
             + "the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
             + "a quest chosen as a click on its row does; card, a quest card's IN THE QUEST WEB → clicked (the filters that would hide it cleared, its row focused); "
             + "search, the words typed into its field (alone, the field emptied); chip, a filter clicked; trader, a portrait clicked (alone, the trader filter lifted); "
@@ -102,7 +103,15 @@ public static class DevScript
             + "map, the map menu's choice (all, All maps); filters clear, Clear filters clicked; ask, a question asked: What do I still need? or What does "
             + "it open? for the quest (alone, the chosen one), Kappa's What's left?, an unlock row's What do I still need? (the n-th, from 1); answer clear, "
             + "Clear answer clicked; later, Show or Hide later quests clicked; done, the goal graph's done quests shown or folded; graph, First steps or Go to "
-            + "goal → clicked (slice 3, 2026-12-18)",
+            + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture shown larger, or the larger one closed (§10)",
+        ["raid"] = "pin|book <quest id or name> | tab <n> | unpin | close | esc | open | done | picture <n>|close: the raid's quest details "
+            + "(docs/QUESTVIEW.md §8) as the player drives them: Pin (or a strip tab, the n-th from 1, or the raid card's book) pins that quest and "
+            + "opens them; unpin, Unpin; close, Close details; esc, Esc as the window takes it; open, Quest details on the map; done, the done "
+            + "objectives' row clicked; picture, the n-th landmark shown larger, or the larger one closed",
+        ["wiki"] = "demo <quest id or name> | active [...] | pictures shown|loading|failed|offline|mixed | off: made-up raid briefs and "
+            + "wiki pictures (drawn here, never the game's) for those quests (active: every quest the log shows active) in place of the corrections file's (docs/QUESTVIEW.md §9, §10), "
+            + "their pictures shown, loading, failed, offline with none kept, or mixed (each set's first shown, its second failed, the rest "
+            + "loading); off, the corrections file's again",
         ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
             + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
         ["tasks"] = "[<n>] [ended]: the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, n made-up tasks (3; at most 9: "
@@ -163,8 +172,30 @@ public static class DevScript
         "scroll" or "details" => step.Args.Count == 2 && (step.Arg(1).ToLowerInvariant() is "top" or "end"
             || double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
         "pointer" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "on" or "off",
+        "picture" => step.Args.Count == 2 && (step.Arg(1).Equals("close", StringComparison.OrdinalIgnoreCase)
+            || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k >= 1),
         "web" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "left" or "right" or "top" or "end"
             || step.Args.Count == 3 && step.Args.Skip(1).All(a => double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
+        _ => false,
+    };
+
+    /// <summary>Whether a <c>raid</c> step reads: a known act with what it takes.</summary>
+    public static bool RaidReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "pin" or "book" => step.Args.Count >= 2,
+        "tab" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1,
+        "unpin" or "close" or "esc" or "open" or "done" => step.Args.Count == 1,
+        "picture" => step.Args.Count == 2 && (step.Arg(1).Equals("close", StringComparison.OrdinalIgnoreCase)
+            || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k >= 1),
+        _ => false,
+    };
+
+    /// <summary>Whether a <c>wiki</c> step reads.</summary>
+    public static bool WikiReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "demo" => step.Args.Count >= 2,
+        "pictures" => step.Args.Count == 2 && Enum.TryParse<DevPictureState>(step.Arg(1), ignoreCase: true, out _),
+        "off" => step.Args.Count == 1,
         _ => false,
     };
 
@@ -534,7 +565,17 @@ public static class DevScript
             {
                 errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], "
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
-                    + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done or graph first|goal");
+                    + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal or picture <n>|close");
+                continue;
+            }
+            if (verb == "raid" && !RaidReads(step))
+            {
+                errors.Add($"line {i + 1}: 'raid' takes pin <quest>, book <quest>, tab <n>, unpin, close, esc, open, done or picture <n>|close");
+                continue;
+            }
+            if (verb == "wiki" && !WikiReads(step))
+            {
+                errors.Add($"line {i + 1}: 'wiki' takes demo <quest> [<quest> ...], pictures shown|loading|failed|offline|mixed or off");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)

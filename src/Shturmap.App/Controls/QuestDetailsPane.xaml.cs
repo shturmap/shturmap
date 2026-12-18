@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
+using Shturmap.Data.Wiki;
 using Shturmap.Session;
 
 namespace Shturmap.App.Controls;
@@ -12,16 +13,154 @@ public sealed record QuestChipItem(QuestLink Link, bool OnChain);
 
 /// <summary>
 /// The chosen quest's details out of a raid (docs/QUESTVIEW.md §7): its head with the state and where it came from, its
-/// questions, what it needs, its objectives, what to bring, what it unlocks and its wiki page. Without the raid brief (§9),
-/// pictures (§10) and the sources line (§11), which come later. The name opens the quest card, which stays the place for
-/// ticks and notes.
+/// questions, its raid brief (§9), what it needs, its objectives with the wiki's pictures of their places (§10), what to
+/// bring, what it unlocks and its wiki page. Without the sources line (§11), which comes later. The name opens the quest
+/// card, which stays the place for ticks and notes. A picture shown larger takes the details' place until it is closed.
 /// </summary>
 public sealed partial class QuestDetailsPane : UserControl
 {
-    public QuestDetailsPane(QuestDetails details, bool inAnswer = false, IReadOnlySet<string>? chain = null)
+    public QuestDetailsPane(QuestDetails details, bool inAnswer = false, IReadOnlySet<string>? chain = null, RaidBrief? brief = null,
+        PictureShelf? shelf = null)
     {
         Take(details, inAnswer, chain);
         InitializeComponent();
+        TakeWiki(brief, shelf ?? PictureShelf.None);
+    }
+
+    /// <summary>Whether the loading sweep moves (§12): off with Windows' animation effects off and in a still.</summary>
+    public bool Motion { get; set; } = true;
+
+    private RaidBrief? _brief;
+    private PictureShelf _shelf = PictureShelf.None;
+
+    // The objectives' picture slots as their rows are made; filled again when the shelf changes.
+    private readonly List<StackPanel> _slots = [];
+
+    /// <summary>The larger picture on screen, or null.</summary>
+    private LargerPictureView? _larger;
+    private PictureFrame? _largerFrame;
+
+    /// <summary>The picture shown larger in the details' place, or null.</summary>
+    public FrameworkElement? Larger => _larger;
+
+    /// <summary>The brief and the pictures again: a picture loaded, failed, or the connection went.</summary>
+    public void ShowWiki(RaidBrief? brief, PictureShelf shelf)
+    {
+        if (Equals(brief, _brief) && SameShelf(shelf, _shelf))
+            return;
+        TakeWiki(brief, shelf);
+    }
+
+    private static bool SameShelf(PictureShelf a, PictureShelf b) =>
+        a.OfflineLine == b.OfflineLine && a.Sets.Count == b.Sets.Count
+        && a.Sets.Zip(b.Sets).All(p => p.First.Set == p.Second.Set && p.First.Frames.SequenceEqual(p.Second.Frames));
+
+    private void TakeWiki(RaidBrief? brief, PictureShelf shelf)
+    {
+        _brief = brief;
+        _shelf = shelf;
+        BriefHost.Child = brief is null ? null : new BriefView(brief, inRaid: false, compact: false);
+        BriefHost.Visibility = brief is null ? Visibility.Collapsed : Visibility.Visible;
+        PicturesOffline.Text = shelf.OfflineLine ?? "";
+        PicturesOffline.Visibility = shelf.OfflineLine is null ? Visibility.Collapsed : Visibility.Visible;
+        _slots.RemoveAll(slot => !slot.IsLoaded);
+        foreach (var slot in _slots)
+            Fill(slot);
+        // A larger picture whose frame is gone, or no longer shown, closes (§7).
+        if (_largerFrame is { } open && !shelf.Sets.SelectMany(set => set.Frames).Any(f => f.Picture == open.Picture && f.State == PictureFrameState.Picture))
+            CloseLarger();
+    }
+
+    private void OnPicturesSlotLoaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is not StackPanel slot || _slots.Contains(slot))
+            return;
+        _slots.Add(slot);
+        Fill(slot);
+    }
+
+    // The objective's sets, two frames to a row; nothing where it has none (no empty frame, §10).
+    private void Fill(StackPanel slot)
+    {
+        slot.Children.Clear();
+        if (slot.Tag is not string objective)
+            return;
+        foreach (var set in _shelf.Sets.Where(set => set.Set.Objective == objective))
+        {
+            var frames = set.Frames.Select(f =>
+            {
+                var view = new PictureFrameView(f, inRaid: false, Motion);
+                view.Opened += OpenLarger;
+                return view;
+            });
+            slot.Children.Add(new PictureRows(frames));
+        }
+        slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
+    }
+
+    // A picture larger in the details' place: it fades in over 180 ms (§12), its Close taking the focus (§10).
+    private void OpenLarger(PictureFrameView frame)
+    {
+        var objective = Details.Card.Objectives.FirstOrDefault(o => o.ObjectiveId == frame.Frame.Picture.Objective);
+        var context = QuestPictureShelf.Context(objective?.Text ?? "", objective?.Where ?? "", null);
+        var larger = new LargerPictureView(Details.Name, frame.Frame, context, new Thickness(16, 12, 16, 24));
+        larger.Closed += () => CloseLarger();
+        _larger = larger;
+        _largerFrame = frame.Frame;
+        LargerHost.Child = larger;
+        LargerHost.Visibility = Visibility.Visible;
+        Scroller.Visibility = Visibility.Collapsed;
+        if (Motion)
+        {
+            larger.Opacity = 0;
+            QuestMotion.Run(larger, null, null, 1, 180, QuestMotion.Out);
+        }
+        larger.CloseButton.Loaded += (_, _) => larger.CloseButton.Focus(FocusState.Programmatic);
+        Study.Ui("picture.larger", ("quest", Details.Card.QuestId), ("file", frame.Frame.Picture.File), ("from", "questview"));
+    }
+
+    /// <summary>Closes the larger picture at once, the focus back on its picture where it still stands, else on the
+    /// details' scroller (§7, §10); false when none was open.</summary>
+    public bool CloseLarger(bool focus = true)
+    {
+        if (_larger is null)
+            return false;
+        var frame = _largerFrame;
+        _larger = null;
+        _largerFrame = null;
+        LargerHost.Child = null;
+        LargerHost.Visibility = Visibility.Collapsed;
+        Scroller.Visibility = Visibility.Visible;
+        var thumb = _slots.SelectMany(slot => Descendants<PictureFrameView>(slot)).FirstOrDefault(v => v.Frame.Picture == frame?.Picture)?.Thumb;
+        if (!focus)
+            return true;
+        if (thumb is not null)
+            thumb.Focus(FocusState.Programmatic);
+        else
+            Scroller.Focus(FocusState.Programmatic);
+        return true;
+    }
+
+    private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = VisualTreeHelper.GetChild(root, i);
+            if (child is T found)
+                yield return found;
+            foreach (var deeper in Descendants<T>(child))
+                yield return deeper;
+        }
+    }
+
+    /// <summary>The developer script's "quests picture n": the n-th picture shown in the details opened larger.</summary>
+    internal bool OpenPicture(int n)
+    {
+        var frame = _slots.SelectMany(slot => Descendants<PictureFrameView>(slot)).Where(v => v.Thumb is not null).ElementAtOrDefault(n - 1);
+        if (frame is null)
+            return false;
+        OpenLarger(frame);
+        return true;
     }
 
     public QuestDetails Details { get; private set; } = null!;

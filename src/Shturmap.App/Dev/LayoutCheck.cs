@@ -61,7 +61,7 @@ internal sealed class LayoutCheck
     public static readonly IReadOnlySet<string> Layers = new HashSet<string>(StringComparer.Ordinal)
     {
         "TourLayer", "ReportOverlay", "CuePanel", "WhatsNewPlate", MainWindow.HaloName, Controls.Glow.CopyName, "UpdateBandGlow",
-        DeskBoard.MoreBelowName,
+        DeskBoard.MoreBelowName, Controls.BriefView.MarkName,
     };
 
     // How far a box may stick out, in DIP: layout rounding and a hairline's negative margin.

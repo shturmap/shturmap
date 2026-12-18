@@ -244,6 +244,32 @@ snapshot %TEMP%\shturmap-qa\quest-view\answer-cleared
 quests search
 wait 1
 
+# The raid brief and the wiki's pictures in the details (§9, §10), on made-up briefs and pictures drawn by the app (wiki
+# demo; never the wiki's or the game's): Chemical - Part 4's brief under its head and its objectives' pictures two to a
+# row (detail-brief); the first shown larger in the details' place (picture-large); closed, the focus back on it; then
+# the pictures loading, failed, offline with none kept, and mixed (pictures-loading, -failed, -offline, -mixed).
+wiki demo active
+quests choose 597a0f5686f774273b74f676
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-brief
+quests picture 1
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\picture-large
+quests picture close
+wiki pictures loading
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\pictures-loading
+wiki pictures failed
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\pictures-failed
+wiki pictures offline
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\pictures-offline
+wiki pictures mixed
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\pictures-mixed
+wiki pictures shown
+
 # A quest card's IN THE QUEST WEB →: in Plan, Chemical - Part 4's card held (card-entry); the link clicked, the view
 # with it chosen, its row in view and focused (card-link).
 quests plan
@@ -270,13 +296,55 @@ quests esc
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\desk-back
 
-# A raid loading takes the window at once; after it, Plan.
+# A raid loading takes the window at once (raid): the rail 440 DIP, the raid card's lists.
+quest here 4
+wait 3
+wiki demo active
 load
 steps
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-view\raid
+# The raid (§8, layout A): before the first position the details open, waiting for it (raid-waiting); at a position
+# Nearest shows the nearest objective's quest (raid-nearest); the strip's second tab pins its quest (raid-pinned); Pin
+# on Chemical - Part 4: a landmark shown larger (raid-picture-large), the pictures offline (raid-pictures-offline) and
+# loading (raid-pictures-loading), its done objectives unfolded after a tick (raid-done); Unpin back to Nearest; Close
+# details: the raid card's lists and Quest details on the map (raid-closed); Shootout Picnic's book opens them pinned
+# to it (raid-book); Esc closes them.
 start
 wait 2
+snapshot %TEMP%\shturmap-qa\quest-view\raid-waiting
+pos -220.21 1.07 -141.94 90
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-view\raid-nearest
+raid tab 2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-pinned
+raid pin 597a0f5686f774273b74f676
+wait 1
+raid picture 1
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-picture-large
+raid picture close
+wiki pictures offline
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-pictures-offline
+wiki pictures loading
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-pictures-loading
+wiki pictures shown
+tick 597a0f5686f774273b74f676 1
+raid done
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-done
+raid unpin
+raid close
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-closed
+raid book 59674cd986f7744ab26e32f2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-book
+raid esc
+wait 1
 end
 wait 7
 snapshot %TEMP%\shturmap-qa\quest-view\after

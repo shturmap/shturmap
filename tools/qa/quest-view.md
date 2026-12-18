@@ -6,9 +6,10 @@ THE QUEST WEB → (§2); the list with its groups, states from the logs alone, c
 search with its unlocks (§4); the chosen quest's details (§7); their motions (§12) and texts (§13). Slice 2 adds the web around one quest (§5). Slice 3
 adds the map menu, Could start and Not seen yet, two quests of one name told apart, Kappa by the 1.0 rule (§3), the
 search header's count and Clear search (§4), the web's fit without sideways scrolling (§5), the answers and the goal
-graph (§6) and the details' questions (§7). The raid's details (§8), the briefs (§9) and the pictures (§10) come later,
-and so do Lightkeeper's goal row, story chapters and quests known only to the wiki, which need the corrections file:
-no still shows them.
+graph (§6) and the details' questions (§7). Layout A adds the raid's details (§8), the raid briefs (§9) and the wiki's
+pictures (§10), in the details out of a raid and in the raid's rail; the briefs and pictures here are made up and drawn by
+the app (`wiki demo`), never the wiki's or the game's. Lightkeeper's goal row, story chapters and quests known only to
+the wiki need the corrections file's routes and quests: no still shows them.
 
 `quest-view.devscript` replays it on the fake game: the quests are tarkov.dev's, named by their ids so every language
 finds them, and their states are made up through the fake game's log (two done, four active, one failed, one started
@@ -151,5 +152,35 @@ web's edges may cut tiles where it scrolls.
 - `answer-cleared`: Esc: the list back with the search's line and groups; no header, no middle head.
 - `desk-over`: the made-up desk's reading over the quest view: the desk in the map's place, DESK chosen.
 - `desk-back`: Esc on that desk: the quest view again, as it was.
-- `raid`: a raid loading took the window: the raid card, no switch.
-- `after`: the raid over: Plan.
+- `detail-brief`: Chemical - Part 4's details: under the questions, RAID BRIEF on Panel with its LineStrong bar, three
+  lines each ending in an Amber [n], "From the wiki · CC BY-NC-SA 3.0"; under the first objective two drawn pictures side
+  by side at 16 : 9 in LineStrong frames, each with its caption and "Picture: {uploader}, Escape from Tarkov Wiki ·
+  {licence}" (the second without its licence, its caption the file's title); under the second objective one picture.
+- `picture-large`: the first picture in the details' place: "Chemical - Part 4 · picture 1 of 2" with CLOSE, the picture
+  across the width, its caption, credit, OPEN ON THE WIKI ↗ and the objective's line; the web unchanged.
+- `pictures-loading`: each frame "Loading picture…" in Muted (a still draws no sweep); captions and credits kept.
+- `pictures-failed`: each frame the sign, "Picture didn't load." and OPEN ON THE WIKI ↗.
+- `pictures-offline`: no frame; one line under the objectives, "Pictures need the internet; everything else here works
+  without them.".
+- `pictures-mixed`: each set's first picture drawn, its second failed, nothing empty.
+- `raid`: a raid loading took the window: the rail 440 DIP wide, the raid card; no switch.
+- `raid-waiting`: the raid started, no position yet: the head alone at the rail's top (CUSTOMS, PMC, the minutes and MIN
+  LEFT at its right, no MIN IN and no rule; no MAP list or THIS RAID), NEXT and EXIT, a LineStrong rule, NEAREST with Pin
+  (off) and Close details, and "Waiting for your position"; no Quest details on the map.
+- `raid-nearest`: a position: the strip's tabs (the shown first, its 3 DIP Ink foot line, After, the picks), the shown
+  quest's head with its portrait, "{trader} · Active · from the game log", its brief, OPEN OBJECTIVES with "Fix n s ago",
+  each placed objective's distance in Amber 22 over its direction, BRING, LANDMARKS two to a row at 64 DIP. Nothing
+  scrolls sideways; a strip that doesn't fit wraps into rows.
+- `raid-pinned`: the second tab clicked: PINNED with the pin mark on Raised with its Ink bar, Unpin, the tab PINNED, the
+  name bold.
+- `raid-picture-large`: Chemical - Part 4 pinned, its first landmark in the quest's place: the head with CLOSE, the
+  picture, caption, credit, OPEN ON THE WIKI ↗, the objective's line; the band and the strip stay.
+- `raid-pictures-offline`: no frame; "No pictures: they were fetched before the raid only where there was a connection."
+  under LANDMARKS.
+- `raid-pictures-loading`: the landmarks' frames "Loading picture…".
+- `raid-done`: Chemical - Part 4's first objective ticked: it left OPEN OBJECTIVES, "Done objectives · 1" unfolded with
+  its "DONE · TICKED BY YOU" line.
+- `raid-closed`: Unpin, then Close details: the raid card back in the 440 DIP rail with THIS RAID, its lists and a book
+  on each quest's line; QUEST DETAILS at the map's top right.
+- `raid-book`: Shootout Picnic's book: the details open again, PINNED on it, its objectives "Anywhere".
+- `after`: Esc closed the details; the raid over: Plan, the rail 384 DIP.

@@ -127,6 +127,12 @@ public sealed partial class MainWindow
             case "done":
                 ToggleDone();
                 break;
+            case "picture":
+                if (arg == "close")
+                    _questDetails?.CloseLarger();
+                else if (_questDetails is null || !_questDetails.OpenPicture(int.Parse(arg, CultureInfo.InvariantCulture)))
+                    return $"quests picture {arg}: no such picture in the details";
+                break;
             case "graph":
                 if (_questAnswer is not { Graph: { Straight: false } graph })
                     return $"quests graph {arg}: no goal graph";

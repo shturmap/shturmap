@@ -39,6 +39,8 @@
 
   <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
        nothing is cut. -->
+  <!-- A larger picture takes the details' place while open (§10); the details stand under it, hidden, where they were. -->
+  <Grid>
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="True"
                 AutomationProperties.Name="{x:Bind Details.Card.Name}">
     <StackPanel x:Name="Body" Padding="16,12,16,24" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
@@ -79,6 +81,9 @@
           <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskOpens}" TextWrapping="Wrap" />
         </Button>
       </controls:WrapRow>
+
+      <!-- The raid brief where the quest has one (§9): under the head, always. -->
+      <Border x:Name="BriefHost" Margin="0,-4,0,0" />
 
       <!-- NEEDS: a chip per quest it needs, or that it is the first of its line; then its level and trader gates. While the
            quest stands as a row of the shown answer, only that its needs and gates are in the list (§7). -->
@@ -129,6 +134,8 @@
                   </StackPanel>
                   <TextBlock Text="{x:Bind Ticked}" Style="{StaticResource StatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
                              Visibility="{x:Bind controls:QuestCard.ShownIf(Ticked)}" />
+                  <!-- The wiki's pictures of its place (§10), two to a row, filled from the details' shelf. -->
+                  <StackPanel Tag="{x:Bind ObjectiveId}" Loaded="OnPicturesSlotLoaded" Spacing="8" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                   <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="30" Visibility="{x:Bind controls:QuestCard.ShownIf(ItemId)}" />
@@ -139,6 +146,8 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- No picture can be had: one line in place of all the frames (§10, *States*). -->
+        <TextBlock x:Name="PicturesOffline" Style="{StaticResource NoteText}" Margin="0,4,0,0" Visibility="Collapsed" />
       </StackPanel>
 
       <!-- BRING: today's rows for the quest, with what Shturmap learned of having it. -->
@@ -212,4 +221,6 @@
       </HyperlinkButton>
     </StackPanel>
   </ScrollViewer>
+  <Border x:Name="LargerHost" Visibility="Collapsed" />
+  </Grid>
 </UserControl>

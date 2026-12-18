@@ -58,6 +58,14 @@ the web's fit without sideways scrolling (§5), the answers and the goal graph (
 motions (§12) and texts (§13). Lightkeeper's goal row and answer wait for his route in the corrections file (§6), as
 before. The rulings this slice made stand under *As built* in §6.
 
+**Built in a raid, layout A, with the briefs and pictures** *(build ruling, 2026-12-18)*: §8's raid layout on the
+choice of `RaidDetails` (the rail 440 DIP, the head, NEXT and EXIT, the mode band, the quest strip wrapping into rows, the
+quest, Nearest and Pinned, Quest details on the map and the raid card's books, focus, the open, close and quest-change
+motions of §12 and the texts of §13), and §9's briefs and §10's pictures in the details out of a raid and in the raid's
+rail, with the larger view, the credits and the offline lines. The rulings this made stand under *As built* in §8 and
+§10. Not built yet: the strip's tabs travelling (§12), the details' sources line (§7), and a pin keeping its last details
+when the catalogue drops its quest (§8).
+
 **Answers and the goal graph** (owner, 2026-12-18, from the quests mock-up v4, after four rounds that day): the list
 leads; a question turns it into its complete answer; a goal graph in the middle explains an answer that branches or
 joins. They replace the ways of the earlier §6 and their line at the search. There is no overview of the whole quest
@@ -792,6 +800,22 @@ wide window retains the wide form and uses its details scroller. A quest without
 slot or substitute place line in the compact form. No page or picture ever rotates by itself; larger text, unfolded done
 objectives or a larger picture scroll inside the details.
 
+**As built, the raid** *(build ruling, 2026-12-18)*: where §8, §12 and §13 are silent:
+- *The head while open*: the map's name and side at its left, the clock at its right; the RAID heading, the hint, the MAP
+  list and the trader strip give way with the lists. The lists stay under the details while they slide in and are hidden
+  once they stand; a closing shows them before the details slide out.
+- *Where*: the data names an objective's maps, not a place's name, so the line under an objective is the quest card's
+  (its maps, or nothing where its text names them). Without a place on this map an objective says `After raid` for a
+  trader's hand-over, `Anywhere` for one of this map or of any map, and another map's name otherwise (§11, 2026-12-13).
+  Placed objectives come first, nearest first, then the others in the card's order.
+- *Bring*: the quest card's rows for the quest without their sources' prices; the compact form keeps cells and names.
+- *Fix {age} ago* follows the status bar's age as it ticks; a new position changes the readouts at once, without motion.
+- *Done objectives* unfold and fold with a click on their row, kept while the quest stays shown.
+- *The strip* names each quest by the data's name; a tab's least width is its longest word, so a long name wraps within
+  its tab and tabs wrap into rows.
+- *The quest changing*: the new contents rise from 6 DIP below over 220 ms (in-out) while the old fade over them in 132 ms
+  (out); with effects off and in a still both stand at once.
+
 ## 9. The raid brief
 
 - **What**: two or three short lines per quest, where exactly, what to bring and the catch, written per quest by a
@@ -862,6 +886,16 @@ objectives or a larger picture scroll inside the details.
   the scroller's anchor, offset and focus. Apply a completion only to its matching quest/objective/place/picture
   identity and current pane/data generation; results for a closed/replaced pane cannot change it, reopen it or
   announce themselves. The unchanged reserved frame also applies with effects off.
+
+**As built, the brief and the pictures** *(build ruling, 2026-12-18)*:
+- *The brief out of a raid* stands under the head's questions, which belong to the head (§3, §7). A source mark is inline
+  after its line's last word.
+- *Pictures out of a raid* stand under their objective's text, each set two to a row across the text's width; where
+  none can be had, the offline line stands once under the objectives. *In a raid*, the landmarks are the open
+  objectives' sets, one per place (a set without a place is its objective's own), two to a row.
+- *The larger view* names its objective and the objective's maps (the data has no place names); a click outside it, Esc
+  or Close closes it, the focus back on its picture, else on the details' scroller.
+- *A loading frame* is not a button; a failed frame's own link is the way to the wiki. Only a shown picture opens larger.
 
 ## 11. Open before building
 

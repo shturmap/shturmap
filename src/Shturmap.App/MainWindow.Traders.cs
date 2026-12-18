@@ -72,7 +72,8 @@ public sealed partial class MainWindow
     // The rail's inner width the strip has: the rail's column less its border and the strip's margins (351 DIP).
     private double StripWidth()
     {
-        var rail = Rail.ActualWidth > 0 ? Rail.ActualWidth : ((Grid)Rail.Parent).ColumnDefinitions[0].Width.Value;
+        // The rail's column, which a raid widens at once (docs/QUESTVIEW.md §8), while the rail's own width follows a layout later.
+        var rail = RailColumn.Width.Value;
         return rail - Rail.BorderThickness.Left - Rail.BorderThickness.Right - TraderPortraits.Margin.Left - TraderPortraits.Margin.Right;
     }
 
@@ -108,6 +109,11 @@ public sealed partial class MainWindow
         var (held, closeCards) = TraderFocus.Escape(_heldTrader, _cards.Cards.Count > 0);
         if (closeCards)
             _cards.CloseAll();
+        // A picture shown larger closes first (docs/QUESTVIEW.md §10); in a raid then the quest details (§8).
+        else if (_questsChosen && _questDetails?.CloseLarger() == true)
+            return;
+        else if (ViewModel.InRaid && EscapeRaidDetails())
+            return;
         else if (_questsChosen && _questAsk is not null)
             ClearAnswer("esc");
         else if (_questsChosen)
