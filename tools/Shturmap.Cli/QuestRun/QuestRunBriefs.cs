@@ -105,7 +105,7 @@ internal static partial class QuestRunBriefs
 
     /// <summary>Why a brief answer fails, or null: its lines' count and length, each line's section one of the
     /// question's, and each number and proper name in a line held by that section, the quest's name, its objectives or
-    /// its keys and items. A name's possessive ("Reserve's") or plural s ("PMCs") is held where the name is.</summary>
+    /// its keys and items with their counts. A name's possessive ("Reserve's") or plural s ("PMCs") is held where the name is.</summary>
     public static string? Problem(JsonObject input, JsonNode answer)
     {
         if (answer is not JsonObject brief || brief["lines"] is not JsonArray lines)
@@ -116,7 +116,7 @@ internal static partial class QuestRunBriefs
             .ToDictionary(s => s["section"]!.GetValue<string>(), s => s["text"]!.GetValue<string>(), StringComparer.Ordinal);
         var also = string.Join(" ", (input["objectives"] as JsonArray ?? []).Select(o => o?.GetValue<string>()).Append(input["quest"]?.GetValue<string>())
             .Concat((input["keys"] as JsonArray ?? []).Select(k => k?.GetValue<string>()))
-            .Concat((input["items"] as JsonArray ?? []).Select(i => i?["name"]?.GetValue<string>())));
+            .Concat((input["items"] as JsonArray ?? []).Select(i => $"{i?["name"]?.GetValue<string>()} {i?["count"]?.ToJsonString()}")));
         for (var i = 0; i < lines.Count; i++)
         {
             if (lines[i] is not JsonObject line || line["text"] is not JsonValue t || !t.TryGetValue<string>(out var text)

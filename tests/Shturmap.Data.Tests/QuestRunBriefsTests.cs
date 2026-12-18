@@ -96,6 +96,7 @@ public sealed class QuestRunBriefsTests : IDisposable
         Assert.Equal(("Made-up crate", 1), (question.Input["items"]![0]!["name"]!.GetValue<string>(), question.Input["items"]![0]!["count"]!.GetValue<int>()));
         Assert.NotEqual(plain.InputHash, question.InputHash);
         Assert.Null(QuestRunBriefs.Problem(question.Input, Brief(("Bring the Pump room 306 key for the locked door.", "Guide"), ("Second floor of the Old Mill.", "Guide"))));
+        Assert.Null(QuestRunBriefs.Problem(question.Input, Brief(("Find 1 Made-up crate on the second floor.", "Guide"), ("Second floor of the Old Mill.", "Guide"))));
         Assert.Contains("306 is not in Guide", QuestRunBriefs.Problem(plain.Input, Brief(("Bring the Pump room 306 key for the locked door.", "Guide"), ("Check the crate.", "Guide"))));
     }
 
