@@ -379,4 +379,64 @@ public sealed class QuestRunJudgeTests : IDisposable
         var cat = new Catalogue([], [], new Dictionary<string, string>(), null, new Dictionary<string, string> { [C(90)] = "Made-up quest thing" });
         Assert.Equal(("Made-up quest thing", C(91)), (cat.ItemName(C(90)), cat.ItemName(C(91))));
     }
+
+    private static JsonObject Alike(string id, int part, string zone, int? after = null)
+    {
+        var c = new JsonObject { ["id"] = id, ["step"] = "s" + part, ["part"] = part, ["type"] = "visit", ["count"] = 1, ["zones"] = new JsonArray(zone), ["order"] = 1 };
+        if (after is { } a)
+            c["after"] = new JsonArray(new JsonObject { ["part"] = a, ["state"] = "completed" });
+        return c;
+    }
+
+    [Fact]
+    public void A_line_may_match_a_set_of_alternatives_only_when_they_are_alike_and_none_follows_another()
+    {
+        // Parts 36, 42 and 45 repeat one visit; part 50 follows 36, so neither stays; part 2's zone differs.
+        var input = new JsonObject
+        {
+            ["chapter"] = Chapter, ["line"] = "The made-up shared exit",
+            ["candidates"] = new JsonArray(Alike(C(71), 36, "zone_x"), Alike(C(72), 42, "zone_x"), Alike(C(73), 45, "zone_x"), Alike(C(74), 50, "zone_x", 36),
+                Alike(C(75), 2, "zone_y")),
+        };
+        var question = QuestRunJudge.Make("match", "7001", "shared", input, [C(71), C(72), C(73), C(74), C(75)]);
+        Assert.Equal([[C(72), C(73)]], QuestRunJudge.Alternatives(question));
+        var book = new JudgementBook([]);
+        book.Pending.Add(question);
+        QuestRunJudge.Write(_root, book);
+        Assert.Contains($"\"alternatives\":[[\"{C(72)}\",\"{C(73)}\"]]", File.ReadAllText(QuestRunJudge.Export(_root, 20, null).Files[0]), StringComparison.Ordinal);
+        JsonObject Set(params string[] ids) => new() { ["key"] = question.Key, ["answer"] = new JsonArray([.. ids.Select(i => (JsonNode)i)]), ["why"] = "made-up reason" };
+        foreach (var bad in new[] { Set(C(71), C(72)), Set(C(72)), Set(C(72), C(72)), Set(C(72), C(75)) })
+            Assert.Contains("alternatives group", Assert.Throws<ArgumentException>(() => QuestRunJudge.Import(_root, Lines(bad), "test-model")).Message,
+                StringComparison.Ordinal);
+        Assert.Equal(1, QuestRunJudge.Import(_root, Lines(Set(C(73), C(72))), "test-model"));
+    }
+
+    [Fact]
+    public void A_set_answer_matches_the_line_to_each_alternative()
+    {
+        const string chapter = "bbbbbbbbbbbbbbbbbbbb0051", stepA = "bbbbbbbbbbbbbbbbbbbb0052", stepB = "bbbbbbbbbbbbbbbbbbbb0053";
+        static JsonObject Quest(string id, string name, JsonArray finish) => new()
+        {
+            ["_id"] = id, ["isStoryQuest"] = true, ["location"] = "any", ["traderId"] = "",
+            ["localization"] = new JsonObject { ["en"] = new JsonObject { [id + " name"] = name } },
+            ["conditions"] = new JsonObject { ["AvailableForStart"] = new JsonArray(), ["AvailableForFinish"] = finish, ["Fail"] = new JsonArray() },
+        };
+        static JsonObject Step(string id, int index) => new() { ["id"] = C(80 + index), ["conditionType"] = "Quest", ["target"] = id, ["status"] = new JsonArray(4), ["index"] = index };
+        static JsonObject Visit(int n) => new() { ["id"] = C(n), ["conditionType"] = "VisitPlace", ["target"] = "zone_alt", ["value"] = 1, ["index"] = 0, ["parentId"] = "" };
+        var templates = new JsonObject
+        {
+            [chapter] = Quest(chapter, "Alt Chapter", new JsonArray(Step(stepA, 0), Step(stepB, 1))),
+            [stepA] = Quest(stepA, "", new JsonArray(Visit(61))), [stepB] = Quest(stepB, "", new JsonArray(Visit(62))),
+        }.ToJsonString();
+        List<QuestFact> Facts(JudgementBook book) => QuestRunStory.Facts(QuestRunSpt.Parse(templates, MapIds), Spt,
+            [new StoryPage(7002, 7102, "Alt Chapter (story chapter)", "==Objectives==\n* The made-up shared gate\n")], Cat(), Zones(), new QuestRunManifest { Run = 1 }, book)
+            .Select(QuestRunRules.Decide).ToList();
+        var asked = new JudgementBook([]);
+        Facts(asked);
+        var question = Assert.Single(asked.Pending);
+        Assert.Equal([[C(61), C(62)]], QuestRunJudge.Alternatives(question));
+
+        var facts = Facts(new JudgementBook([new(question.Key, question.InputHash, new JsonArray(C(61), C(62)), "made-up reason", "test-model", 1, At)]));
+        Assert.Equal(["line 1", "line 1"], new[] { (stepA, C(61)), (stepB, C(62)) }.Select(x => Fact(facts, x.Item1, QuestRunStory.Objective, x.Item2).Values.Wiki?.Display));
+    }
 }

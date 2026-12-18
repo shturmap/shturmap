@@ -262,6 +262,52 @@ internal static class QuestRunJudge
 
     public static JsonObject Named(string id, string name) => new() { ["id"] = id, ["name"] = name };
 
+    /// <summary>
+    /// The candidates of a match question that one line may match together: objectives in different parts of the chapter
+    /// alike in type, count, items, maps and zones (with an item or a zone), none of whose parts follows another's along
+    /// the candidates' unlock chain (a chapter's endings). A member that follows or precedes another drops out. Read
+    /// from the question's own input, so its hash covers them.
+    /// </summary>
+    public static List<List<string>> Alternatives(Judgement question)
+    {
+        if (question.Type != MatchJudgement || question.Input["candidates"] is not JsonArray candidates)
+            return [];
+        static string Ids(JsonNode? list) => string.Join(",", (list as JsonArray ?? []).Select(x => x is JsonValue v ? v.GetValue<string>() : x?["id"]?.GetValue<string>()));
+        var all = candidates.OfType<JsonObject>().Where(c => c["part"] is not null).Select(c => (Id: c["id"]!.GetValue<string>(),
+            Part: c["part"]!.GetValue<int>(), After: (c["after"] as JsonArray ?? []).Select(a => a!["part"]!.GetValue<int>()).ToList(),
+            Alike: $"{c["type"]}|{c["count"]}|{Ids(c["items"])}|{Ids(c["maps"])}|{Ids(c["zones"])}", Some: c["items"] is not null || c["zones"] is not null)).ToList();
+        var after = all.GroupBy(c => c.Part).ToDictionary(g => g.Key, g => g.SelectMany(c => c.After).ToHashSet());
+        bool Follows(int part, int earlier)
+        {
+            var seen = new HashSet<int>();
+            var next = new Stack<int>([part]);
+            while (next.TryPop(out var p))
+                foreach (var a in after.GetValueOrDefault(p) ?? [])
+                {
+                    if (a == earlier)
+                        return true;
+                    if (seen.Add(a))
+                        next.Push(a);
+                }
+            return false;
+        }
+        var groups = new List<List<string>>();
+        foreach (var alike in all.Where(c => c.Some).GroupBy(c => c.Alike))
+        {
+            var members = alike.ToList();
+            var kept = members.Where(c => members.All(o => o.Id == c.Id || o.Part != c.Part && !Follows(c.Part, o.Part) && !Follows(o.Part, c.Part)))
+                .Select(c => c.Id).ToList();
+            if (kept.Count >= 2)
+                groups.Add(kept);
+        }
+        return groups;
+    }
+
+    /// <summary>The ids of a set answer, or null when it is not an array of distinct ids.</summary>
+    public static List<string>? SetIds(JsonNode? answer) =>
+        answer is JsonArray set && set.All(x => x is JsonValue v && v.TryGetValue<string>(out _))
+        && set.Select(x => x!.GetValue<string>()).ToList() is var ids && ids.Distinct(StringComparer.Ordinal).Count() == ids.Count ? ids : null;
+
     private static string Instruction(string type) => type switch
     {
         MatchJudgement => "Which objective does the wiki line describe? The candidates are the objectives of the chapter that the run could not match "
@@ -269,7 +315,8 @@ internal static class QuestRunJudge
             + "among the step's objectives, and its type, count, items, maps and zone ids. The line gives its position among the page's "
             + "objective lines and the page's sub-heading above it (section), where the page splits the chapter into branches. Answer the "
             + "candidate's id, none if no candidate is what the line describes (a note, a hint, a line about something else), or unsure if you "
-            + "cannot tell.",
+            + "cannot tell. Where a question lists alternatives (alike objectives of parts that do not follow each other, such as a chapter's "
+            + "endings), a line that stands for each of them is answered with a JSON array of their ids, all from one group.",
         ZoneJudgement => "Which game zone is the place of this objective? The line tells where it happens; the candidates are zones of the "
             + "game's files on the objective's map, each with its family (visit, place, flare, kill) and size in metres. Answer one "
             + "candidate's id, none if no candidate fits, or unsure if you cannot tell.",
@@ -354,7 +401,13 @@ internal static class QuestRunJudge
                 input.Remove("candidates");
             var allowed = shared ? "the id of one candidate above, " + string.Join(", ", q.Allowed.Where(a => a is "none" or "unsure"))
                 : string.Join(", ", q.Allowed);
-            text.Append(new JsonObject { ["key"] = q.Key, ["input"] = input, ["allowed"] = allowed }.ToJsonString(Json)).Append('\n');
+            var line = new JsonObject { ["key"] = q.Key, ["input"] = input, ["allowed"] = allowed };
+            if (Alternatives(q) is { Count: > 0 } groups)
+            {
+                line["allowed"] = allowed + ", or a JSON array of the ids of one alternatives group";
+                line["alternatives"] = new JsonArray([.. groups.Select(g => (JsonNode)new JsonArray([.. g.Select(id => (JsonNode)id)]))]);
+            }
+            text.Append(line.ToJsonString(Json)).Append('\n');
         }
         text.Append('\n');
         return text.ToString();
@@ -444,6 +497,9 @@ internal static class QuestRunJudge
     {
         if (answer is JsonValue v && v.TryGetValue<string>(out var word))
             return question.Allowed.Contains(word) ? null : $"answer {word} is not allowed";
+        if (question.Type == MatchJudgement && answer is JsonArray)
+            return SetIds(answer) is { Count: >= 2 } set && Alternatives(question).Any(g => set.All(g.Contains)) ? null
+                : "a set answer needs two or more ids of one alternatives group";
         if (question.Type != ObjectiveJudgement || answer is not JsonObject fields)
             return "the answer must be one allowed word or id";
         if (fields["type"]?.GetValue<string>() is not { } t || !ObjectiveTypes.Contains(t))

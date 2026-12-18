@@ -194,6 +194,18 @@ internal static partial class QuestRunStory
                         byItems.Add(id);
                         byModel++;
                     }
+                    // A line that stands for each of a set of alternatives (a chapter's endings) matches all of them.
+                    else if (QuestRunJudge.SetIds(answer.Answer) is { Count: >= 2 } set
+                        && set.All(i => open.Any(x => x.O.Id == i) && !matchOf.ContainsKey(i)))
+                    {
+                        used.Add(l.Index);
+                        foreach (var i in set)
+                        {
+                            matchOf[i] = l;
+                            byItems.Add(i);
+                        }
+                        byModel++;
+                    }
                 }
                 // Known answers for the model check: lines code matched by their items or maps. Some with their
                 // objective among the candidates, some without it (the answer is none), where no candidate looks alike.
