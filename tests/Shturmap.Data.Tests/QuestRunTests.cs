@@ -192,6 +192,38 @@ public sealed class QuestRunTests
     }
 
     [Fact]
+    public async Task Corrections_use_all_current_facts_when_a_run_appends_no_decisions()
+    {
+        using var f = new Fixture();
+        foreach (var mode in new[] { "pve", "regular" })
+        {
+            var path = Path.Combine(f.DataCache, mode + "_tasks.json");
+            File.WriteAllText(path, File.ReadAllText(path).Replace("quest-a", QuestCorrectionsTests.Quest)
+                .Replace("quest-b", QuestCorrectionsTests.Previous));
+        }
+        f.Wiki.ContentA = "{{Infobox quest\n|previous =\n}}\n==Requirements==\n* Must be level 7\n==Objectives==\n* Test\n";
+        var first = await f.Run();
+        Assert.True(first.Finished);
+        var run1 = Path.Combine(f.Root, "quest-run", "runs", "1");
+        var initial = QuestCorrections.Parse(File.ReadAllText(Path.Combine(run1, "corrections.draft.json")));
+        Assert.Equal(7, Assert.Single(initial.Facts)["value"]!.GetValue<int>());
+        Assert.True(File.Exists(Path.Combine(run1, "corrections.diff.txt")));
+        var decisions = File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "decisions.jsonl"));
+        var second = await f.Run();
+        Assert.Equal(0, second.FactsChanged);
+        Assert.Equal(decisions, File.ReadAllBytes(Path.Combine(f.Root, "quest-run", "decisions.jsonl")));
+        var next = QuestCorrections.Parse(File.ReadAllText(Path.Combine(f.Root, "quest-run", "runs", "2", "corrections.draft.json")));
+        Assert.Equal(2, next.Run);
+        Assert.Equal(initial.Facts.Select(e => e.ToJsonString()), next.Facts.Select(e => e.ToJsonString()));
+        var destination = Path.Combine(f.Root, "published.json");
+        Assert.Equal(1, QuestRunCorrections.Publish(f.Root, destination).Added);
+        Assert.Equal(2, QuestCorrections.Parse(File.ReadAllText(destination)).Run);
+        await f.Run(offline: true, asOf: 1);
+        QuestRunCorrections.Publish(f.Root, destination);
+        Assert.Equal(2, QuestCorrections.Parse(File.ReadAllText(destination)).Run);
+    }
+
+    [Fact]
     public async Task Unchanged_facts_are_carried_without_appending_a_decision()
     {
         using var f = new Fixture();

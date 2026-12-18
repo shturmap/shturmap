@@ -195,6 +195,18 @@ public sealed class GameDataLoader(CachedHttp http)
         var (repairedMaps, repairs) = ExtractRepairs.Apply(Section(mapsData, "maps", ApiJsonContext.Default.DictionaryStringApiMap), extractKeys,
             definitionList, englishNames);
 
+        var loadedTasks = Section(tasksData, "tasks", ApiJsonContext.Default.DictionaryStringApiTask);
+        QuestCorrections.Result? corrections = null;
+        var correctionsPath = Path.Combine(AppContext.BaseDirectory, "quest-corrections.json");
+        if (File.Exists(correctionsPath))
+        {
+            try { corrections = QuestCorrections.Apply(loadedTasks, await File.ReadAllTextAsync(correctionsPath, ct), mode); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                corrections = new(loadedTasks, [], Problem: LoadProblem.Explain(e));
+            }
+        }
+
         return new GameData
         {
             Mode = mode,
@@ -205,7 +217,8 @@ public sealed class GameDataLoader(CachedHttp http)
             ExtractRepairs = repairs,
             ExtractFields = extractFields,
             Mobs = Section(mapsData, "mobs", ApiJsonContext.Default.DictionaryStringApiMob),
-            Tasks = Section(tasksData, "tasks", ApiJsonContext.Default.DictionaryStringApiTask),
+            Tasks = corrections?.Tasks ?? loadedTasks,
+            QuestCorrections = corrections,
             Traders = Section(tradersData, null, ApiJsonContext.Default.DictionaryStringApiTrader),
             ItemNames = itemNames,
             ItemShortNames = shortNames,

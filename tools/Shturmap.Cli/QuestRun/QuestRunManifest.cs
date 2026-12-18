@@ -41,6 +41,8 @@ internal sealed class QuestRunManifest
     public List<SourceItem> Items { get; init; } = [];
     public Dictionary<string, int> Counts { get; init; } = [];
     public List<string> Notes { get; init; } = [];
+    public bool Finished { get; set; }
+    public CorrectionsSummary? Corrections { get; set; }
     public string? FactsPath { get; set; }
     public string? PreviousFactsPath { get; set; }
     public string? PreviousManifestPath { get; set; }

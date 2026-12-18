@@ -10,6 +10,27 @@ internal static class QuestRunCommand
 {
     public static async Task RunAsync(IReadOnlyList<string> args)
     {
+        if (args.Count > 0 && args[0] == "publish" && !args.Contains("--help"))
+        {
+            if (args.Count != 1 && !(args.Count == 3 && args[1] == "--to"))
+            {
+                Console.WriteLine("Usage: quest-run publish [--to <path>] [--data <folder>]");
+                Environment.ExitCode = 1;
+                return;
+            }
+            try
+            {
+                var destination = args.Count == 3 ? args[2] : Path.Combine(QuestRunCorrections.RepositoryRoot()
+                    ?? throw new InvalidOperationException("Repository root not found; give a destination with --to."), "data", "quest-corrections.json");
+                Console.WriteLine(QuestRunCorrections.Summary(QuestRunCorrections.Publish(AppPaths.Default.Root, destination)));
+            }
+            catch (Exception e) when (e is ArgumentException or InvalidOperationException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException)
+            {
+                Console.WriteLine(e.Message.Split(['\r', '\n'])[0]);
+                Environment.ExitCode = 1;
+            }
+            return;
+        }
         if (args.Count > 0 && args[0] == "answer" && !args.Contains("--help"))
         {
             if (args.Count != 3)
@@ -33,7 +54,9 @@ internal static class QuestRunCommand
         if (args.Contains("--help"))
         {
             Console.WriteLine("Usage: quest-run [--offline [--as-of <run>]] [--data <folder outside the repository>]");
-            Console.WriteLine("Writes quest-run/report/index.html, an offline overview of the recorded run.");
+            Console.WriteLine("Writes quest-run/report/index.html and each run's corrections draft and diff.");
+            Console.WriteLine("       quest-run publish [--to <path>] [--data <folder>]");
+            Console.WriteLine("Copies the newest finished run's draft to data/quest-corrections.json or --to, and prints its summary.");
             Console.WriteLine("       quest-run answer <fact> <tarkovDev|wiki|skip|literal value> [--data <folder>]");
             Console.WriteLine("Appends a review-window answer; any other nonempty value is a fixed literal (except undo and do-not-ship).");
             return;

@@ -116,15 +116,52 @@ public sealed class QuestRunFactsTests
     {
         Assert.False(new FactTrack(HistoryTarkovDev: 4).AgainstWikiOrder);
         Assert.True(new FactTrack(HistoryWiki: 1, HistoryTarkovDev: 4).AgainstWikiOrder);
-        var old = QuestRunRules.Decide(Fact());
-        var tdChanged = Fact();
+        var old = QuestRunRules.Decide(Revised(Fact(), "fingerprint-one", 1));
+        // A new tarkov.dev record and a new wiki revision: each source moved to the other's value.
+        var tdChanged = Revised(Fact(), "fingerprint-two", 1);
         tdChanged.Values.TarkovDev = tdChanged.Values.TarkovDev! with { Value = JsonValue.Create(2) };
-        var wikiChanged = Fact();
+        var wikiChanged = Revised(Fact(), "fingerprint-one", 2);
         wikiChanged.Values.Wiki = wikiChanged.Values.Wiki! with { Value = JsonValue.Create(1) };
         var before = new Dictionary<string, QuestFact> { [old.Fact] = old };
         Assert.Equal(1, QuestRunRules.Track([tdChanged], before)[old.Kind].TarkovDevConverged);
         Assert.Equal(1, QuestRunRules.Track([wikiChanged], before)[old.Kind].WikiConverged);
         Assert.Equal("wiki", QuestRunRules.Decide(Fact()).Result.By);
+    }
+
+    [Fact]
+    public void A_parser_change_that_rereads_the_same_revisions_counts_no_convergence()
+    {
+        var old = QuestRunRules.Decide(Revised(Fact(), "fingerprint-one", 1));
+        var before = new Dictionary<string, QuestFact> { [old.Fact] = old };
+        // The same record and revision read again give other values: the sources did not move.
+        var tdReread = Revised(Fact(), "fingerprint-one", 1);
+        tdReread.Values.TarkovDev = tdReread.Values.TarkovDev! with { Value = JsonValue.Create(2) };
+        var wikiReread = Revised(Fact(), "fingerprint-one", 1);
+        wikiReread.Values.Wiki = wikiReread.Values.Wiki! with { Value = JsonValue.Create(1) };
+        foreach (var fact in new[] { tdReread, wikiReread })
+        {
+            var record = QuestRunRules.Track([fact], before)[old.Kind];
+            Assert.Equal(0, record.TarkovDevConverged + record.WikiConverged);
+        }
+        // A wiki-only line that a new parser no longer reads as a value.
+        QuestFact Line(JsonNode? wiki)
+        {
+            var f = Revised(Fact(WikiCompare.HandOverItem), "fingerprint-one", 1);
+            f.Values.TarkovDev = f.Values.TarkovDev! with { Value = null };
+            f.Values.Wiki = f.Values.Wiki! with { Value = wiki, Usable = false };
+            return QuestRunRules.Decide(f);
+        }
+        var oldLine = Line(new JsonArray("wiki:Test widget"));
+        Assert.True(oldLine.Differ);
+        var line = QuestRunRules.Track([Line(null)], new Dictionary<string, QuestFact> { [oldLine.Fact] = oldLine })[WikiCompare.HandOverItem];
+        Assert.Equal(0, line.WikiConverged);
+    }
+
+    private static QuestFact Revised(QuestFact f, string fingerprint, long revision)
+    {
+        f.Values.TarkovDev = f.Values.TarkovDev! with { From = new JsonObject { ["file"] = "pve/tasks", ["fingerprint"] = fingerprint } };
+        f.Values.Wiki = f.Values.Wiki! with { From = new JsonObject { ["page"] = 1, ["rev"] = revision } };
+        return f;
     }
 
     [Fact]
@@ -234,9 +271,47 @@ public sealed class QuestRunFactsTests
             | [[:Category:Test fuel|Test fuel]] || 5 || Handover item || Yes
             |}
             """);
-        var rows = f.Process().Where(x => x.Quest == "a" && x.Kind == WikiCompare.HandOverCount && x.Target is null).ToList();
+        var rows = f.Process().Where(x => x.Quest == "a" && x.Kind == WikiCompare.HandOverItem && x.Target is null).ToList();
         Assert.Equal(2, rows.Count);
         Assert.Equal(2, rows.Select(x => x.Fact).Distinct().Count());
+    }
+
+    [Fact]
+    public void A_wiki_only_hand_over_whose_item_does_not_resolve_is_silent_with_its_reason()
+    {
+        using var f = new Snapshot("""
+            {"data":{"tasks":{"a":{"id":"a","name":"Test Alpha","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_Alpha","minPlayerLevel":1,
+              "objectives":[{"id":"objective-one","type":"giveItem","item":"test-token","count":1,"foundInRaid":true}]}}}}
+            """, """
+            {{Infobox quest
+            }}
+            ==Objectives==
+            * Test
+            ==Related Quest Items==
+            {| class="wikitable"
+            |+ Related Quest Items
+            ! Item name !! Amount !! Requirement !! Find in raid
+            |-
+            | [[Test widget]] || 2 || Handover item || Yes
+            |-
+            | Test plain goods || 2 || Handover item || Yes
+            |}
+            """);
+        // Neither line names an item tarkov.dev has: no count or found in raid facts, and no dispute.
+        var lines = f.Process().Where(x => x.Quest == "a" && x.Kind.StartsWith("hand-over", StringComparison.Ordinal) && x.Target is null).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Equal(2, lines.Select(x => x.Fact).Distinct().Count());
+        Assert.All(lines, x =>
+        {
+            Assert.Equal(WikiCompare.HandOverItem, x.Kind);
+            Assert.False(x.Differ);
+            Assert.DoesNotContain("Sources differ", x.Notes);
+            Assert.Equal("R4 tarkov.dev", x.Rule);
+            Assert.Equal("none", x.Correction);
+            Assert.False(x.Values.Wiki!.Usable);
+            Assert.Null(x.Values.Wiki.Value);
+            Assert.Contains("wiki: a hand-over line names no item by link", x.Values.Wiki.Notes);
+        });
     }
 
     [Fact]

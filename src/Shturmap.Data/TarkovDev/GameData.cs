@@ -88,6 +88,9 @@ public sealed class GameData
     /// </summary>
     public IReadOnlyList<ExtractRepairs.Done> ExtractRepairs { get; init; } = [];
 
+    /// <summary>The local quest overlay and its per-entry outcomes, or null when no file was supplied.</summary>
+    public QuestCorrections.Result? QuestCorrections { get; init; }
+
     private Dictionary<string, string>? _extractsFrom;
 
     /// <summary>

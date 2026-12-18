@@ -11,7 +11,7 @@ namespace Shturmap.Cli.QuestRun;
 /// <summary>S6 and S8 read only the inputs named by the manifest. No HTTP, database or game access.</summary>
 internal static class QuestRunFacts
 {
-    public const int ParserVersion = 3;
+    public const int ParserVersion = 4;
 
     internal static string ReadSource(SourceItem item)
     {
@@ -198,7 +198,13 @@ internal static class QuestRunFacts
         var facts = new List<QuestFact>();
         var indexes = new Dictionary<string, int>();
         var keys = new Dictionary<(string, string), int>();
-        foreach (var c in WikiCompare.Compare(q, page, cat, pages: pages, allFacts: true))
+        var claims = WikiCompare.Compare(q, page, cat, pages: pages, allFacts: true);
+        // A hand-over line only the wiki has, naming no item that resolves to an id, gives no usable value (design §3):
+        // its item fact keeps the names for reading and the reason, and it has no count or found in raid facts.
+        var unnamed = claims.Where(c => c.FactKind == WikiCompare.HandOverItem && c.Target is null && c.WikiItemKey is not null
+                && (c.WikiFact is not JsonArray { Count: > 0 } ids || ids.Any(id => id?.GetValue<string>().StartsWith("wiki:", StringComparison.Ordinal) != false)))
+            .Select(c => c.WikiItemKey!).ToHashSet(StringComparer.Ordinal);
+        foreach (var c in claims)
         {
             var index = indexes.GetValueOrDefault(c.FactKind);
             indexes[c.FactKind] = index + 1;
@@ -210,10 +216,16 @@ internal static class QuestRunFacts
             keys[(c.FactKind, keyTarget)] = seen + 1;
             if (seen > 0)
                 keyTarget += "#" + (seen + 1).ToString(CultureInfo.InvariantCulture);
+            // Counted above, so the keys and indexes of the other facts stay as they were.
+            var silent = target is null && c.WikiItemKey is not null && unnamed.Contains(c.WikiItemKey);
+            if (silent && c.FactKind != WikiCompare.HandOverItem)
+                continue;
             var notes = c.Notes.Concat(page.Problems).ToList();
+            if (silent)
+                notes.Add("wiki: a hand-over line names no item by link");
             if (page.Historical)
                 notes.Add("wiki: historical content");
-            var usable = wiki is not null && !page.Historical && !page.Problems.Contains("no quest infobox")
+            var usable = wiki is not null && !silent && !page.Historical && !page.Problems.Contains("no quest infobox")
                 && !(c.WikiFact?.ToJsonString().Contains("wiki:", StringComparison.Ordinal) ?? false)
                 && !c.Notes.Contains("wiki lists a subset");
             if (c.FactKind.StartsWith("hand-over", StringComparison.Ordinal) || c.FactKind == WikiCompare.Keys)
@@ -235,7 +247,7 @@ internal static class QuestRunFacts
                 {
                     TarkovDev = new FactSource(c.TarkovDevFact, new JsonObject { ["file"] = td.Key, ["sha"] = td.Hash, ["fingerprint"] = q.Fingerprint })
                         { Display = c.TarkovDevValue, Needs = c.TarkovDevNeeds },
-                    Wiki = wiki is null ? null : new FactSource(c.WikiFact, new JsonObject { ["page"] = long.Parse(wiki.Key[5..], CultureInfo.InvariantCulture), ["rev"] = long.Parse(wiki.Revision, CultureInfo.InvariantCulture) })
+                    Wiki = wiki is null ? null : new FactSource(silent ? null : c.WikiFact, new JsonObject { ["page"] = long.Parse(wiki.Key[5..], CultureInfo.InvariantCulture), ["rev"] = long.Parse(wiki.Revision, CultureInfo.InvariantCulture) })
                         { Display = c.WikiValue, Needs = c.WikiNeeds, Usable = usable, Notes = notes.Distinct().ToList() },
                 },
             });

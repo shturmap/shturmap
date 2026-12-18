@@ -188,6 +188,8 @@ switch (command)
                                             histories; source provenance, per-run manifest and summary in the data
                                             folder's quest-run folder, outside the repository; --offline uses caches;
                                             report\index.html is the self-contained overview (also with --as-of <run>)
+            shturmap-cli quest-run publish [--to <path>]  copy the newest finished run's corrections draft to the
+                                            repository's data/quest-corrections.json, or --to; print counts; never runs git
             shturmap-cli quest-run answer <fact> <value>  append one answer to wiki-check\answers.jsonl, shared with
                                             the developer review window; value is tarkovDev, wiki, skip, or a literal
                                             value (stored as fixed); quote fact ids and values; --data selects the folder

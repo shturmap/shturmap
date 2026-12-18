@@ -38,12 +38,17 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             var saved = JsonSerializer.Deserialize<QuestRunManifest>(File.ReadAllText(Path.Combine(root, "runs", replayNumber.ToString(CultureInfo.InvariantCulture), "manifest.json")), Json)!;
             var baseline = saved.PreviousManifestPath is { } priorPath ? JsonSerializer.Deserialize<QuestRunManifest>(File.ReadAllText(priorPath), Json) : null;
             saved.FactsCarried = saved.FactsExtracted = 0;
-            QuestRunFacts.Process(root, saved, baseline, replay: true);
+            var replayFacts = QuestRunFacts.Process(root, saved, baseline, replay: true);
+            QuestRunCorrections.Write(Path.Combine(root, "runs", replayNumber.ToString(CultureInfo.InvariantCulture)), saved, replayFacts);
             var replaySummary = new StringBuilder($"quest-run {replayNumber}: offline recomputation, 0 requests{Environment.NewLine}");
             QuestRunFacts.Summary(replaySummary, saved);
             QuestRunSync.Summary(replaySummary, saved.Sync);
+            replaySummary.AppendLine(QuestRunCorrections.Summary(saved.Corrections!));
             File.WriteAllText(Path.Combine(root, "summary.txt"), replaySummary.ToString(), new UTF8Encoding(false));
             QuestRunReport.Write(root, saved);
+            saved.Finished = true;
+            File.WriteAllText(Path.Combine(root, "runs", replayNumber.ToString(CultureInfo.InvariantCulture), "manifest.json"),
+                JsonSerializer.Serialize(saved, new JsonSerializerOptions(Json) { WriteIndented = true }), new UTF8Encoding(false));
             return saved;
         }
         var watch = Stopwatch.StartNew();
@@ -285,6 +290,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         QuestRunManifest? previous, List<SourceItem> changes, Stopwatch watch)
     {
         var facts = QuestRunFacts.Process(root, manifest, previous);
+        QuestRunCorrections.Write(runFolder, manifest, facts);
         if (locateLogs is not null && readSession is not null)
         {
             var inventory = QuestRunSync.Inventory(manifest, facts);
@@ -302,9 +308,8 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         manifest.DurationSeconds = watch.Elapsed.TotalSeconds;
         manifest.Items.Sort((a, b) => StringComparer.Ordinal.Compare(Id(a), Id(b)));
         File.AppendAllLines(Path.Combine(root, "sources.jsonl"), changes.Select(i => JsonSerializer.Serialize(i, Json)), new UTF8Encoding(false));
-        File.WriteAllText(Path.Combine(runFolder, "manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions(Json) { WriteIndented = true }), new UTF8Encoding(false));
         var summary = new StringBuilder();
-        summary.AppendLine($"quest-run {manifest.Run}: S1–S6, S8, {manifest.Requests} requests, {manifest.DurationSeconds:0.0} s");
+        summary.AppendLine($"quest-run {manifest.Run}: S1–S6, S8–S9, {manifest.Requests} requests, {manifest.DurationSeconds:0.0} s");
         foreach (var source in new[] { "tarkov.dev", "wiki", "game", "history", "owner" })
         {
             var total = manifest.Items.Count(i => i.Source == source);
@@ -314,11 +319,14 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         }
         QuestRunFacts.Summary(summary, manifest);
         QuestRunSync.Summary(summary, manifest.Sync);
+        summary.AppendLine(QuestRunCorrections.Summary(manifest.Corrections!));
         foreach (var note in manifest.Notes)
             summary.AppendLine(note);
         File.WriteAllText(Path.Combine(runFolder, "summary.txt"), summary.ToString(), new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(root, "summary.txt"), summary.ToString(), new UTF8Encoding(false));
         QuestRunReport.Write(root, manifest);
+        manifest.Finished = true;
+        File.WriteAllText(Path.Combine(runFolder, "manifest.json"), JsonSerializer.Serialize(manifest, new JsonSerializerOptions(Json) { WriteIndented = true }), new UTF8Encoding(false));
         return manifest;
     }
 

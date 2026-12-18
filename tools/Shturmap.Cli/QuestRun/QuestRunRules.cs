@@ -72,6 +72,11 @@ internal static class QuestRunRules
         : f.Result.By == "history" ? "differ → history" : f.Result.By == "game" && f.Differ ? "differ → game files"
         : f.Relation == "differ" ? "differ → wiki" : f.Relation;
 
+    // Convergence needs the source itself to move (a new tarkov.dev record, a new wiki revision); reading the same
+    // revision again with a new parser or rules version is not convergence.
+    internal static bool Moved(FactSource? before, FactSource? now, string field) =>
+        before?.From[field]?.ToJsonString() != now?.From[field]?.ToJsonString();
+
     public static Dictionary<string, FactTrack> Track(IEnumerable<QuestFact> facts, IReadOnlyDictionary<string, QuestFact>? previous = null)
     {
         var track = new Dictionary<string, FactTrack>(StringComparer.Ordinal);
@@ -93,8 +98,10 @@ internal static class QuestRunRules
                 g is not null && v.TarkovDev is not null && !f.GameEquivalent && !Same(g.Value, v.TarkovDev.Value) ? 1 : 0,
                 g is not null && v.TarkovDev is null ? 1 : 0,
                 f.Kind == "zone shape" && g is null && v.TarkovDev is not null ? 1 : 0,
-                convergence && !Same(old!.Values.TarkovDev?.Value, v.TarkovDev?.Value) && Same(v.TarkovDev?.Value, old.Result.Value) ? 1 : 0,
-                convergence && !Same(old!.Values.Wiki?.Value, v.Wiki?.Value) && Same(v.Wiki?.Value, old.Values.TarkovDev?.Value) ? 1 : 0);
+                convergence && Moved(old!.Values.TarkovDev, v.TarkovDev, "fingerprint")
+                    && !Same(old.Values.TarkovDev?.Value, v.TarkovDev?.Value) && Same(v.TarkovDev?.Value, old.Result.Value) ? 1 : 0,
+                convergence && Moved(old!.Values.Wiki, v.Wiki, "rev")
+                    && !Same(old.Values.Wiki?.Value, v.Wiki?.Value) && Same(v.Wiki?.Value, old.Values.TarkovDev?.Value) ? 1 : 0);
             track[f.Kind] = track.GetValueOrDefault(f.Kind, new FactTrack()) + record;
         }
         return track;
