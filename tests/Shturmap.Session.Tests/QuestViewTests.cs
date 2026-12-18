@@ -260,4 +260,54 @@ public class QuestViewTests
         Assert.Equal("", QuestList.Details(Data(), Sources(), States(), "q7")!.NeedsLevel);
         Assert.Null(QuestList.Details(Data(), Sources(), States(), "q-gone"));
     }
+
+    // Quest lines stay together (§3, owner, 2026-12-18): a quest without a level sorts at the level of what it needs.
+    private static QuestListView Lines(params ApiTask[] tasks)
+    {
+        var data = Data();
+        return QuestList.Build(new GameData
+        {
+            Mode = data.Mode, Language = data.Language, Maps = data.Maps, Tasks = tasks.ToDictionary(t => t.Id), Traders = data.Traders,
+            ItemNames = data.ItemNames, MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt,
+        }, null, new Dictionary<string, QuestStatus>(), QuestFilter.None);
+    }
+
+    private static List<ApiTaskRequirement> Needs(string id) => [new(id, ["complete"])];
+
+    [Fact]
+    public void A_line_without_levels_follows_the_levelled_quest_it_starts_from()
+    {
+        var view = Lines(Quest("l3", "Third", Bosun, 0, needs: Needs("l2")), Quest("l2", "Second", Bosun, 0, needs: Needs("l1")),
+            Quest("l1", "First", Bosun, 6), Quest("x", "Other", Bosun, 4), Quest("y", "Loose", Bosun, 0));
+
+        Assert.Equal("y x l1 l2 l3", Rows(view.Groups.Single()));
+        // The row still shows the data's level.
+        Assert.Equal(0, view.Groups.Single().Rows.Single(r => r.QuestId == "l3").Level);
+    }
+
+    [Fact]
+    public void A_quest_needed_from_another_traders_group_gives_its_level()
+    {
+        var view = Lines(Quest("b1", "Their Start", Bosun, 7), Quest("v1", "After Theirs", Vera, 0, needs: Needs("b1")), Quest("v2", "Mine", Vera, 5));
+
+        Assert.Equal("v2 v1", Rows(view.Groups.Single(g => g.Id == "trader:t-vera")));
+    }
+
+    [Fact]
+    public void A_cycle_of_needs_ends_and_keeps_the_catalogues_order()
+    {
+        var view = Lines(Quest("c1", "Round", Bosun, 0, needs: Needs("c2")),
+            Quest("c2", "About", Bosun, 0, needs: [new("c1", ["complete"]), new("c4", ["complete"])]),
+            Quest("c3", "Plain", Bosun, 2), Quest("c4", "Elsewhere", Vera, 3));
+
+        Assert.Equal("c3 c1 c2", Rows(view.Groups.Single(g => g.Id == "trader:t-bosun")));
+    }
+
+    [Fact]
+    public void At_one_level_a_quest_comes_after_its_needs_and_other_ties_keep_the_catalogues_order()
+    {
+        var view = Lines(Quest("t1", "Later", Bosun, 4, needs: Needs("t2")), Quest("t2", "Sooner", Bosun, 4), Quest("t3", "Aside", Bosun, 4));
+
+        Assert.Equal("t2 t1 t3", Rows(view.Groups.Single()));
+    }
 }

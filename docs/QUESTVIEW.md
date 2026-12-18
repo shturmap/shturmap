@@ -134,6 +134,11 @@ The rail keeps its 384 DIP width. From the top:
   4. `Story`: story chapters, which belong to no trader (owner, 2026-12-12; approved from the mock-up);
   5. one group per trader in the strip's order, head `{trader} · {done} of {count} done`, plus ` · {n} can't follow`
      where it has quests the logs can't follow (those stay out of both counts). Rows by level.
+     **Level order keeps quest lines together** (owner, 2026-12-18): a row sorts by its quest's level where the data
+     gives one above 0, else by the highest sort level among the quests it needs (followed through their needs, each
+     quest once), else 0; at one sort level a quest comes after the quests it needs in the same list. The data names no
+     level for many quests, and sorting those as 0 split a line across a trader's group. The row still shows the
+     data's level. The same order holds in Active and in the details' list of what a quest opens.
   A group with nothing to show after filters and search shows no heading or gap.
 - **A row**: type glyph, name (13 semibold `Ink`, trimmed with "…"), Kappa and Lightkeeper marks, level (12, `Muted`,
   tabular), state mark; under the name, for a quest the logs can't follow, its words (§3, *Honest states*, 11,
@@ -177,8 +182,8 @@ The rail keeps its 384 DIP width. From the top:
   quests are counted separately as `can't follow`. Goal rows count the trackable quests marked for that goal in
   the data, not their prerequisite closure; a quest marked for both counts once in each goal. The search count is
   distinct matching quests after the ordinary filters, not row appearances in Active, the way and trader groups;
-  its unlock count is the search's unlock matches. Level ties keep catalogue order; equal trader totals in the way
-  summary keep strip order. The first search match is the first in catalogue order.
+  its unlock count is the search's unlock matches. Sort-level ties keep catalogue order once needs are placed; equal
+  trader totals in the way summary keep strip order. The first search match is the first in catalogue order.
 - **Unobserved and failed quests** *(build ruling)*: retain today's `Not started` text for an ordinary quest with
   no resolved observation, without a state mark or invented provenance. This does not establish Available/Locked
   membership: their eligibility rule remains a product decision. Keep the existing failed state and its provenance;

@@ -156,7 +156,7 @@ public static class QuestList
         var shown = rows.Where(Shows).ToList();
 
         var groups = new List<QuestGroup>();
-        var active = ByLevel(shown.Where(r => r.Mark == QuestMark.Active));
+        var active = ByLevel(data, shown.Where(r => r.Mark == QuestMark.Active));
         if (active.Count > 0)
             groups.Add(new QuestGroup(ActiveGroup, SessionTexts.QuestViewActive, active));
         // One group per trader in the strip's order (tarkov.dev's), a trader the list doesn't know after them; its head
@@ -165,7 +165,7 @@ public static class QuestList
         foreach (var trader in rows.Select(r => r.TraderId ?? "").Distinct().OrderBy(t => order.GetValueOrDefault(t, int.MaxValue)))
         {
             var all = rows.Where(r => (r.TraderId ?? "") == trader).ToList();
-            var mine = ByLevel(shown.Where(r => (r.TraderId ?? "") == trader));
+            var mine = ByLevel(data, shown.Where(r => (r.TraderId ?? "") == trader));
             if (mine.Count == 0)
                 continue;
             var name = all[0].TraderName.Length > 0 ? all[0].TraderName : trader;
@@ -226,7 +226,7 @@ public static class QuestList
         var task = data.Tasks[questId];
         var status = quests.GetValueOrDefault(questId);
         var needs = (task.TaskRequirements ?? []).Select(r => Need(data, quests, r)).ToList();
-        var opens = ByLevel(data.Tasks.Values.Where(t => t.TaskRequirements?.Any(r => r.Task == questId) == true).Select(t => Row(data, quests, t)))
+        var opens = ByLevel(data, data.Tasks.Values.Where(t => t.TaskRequirements?.Any(r => r.Task == questId) == true).Select(t => Row(data, quests, t)))
             .Select(r => new QuestLink(r.QuestId, r.Name, r.Kind, r.Mark))
             .ToList();
         var level = task.MinPlayerLevel is > 1 and var l ? SessionTexts.QuestViewNeedsLevel(playerLevel: l) : "";
@@ -305,8 +305,39 @@ public static class QuestList
         _ => row.Kappa,
     };
 
-    // By level; a tie keeps the catalogue's order (OrderBy is stable).
-    private static List<QuestRow> ByLevel(IEnumerable<QuestRow> rows) => rows.OrderBy(r => r.Level).ToList();
+    // By sort level; at one level a quest after the quests it needs in the list, other ties in the catalogue's order (§3).
+    private static List<QuestRow> ByLevel(GameData data, IEnumerable<QuestRow> rows)
+    {
+        var sorted = new List<QuestRow>();
+        foreach (var tie in rows.GroupBy(r => SortLevel(data, r.QuestId)).OrderBy(g => g.Key))
+        {
+            var left = tie.ToList();
+            var ids = left.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal);
+            while (left.Count > 0)
+            {
+                // The first whose needs here are placed; in a cycle none is, so the first left.
+                var next = left.FirstOrDefault(r => data.Tasks[r.QuestId].TaskRequirements?.All(n => !ids.Contains(n.Task)) ?? true) ?? left[0];
+                left.Remove(next);
+                ids.Remove(next.QuestId);
+                sorted.Add(next);
+            }
+        }
+        return sorted;
+    }
+
+    // A quest's own level above 0, else the highest sort level among the quests it needs, else 0 (§3, owner,
+    // 2026-12-18): it walks levelless needs until a levelled quest, each quest once, so a cycle ends.
+    private static int SortLevel(GameData data, string questId)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        int Of(string id)
+        {
+            if (!seen.Add(id) || !data.Tasks.TryGetValue(id, out var task))
+                return 0;
+            return task.MinPlayerLevel is > 0 and var own ? own : (task.TaskRequirements ?? []).Select(n => Of(n.Task)).DefaultIfEmpty(0).Max();
+        }
+        return Of(questId);
+    }
 
     private static QuestGoal? Goal(IEnumerable<QuestRow> marked)
     {
