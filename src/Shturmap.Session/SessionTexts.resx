@@ -1184,4 +1184,8 @@
     <value>{state} · {route}</value>
     <comment>Quest view, a goal graph tile's state line on one of two routes that exclude each other. {state}: its state. {route}: "If Hot Wheels is done".</comment>
   </data>
+  <data name="QuestViewDoneByLater" xml:space="preserve">
+    <value>Done (a later quest shows it)</value>
+    <comment>Quest view, an answer's row and tile: the game log shows this quest active or hasn't shown it, but a later quest that needs it completed is done or active, so the answer counts it done.</comment>
+  </data>
 </root>

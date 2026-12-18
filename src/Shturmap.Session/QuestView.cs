@@ -74,7 +74,11 @@ public sealed record QuestFilter(IReadOnlySet<QuestChip> Chips, string? Trader, 
 
 /// <summary>A map of the map menu (§3): every map an objective names, in the data's language; variants drawn with one
 /// artwork (Ground Zero and Ground Zero 21+) are one choice.</summary>
-public sealed record QuestMapChoice(string Key, string Name);
+public sealed record QuestMapChoice(string Key, string Name)
+{
+    /// <summary>The map the menu's choice draws in the middle (§3): the group's map with the shortest name.</summary>
+    public string NormalizedName { get; init; } = Key;
+}
 
 /// <summary>A quest as a row of the list shows it.</summary>
 /// <param name="Name">Its name, with what tells it apart where two quests share one (§3, *Two quests with one name*).</param>
@@ -83,6 +87,10 @@ public sealed record QuestMapChoice(string Key, string Name);
 public sealed record QuestRow(string QuestId, string Name, ObjectiveKind Kind, string? TraderId, string TraderName, int Level, QuestMark Mark,
     bool Kappa, bool Lightkeeper)
 {
+    /// <summary>Counted done because a later quest that needs it completed is done or active, though the log shows it
+    /// active or not seen (an answer's row, build ruling, 2026-12-18).</summary>
+    public bool DoneByLater { get; init; }
+
     /// <summary>The lines under the name in the list: "Could start · needs level 42" for a quest that could start, and
     /// "3 objectives on this map" while a map is chosen (§3).</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
@@ -91,6 +99,7 @@ public sealed record QuestRow(string QuestId, string Name, ObjectiveKind Kind, s
     public bool Equals(QuestRow? other) =>
         other is not null && QuestId == other.QuestId && Name == other.Name && Kind == other.Kind && TraderId == other.TraderId
         && TraderName == other.TraderName && Level == other.Level && Mark == other.Mark && Kappa == other.Kappa && Lightkeeper == other.Lightkeeper
+        && DoneByLater == other.DoneByLater
         && Notes.SequenceEqual(other.Notes);
 
     public override int GetHashCode() => HashCode.Combine(QuestId, Name, Mark, Notes.Count);
@@ -215,6 +224,9 @@ public static class QuestList
             && (map is null || row.Mark is QuestMark.Active or QuestMark.CouldStart && OnMap(data.Tasks[row.QuestId], map.Ids) > 0)
             && (pieces.Count == 0 || Matches(pieces, Haystack(data, data.Tasks[row.QuestId], unlockNames[row.QuestId])));
         var shown = rows.Where(Shows).ToList();
+        // Counts take a quest as done where a later one that needs it completed is done or active (build ruling).
+        var later = DoneByLater(data, quests);
+        bool Done(QuestRow row) => row.Mark == QuestMark.Done || later.Contains(row.QuestId);
 
         var groups = new List<QuestGroup>();
         var active = ByLevel(data, shown.Where(r => r.Mark == QuestMark.Active));
@@ -230,14 +242,14 @@ public static class QuestList
             if (mine.Count == 0)
                 continue;
             var name = all[0].TraderName.Length > 0 ? all[0].TraderName : trader;
-            groups.Add(new QuestGroup(TraderGroup(trader), SessionTexts.QuestViewTraderHead(trader: name, done: all.Count(r => r.Mark == QuestMark.Done), count: all.Count), mine));
+            groups.Add(new QuestGroup(TraderGroup(trader), SessionTexts.QuestViewTraderHead(trader: name, done: all.Count(Done), count: all.Count), mine));
         }
 
         var matchedUnlocks = pieces.Count == 0 ? [] : unlocks.Where(u => Matches(pieces, $"{u.ItemName}\n{u.TraderName}\n{KindWord(u)}")).ToList();
         var line = pieces.Count == 0 ? null : SessionTexts.QuestViewSearchCount(quests: shown.Count, unlocks: matchedUnlocks.Count, text: filter.Query);
         var single = matchedUnlocks.Count == 1 && pieces.Any(p => p.Length >= 3) ? matchedUnlocks[0] : null;
         return new QuestListView(groups, matchedUnlocks, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal), shown.FirstOrDefault()?.QuestId,
-            line, Goal(rows.Where(r => r.Kappa)), Goal(rows.Where(r => r.Lightkeeper)), single, QuestFacts.Of(data).KappaGoal)
+            line, Goal(rows.Where(r => r.Kappa), Done), Goal(rows.Where(r => r.Lightkeeper), Done), single, QuestFacts.Of(data).KappaGoal)
         {
             MapLine = map is null || line is not null ? null : SessionTexts.QuestViewMapCount(count: shown.Count, map: map.Name),
             MapNote = map is not null && shown.Count > 0,
@@ -247,7 +259,7 @@ public static class QuestList
 
     /// <summary>The map menu's maps (§3): every map an objective names, in the data's order, variants drawn with one
     /// artwork as one.</summary>
-    public static IReadOnlyList<QuestMapChoice> Maps(GameData data) => QuestFacts.Of(data).Maps.Select(m => new QuestMapChoice(m.Key, m.Name)).ToList();
+    public static IReadOnlyList<QuestMapChoice> Maps(GameData data) => QuestFacts.Of(data).Maps.Select(m => new QuestMapChoice(m.Key, m.Name) { NormalizedName = m.NormalizedName }).ToList();
 
     /// <summary>"502 quests · 11 traders", the catalogue's count at the header's right (§4).</summary>
     public static string Catalogue(GameData data) =>
@@ -559,10 +571,32 @@ public static class QuestList
         return Of(questId);
     }
 
-    private static QuestGoal? Goal(IEnumerable<QuestRow> marked)
+    private static QuestGoal? Goal(IEnumerable<QuestRow> marked, Func<QuestRow, bool> done)
     {
         var list = marked.ToList();
-        return list.Count == 0 ? null : new QuestGoal(list.Count(r => r.Mark == QuestMark.Done), list.Count);
+        return list.Count == 0 ? null : new QuestGoal(list.Count(done), list.Count);
+    }
+
+    /// <summary>
+    /// The quests the log shows active, or hasn't shown, while a quest that needs them completed (that state alone) is
+    /// done or active: answers and counts take them as done, labelled so (build ruling, 2026-12-18). Never for a need of
+    /// an active or failed state.
+    /// </summary>
+    public static IReadOnlySet<string> DoneByLater(GameData data, IReadOnlyDictionary<string, QuestStatus> quests)
+    {
+        var later = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var task in data.Tasks.Values)
+        {
+            if (MarkOf(quests.GetValueOrDefault(task.Id)) is not (QuestMark.Done or QuestMark.Active))
+                continue;
+            foreach (var need in task.TaskRequirements ?? [])
+            {
+                if (need.Status is { Count: > 0 } statuses && statuses.All(s => s.Equals("complete", StringComparison.OrdinalIgnoreCase))
+                    && data.Tasks.ContainsKey(need.Task) && MarkOf(quests.GetValueOrDefault(need.Task)) is QuestMark.Active or QuestMark.NotSeen)
+                    later.Add(need.Task);
+            }
+        }
+        return later;
     }
 
     internal static QuestLink Need(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTaskRequirement requirement)

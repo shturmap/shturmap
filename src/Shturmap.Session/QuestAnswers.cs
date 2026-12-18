@@ -173,7 +173,31 @@ public static class QuestAnswers
         private readonly QuestFacts _facts = QuestFacts.Of(data);
         private readonly Dictionary<string, QuestRow> _rows = new(StringComparer.Ordinal);
 
-        private QuestRow Row(string id) => _rows.TryGetValue(id, out var row) ? row : _rows[id] = QuestList.Row(data, quests, data.Tasks[id]);
+        // A quest the log shows active (or not seen) while a quest that needs it completed is done or active counts as
+        // done here, labelled as such (build ruling, 2026-12-18).
+        private readonly IReadOnlySet<string> _later = QuestList.DoneByLater(data, quests);
+
+        // The quests of a route the log has closed: what needs them counts that need as met.
+        private IReadOnlySet<string> _closed = new HashSet<string>();
+
+        private QuestRow Row(string id)
+        {
+            if (_rows.TryGetValue(id, out var row))
+                return row;
+            row = QuestList.Row(data, quests, data.Tasks[id]);
+            if (_later.Contains(id))
+                row = row with { Mark = QuestMark.Done, DoneByLater = true };
+            _rows[id] = row;
+            // Not seen yet, but every quest need met as the answer counts them: it could start.
+            if (row.Mark == QuestMark.NotSeen && (data.Tasks[id].TaskRequirements ?? []).All(Met))
+                _rows[id] = row = row with { Mark = QuestMark.CouldStart };
+            return row;
+        }
+
+        // A need met by the states the answer counts (a quest done because a later one shows it included), or one for a
+        // quest of a closed route.
+        private bool Met(ApiTaskRequirement r) =>
+            data.Tasks.ContainsKey(r.Task) && (_closed.Contains(r.Task) || r.Status is { Count: > 0 } statuses && statuses.Any(s => QuestList.Accepts(s, Mark(r.Task))));
 
         private QuestMark Mark(string id) => Row(id).Mark;
 
@@ -187,7 +211,7 @@ public static class QuestAnswers
         private List<Edge> Edges(IReadOnlySet<string> nodes) =>
             nodes.SelectMany(n => (data.Tasks[n].TaskRequirements ?? [])
                     .Where(r => nodes.Contains(r.Task) && r.Task != n)
-                    .Select(r => new Edge(n, r.Task, r.Status ?? [], QuestList.Met(data, quests, r), IsStateNeed(r.Status))))
+                    .Select(r => new Edge(n, r.Task, r.Status ?? [], Met(r), IsStateNeed(r.Status))))
                 .DistinctBy(e => (e.Needer, e.Needed))
                 .ToList();
 
@@ -209,7 +233,7 @@ public static class QuestAnswers
                     var at = queue.Dequeue();
                     foreach (var r in data.Tasks[at].TaskRequirements ?? [])
                     {
-                        if (data.Tasks.ContainsKey(r.Task) && !left.Contains(r.Task) && !QuestList.Met(data, quests, r) && found.Add(r.Task))
+                        if (data.Tasks.ContainsKey(r.Task) && !left.Contains(r.Task) && !Met(r) && found.Add(r.Task))
                             queue.Enqueue(r.Task);
                     }
                 }
@@ -226,6 +250,7 @@ public static class QuestAnswers
             // with what only it needed (build ruling, 2026-12-18).
             if (routes is { Closed: { } closed })
             {
+                _closed = closed;
                 nodes = Back(closed);
                 edges = Edges(nodes);
                 routes = null;
@@ -404,19 +429,22 @@ public static class QuestAnswers
             var row = Row(id);
             var task = data.Tasks[id];
             var level = row.Level > 0 ? row.Level.ToString(Core.UiLanguage.Culture) : SessionTexts.QuestViewNoLevel;
-            var meta = SessionTexts.QuestViewAnswerMeta(trader: row.TraderName, level: level, state: QuestList.StateWord(row.Mark));
+            var meta = SessionTexts.QuestViewAnswerMeta(trader: row.TraderName, level: level, state: StateOf(row));
 
             // The needs the logs can't show, on the quest that needs it and on the quest needed (§6).
             var stateNeeds = new List<string>();
             foreach (var r in task.TaskRequirements ?? [])
             {
-                if (IsStateNeed(r.Status) && data.Tasks.ContainsKey(r.Task) && !QuestList.Met(data, quests, r) && (nodes.Contains(r.Task) || r.Task == chosen))
+                if (IsStateNeed(r.Status) && data.Tasks.ContainsKey(r.Task) && !Met(r) && (nodes.Contains(r.Task) || r.Task == chosen))
                     stateNeeds.Add(StateNeedOn(Name(r.Task), QuestList.Statuses(r.Status), Mark(r.Task)));
             }
             foreach (var e in edges.Where(e => e.Needed == id && e.StateNeed && !e.Met))
                 stateNeeds.Add(StateNeedOf(Name(e.Needer), QuestList.Statuses(e.Statuses), row.Mark));
             return new QuestAnswerRow(row, step, meta, onChain, Gates(task, row.Mark, chosen), stateNeeds);
         }
+
+        // A row's state word: "Done (a later quest shows it)" where the answer counts it done for a later quest.
+        private static string StateOf(QuestRow row) => row.DoneByLater ? SessionTexts.QuestViewDoneByLater : QuestList.StateWord(row.Mark);
 
         private static string StateNeedOn(string quest, string statuses, QuestMark mark) => StateWord(mark) is { } state
             ? SessionTexts.QuestViewStateNeedOn(quest: quest, statuses: statuses, state: state)
@@ -444,7 +472,7 @@ public static class QuestAnswers
             switch (mark)
             {
                 case QuestMark.Done:
-                    return SessionTexts.QuestViewDone;
+                    return _later.Contains(task.Id) ? SessionTexts.QuestViewDoneByLater : SessionTexts.QuestViewDone;
                 case QuestMark.Failed:
                     return SessionTexts.QuestViewFailedInLog;
                 case QuestMark.Active:
@@ -460,7 +488,7 @@ public static class QuestAnswers
                     unmet.Add(SessionTexts.QuestViewGateQuest(quest: r.Task, statuses: QuestList.Statuses(r.Status)));
                     continue;
                 }
-                if (QuestList.Met(data, quests, r))
+                if (Met(r))
                     continue;
                 if (IsStateNeed(r.Status))
                 {
@@ -561,7 +589,7 @@ public static class QuestAnswers
             var leads = lines.ToLookup(e => e.Needed, e => e.Needer, StringComparer.Ordinal);
             var tiles = order.Where(shown.Contains).OrderBy(n => steps[n]).ThenBy(order.IndexOf).Select(n =>
             {
-                var state = QuestList.StateWord(Mark(n));
+                var state = StateOf(Row(n));
                 if (edges.Any(e => e.StateNeed && !e.Met && (e.Needed == n || e.Needer == n)))
                     state = SessionTexts.QuestViewTileStateNeed(state: state);
                 if (routes is not null && (routes.A.Contains(n) || routes.B.Contains(n)))

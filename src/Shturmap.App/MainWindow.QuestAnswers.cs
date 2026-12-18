@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Shturmap.App.Controls;
 using Shturmap.Core;
 using Shturmap.Data.TarkovDev;
+using Shturmap.Map;
 using Shturmap.Session;
 
 namespace Shturmap.App;
@@ -170,7 +171,9 @@ public sealed partial class MainWindow
             return;
         }
         // Made again only when what it says changed, so a focused link keeps its focus through a live update.
-        var of = (graph.Title, graph.Straight, graph.Count, graph.Chain, graph.StateNeeds, graph.DoneHidden, graph.DoneCount, graph.Goal, _questChosen, UiLanguage.Code);
+        // Below 1100 DIP the head gives the graph room: its eyebrow and its notes give way (build ruling, 2026-12-18).
+        var compact = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
+        var of = (graph.Title, graph.Straight, graph.Count, graph.Chain, graph.StateNeeds, graph.DoneHidden, graph.DoneCount, graph.Goal, _questChosen, UiLanguage.Code, compact);
         if (Equals(of, _questMiddleOf))
             return;
         _questMiddleOf = of;
@@ -192,15 +195,17 @@ public sealed partial class MainWindow
                 "NoteText"));
             return;
         }
-        QuestMiddleHead.Children.Add(Words(Caps.Of(ViewTexts.QuestsGraphEyebrow), "EyebrowText"));
+        if (!compact)
+            QuestMiddleHead.Children.Add(Words(Caps.Of(ViewTexts.QuestsGraphEyebrow), "EyebrowText"));
         QuestMiddleHead.Children.Add(Words(graph.Title, "TitleText"));
         var chain = Words(ViewTexts.QuestsChainLine(count: graph.Chain), "StatusText", "AmberBrush");
         chain.CharacterSpacing = 0;
         chain.HorizontalAlignment = HorizontalAlignment.Left;
         chain.Margin = new Thickness(0, 4, 0, 0);
         QuestMiddleHead.Children.Add(chain);
-        QuestMiddleHead.Children.Add(Words(ViewTexts.QuestsChainNote, "NoteText"));
-        if (graph.StateNeeds)
+        if (!compact)
+            QuestMiddleHead.Children.Add(Words(ViewTexts.QuestsChainNote, "NoteText"));
+        if (graph.StateNeeds && !compact)
             QuestMiddleHead.Children.Add(Words(ViewTexts.QuestsStateNeedNote, "NoteText"));
 
         var controls = new WrapRow { HorizontalSpacing = 14, VerticalSpacing = 6, Margin = new Thickness(0, 4, 0, 0) };
@@ -284,5 +289,69 @@ public sealed partial class MainWindow
             return;
         Study.Ui("quests.map", ("map", map ?? "all"));
         SetQuestFilter(_questFilter.WithMap(map));
+    }
+
+    // ---- the chosen map in the middle ----
+
+    // The map the middle shows and the quests drawn on it, while a map is chosen.
+    private (string Map, string Quests)? _questMapOf;
+
+    /// <summary>
+    /// With a map chosen in the map menu and no answer showing, the middle shows that map (§3, "the middle keeps the
+    /// map"; build ruling, 2026-12-18): today's map view of it, its shown quests' objectives drawn as Plan draws its
+    /// quests', in the middle's room beside the details; choosing a quest keeps it. Otherwise the web, and the map of
+    /// the player's own comes back when the view goes.
+    /// </summary>
+    private async void ShowQuestMap(SessionSnapshot s)
+    {
+        var wanted = _questsChosen && _questAsk is null && _questFilter.Map is { } key && s.Data is { } data
+            ? Session.QuestList.Maps(data).FirstOrDefault(m => m.Key == key) : null;
+        if (wanted is null || s.Data is not { } shownData || _questsList is not { } list)
+        {
+            if (_questMapOf is null)
+                return;
+            _questMapOf = null;
+            QuestMapRoom(false);
+            EndPreview(restore: true);
+            return;
+        }
+        QuestMapRoom(true);
+        var quests = list.Matching.Order(StringComparer.Ordinal).ToList();
+        var of = (wanted.NormalizedName, string.Join(' ', quests));
+        if (_questMapOf == of && _previewing == wanted.NormalizedName)
+            return;
+        _questMapOf = of;
+        if (shownData.MapByNormalizedName(wanted.NormalizedName) is not { } map || shownData.DefinitionFor(wanted.NormalizedName) is not { } definition
+            || _session.Artwork is null)
+            return;
+        var fresh = _previewing != wanted.NormalizedName;
+        if (_previewing is null)
+            _restoreView = Map.HasView ? Map.View : null;
+        _previewing = wanted.NormalizedName;
+        HoldFollow();
+        var artwork = await ArtworkFor(definition, map.Name);
+        if (_previewing != wanted.NormalizedName)
+            return;
+        var content = MapContentBuilder.Build(shownData, map.Id, quests, s.Done);
+        Map.SetScene(new MapScene(definition, artwork, artwork is null ? TilesFor(definition, map.Name) : null)
+            { Markers = content.Markers, Zones = content.Zones, Containers = content.Containers, Held = HeldOnMap(s) });
+        Map.Redraw();
+        _scenes.Forget();
+        if (fresh)
+            Map.FitMap();
+        AppLog.Info($"Quest view: {wanted.NormalizedName} in the middle with {quests.Count} quests' objectives");
+    }
+
+    // The middle gives the map its room: the web goes, the panel lets the map through there, and the map takes the
+    // middle's place beside the details and under the search.
+    private void QuestMapRoom(bool map)
+    {
+        QuestPanel.Background = map ? null : Resource("GroundBrush");
+        QuestWebPane.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
+        var stacked = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
+        var room = map ? new Thickness(0, QuestHeader.ActualHeight + QuestBody.Margin.Top, stacked ? 0 : QuestDetailsColumn.ActualWidth,
+            stacked ? QuestDetailsRow.ActualHeight : 0) : new Thickness(0);
+        if (Map.Margin != room)
+            Map.Margin = room;
     }
 }

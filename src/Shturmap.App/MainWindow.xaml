@@ -1015,7 +1015,11 @@
         <!-- The quest view's fixed part (docs/QUESTVIEW.md §3): the trader strip as a filter (a click shows only that
              trader's quests, the portrait held; another click, or another portrait, lifts or moves it), the state chips,
              and the goals' counts. It doesn't scroll. -->
-        <StackPanel x:Name="QuestRailFixed" Grid.Row="1" Margin="16,8,16,0" Spacing="10" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}">
+        <!-- Where the fixed part would leave the list less than its least room (a short window, a large text size), it
+             scrolls in its own bounds (docs/QUESTVIEW.md §1, *Content fit*; MainWindow.Quests, FitQuestRail). -->
+        <ScrollViewer x:Name="QuestRailFixedScroll" Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}">
+        <StackPanel x:Name="QuestRailFixed" Margin="16,8,16,0" Spacing="10">
           <ItemsControl x:Name="QuestTraderPortraits" IsTabStop="False" ItemsSource="{x:Bind ViewModel.QuestTraders, Mode=OneWay}"
                         Visibility="{x:Bind ShownIfAny(ViewModel.QuestTraders), Mode=OneWay}">
             <ItemsControl.ItemsPanel>
@@ -1088,6 +1092,7 @@
             </StackPanel>
           </Grid>
         </StackPanel>
+        </ScrollViewer>
         <!-- A new version: a band pinned under MAP, above what scrolls, so it never scrolls away (owner, 2026-10-15: "A
              Beta-tester did not realize there is an update, which shows me that it is currently too subtle. I, however, do
              not want to have a blocking modal like a pop-up"; from a panel of four: B, "A cue, then the band";
@@ -1845,7 +1850,7 @@
               <StackPanel x:Name="QuestMiddleHead" Padding="18,14,18,6" Spacing="4" Visibility="Collapsed" />
               <controls:QuestWebView x:Name="QuestWebPane" Grid.Row="1" />
             </Grid>
-            <Border x:Name="QuestDetailsFrame" Grid.Column="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
+            <Border x:Name="QuestDetailsFrame" Grid.Column="1" Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
               <Grid x:Name="QuestDetailsHost" />
             </Border>
           </Grid>

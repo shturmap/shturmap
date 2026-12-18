@@ -57,6 +57,8 @@ public sealed partial class MainWindow
         QuestListRows.LaterToggled += ToggleLater;
         QuestWebPane.Chosen += quest => ChooseQuest(quest, "tile");
         QuestPanel.SizeChanged += (_, _) => ArrangeQuestBody();
+        QuestRailFixed.SizeChanged += (_, _) => FitQuestRail();
+        QuestListRows.SizeChanged += (_, _) => FitQuestRail();
         QuestListRows.FocusLost += () => QuestSwitchQuests.Focus(FocusState.Keyboard);
         QuestSearch.TextCompositionStarted += (_, _) => _questsComposing = true;
         QuestSearch.PreviewKeyDown += OnQuestSearchKeyDown;
@@ -101,6 +103,8 @@ public sealed partial class MainWindow
             StopReplay("quests");
         }
         ViewModel.QuestsUp = _questsChosen;
+        if (!_questsChosen && _snapshot is { } left)
+            ShowQuestMap(left);
         PlaceInsideGrid();
         PlaceQuestNotes();
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
@@ -240,6 +244,7 @@ public sealed partial class MainWindow
         ShowAnswerHeader(fromPlayer && QuestsMotion);
         ShowQuestWeb(s, motion: fromPlayer && QuestsMotion);
         ShowQuestDetails(s, motion: fromPlayer && QuestsMotion);
+        ShowQuestMap(s);
     }
 
     /// <summary>
@@ -385,6 +390,13 @@ public sealed partial class MainWindow
     /// </summary>
     private void ArrangeQuestBody()
     {
+        if (_questMapOf is not null)
+            DispatcherQueue.TryEnqueue(() => QuestMapRoom(_questMapOf is not null));
+        if (_questAnswer is not null)
+        {
+            _questMiddleOf = null;
+            DispatcherQueue.TryEnqueue(ShowMiddleHead);
+        }
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
         // Below 1100 DIP the header wraps: the catalogue's count takes a row of its own under the search (§4).
         Grid.SetRow(QuestCatalogue, stacked ? 1 : 0);
@@ -410,6 +422,24 @@ public sealed partial class MainWindow
             Grid.SetRow(QuestDetailsFrame, 0);
             QuestDetailsFrame.BorderThickness = new Thickness(1, 0, 0, 0);
         }
+    }
+
+    /// <summary>The list's least room under the rail's fixed part (build ruling, 2026-12-18): about three rows.</summary>
+    private const double QuestListLeast = 160;
+
+    /// <summary>
+    /// The overflow fallback (docs/QUESTVIEW.md §1, *Content fit*): the rail's fixed part stands whole while it leaves the
+    /// list at least <see cref="QuestListLeast"/> DIP; where it would leave less (a short window, a large text size), it
+    /// scrolls in its own bounds, which leave the list that room. Its controls stay reachable by Tab.
+    /// </summary>
+    private void FitQuestRail()
+    {
+        var room = QuestRailFixedScroll.ActualHeight + QuestListRows.ActualHeight;
+        if (room < 1)
+            return;
+        var most = Math.Max(QuestListLeast / 2, room - QuestListLeast);
+        if (Math.Abs(QuestRailFixedScroll.MaxHeight - most) >= 0.5)
+            QuestRailFixedScroll.MaxHeight = most;
     }
 
     private static bool IsInside(DependencyObject element, DependencyObject container)

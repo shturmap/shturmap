@@ -109,8 +109,10 @@ web's edges may cut tiles where it scrolls.
   start" under its name.
 - `map`: Reserve in the map menu, CLEAR FILTERS after the chips: "n quests active or could start with objectives on
   Reserve" over the groups, each row with "n objectives on this map" (could-start rows "Could start" first), the note
-  "Every objective of these quests counts as open: …" under the groups; the web and details as they were.
-- `filters-cleared`: Clear filters: All maps, no chip, the whole list; Clear filters gone.
+  "Every objective of these quests counts as open: …" under the groups; the middle shows Reserve's map with those
+  quests' objectives, beside the details and under the search (`map.png` beside the still pictures it, the window's
+  picture leaves the map's surface dark).
+- `filters-cleared`: Clear filters: All maps, no chip, the whole list; Clear filters gone; the web back in the middle.
 - `duplicate`: "The Price of Independence" typed, CLEAR SEARCH beside the field: BTR Driver's two rows "The Price of
   Independence · after Battery Change after Stick in the Wheel" and "… after Stabilize Business", names wrapping to two
   lines; the chosen one's details and tiles carry the same name; its need "Battery Change · after Stick in the Wheel".
@@ -140,10 +142,10 @@ web's edges may cut tiles where it scrolls.
 - `opens-done-shown`: "2 done · Fold": the done quests drawn in place, their names Muted.
 - `kappa-graph`: Kappa's What's left?: the Kappa row with its Amber bar, "To Kappa", "n quests left", the graph of the
   1.0 set; Collector chosen.
-- `kappa`: the four quests Collector needs done in the log (the QUEST COMPLETE cue gone): two quests left, The Tarkov
-  Shooter - Part 2 (active in the log, so not done) under CAN START NOW and Collector under THE GOAL with its level and
-  trader gates in one line, both notes under the groups; neither needs the other, so no graph: A STRAIGHT LINE: THE LIST
-  SHOWS IT ALL over the small web around Collector.
+- `kappa`: the four quests Collector needs done in the log (the QUEST COMPLETE cue gone): "Kappa: 10 of 11 done, 1 to
+  go" (The Tarkov Shooter - Part 2, active in the log, counts done because Part 3, done, needs it completed); one quest
+  left, Collector under THE GOAL with its level and trader gates in one line, both notes under the groups; ONE QUEST: THE
+  LIST SHOWS IT ALL over the small web around Collector.
 - `unlock-answer`: "lancer" typed, its unlock's WHAT DO I STILL NEED? clicked: "To unlock {item}", its quest chosen.
 - `answer-search`: "flare" typed meanwhile: the answer and the chosen quest unchanged.
 - `answer-cleared`: Esc: the list back with the search's line and groups; no header, no middle head.

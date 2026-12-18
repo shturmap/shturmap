@@ -288,4 +288,33 @@ public class QuestAnswersTests
         Assert.Equal(246, narrow.TileWidth);
         Assert.True(narrow.Width <= 300);
     }
+    [Fact]
+    public void A_route_the_log_has_closed_is_no_unmet_need_of_the_join()
+    {
+        var answer = QuestAnswers.Build(Fork(), States(State("c1", QuestState.Failed)), QuestAsk.Needs("c5"))!;
+
+        Assert.Equal("answer:now: c3 | answer:goal: c5", Groups(answer));
+        // Left Far, on the closed route, is no longer named on the join's row.
+        Assert.Equal("Needs Right Path done", RowOf(answer, "c5").Gates);
+    }
+
+    [Fact]
+    public void A_quest_a_later_one_shows_done_counts_as_done_labelled_so()
+    {
+        var data = Data(Quest("e1", "Old Road"), Quest("e2", "New Road", needs: Need("e1")), Quest("e3", "Side Lane", needs: Need("e1")),
+            Quest("f1", "Watch Post"), Quest("f2", "Relief", needs: Need("f1", "active")));
+        // The log shows Old Road active though New Road, which needs it completed, is done; Watch Post active, Relief
+        // done, which needs it only active.
+        var states = States(State("e1", QuestState.Active), State("e2", QuestState.Completed), State("f1", QuestState.Active), State("f2", QuestState.Completed));
+
+        var answer = QuestAnswers.Build(data, states, QuestAsk.Opens("e1"), laterShown: true)!;
+        Assert.Equal("Done (a later quest shows it)", answer.Graph.Tiles.Single(t => t.QuestId == "e1").State);
+        // Side Lane's need is met: it could start.
+        Assert.Equal("Could start", RowOf(answer, "e3").Gates);
+        Assert.Equal(["e1"], QuestList.DoneByLater(data, states));
+
+        // The trader's head counts it done; Watch Post, needed only active, stays active.
+        var list = QuestList.Build(data, null, states, QuestFilter.None);
+        Assert.Equal("Ferry · 3 of 5 done", list.Groups.Single(g => g.Id == "trader:t-ferry").Head);
+    }
 }

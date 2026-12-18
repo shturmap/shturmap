@@ -538,6 +538,12 @@ quests; level, loyalty and standing stand on its rows as facts.
 - *Done folded*: the graph's goal (or chosen quest) never folds. Steps in the graph are counted again over the tiles
   it shows.
 - *The chain's marks*: the chain counts and marks quests not done; a done quest at its start carries no mark.
+- *Done because a later quest shows it*: a quest the log shows active, or hasn't shown, while a quest that needs it
+  completed (that state alone) is done or active counts as done in answers and in the trader heads' and goal rows'
+  counts, its row and tile saying `Done (a later quest shows it)`; never for a need of an active or failed state. The
+  list's own rows keep the log's state.
+- *A closed route and the join*: where the log has decided the deciding quest, the closed route's quests count as met
+  for the quests that need them, so the joining quest's row no longer names them.
 
 **As built, the view of slice 3** *(build ruling, 2026-12-18)*: where §3 to §7 and §13 are silent:
 - *The rail's fixed part*, from the top: the trader strip; the map menu (`MAP` as a section label at the left of
@@ -564,6 +570,14 @@ quests; level, loyalty and standing stand on its rows as facts.
 - *Details*: the questions stand as today's buttons under the head; `needed for Kappa` and the name follow the 1.0 set
   and the names that tell two quests apart.
 - *The layout check* reports a scroller wider than its viewport (other than a text box's own) as an overflow.
+- *A map chosen* (§3, "the middle keeps the map"): while no answer shows, the middle shows today's map view of that map
+  in the middle's room, beside the details and under the search, with the shown quests' objectives drawn as Plan
+  draws its quests'; choosing a quest keeps the map. With no map chosen, or while an answer shows, the web or the goal
+  graph stands there; the player's own map comes back when the view goes.
+- *The middle's head below 1100 DIP* gives the stacked graph room: its eyebrow, the chain's note and the state need's
+  note give way; the title, the chain's length and the controls stay.
+- *The overflow fallback* (§1, *Content fit*): the rail's fixed part stands whole while it leaves the list at least
+  160 DIP (about three rows); where it would leave less, it scrolls in its own bounds, which leave the list that room.
 
 ## 7. The details (out of a raid)
 

@@ -16,7 +16,7 @@ internal sealed class QuestFacts
     private static readonly ConditionalWeakTable<GameData, QuestFacts> Cache = new();
 
     /// <summary>A map of the menu: its key, its name and the map ids it stands for.</summary>
-    public sealed record MapGroup(string Key, string Name, IReadOnlySet<string> Ids);
+    public sealed record MapGroup(string Key, string Name, IReadOnlySet<string> Ids, string NormalizedName);
 
     private QuestFacts(GameData data)
     {
@@ -80,7 +80,7 @@ internal sealed class QuestFacts
         var named = data.Tasks.Values.SelectMany(t => t.Objectives ?? []).SelectMany(QuestCards.MapIds).ToHashSet(StringComparer.Ordinal);
         return data.Maps.Values.Where(m => named.Contains(m.Id))
             .GroupBy(m => data.DefinitionFor(m.NormalizedName)?.Key ?? m.NormalizedName)
-            .Select(g => new MapGroup(g.Key, g.MinBy(m => m.Name.Length)!.Name, g.Select(m => m.Id).ToHashSet(StringComparer.Ordinal)))
+            .Select(g => new MapGroup(g.Key, g.MinBy(m => m.Name.Length)!.Name, g.Select(m => m.Id).ToHashSet(StringComparer.Ordinal), g.MinBy(m => m.Name.Length)!.NormalizedName))
             .ToList();
     }
 
