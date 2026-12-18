@@ -294,7 +294,7 @@ public static class QuestList
 
     // ---- the parts ----
 
-    private static QuestRow Row(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task) =>
+    internal static QuestRow Row(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task) =>
         new(task.Id, task.Name, QuestCards.KindOf(task), task.Trader, data.TraderName(task.Trader), task.MinPlayerLevel ?? 0,
             MarkOf(quests.GetValueOrDefault(task.Id)), task.KappaRequired, task.LightkeeperRequired);
 
@@ -306,7 +306,7 @@ public static class QuestList
     };
 
     // By sort level; at one level a quest after the quests it needs in the list, other ties in the catalogue's order (§3).
-    private static List<QuestRow> ByLevel(GameData data, IEnumerable<QuestRow> rows)
+    internal static List<QuestRow> ByLevel(GameData data, IEnumerable<QuestRow> rows)
     {
         var sorted = new List<QuestRow>();
         foreach (var tie in rows.GroupBy(r => SortLevel(data, r.QuestId)).OrderBy(g => g.Key))
@@ -345,7 +345,7 @@ public static class QuestList
         return list.Count == 0 ? null : new QuestGoal(list.Count(r => r.Mark == QuestMark.Done), list.Count);
     }
 
-    private static QuestLink Need(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTaskRequirement requirement)
+    internal static QuestLink Need(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTaskRequirement requirement)
     {
         if (!data.Tasks.TryGetValue(requirement.Task, out var task))
             return new QuestLink(requirement.Task, requirement.Task, ObjectiveKind.Trader, QuestMark.NotStarted, Known: false);
