@@ -9,9 +9,11 @@ internal static partial class QuestRunReport
 {
     internal static bool Open(QuestFact f) => f.Rule == "R5 open" || f.Values.Owner?.Changed == true;
 
-    private static string? Reason(QuestFact f) => !Open(f) ? null : f.Values.Owner?.Changed == true ? "Changed since your answer"
+    internal static string? Reason(QuestFact f) => !Open(f) ? null : f.Values.Owner?.Changed == true ? "Changed since your answer"
         : f.Values.History is { TarkovDevOut: true, WikiOut: true } ? "History rules out both sources"
-        : f.PagesContradict ? "Two wiki pages disagree" : "Unresolved fact";
+        : f.PagesContradict ? "Two wiki pages disagree"
+        : f.Values.Judgement?["state"]?.GetValue<string>() == "unsure" ? "A model was unsure"
+        : f.Values.Judgement?["state"]?.GetValue<string>() == "none" ? "No game zone fits the place" : "Unresolved fact";
 
     // Provenance is a whitelist: a source's arbitrary fields, display prose and extraction notes never enter the page.
     private static object? Source(FactSource? s) => s is null ? null : new

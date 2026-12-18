@@ -193,6 +193,12 @@ switch (command)
             shturmap-cli quest-run answer <fact> <value>  append one answer to wiki-check\answers.jsonl, shared with
                                             the developer review window; value is tarkovDev, wiki, skip, or a literal
                                             value (stored as fixed); quote fact ids and values; --data selects the folder
+            shturmap-cli quest-run judge export [--batch 20] [--type <t>]  prompt files for the pending judgements
+                                            (name, list, objective, zone, match) and the known questions, in the data
+                                            folder's quest-run\judgements\prompts; no model is called
+            shturmap-cli quest-run judge import <file> --model <name>  append a model's JSON-line answers to
+                                            judgements\answers.jsonl; any invalid line rejects the whole file
+            shturmap-cli quest-run judge check <file> --model <name>  score a model's answers to known.txt
             shturmap-cli zones [--verify] [--install <folder>]  the quest zones in the installed game's scene files
                                             (read-only, only while the game is closed) against tarkov.dev's in the
                                             shared cache and the previous run: zones.jsonl, diff.jsonl, manifest.json

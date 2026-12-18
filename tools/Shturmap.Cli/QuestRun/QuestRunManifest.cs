@@ -37,8 +37,8 @@ internal sealed class QuestRunManifest
     public int WikiPageRequests { get; set; }
     public int SptRequests { get; set; }
     public int Changed { get; set; }
-    public int JudgementsAsked { get; init; }
-    public int JudgementsReplayed { get; init; }
+    public int JudgementsAsked { get; set; }
+    public int JudgementsReplayed { get; set; }
     public List<SourceItem> Items { get; init; } = [];
     public Dictionary<string, int> Counts { get; init; } = [];
     public List<string> Notes { get; init; } = [];

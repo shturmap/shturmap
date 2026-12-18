@@ -343,6 +343,23 @@ public sealed class QuestRunFactsTests
         Assert.Equal(1, f.Manifest.TrackRecord["zone shape"].GameDiffer);
     }
 
+    [Theory]
+    [InlineData("""{"data":{"test-trader":{"id":"test-trader","name":"test-trader Nickname"}}}""")]
+    [InlineData("""{"data":{"traders":[{"id":"test-trader","name":"test-trader Nickname"}]}}""")]
+    public void Trader_names_are_read_from_traders_kept_by_id_under_data_or_listed_under_data_traders(string traders)
+    {
+        using var f = new Snapshot("""
+            {"data":{"tasks":{"a":{"id":"a","name":"Test Alpha","trader":"test-trader","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_Alpha","minPlayerLevel":1}}}}
+            """, "{{Infobox quest\n|previous = \n}}\n==Objectives==\n* Test\n");
+        f.Add("tarkov.dev", "pve/traders", traders);
+        f.Add("tarkov.dev", "pve/traders_en", """{"data":{"test-trader Nickname":"Test Trader"}}""");
+        var facts = f.Process();
+        Assert.NotEmpty(facts);
+        Assert.All(facts, x => Assert.Equal("Test Trader", x.Trader));
+        Assert.All(QuestRunSync.Inventory(f.Manifest, facts).Quests, q => Assert.Equal("Test Trader", q.Trader));
+        Assert.Equal(["test-trader"], QuestRunFacts.TraderIds(f.Manifest));
+    }
+
     private const string TwoQuests = """
         {"data":{"tasks":{"a":{"id":"a","name":"Test Alpha","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_Alpha","minPlayerLevel":1},
                           "b":{"id":"b","name":"Test Beta","wikiLink":"https://escapefromtarkov.fandom.com/wiki/Test_Beta","minPlayerLevel":2}}}}
@@ -373,7 +390,7 @@ public sealed class QuestRunFactsTests
             }
         }
 
-        private void Add(string source, string key, string text)
+        public void Add(string source, string key, string text)
         {
             var path = Path.Combine(_root, $"source-{Manifest.Items.Count}.json");
             File.WriteAllText(path, text);

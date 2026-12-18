@@ -8,15 +8,16 @@ namespace Shturmap.Cli.QuestRun;
 /// <summary>A story chapter's wiki page as the run read it.</summary>
 internal sealed record StoryPage(long Page, long Revision, string Title, string Source);
 
-/// <summary>A zone volume of the game's files: its map and center.</summary>
-internal sealed record GameZone(string Map, double X, double Y, double Z);
+/// <summary>A zone volume of the game's files: its map and center, and the families and size the zone judgement shows.</summary>
+internal sealed record GameZone(string Map, double X, double Y, double Z, IReadOnlyList<long>? Families = null, double[]? Size = null);
 
 /// <summary>
 /// The story chapters (owner, 2026-12-18): their steps and objectives come from SPT's quest templates, cross-checked
 /// against the wiki's chapter pages. The pages are free text: an objective line is matched to an SPT objective by its
 /// verb, the items it links and its maps, and only what both sides give is compared (counts, items, found in raid, the
-/// chapter's maps and the order of its objectives). A place SPT does not give, whose objective the wiki describes, is
-/// left as a pending zone judgement; no model is asked here.
+/// chapter's maps and the order of its objectives). A line code leaves unmatched is a match judgement, and a place SPT
+/// does not give, whose objective the wiki describes, a zone judgement (<see cref="QuestRunJudge"/>): their answers
+/// come from the judgement book, and no model is asked here.
 /// </summary>
 internal static partial class QuestRunStory
 {
@@ -70,19 +71,22 @@ internal static partial class QuestRunStory
                 continue;
             if (!zones.TryGetValue(id, out var list))
                 zones[id] = list = [];
-            list.Add(new GameZone(map, c[0]!.GetValue<double>(), c[1]!.GetValue<double>(), c[2]!.GetValue<double>()));
+            list.Add(new GameZone(map, c[0]!.GetValue<double>(), c[1]!.GetValue<double>(), c[2]!.GetValue<double>(),
+                (z["families"] as JsonArray ?? []).Select(f => f is JsonValue v && v.TryGetValue<long>(out var n) ? n : 0).Where(n => n != 0).ToList(),
+                z["size"] is JsonArray { Count: 3 } size ? [.. size.Select(x => x!.GetValue<double>())] : null));
         }
         return zones;
     }
 
     /// <summary>The place of an objective in the game's files: when exactly one of its zone ids is found there (on its
-    /// maps, where it names any) and on one map. The center is given when that zone is one volume.</summary>
+    /// maps, where it names any) and on one map. A zone id on several maps, where the condition names none, is taken
+    /// on its step's map when it is found there. The center is given when that zone is one volume.</summary>
     public static JsonObject? PlaceOf(SptObjective o, IReadOnlyDictionary<string, List<GameZone>> zones)
     {
         var found = o.Zones.Select(z => (Id: z, Volumes: (zones.GetValueOrDefault(z) ?? []).Where(v => o.Maps.Count == 0 || o.Maps.Contains(v.Map)).ToList()))
             .Where(z => z.Volumes.Count > 0).ToList();
         if (found.Count != 1 || found[0].Volumes.Select(v => v.Map).Distinct().Count() != 1)
-            return null;
+            return o.Maps.Count == 0 && o.Location is { } location && found.Count > 0 ? PlaceOf(o with { Maps = [location], Location = null }, zones) : null;
         var (id, volumes) = found[0];
         var place = new JsonObject { ["map"] = volumes[0].Map, ["zone"] = id };
         if (volumes.Count == 1)
@@ -93,12 +97,15 @@ internal static partial class QuestRunStory
     // Objectives that happen at a place: those SPT gives zones for, and visits and plants.
     private static bool PlaceBound(SptObjective o) => o.Type != "condition" && (o.Zones.Count > 0 || o.Type is "visit" or "plantItem");
 
+    /// <summary>The story facts. With a judgement book, lines code leaves unmatched and places without a zone are
+    /// asked (or answered from it); <paramref name="named"/> holds the zones tarkov.dev's objectives name, as "map|id".</summary>
     public static List<QuestFact> Facts(SptStory story, SourceItem spt, IReadOnlyList<StoryPage> pages, Catalogue cat,
-        IReadOnlyDictionary<string, List<GameZone>> zones, QuestRunManifest manifest)
+        IReadOnlyDictionary<string, List<GameZone>> zones, QuestRunManifest manifest, JudgementBook? book = null, IReadOnlySet<string>? named = null)
     {
         var facts = new List<QuestFact>();
         var sptFrom = new JsonObject { ["file"] = "spt/" + QuestRunSpt.Key, ["commit"] = spt.Revision, ["sha"] = spt.Hash };
-        int judgements = 0, unplaced = 0, untyped = 0, conditions = 0, unmatchedChapters = 0;
+        int judgements = 0, unplaced = 0, untyped = 0, conditions = 0, unmatchedChapters = 0, pendingMatch = 0, byModel = 0;
+        named ??= new HashSet<string>();
         foreach (var chapter in story.Chapters)
         {
             var page = chapter.Name is null ? null : pages.FirstOrDefault(p =>
@@ -148,6 +155,46 @@ internal static partial class QuestRunStory
                     last = pick.Index;
                 }
             }
+            // Lines code left unmatched, the verbless ones too, are match judgements against the objectives code left
+            // unmatched. Those stay the candidates whatever a model answers, so an answer never changes another's input.
+            var unsure = new HashSet<int>();
+            if (book is not null && page is not null)
+            {
+                var open = typed.Where(x => !matchOf.ContainsKey(x.O.Id)).ToList();
+                var candidates = open.Select(x => Candidate(x.Step, x.O, cat)).ToList();
+                var targets = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var l in lines.Where(l => !used.Contains(l.Index)))
+                {
+                    var answer = book.Ask(MatchQuestion(chapter, page, lines, l, candidates, open.Select(x => x.O.Id), targets));
+                    if (answer is null)
+                        pendingMatch++;
+                    else if (answer.Word == "unsure")
+                        unsure.Add(l.Index);
+                    else if (answer.Word is { } id && open.Any(x => x.O.Id == id) && !matchOf.ContainsKey(id))
+                    {
+                        // A matched line is compared like one code matched by its items or maps.
+                        used.Add(l.Index);
+                        matchOf[id] = l;
+                        byItems.Add(id);
+                        byModel++;
+                    }
+                }
+                // Known answers for the model check: lines code matched by their items or maps. Some with their
+                // objective among the candidates, some without it (the answer is none), where no candidate looks alike.
+                foreach (var (step, o) in typed.Where(x => byItems.Contains(x.O.Id) && matchOf.ContainsKey(x.O.Id) && !open.Any(y => y.O.Id == x.O.Id)))
+                {
+                    var l = matchOf[o.Id];
+                    var withIt = typed.Where(x => x.O.Id == o.Id || open.Any(y => y.O.Id == x.O.Id)).ToList();
+                    var lookAlike = open.Any(x => x.O.Type == o.Type && x.O.Items.SequenceEqual(o.Items) && x.O.Count == o.Count);
+                    var none = !lookAlike && QuestRunReader.Hash(o.Id)[0] < '4';
+                    var list = none ? open : withIt;
+                    if (list.Count == 0)
+                        continue;
+                    var question = MatchQuestion(chapter, page, lines, l, list.Select(x => Candidate(x.Step, x.O, cat)).ToList(), list.Select(x => x.O.Id),
+                        new Dictionary<string, int>(StringComparer.Ordinal));
+                    book.Known.Add(new KnownJudgement(question, none ? "none" : o.Id));
+                }
+            }
             var index = 0;
             foreach (var (step, o) in typed)
             {
@@ -184,9 +231,32 @@ internal static partial class QuestRunStory
                         var f = Make(chapter, page, step.Id, Place, o.Id, index, null, null, false, at);
                         f.Values.Spt = f.Values.Spt! with { Display = string.Join(", ", o.Zones) };
                         f.Values.Wiki!.Notes.Add("wiki: free text only");
-                        f.Values.Judgement = new JsonObject { ["type"] = "zone", ["state"] = "pending" };
-                        f.Notes.Add("zone judgement pending");
-                        judgements++;
+                        var zoneMaps = QuestRunJudge.ZoneMaps(o.Maps, o.Zones, zones);
+                        var zoneCandidates = QuestRunJudge.ZoneCandidates(o.Type, zoneMaps, zones, named, o.Zones, cat.MapTitles);
+                        var answer = book is null || zoneCandidates.Count == 0 ? null
+                            : book.Ask(ZoneQuestion(chapter, page!, lines, step, o, line, zoneCandidates, cat));
+                        var state = book is not null && zoneCandidates.Count == 0 ? "none" : answer?.Word switch
+                        {
+                            null => "pending", "none" => "none", "unsure" => "unsure", _ => "answered",
+                        };
+                        var judgement = new JsonObject { ["type"] = QuestRunJudge.ZoneJudgement, ["state"] = state };
+                        if (answer is not null)
+                        {
+                            judgement["answer"] = answer.Answer.DeepClone();
+                            judgement["model"] = answer.Model;
+                            judgement["run"] = answer.Run;
+                        }
+                        // The model's reading of the wiki's line gives the place: inferred, never confirmed.
+                        if (state == "answered" && QuestRunJudge.PlaceOf(answer!.Word!, zoneMaps, zones) is { } place)
+                            f.Values.Wiki = f.Values.Wiki with { Value = place, Usable = true };
+                        f.Values.Judgement = judgement;
+                        f.Notes.Add(state switch
+                        {
+                            "pending" => "zone judgement pending", "answered" => "zone judgement answered",
+                            _ => book is not null && zoneCandidates.Count == 0 ? "zone: no candidate on the objective's maps" : "zone judgement " + state,
+                        });
+                        if (state == "pending")
+                            judgements++;
                         facts.Add(f);
                     }
                 }
@@ -194,13 +264,20 @@ internal static partial class QuestRunStory
             }
             foreach (var l in lines.Where(l => !used.Contains(l.Index)))
             {
-                if (l.Type is null)
+                if (l.Type is null && !unsure.Contains(l.Index))
                 {
                     untyped++;
                     continue;
                 }
-                var f = Make(chapter, page, chapter.Id, Objective, $"wiki:{page!.Page}:{l.Index}", index++, null, JsonValue.Create(l.Type), true, Display(l));
+                var f = Make(chapter, page, chapter.Id, Objective, $"wiki:{page!.Page}:{l.Index}", index++, null,
+                    l.Type is null ? null : JsonValue.Create(l.Type), true, Display(l));
                 f.MarkOnly = true;
+                // A model unsure which objective the line describes: the owner's open item.
+                if (unsure.Contains(l.Index))
+                {
+                    f.Values.Judgement = new JsonObject { ["type"] = QuestRunJudge.MatchJudgement, ["state"] = "unsure" };
+                    f.Notes.Add("match judgement unsure");
+                }
                 facts.Add(f);
             }
             if (page is not null)
@@ -228,6 +305,8 @@ internal static partial class QuestRunStory
         manifest.Counts["story wiki lines without a verb"] = untyped;
         manifest.Counts["story places without a zone or wiki line"] = unplaced;
         manifest.Counts["judgements pending zone"] = judgements;
+        manifest.Counts["judgements pending match"] = pendingMatch;
+        manifest.Counts["story lines matched by a model"] = byModel;
         if (story.UnknownLocations.Count > 0)
             manifest.Notes.Add("spt: location names without a tarkov.dev map: " + string.Join(", ", story.UnknownLocations));
         return facts;
@@ -247,6 +326,61 @@ internal static partial class QuestRunStory
                 },
             };
         }
+    }
+
+    // An SPT objective as a match judgement's candidate: its step and typed fields, with names for its ids.
+    private static JsonObject Candidate(SptQuest step, SptObjective o, Catalogue cat)
+    {
+        var c = new JsonObject { ["id"] = o.Id, ["step"] = step.Id };
+        if (step.Name is { } name)
+            c["stepName"] = name;
+        c["type"] = o.Type;
+        if (o.Count is { } count)
+            c["count"] = count;
+        if (o.Items.Count > 0)
+            c["items"] = new JsonArray([.. o.Items.Select(i => (JsonNode)QuestRunJudge.Named(i, cat.ItemName(i)))]);
+        if (o.FoundInRaid)
+            c["foundInRaid"] = true;
+        if (o.Maps.Count > 0)
+            c["maps"] = new JsonArray([.. o.Maps.Select(m => (JsonNode)QuestRunJudge.Named(m, cat.MapTitles.GetValueOrDefault(m, m)))]);
+        if (o.Zones.Count > 0)
+            c["zones"] = new JsonArray([.. o.Zones.Select(z => (JsonNode)z)]);
+        return c;
+    }
+
+    // A line's words for a judgement: its text without markup, and the line it hangs under, if any.
+    private static void Describe(JsonObject input, IReadOnlyList<Line> lines, Line l)
+    {
+        input["line"] = l.Text.Plain;
+        if (l.Text.Depth > 1 && lines.Take(l.Index).LastOrDefault(p => p.Text.Depth < l.Text.Depth) is { } parent)
+            input["under"] = parent.Text.Plain;
+    }
+
+    // Keyed by the line's words (not its place on the page, which an edit above it moves), numbered where repeated.
+    private static Judgement MatchQuestion(SptQuest chapter, StoryPage page, IReadOnlyList<Line> lines, Line l, List<JsonObject> candidates,
+        IEnumerable<string> ids, Dictionary<string, int> targets)
+    {
+        var target = QuestRunReader.Hash(Catalogue.Norm(l.Text.Plain))[..12];
+        var seen = targets.GetValueOrDefault(target);
+        targets[target] = seen + 1;
+        if (seen > 0)
+            target += "#" + (seen + 1).ToString(CultureInfo.InvariantCulture);
+        var input = new JsonObject { ["chapter"] = chapter.Id };
+        if (chapter.Name is { } name)
+            input["chapterName"] = name;
+        Describe(input, lines, l);
+        input["candidates"] = new JsonArray([.. candidates.Select(c => (JsonNode)c.DeepClone())]);
+        return QuestRunJudge.Make(QuestRunJudge.MatchJudgement, page.Page.ToString(CultureInfo.InvariantCulture), target, input, ids);
+    }
+
+    private static Judgement ZoneQuestion(SptQuest chapter, StoryPage page, IReadOnlyList<Line> lines, SptQuest step, SptObjective o, Line l,
+        List<JsonObject> candidates, Catalogue cat)
+    {
+        var input = new JsonObject { ["chapter"] = chapter.Id, ["objective"] = Candidate(step, o, cat) };
+        Describe(input, lines, l);
+        input["candidates"] = new JsonArray([.. candidates.Select(c => (JsonNode)c.DeepClone())]);
+        return QuestRunJudge.Make(QuestRunJudge.ZoneJudgement, page.Page.ToString(CultureInfo.InvariantCulture), o.Id, input,
+            candidates.Select(c => c["id"]!.GetValue<string>()));
     }
 
     // A line's count: for items, its first number outside links ("Hand over 5 [[…]]"); for other objectives only a number
@@ -328,6 +462,12 @@ internal static partial class QuestRunStory
             var place = PlaceOf(o, zones);
             entry["maps"] = Set(MapsOf(o, place));
             entry["zones"] = new JsonArray([.. o.Zones.Select(z => (JsonNode)z)]);
+            // A place a model inferred from the wiki's line is recorded as such.
+            if (place is null && Find(step.Id, Place, o.Id) is { Result: { By: "model", Value: JsonObject inferred } })
+            {
+                place = (JsonObject)inferred.DeepClone();
+                place["by"] = "model";
+            }
             entry["place"] = place;
             entry["optional"] = false;
             if (o.Parent is { } parent)
@@ -361,6 +501,7 @@ internal static partial class QuestRunStory
         return $"story: {Of("story chapters")} chapters, {Of("story steps")} steps ({Of("story steps without a template")} without a template), "
             + $"{Of("story objectives")} objectives ({Of("story objectives of type condition")} of type condition); "
             + $"wiki cross-check agree {Of("story agree")}, differ {Of("story differ")}, only SPT {Of("story only SPT")}, "
-            + $"only the wiki {Of("story only the wiki")}; zone judgements pending {Of("judgements pending zone")}";
+            + $"only the wiki {Of("story only the wiki")}; judgements pending: match {Of("judgements pending match")}, zone {Of("judgements pending zone")}; "
+            + $"lines matched by a model {Of("story lines matched by a model")}";
     }
 }

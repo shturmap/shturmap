@@ -1,0 +1,450 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Shturmap.Cli.Wiki;
+using Shturmap.Data.TarkovDev;
+
+namespace Shturmap.Cli.QuestRun;
+
+/// <summary>A question for a model: one self-contained line of judgements\pending.jsonl. The input hash covers the
+/// input (with its candidates), the allowed answers and <see cref="QuestRunJudge.PromptVersion"/>.</summary>
+internal sealed record Judgement(string Key, string Type, string InputHash, JsonObject Input, IReadOnlyList<string> Allowed);
+
+/// <summary>A model's answer as judgements\answers.jsonl keeps it: ids and one-word classes, and a one-line reason.</summary>
+internal sealed record JudgementAnswer(string Key, string InputHash, JsonNode Answer, string Why, string Model, int Run, string At)
+{
+    [System.Text.Json.Serialization.JsonIgnore]
+    public string? Word => Answer is JsonValue v && v.TryGetValue<string>(out var s) ? s : null;
+}
+
+/// <summary>A question whose right answer the run settles by code, to check a model before it answers the queue.</summary>
+internal sealed record KnownJudgement(Judgement Question, string Answer);
+
+/// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers.</summary>
+internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
+{
+    private readonly Dictionary<(string, string), JudgementAnswer> _answers = answers
+        .GroupBy(a => (a.Key, a.InputHash)).ToDictionary(g => g.Key, g => g.Last());
+
+    public List<Judgement> Pending { get; } = [];
+    public List<KnownJudgement> Known { get; } = [];
+    public int Replayed { get; private set; }
+
+    /// <summary>The answer given to this key and input, or null: then the question is pending.</summary>
+    public JudgementAnswer? Ask(Judgement question)
+    {
+        if (_answers.TryGetValue((question.Key, question.InputHash), out var answer))
+        {
+            Replayed++;
+            return answer;
+        }
+        if (Pending.All(p => p.Key != question.Key))
+            Pending.Add(question);
+        return null;
+    }
+}
+
+/// <summary>
+/// The judgement queue (design §1, "What the model judges"): questions where code cannot turn the wiki's words into ids.
+/// The run writes them; a session outside the run sends them to a model through its own tools and imports the answers,
+/// and the next run replays an answer whose key and input hash still match. No model is called from here. Everything
+/// lives in the data folder's quest-run\judgements: the questions hold the wiki's text, which stays there.
+/// </summary>
+internal static class QuestRunJudge
+{
+    public const int PromptVersion = 1;
+    public const string NameJudgement = "name", ListJudgement = "list", ObjectiveJudgement = "objective", ZoneJudgement = "zone", MatchJudgement = "match";
+    public static readonly string[] Types = [NameJudgement, ListJudgement, ObjectiveJudgement, ZoneJudgement, MatchJudgement];
+
+    /// <summary>Right answers of <see cref="KnownCount"/> known questions a model needs to be trusted with the queue.</summary>
+    public const int KnownCount = 10, CheckPass = 9;
+
+    // The objective types an objective judgement may answer with (design §3's verb table).
+    private static readonly string[] ObjectiveTypes = ["giveItem", "findItem", "shoot", "plantItem", "mark", "visit", "extract", "useItem"];
+
+    private static readonly JsonSerializerOptions Json = new(QuestRunReader.Json) { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    public static string Folder(string root) => Path.Combine(root, "judgements");
+    public static string PendingPath(string root) => Path.Combine(Folder(root), "pending.jsonl");
+    public static string AnswersPath(string root) => Path.Combine(Folder(root), "answers.jsonl");
+    public static string KnownPath(string root) => Path.Combine(Folder(root), "known.jsonl");
+    public static string PromptsFolder(string root) => Path.Combine(Folder(root), "prompts");
+
+    public static Judgement Make(string type, string scope, string target, JsonObject input, IEnumerable<string> candidates)
+    {
+        List<string> allowed = type == ListJudgement ? ["complete", "partial", "alternatives", "unsure"]
+            : candidates.Distinct(StringComparer.Ordinal).Concat(type == ObjectiveJudgement ? ["unsure"] : ["none", "unsure"]).ToList();
+        var hash = QuestRunReader.Hash(new JsonObject
+        {
+            ["input"] = input.DeepClone(), ["allowed"] = new JsonArray([.. allowed.Select(a => (JsonNode)a)]), ["promptVersion"] = PromptVersion,
+        }.ToJsonString());
+        return new Judgement($"{type}|{scope}|{target}", type, hash, input, allowed);
+    }
+
+    /// <summary>The answers the run's manifest names (a snapshot, so a replay with --as-of gives the same facts).</summary>
+    public static JudgementBook Read(QuestRunManifest manifest) =>
+        new(manifest.Items.FirstOrDefault(i => i.Source == "judgements" && i.Key == "answers") is { } item && File.Exists(item.Path)
+            ? ReadAnswers(item.Path) : []);
+
+    public static List<JudgementAnswer> ReadAnswers(string path) => File.Exists(path)
+        ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<JudgementAnswer>(l, Json)!).ToList() : [];
+
+    public static List<Judgement> ReadPending(string path) => File.Exists(path)
+        ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<Judgement>(l, Json)!).ToList() : [];
+
+    public static List<KnownJudgement> ReadKnown(string path) => File.Exists(path)
+        ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<KnownJudgement>(l, Json)!).ToList() : [];
+
+    /// <summary>pending.jsonl and known.jsonl of this run, each line a whole question, in key order.</summary>
+    public static void Write(string root, JudgementBook book)
+    {
+        Directory.CreateDirectory(Folder(root));
+        File.WriteAllLines(PendingPath(root), book.Pending.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => JsonSerializer.Serialize(j, Json)),
+            new UTF8Encoding(false));
+        File.WriteAllLines(KnownPath(root), ChooseKnown(book.Known).Select(k => JsonSerializer.Serialize(k, Json)), new UTF8Encoding(false));
+    }
+
+    /// <summary>
+    /// The known questions: zones tarkov.dev names and lines code matched, a fixed share of each (two of the lines with
+    /// their objective left out of the candidates, so the right answer is none), chosen by the hash of their key so
+    /// the set stays the same while the data does.
+    /// </summary>
+    public static List<KnownJudgement> ChooseKnown(IEnumerable<KnownJudgement> known)
+    {
+        var all = known.DistinctBy(k => k.Question.Key).OrderBy(k => QuestRunReader.Hash(k.Question.Key), StringComparer.Ordinal).ToList();
+        var lines = all.Where(k => k.Question.Type == MatchJudgement && k.Answer != "none").Take(4).ToList();
+        var none = all.Where(k => k.Question.Type == MatchJudgement && k.Answer == "none").Take(2).ToList();
+        var zones = all.Where(k => k.Question.Type == ZoneJudgement).Take(4).ToList();
+        var chosen = lines.Concat(none).Concat(zones).ToList();
+        chosen.AddRange(all.Except(chosen).Take(KnownCount - chosen.Count));
+        return chosen.OrderBy(k => k.Question.Key, StringComparer.Ordinal).ToList();
+    }
+
+    /// <summary>The zone families of the game's files (gamefiles report §3) by the script that holds the zone.</summary>
+    public static string Family(long script) => script switch
+    {
+        530 => "visit", 4563 => "place", 7856 => "flare", 8161 => "kill", _ => script.ToString(CultureInfo.InvariantCulture),
+    };
+
+    /// <summary>Whether a zone of these families can be the place of an objective of this type (design §3: a zone
+    /// judgement is taken only for one id of a family that fits the objective's type).</summary>
+    public static bool Fits(string type, IReadOnlyCollection<long> families) => type switch
+    {
+        "plantItem" or "mark" => families.Contains(4563),
+        "useItem" => families.Contains(7856),
+        "shoot" => families.Contains(8161) || families.Contains(530),
+        _ => families.Contains(530),
+    };
+
+    /// <summary>The zone ids on these maps no tarkov.dev objective names (or that <paramref name="include"/> names), of
+    /// a family that fits the type, each with its map, families and size. An id on two of the maps is a candidate on
+    /// each, its answer written "id@map".</summary>
+    public static List<JsonObject> ZoneCandidates(string type, IReadOnlyCollection<string> maps, IReadOnlyDictionary<string, List<GameZone>> zones,
+        IReadOnlySet<string> named, IReadOnlyCollection<string>? include = null, IReadOnlyDictionary<string, string>? mapNames = null)
+    {
+        var candidates = new List<JsonObject>();
+        foreach (var (id, volumes) in zones.OrderBy(z => z.Key, StringComparer.Ordinal))
+        {
+            var byMap = volumes.Where(v => maps.Contains(v.Map)).GroupBy(v => v.Map).OrderBy(g => g.Key, StringComparer.Ordinal).ToList();
+            foreach (var on in byMap)
+            {
+                if (include?.Contains(id) != true && named.Contains(on.Key + "|" + id))
+                    continue;
+                var families = on.SelectMany(v => v.Families ?? []).Distinct().Order().ToList();
+                if (!Fits(type, families))
+                    continue;
+                var first = on.First();
+                candidates.Add(new JsonObject
+                {
+                    ["id"] = byMap.Count == 1 ? id : id + "@" + on.Key, ["map"] = on.Key, ["mapName"] = mapNames?.GetValueOrDefault(on.Key),
+                    ["family"] = new JsonArray([.. families.Select(f => (JsonNode)Family(f))]),
+                    ["size"] = first.Size is { Length: 3 } s ? new JsonArray(Math.Round(s[0], 1), Math.Round(s[1], 1), Math.Round(s[2], 1)) : null,
+                    ["volumes"] = on.Count(),
+                });
+            }
+        }
+        return candidates;
+    }
+
+    /// <summary>The maps a zone judgement looks on: the objective's own, else those where the game's files hold one of
+    /// the zone ids SPT gives it.</summary>
+    public static List<string> ZoneMaps(IReadOnlyList<string> maps, IReadOnlyList<string> sptZones, IReadOnlyDictionary<string, List<GameZone>> zones) =>
+        maps.Count > 0 ? [.. maps]
+        : sptZones.SelectMany(z => zones.GetValueOrDefault(z) ?? []).Select(v => v.Map).Distinct().Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>The place a zone answer ("id" or "id@map") gives: its map, its id, and its center when it is one
+    /// volume there.</summary>
+    public static JsonObject? PlaceOf(string answer, IReadOnlyCollection<string> maps, IReadOnlyDictionary<string, List<GameZone>> zones)
+    {
+        var at = answer.LastIndexOf('@');
+        var (zone, map) = at > 0 ? (answer[..at], answer[(at + 1)..]) : (answer, null);
+        var on = (zones.GetValueOrDefault(zone) ?? []).Where(v => maps.Contains(v.Map) && (map is null || v.Map == map)).ToList();
+        if (on.Count == 0 || on.Select(v => v.Map).Distinct().Count() != 1)
+            return null;
+        var place = new JsonObject { ["map"] = on[0].Map, ["zone"] = zone };
+        if (on.Count == 1)
+            place["center"] = new JsonArray(Math.Round(on[0].X, 2), Math.Round(on[0].Y, 2), Math.Round(on[0].Z, 2));
+        return place;
+    }
+
+    /// <summary>Known zone questions: tarkov.dev objectives with exactly one zone, which the game's files hold on its
+    /// map in a family that fits. The objective's own text stands in for a wiki line.</summary>
+    public static IEnumerable<KnownJudgement> KnownZones(JsonNode? tasks, IReadOnlyDictionary<string, string> texts, Catalogue cat,
+        IReadOnlyDictionary<string, List<GameZone>> zones, IReadOnlySet<string> named)
+    {
+        foreach (var task in QuestRunFacts.Entries(tasks?["data"]?["tasks"]))
+            foreach (var o in (task["objectives"] as JsonArray ?? []).OfType<JsonObject>())
+            {
+                var ids = (o["zones"] as JsonArray ?? []).OfType<JsonObject>().Select(z => (Id: z["id"]?.GetValue<string>(), Map: z["map"]?.GetValue<string>()))
+                    .Where(z => z.Id is not null && z.Map is not null).Distinct().ToList();
+                if (ids.Count != 1 || o["id"]?.GetValue<string>() is not { } objective || o["type"]?.GetValue<string>() is not { } type
+                    || o["description"]?.GetValue<string>() is not { } description)
+                    continue;
+                var (zone, map) = (ids[0].Id!, ids[0].Map!);
+                var candidates = ZoneCandidates(type, [map], zones, named, [zone], cat.MapTitles);
+                if (candidates.Count < 3 || candidates.All(c => c["id"]!.GetValue<string>() != zone))
+                    continue;
+                var items = (o["items"] as JsonArray ?? []).Concat(o["item"] is { } item ? [item] : []).OfType<JsonNode>()
+                    .Select(i => i is JsonValue v ? v.GetValue<string>() : i["id"]?.GetValue<string>()).OfType<string>().Distinct().ToList();
+                var input = new JsonObject
+                {
+                    ["objective"] = new JsonObject
+                    {
+                        ["id"] = objective, ["type"] = type,
+                        ["items"] = new JsonArray([.. items.Select(i => (JsonNode)Named(i, cat.ItemName(i)))]),
+                        ["maps"] = new JsonArray(Named(map, cat.MapTitles.GetValueOrDefault(map, map))),
+                    },
+                    ["line"] = JsonTranslator.Text(description, texts),
+                    ["candidates"] = new JsonArray([.. candidates]),
+                };
+                var question = Make(ZoneJudgement, task["id"]?.GetValue<string>() ?? "", objective, input, candidates.Select(c => c["id"]!.GetValue<string>()));
+                yield return new KnownJudgement(question, zone);
+            }
+    }
+
+    public static JsonObject Named(string id, string name) => new() { ["id"] = id, ["name"] = name };
+
+    private static string Instruction(string type) => type switch
+    {
+        MatchJudgement => "Which objective does the wiki line describe? The candidates are the objectives of the chapter that the run could not match "
+            + "by code; each gives its step, type, count, items, maps and zone ids. Answer the candidate's id, none if no candidate is "
+            + "what the line describes (a note, a hint, a line about something else), or unsure if you cannot tell.",
+        ZoneJudgement => "Which game zone is the place of this objective? The line tells where it happens; the candidates are zones of the "
+            + "game's files on the objective's map, each with its family (visit, place, flare, kill) and size in metres. Answer one "
+            + "candidate's id, none if no candidate fits, or unsure if you cannot tell.",
+        NameJudgement => "Which quest, item or map does the wiki link mean? Answer one candidate's id, none, or unsure.",
+        ListJudgement => "Is the wiki's list meant complete? Answer complete, partial, alternatives (one of them is needed) or unsure.",
+        _ => "What does the objective line ask? Answer an object with type (one of " + string.Join(", ", ObjectiveTypes)
+            + "), count, items and maps (ids from the input), or unsure.",
+    };
+
+    /// <summary>
+    /// Batch prompt files for the questions not yet answered: about <paramref name="batch"/> questions a file, those
+    /// sharing a candidate list together, with the list once. Also the known questions, as known.txt, unmarked. The
+    /// folder is replaced, and export.json keeps each exported key's input hash for the import.
+    /// </summary>
+    public static (List<string> Files, long Bytes) Export(string root, int batch, string? type)
+    {
+        var pending = ReadPending(PendingPath(root)).Where(j => type is null || j.Type == type).ToList();
+        var folder = PromptsFolder(root);
+        if (Directory.Exists(folder))
+            Directory.Delete(folder, true);
+        Directory.CreateDirectory(folder);
+        var groups = pending.GroupBy(j => (j.Type, Candidates: j.Input["candidates"]?.ToJsonString() ?? ""))
+            .OrderBy(g => g.Key.Type, StringComparer.Ordinal).ThenBy(g => g.Select(j => j.Key).Order(StringComparer.Ordinal).First(), StringComparer.Ordinal).ToList();
+        // A candidate list shared by a quarter batch or more is shown once; smaller groups of a type share a batch,
+        // each question with its own list.
+        var batches = new List<List<Judgement>>();
+        foreach (var group in groups.Where(g => g.Count() * 4 >= batch))
+            batches.AddRange(group.OrderBy(j => j.Key, StringComparer.Ordinal).Chunk(batch).Select(c => c.ToList()));
+        foreach (var small in groups.Where(g => g.Count() * 4 < batch).GroupBy(g => g.Key.Type))
+            batches.AddRange(small.SelectMany(g => g).OrderBy(j => j.Key, StringComparer.Ordinal).Chunk(batch).Select(c => c.ToList()));
+        var files = new List<string>();
+        for (var i = 0; i < batches.Count; i++)
+        {
+            var path = Path.Combine(folder, $"batch-{i + 1:000}.txt");
+            File.WriteAllText(path, Prompt($"batch {i + 1} of {batches.Count}", batches[i]), new UTF8Encoding(false));
+            files.Add(path);
+        }
+        var known = ReadKnown(KnownPath(root));
+        if (known.Count > 0)
+        {
+            var path = Path.Combine(folder, "known.txt");
+            // One file a type, so each shares its instruction; the questions as any batch shows them.
+            var text = new StringBuilder();
+            foreach (var group in known.GroupBy(k => k.Question.Type).OrderBy(g => g.Key, StringComparer.Ordinal))
+                text.Append(Prompt("check", group.Select(k => k.Question).ToList()));
+            File.WriteAllText(path, text.ToString(), new UTF8Encoding(false));
+            files.Add(path);
+        }
+        File.WriteAllText(Path.Combine(folder, "export.json"), new JsonObject
+        {
+            ["promptVersion"] = PromptVersion,
+            ["keys"] = new JsonObject(pending.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => KeyValuePair.Create(j.Key, (JsonNode?)j.InputHash))),
+        }.ToJsonString(Json), new UTF8Encoding(false));
+        return (files, files.Sum(f => new FileInfo(f).Length));
+    }
+
+    private static string Prompt(string title, IReadOnlyList<Judgement> questions)
+    {
+        var text = new StringBuilder();
+        var type = questions[0].Type;
+        text.Append("# Shturmap quest check: ").Append(type).Append(" questions, ").Append(title)
+            .Append(" (prompt version ").Append(PromptVersion).Append(")\n\n")
+            .Append(Instruction(type)).Append("\n\n")
+            .Append("Answer each question with one JSON line and nothing else, in this form:\n")
+            .Append("{\"key\":\"<the question's key>\",\"answer\":\"<one allowed answer>\",\"why\":\"<one line: your reason, in your own words>\"}\n")
+            .Append("Give every question one line, use only the allowed answers, and copy each key exactly.\n\n");
+        var shared = questions.Select(q => q.Input["candidates"]?.ToJsonString()).Distinct().Count() == 1 && questions[0].Input["candidates"] is JsonArray;
+        if (shared)
+        {
+            text.Append("## Candidates (for every question below)\n\n");
+            foreach (var c in (JsonArray)questions[0].Input["candidates"]!)
+                text.Append(c!.ToJsonString(Json)).Append('\n');
+            text.Append('\n');
+        }
+        text.Append("## Questions\n\n");
+        foreach (var q in questions)
+        {
+            var input = (JsonObject)q.Input.DeepClone();
+            if (shared)
+                input.Remove("candidates");
+            var allowed = shared ? "the id of one candidate above, " + string.Join(", ", q.Allowed.Where(a => a is "none" or "unsure"))
+                : string.Join(", ", q.Allowed);
+            text.Append(new JsonObject { ["key"] = q.Key, ["input"] = input, ["allowed"] = allowed }.ToJsonString(Json)).Append('\n');
+        }
+        text.Append('\n');
+        return text.ToString();
+    }
+
+    private sealed record ModelLine(int Number, string Key, JsonNode Answer, string Why);
+
+    private static List<ModelLine> ReadModelLines(string file)
+    {
+        var lines = new List<ModelLine>();
+        var problems = new List<string>();
+        var number = 0;
+        foreach (var raw in File.ReadLines(file))
+        {
+            number++;
+            if (raw.Trim().Length == 0)
+                continue;
+            JsonObject? o = null;
+            try
+            {
+                o = JsonNode.Parse(raw) as JsonObject;
+            }
+            catch (JsonException)
+            {
+            }
+            if (o?["key"] is not JsonValue key || !key.TryGetValue<string>(out var k) || o["answer"] is not { } answer
+                || o["why"] is not JsonValue why || !why.TryGetValue<string>(out var reason))
+            {
+                problems.Add($"line {number}: not a JSON object with key, answer and why");
+                continue;
+            }
+            if (reason.Trim().Length == 0 || reason.Contains('\n') || reason.Length > 300)
+            {
+                problems.Add($"line {number}: why must be one line of at most 300 characters");
+                continue;
+            }
+            lines.Add(new ModelLine(number, k, answer.DeepClone(), reason.Trim()));
+        }
+        if (problems.Count > 0)
+            throw new ArgumentException("Rejected, nothing imported: " + string.Join("; ", problems));
+        if (lines.Count == 0)
+            throw new ArgumentException("Rejected, nothing imported: the file holds no answers.");
+        return lines;
+    }
+
+    /// <summary>
+    /// Appends a model's answers to answers.jsonl after checking every line: its key is a pending question's, its
+    /// answer one the question allows, and its question unchanged since the export (and since the line's own input
+    /// hash, where it gives one). Any invalid line rejects the whole file.
+    /// </summary>
+    public static int Import(string root, string file, string model, DateTimeOffset? at = null)
+    {
+        if (string.IsNullOrWhiteSpace(model))
+            throw new ArgumentException("Name the model with --model.");
+        var pending = ReadPending(PendingPath(root)).ToDictionary(j => j.Key, StringComparer.Ordinal);
+        var exportPath = Path.Combine(PromptsFolder(root), "export.json");
+        var exported = File.Exists(exportPath) ? JsonNode.Parse(File.ReadAllText(exportPath))?["keys"] as JsonObject : null;
+        var lines = ReadModelLines(file);
+        var problems = new List<string>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var line in lines)
+        {
+            if (!seen.Add(line.Key))
+                problems.Add($"line {line.Number}: {line.Key} answered twice");
+            else if (!pending.TryGetValue(line.Key, out var question))
+                problems.Add($"line {line.Number}: {line.Key} is no pending question");
+            else if (exported?[line.Key] is { } hash && hash.GetValue<string>() != question.InputHash)
+                problems.Add($"line {line.Number}: {line.Key} changed since the export; export again");
+            else if (Problem(question, line.Answer) is { } problem)
+                problems.Add($"line {line.Number}: {line.Key}: {problem}");
+        }
+        if (problems.Count > 0)
+            throw new ArgumentException("Rejected, nothing imported: " + string.Join("; ", problems));
+        var run = LatestRun(root);
+        var when = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
+        Directory.CreateDirectory(Folder(root));
+        File.AppendAllLines(AnswersPath(root), lines.Select(l => JsonSerializer.Serialize(
+            new JudgementAnswer(l.Key, pending[l.Key].InputHash, l.Answer, l.Why, model, run, when), Json)), new UTF8Encoding(false));
+        return lines.Count;
+    }
+
+    // Why an answer is not one the question allows, or null.
+    private static string? Problem(Judgement question, JsonNode answer)
+    {
+        if (answer is JsonValue v && v.TryGetValue<string>(out var word))
+            return question.Allowed.Contains(word) ? null : $"answer {word} is not allowed";
+        if (question.Type != ObjectiveJudgement || answer is not JsonObject fields)
+            return "the answer must be one allowed word or id";
+        if (fields["type"]?.GetValue<string>() is not { } t || !ObjectiveTypes.Contains(t))
+            return "an objective answer needs a type of " + string.Join(", ", ObjectiveTypes);
+        if (fields["count"] is { } count && !(count is JsonValue c && c.TryGetValue<int>(out var n) && n >= 0))
+            return "count must be a whole number";
+        var ids = (question.Input["items"] as JsonArray ?? []).Concat(question.Input["maps"] as JsonArray ?? [])
+            .Select(x => x?["id"]?.GetValue<string>()).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        foreach (var field in new[] { "items", "maps" })
+            if (fields[field] is { } list && (list is not JsonArray a || a.Any(x => x is not JsonValue s || !s.TryGetValue<string>(out var id) || !ids.Contains(id))))
+                return field + " must be ids from the input";
+        return null;
+    }
+
+    /// <summary>A model's answers to known.txt scored against the known answers; the score is kept in checks.jsonl.</summary>
+    public static (int Right, int Total, List<string> Wrong) Check(string root, string file, string model, DateTimeOffset? at = null)
+    {
+        if (string.IsNullOrWhiteSpace(model))
+            throw new ArgumentException("Name the model with --model.");
+        var known = ReadKnown(KnownPath(root));
+        if (known.Count == 0)
+            throw new InvalidOperationException("No known questions: run quest-run first.");
+        var given = ReadModelLines(file).GroupBy(l => l.Key).ToDictionary(g => g.Key, g => g.Last(), StringComparer.Ordinal);
+        var wrong = new List<string>();
+        foreach (var k in known)
+        {
+            var answer = given.GetValueOrDefault(k.Question.Key)?.Answer;
+            var word = answer is JsonValue v && v.TryGetValue<string>(out var s) ? s : answer?.ToJsonString();
+            if (word != k.Answer)
+                wrong.Add($"{k.Question.Key}: {word ?? "no answer"}, right {k.Answer}");
+        }
+        var right = known.Count - wrong.Count;
+        Directory.CreateDirectory(Folder(root));
+        File.AppendAllLines(Path.Combine(Folder(root), "checks.jsonl"), [new JsonObject
+        {
+            ["model"] = model, ["run"] = LatestRun(root), ["right"] = right, ["total"] = known.Count, ["passed"] = right >= CheckPass,
+            ["at"] = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture),
+        }.ToJsonString(Json)], new UTF8Encoding(false));
+        return (right, known.Count, wrong);
+    }
+
+    private static int LatestRun(string root)
+    {
+        var runs = Path.Combine(root, "runs");
+        return Directory.Exists(runs) ? Directory.GetDirectories(runs).Select(Path.GetFileName)
+            .Select(n => int.TryParse(n, out var v) ? v : 0).DefaultIfEmpty().Max() : 0;
+    }
+}

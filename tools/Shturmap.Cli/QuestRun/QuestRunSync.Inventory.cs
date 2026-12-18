@@ -19,7 +19,7 @@ internal static partial class QuestRunSync
         {
             var texts = QuestRunFacts.Texts(Data(mode + "/tasks_en"));
             var traderTexts = QuestRunFacts.Texts(Data(mode + "/traders_en"));
-            foreach (var t in QuestRunFacts.Entries(Data(mode + "/traders")?["data"]?["traders"]))
+            foreach (var t in QuestRunFacts.Traders(Data(mode + "/traders")))
                 traders[t["id"]!.GetValue<string>()] = JsonTranslator.Text(t["name"]?.GetValue<string>() ?? t["id"]!.GetValue<string>(), traderTexts);
             foreach (var task in QuestRunFacts.Entries(Data(mode + "/tasks")?["data"]?["tasks"]))
             {

@@ -70,6 +70,10 @@ public sealed class QuestRunTests
         var draft = QuestCorrections.Parse(File.ReadAllText(Path.Combine(f.Root, "quest-run", "runs", "1", "corrections.draft.json")));
         Assert.Equal(5, draft.Quests.Count);
         Assert.Contains(File.ReadAllLines(Path.Combine(f.Root, "quest-run", "facts.jsonl")), l => l.Contains("\"kind\":\"story objective\"", StringComparison.Ordinal));
+        // The judgement queue is written each run, and the answers are a source the manifest keeps.
+        Assert.True(File.Exists(QuestRunJudge.PendingPath(Path.Combine(f.Root, "quest-run"))));
+        Assert.True(File.Exists(QuestRunJudge.KnownPath(Path.Combine(f.Root, "quest-run"))));
+        Assert.Single(first.Items, i => i.Source == "judgements" && i.Key == "answers");
         var second = await f.Run(offline: true);
         Assert.Equal(0, second.Changed);
         Assert.Single(f.Lines(), l => l.Source == "spt");

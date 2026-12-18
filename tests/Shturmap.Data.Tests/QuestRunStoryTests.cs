@@ -106,10 +106,14 @@ public sealed class QuestRunStoryTests
     internal static Catalogue Cat() => new([], [new TdItem(Widget, "Test Widget", null, null, false), new TdItem(Gadget, "Test Gadget", null, null, false)],
         new Dictionary<string, string> { [MapA] = "Test Map A", [MapB] = "Test Map B" });
 
+    internal const string MapC = "bbbbbbbbbbbbbbbbbbbb0103";
+
+    // zone_two is on two maps, neither its step's; zone_four is a place-family zone no objective names.
     internal static Dictionary<string, List<GameZone>> Zones() => new(StringComparer.Ordinal)
     {
-        ["zone_one"] = [new GameZone(MapB, 1.234, 2, 3.456)],
-        ["zone_two"] = [new GameZone(MapA, 0, 0, 0), new GameZone(MapB, 5, 0, 5)],
+        ["zone_one"] = [new GameZone(MapB, 1.234, 2, 3.456, [530], [2, 2, 2])],
+        ["zone_two"] = [new GameZone(MapA, 0, 0, 0, [4563]), new GameZone(MapC, 5, 0, 5, [4563])],
+        ["zone_four"] = [new GameZone(MapB, 7, 1, 7, [4563], [3, 2, 4])],
     };
 
     private static readonly SourceItem Spt = new("spt", QuestRunSpt.Key, "f00d", "beef", "unused", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), 1);

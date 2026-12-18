@@ -51,6 +51,11 @@ internal static class QuestRunCommand
             }
             return;
         }
+        if (args.Count > 0 && args[0] == "judge" && !args.Contains("--help"))
+        {
+            Judge(args);
+            return;
+        }
         if (args.Contains("--help"))
         {
             Console.WriteLine("Usage: quest-run [--offline [--as-of <run>]] [--data <folder outside the repository>]");
@@ -59,6 +64,8 @@ internal static class QuestRunCommand
             Console.WriteLine("Copies the newest finished run's draft to data/quest-corrections.json or --to, and prints its summary.");
             Console.WriteLine("       quest-run answer <fact> <tarkovDev|wiki|skip|literal value> [--data <folder>]");
             Console.WriteLine("Appends a review-window answer; any other nonempty value is a fixed literal (except undo and do-not-ship).");
+            Console.WriteLine(JudgeUsage);
+            Console.WriteLine("Writes prompt files for the pending judgements, imports a model's answers, or scores a model on the known answers.");
             return;
         }
         int? asOf = null;
@@ -110,8 +117,66 @@ internal static class QuestRunCommand
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
             Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read,
             offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline));
-        await reader.RunAsync(args.Contains("--offline"), asOf);
+        var manifest = await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
+        // Design §1: exit 2 while judgements wait for a model.
+        if (asOf is null && manifest.JudgementsAsked > 0)
+        {
+            Console.WriteLine($"{manifest.JudgementsAsked} judgements pending: quest-run judge export");
+            Environment.ExitCode = 2;
+        }
+    }
+
+    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match>] | judge import <file> --model <name> "
+        + "| judge check <file> --model <name> [--data <folder>]";
+
+    private static void Judge(IReadOnlyList<string> args)
+    {
+        var root = Path.Combine(AppPaths.Default.Root, "quest-run");
+        string? Option(string name) => args.Select((a, i) => (a, i)).FirstOrDefault(x => x.a == name).i is var at and > 0 && at + 1 < args.Count ? args[at + 1] : null;
+        try
+        {
+            if (WikiCheckPlan.InsideRepository(root))
+                throw new InvalidOperationException("The data folder is inside the repository; give another with --data.");
+            switch (args.ElementAtOrDefault(1))
+            {
+                case "export" when args.Count % 2 == 0 && args.Skip(2).Where((_, i) => i % 2 == 0).All(o => o is "--batch" or "--type"):
+                {
+                    var batch = Option("--batch") is { } b ? int.TryParse(b, out var n) && n > 0 ? n : throw new ArgumentException("--batch takes a positive number.") : 20;
+                    var type = Option("--type");
+                    if (type is not null && !QuestRunJudge.Types.Contains(type))
+                        throw new ArgumentException("--type is one of " + string.Join(", ", QuestRunJudge.Types) + ".");
+                    var (files, bytes) = QuestRunJudge.Export(root, batch, type);
+                    Console.WriteLine($"Wrote {files.Count} prompt files ({bytes} bytes) to {QuestRunJudge.PromptsFolder(root)}.");
+                    return;
+                }
+                case "import" when args.Count == 5 && Option("--model") is { } model && args[3] == "--model":
+                {
+                    var count = QuestRunJudge.Import(root, args[2], model);
+                    Console.WriteLine($"Imported {count} answers by {model} to {QuestRunJudge.AnswersPath(root)}. Run quest-run --offline to apply them.");
+                    return;
+                }
+                case "check" when args.Count == 5 && Option("--model") is { } model && args[3] == "--model":
+                {
+                    var (right, total, wrong) = QuestRunJudge.Check(root, args[2], model);
+                    Console.WriteLine($"{model}: {right} of {total} known answers right; {(right >= QuestRunJudge.CheckPass ? "passes" : "fails")} (needs {QuestRunJudge.CheckPass}).");
+                    foreach (var line in wrong)
+                        Console.WriteLine("wrong: " + line);
+                    if (right < QuestRunJudge.CheckPass)
+                        Environment.ExitCode = 1;
+                    return;
+                }
+                default:
+                    Console.WriteLine("Usage:" + JudgeUsage[6..]);
+                    Environment.ExitCode = 1;
+                    return;
+            }
+        }
+        catch (Exception e) when (e is ArgumentException or InvalidOperationException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        {
+            Console.WriteLine(e.Message.Split(['\r', '\n'])[0]);
+            Environment.ExitCode = 1;
+        }
     }
 
     private sealed class RequestCounter(HttpMessageHandler inner) : DelegatingHandler(inner)

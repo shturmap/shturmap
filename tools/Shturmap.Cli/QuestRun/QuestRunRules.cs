@@ -25,8 +25,11 @@ internal static class QuestRunRules
             : tdWikiSame || Empty(td) && Empty(wiki) ? "agree" : "differ";
         if (f.Kind == "zone shape")
             f.Relation = v.Game is null ? "only tarkov.dev" : td is null ? "only game files" : f.GameEquivalent ? "agree" : "differ";
-        if (v.Judgement?["state"]?.GetValue<string>() == "pending")
-            f.Relation = "judgement pending";
+        // A judgement still waiting, or answered unsure or none: its own relation, and the last two are open (R5).
+        var judgement = v.Judgement?["state"]?.GetValue<string>();
+        var judgementOpen = judgement is "unsure" or "none";
+        if (judgement is "pending" || judgementOpen)
+            f.Relation = "judgement " + judgement;
         // Keep disagreements visible even when a value cannot be used to decide the fact.
         var raw = new[] { td, wiki, v.Game }.Where(s => s?.Value is not null).Select(s => s!.Value).ToList();
         f.Differ = wiki?.Value is not null && !tdWikiSame
@@ -47,7 +50,7 @@ internal static class QuestRunRules
         // The owner's standing answer is binding even where another source rules it out.
         if (v.Owner is { } owner)
             Choose("R0 owner", "owner", owner.Value);
-        else if (v.History is { TarkovDevOut: true, WikiOut: true } || f.PagesContradict)
+        else if (v.History is { TarkovDevOut: true, WikiOut: true } || f.PagesContradict || judgementOpen)
             Choose("R5 open", "open", td?.Value);
         else if (v.History is { TarkovDevOut: true })
             Choose("R2 history", "history", Gives(wiki) ? wiki!.Value : null);
@@ -63,6 +66,9 @@ internal static class QuestRunRules
             Choose("R4 SPT", "spt", td?.Value);
         else
             Choose("R4 tarkov.dev", "tarkov.dev", td?.Value);
+        // A wiki value a model read off the wiki's words is inferred: recorded by the model, not the wiki.
+        if (judgement == "answered" && f.Result.By == "wiki")
+            f.Result = f.Result with { By = "model" };
 
         f.Correction = f.Rule == "R5 open" ? "open" : Same(f.Result.Value, td?.Value) ? "none" : "set";
         if (f.MarkOnly && !Same(f.Result.Value, td?.Value))
