@@ -384,9 +384,11 @@ The chosen quest, in the details column, padding 12 × 16, scrolling inside. In 
    frame; on a drawn way an `Amber` frame; done `Muted`), or `Nothing: the first of its line.`; then `Level
    {n} · {trader} loyalty {n}` (`Muted`). A chip chooses its quest.
 4. **Objectives**: each with its type glyph, its text, and under it where (`{map} · {place}`) or `Done · ticked by you,
-   {date}`; the pictures of its place (§10). A fact the sources disagree on carries a `Sources differ` badge (9.5
-   semibold, `Ink`, a 1 DIP `LineStrong` frame, square corners) and a line under it in `Muted`: what each source says
-   and `Shown: {value}.` (example: "The wiki says 8, tarkov.dev 6. Shown: the wiki's 8.").
+   {date}`; the pictures of its place (§10). A fact the sources disagree on carries the quest card's mark and line
+   (DESIGN.md, "Quest cards", *Sources differ*; owner, 2026-12-18): the same words, style and place, `Sources differ ·
+   The wiki says 8` in framed status words and `Wiki 8 · tarkov.dev 6 · showing the wiki's` in `Muted` under it. Here, as
+   in the raid card, the line is always shown and the mark has no chevron. The mark closes the block of its fact, as
+   on the card; a prerequisite's closes Needs, where the details name prerequisites.
 5. **Bring**: today's BRING rows for the quest (DESIGN.md, "Quest cards").
 6. **Unlocks**: a chip per quest it opens, or `No further quests.`; a row per trader unlock: the item's cell, its name,
    `for sale at {trader}, loyalty {n}` or `barter at {trader}, loyalty {n}`.
@@ -751,7 +753,7 @@ today's are reused.
 | details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |
-| details, sources | Sources differ · {what each source says} Shown: {value}. |
+| details, sources | as the quest card (DESIGN.md, "Quest cards", *Sources differ*): Sources differ · The wiki says {value} · Wiki {value} · tarkov.dev {value} · showing the wiki's · Wiki: {value} · tarkov.dev: {value} · showing tarkov.dev's |
 | details, where facts come from | Your own games first, then the wiki, then tarkov.dev; places from the game's own files count as your games do. Where they disagree, it says Sources differ and which is shown. Pictures from the wiki, each with its author and licence. (§11) |
 | a ticked objective | Done · ticked by you, {date} (today's) |
 | raid brief | Raid brief · From the wiki · {licence} |
@@ -790,9 +792,11 @@ message. Use the same localized list formatter for quest/status relationship lis
 separator (English ` or `) for acceptable statuses. The ordinary `Not started` state reuses today's
 `SessionTexts.QuestNotStarted`; no new guessed-state text is introduced.
 
-Sources differ uses a whole template `Sources differ: {comparisons}. Shown: {value}.` Each comparison is one of
-`Your games: {value}`, `Game files: {value}`, `Wiki: {value}`, `tarkov.dev: {value}`, localized as resource entries,
-joined by a localized comparison separator (English `; `). Values are typed counts, item/quest/map/place references,
+Sources differ uses the quest card's whole templates (DESIGN.md, "Quest cards", *Sources differ*; owner,
+2026-12-18): the mark `Sources differ · The wiki says {value}`, and the line `Wiki {value} · tarkov.dev {value} ·
+showing the wiki's` for a number or `Wiki: {value} · tarkov.dev: {value} · showing the wiki's` for words, each also
+ending `· showing tarkov.dev's`. Comparisons naming the player's games or the game's files wait for their own design.
+Values are typed counts, item/quest/map/place references,
 positions or text, formatted by the same value formatter as the displayed fact; ids are resolved to names in the
 current data language and numbers/units use its formats. The corrections deliverable supplies source identities
 and typed values, never English disagreement sentences to splice or unlocalized model prose. Its contract must

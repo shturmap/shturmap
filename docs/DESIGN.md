@@ -2187,6 +2187,8 @@ through the same timer and player, at its real volume.
   map is for a laptop beside the game, not for reading from a metre away on a second monitor (owner, 2026-10-09).
   At a larger text size the smallest window is taller, so that glance stays in view (owner, 2026-10-19; *Text size*,
   below).
+  Designs are judged at a typical window; the smallest window stays usable, nothing cut off or overlapping, but is
+  not designed for (owner, 2026-12-18).
   Snapshot and demo runs and a given size (`--window`) place the window themselves and remember nothing. Runs that only
   take pictures (`--snapshot`, `--demo`: every run of `tools\fake-raid.ps1` and the layout check; a developer script's,
   §8, "Developer aids", *Quiet runs*) open it off every monitor, past the right edge of the right-most one and level
@@ -2776,7 +2778,12 @@ through the same timer and player, at its real volume.
     by their nearest objective, so the top of the list is still where to go next. An objective the player ticked
     as done ("Quest cards", *Ticks*) comes after the quest's open lines, muted, with "DONE" where its distance was
     and without its needs; NEXT and the guide line pass it by, and a quest with nothing open on this map isn't
-    listed. Below the card, extracts and
+    listed. **Sources differ in a raid** (owner, 2026-12-18, approved from the third version of a clickable mock-up;
+    "Quest cards", *Sources differ*): an objective's line carries its fact's mark and line in the card's words, style
+    and sizes, under its text and need, across the line's width (under the distance too), both always shown: no
+    chevron, no click, nothing to open (principle 2). NEXT and EXIT carry no mark, as they carry no hand-over's. A
+    prerequisite's mark never shows in a raid, since a locked quest has no line there; a hand-over only the wiki has
+    shows on the line of the find that gets its item. Below the card, extracts and
     transits for your side, each with what it takes to leave there and, muted, what is so of it (see "Extract
     requirements").
     **The extract list** (owner, 2026-10-05). Under the heading one line in the note style says where things stand:
@@ -4938,6 +4945,53 @@ own language").
 whose thing can be at several places has a line under its map names, the "?" as the map draws it (a small dark plate
 with a gold hairline) and "One of 4 places it can be", on every card, held or on hover in a raid
 (`CardObjective.Possible`); its distance is to the nearest of them. A done one has no such line.
+**Sources differ** (owner, 2026-12-18, approved from the third version of a clickable mock-up; built with the
+corrections file, docs/QUESTVIEW.md §11). Where tarkov.dev and the wiki give a quest fact different values, the card
+says so beside the fact, names the wiki's value, and opens a line with both values and which one is shown. The fact
+shows the wiki's value where the corrections file applies it, tarkov.dev's where the file only marks the difference
+(the app's data can't hold it: an "or" between prerequisites, a hand-over only the wiki has); the mark is the same.
+- **Where.** The mark closes the block of its fact. On an objective it stands under the objective's lines (its text,
+  its map line, the "?" line), from the text's left edge to the row's right edge, under the item cell and the tick; on
+  a prerequisite, under the state line in the header. One mark per fact; nothing for a fact the sources agree on.
+- **The mark.** `Sources differ · The wiki says {value}`, in the status words' style (`StatusText`: 12, Bahnschrift
+  semi-condensed semibold, uppercase, 0.08 em) in `Ink`, in a 1 DIP `LineStrong` frame with square corners, padded 2
+  DIP above and below, 7 at the left and 6 at the right, 5 DIP under the line above it. A chevron (10 DIP, `Ink`, 6 DIP
+  after the words) points down while closed and up while open. A long mark wraps inside its frame, never past the
+  card's edge. Under the pointer the frame turns `Amber`; open, the mark stands on `Raised`, as anything expanded does;
+  with the keyboard's focus it wears the app's focus ring. It names the wiki's value also where that value is the one
+  shown.
+- **The line.** A click on the mark opens one line under it, 4 DIP below, in the note style (`NoteText`, 12.5,
+  `Muted`), 8 DIP in from a 1 DIP `LineStrong` hairline at its left; another click closes it. It says both values and
+  which is shown, and nothing more: a difference only marked ends "showing tarkov.dev's", without a reason.
+- **The words** (English; the texts files and their translations come with the build). The mark is
+  `Sources differ · The wiki says {value}`. The line is `Wiki {value} · tarkov.dev {value} · showing the wiki's` for a
+  number, and `Wiki: {value} · tarkov.dev: {value} · showing the wiki's` for words, quests, items and maps; either ends
+  `· showing tarkov.dev's` where tarkov.dev's value is shown.
+
+  | case | the mark | the line |
+  | --- | --- | --- |
+  | a count, the wiki's shown | Sources differ · The wiki says 8 | Wiki 8 · tarkov.dev 6 · showing the wiki's |
+  | a prerequisite with an "or", marked only | Sources differ · The wiki says Eight Quiet Signals or Night Ferry | Wiki: Eight Quiet Signals or Night Ferry · tarkov.dev: Eight Quiet Signals · showing tarkov.dev's |
+  | a hand-over only the wiki has, marked only | Sources differ · The wiki says hand over ×3, found in raid | Wiki: hand over ×3, found in raid · tarkov.dev: no hand-over · showing tarkov.dev's |
+  | maps, the wiki's shown | Sources differ · The wiki says Greyhaven | Wiki: Greyhaven · tarkov.dev: also Northpoint · showing the wiki's |
+
+  (Made-up names.) **Maps** compare by what one source adds: the source not shown is `also {maps}` where its list holds
+  the shown one and more, its whole list otherwise. **An "or"** names the quests with the list's "or", as the state
+  line names them. **A hand-over only the wiki has** gives the count after "×" and ", found in raid" only where the wiki
+  asks for it. Its mark stands on the objective that gets the same item, where a hand-over folds (*Hand-overs*, below),
+  and no arrow or portrait is drawn: the data has no hand-over. Where no objective gets that item, its place is still
+  open.
+- **Behaviour.** On a hover card the mark shows closed, and a click on it holds the card and opens the line at once. On
+  a held card a click toggles the line, as do Enter and Space with the keyboard's focus on the mark (Tab reaches it as
+  the card's other controls). Esc keeps its meaning and closes the card. A card opens with every line closed, and an
+  opened line stays open while the card is held. Tooltip: "Show what each source says", "Hide what each source says";
+  the accessible name is the mark's words with its state, expanded or collapsed. Pointing at the mark is pointing at
+  its objective (the linked highlight). A card opened in a raid behaves the same; the raid card has its own rule
+  ("Screen anatomy", *Raid*).
+- **Not designed yet:** the player's own games deciding a fact, a fact not yet decided, places and zones from the
+  game's files, and quests only the wiki has.
+- Sizes are DIP and grow with the text size. They are judged at a typical window; in the smallest window nothing is
+  cut off. The build matches the mock-up's reference pictures and measured values side by side.
 
 **Ticks: an objective the player says is done** (owner, 2026-10-04; UX principle 7). The game's logs never say that
 a single objective is done, so a quest that takes several raids kept leading to places already dealt with.
