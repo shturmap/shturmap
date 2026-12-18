@@ -1,7 +1,8 @@
-# QA replay of the quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2, §3, §4, §5,
-# §7, §12; slices 1 and 2): QUESTS at the rail's head, the list's groups and states from the logs alone, the chips and the
+# QA replay of the quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2 to §7, §12;
+# slices 1 to 3): QUESTS at the rail's head, the list's groups and states from the logs alone, the chips and the
 # trader filter, the search with its unlocks, the details of quests in each state, the web around a quest (a tile chosen,
-# a column too long for the place, a deep line scrolled, a tile focused, the search lighting tiles), a layout from the
+# a column too long for the place, a deep line scrolled, a tile focused, the search lighting tiles), the map filter,
+# Could start, two quests of one name, the answers and the goal graph (slice 3), a layout from the
 # logs waiting for the pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's desk over
 # the view, and a raid taking the window. The quests are tarkov.dev's, by their ids so every language finds them; their states are made
 # up through the fake game's log. A developer build plays it with --dev-view --dev-script; how to run it, and what each
@@ -152,6 +153,96 @@ quests show
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\memory
 quests chip kappa
+
+# Slice 3 (docs/QUESTVIEW.md §3 to §7): the Could start chip (filter-couldstart); Reserve chosen in the map menu, the
+# quests active or that could start with objectives there, each with its count (map); Clear filters (filters-cleared);
+# the two The Price of Independence told apart (duplicate); a search with no match (empty).
+quests chip couldstart
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\filter-couldstart
+quests chip couldstart
+quests map Reserve
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\map
+quests filters clear
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\filters-cleared
+quests search The Price of Independence
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\duplicate
+quests search No such quest
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\empty
+quests esc
+wait 1
+
+# The answers (§6): Gunsmith Master - Part 13, a straight line, the small web under its words (needs-straight). A Helping
+# Hand done, so Shipping Delay - Part 1 needs it active, which the log can't show; then the second The Price of
+# Independence: its goal graph, the state need, One of these routes on Hot Wheels (needs-branch), the list scrolled to
+# its routes (needs-routes), Go to goal → (graph-goal), a tile clicked: chosen, the answer kept (graph-chosen).
+quests ask needs 64f83bd983cfca080a362c82
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\needs-straight
+quest complete 6752f6d83038f7df520c83e8
+wait 9
+quests ask needs 6745cbee909d2013670a4a55
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\needs-branch
+quests scroll 700
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\needs-routes
+quests scroll top
+quests graph goal
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\graph-goal
+quests graph first
+quests tile 6745fcded0fbbc74ca0f721d
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\graph-chosen
+
+# What Shipping Delay - Part 1 opens: direct follow-ups, the later folded (opens), then shown (opens-later). What
+# Chemical - Part 1 opens: its done follow-ups folded out of the graph (opens-done), then drawn (opens-done-shown).
+quests ask opens 673f348dd3346c21670217e7
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\opens
+quests later
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\opens-later
+quests ask opens Chemical - Part 1
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\opens-done
+quests done
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\opens-done-shown
+
+# Kappa's What's left?, the 1.0 set: its graph (kappa-graph); then the four quests Collector needs done in the log, one
+# quest left, no graph (kappa).
+quests ask kappa
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\kappa-graph
+quest complete 5c0bde0986f77479cf22c2f8
+quest complete 5ae4497b86f7744cf402ed00
+quest complete 597a0e5786f77426d66c0636
+quest complete 5bc480a686f7741af0342e29
+wait 9
+snapshot %TEMP%\shturmap-qa\quest-view\kappa
+
+# An unlock's What do I still need? (unlock-answer); a search typed meanwhile changes neither answer nor choice
+# (answer-search); Esc clears the answer, the search and filters back (answer-cleared).
+quests search lancer
+wait 1
+quests ask unlock 1
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\unlock-answer
+quests search flare
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\answer-search
+quests choose 5936da9e86f7742d65037edf
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\answer-cleared
+quests search
+wait 1
 
 # A quest card's IN THE QUEST WEB →: in Plan, Chemical - Part 4's card held (card-entry); the link clicked, the view
 # with it chosen, its row in view and focused (card-link).
