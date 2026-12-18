@@ -358,7 +358,7 @@ public static class QuestAnswers
             {
                 if (steps.TryGetValue(id, out var known))
                     return known;
-                if (!busy.Add(id) || id == start)
+                if (id == start || !busy.Add(id))
                     return steps[id] = 0;
                 var step = needs[id].Select(n => busy.Contains(n) ? -1 : Of(n)).DefaultIfEmpty(-1).Max() + 1;
                 busy.Remove(id);
@@ -394,6 +394,8 @@ public static class QuestAnswers
                 : best.Keys.OrderByDescending(k => best[k].Length).ThenBy(k => index[k]).FirstOrDefault();
             var chain = new HashSet<string>(StringComparer.Ordinal);
             for (var at = last; at is not null && chain.Add(at); at = best[at].From) { }
+            // The chain marks the quests it counts: a done quest at its start is no part of what remains.
+            chain.RemoveWhere(n => Mark(n) == QuestMark.Done);
             return chain;
         }
 
@@ -552,8 +554,8 @@ public static class QuestAnswers
                 .ToHashSet(StringComparer.Ordinal);
             var shown = nodes.Where(n => doneShown || !foldable.Contains(n)).ToHashSet(StringComparer.Ordinal);
             var lines = edges.Where(e => shown.Contains(e.Needer) && shown.Contains(e.Needed)).ToList();
-            var straight = nothing || shown.Count <= 1
-                || lines.Count == shown.Count - 1 && lines.GroupBy(e => e.Needer).All(g => g.Count() == 1) && lines.GroupBy(e => e.Needed).All(g => g.Count() == 1);
+            // Every quest needs at most one other and leads to at most one other: the list shows it all (§6).
+            var straight = nothing || lines.GroupBy(e => e.Needer).All(g => g.Count() == 1) && lines.GroupBy(e => e.Needed).All(g => g.Count() == 1);
             var steps = Steps(shown, lines, start: goalStep ? null : goal);
             var routed = routes is null ? new HashSet<string>() : routes.A.Union(routes.B).ToHashSet(StringComparer.Ordinal);
             var leads = lines.ToLookup(e => e.Needed, e => e.Needer, StringComparer.Ordinal);

@@ -952,4 +952,148 @@
     <value>This quest in the quest view</value>
     <comment>Tooltip of IN THE QUEST WEB → on a quest card (QuestCardQuestView).</comment>
   </data>
+  <data name="QuestsChipCouldStart" xml:space="preserve">
+    <value>COULD START</value>
+    <comment>Quest view, a filter beside ACTIVE, DONE and KAPPA: only the quests the logs haven't shown whose quest needs the logs show as met (an estimate, never a claim that the trader offers them). Capitals; short (a chip about 110 DIP wide).</comment>
+  </data>
+  <data name="QuestsClearFilters" xml:space="preserve">
+    <value>Clear filters</value>
+    <comment>Quest view, a text link beside the filter chips while a chip, a trader or a map is set: lifts them all; the search stays.</comment>
+  </data>
+  <data name="QuestsMapMenu" xml:space="preserve">
+    <value>Map</value>
+    <comment>Quest view, the label of the map menu under the trader strip (shown in capitals, a section label): only the quests active or that could start with objectives on the chosen map.</comment>
+  </data>
+  <data name="QuestsAllMaps" xml:space="preserve">
+    <value>All maps</value>
+    <comment>Quest view, the map menu's first choice: no map filter.</comment>
+  </data>
+  <data name="QuestsMapMenuName" xml:space="preserve">
+    <value>Show only quests with objectives on a map</value>
+    <comment>Quest view, the map menu's name for a screen reader and its tooltip.</comment>
+  </data>
+  <data name="QuestsAskNeeds" xml:space="preserve">
+    <value>What do I still need?</value>
+    <comment>Quest view, a button under the goal rows and at the details' head (and on a searched unlock's row): turns the list into everything that still stands before the chosen quest (or the unlock).</comment>
+  </data>
+  <data name="QuestsAskOpens" xml:space="preserve">
+    <value>What does it open?</value>
+    <comment>Quest view, a button beside "What do I still need?": turns the list into every quest that needs the chosen quest.</comment>
+  </data>
+  <data name="QuestsWhatsLeft" xml:space="preserve">
+    <value>What's left?</value>
+    <comment>Quest view, a button at the right of Kappa's goal row ("Kappa: 3 of 11 done, 8 to go"): turns the list into the quests left for Kappa.</comment>
+  </data>
+  <data name="QuestsClearSearch" xml:space="preserve">
+    <value>Clear search</value>
+    <comment>Quest view, a button beside the search field while it holds text: empties it.</comment>
+  </data>
+  <data name="QuestsNoMatch" xml:space="preserve">
+    <value>No quests match. Clear search or filters to return.</value>
+    <comment>Quest view, a line in the list where the search and the filters leave no quest.</comment>
+  </data>
+  <data name="QuestsAnswerEyebrow" xml:space="preserve">
+    <value>Complete answer</value>
+    <comment>Quest view, the answer's header above the list (a section label, shown in capitals): the list now holds the whole answer to a question.</comment>
+  </data>
+  <data name="QuestsClearAnswer" xml:space="preserve">
+    <value>Clear answer</value>
+    <comment>Quest view, a text link at the right of the answer's header: the list goes back to the filters and the search.</comment>
+  </data>
+  <data name="QuestsAnswerScope" xml:space="preserve">
+    <value>Independent of trader, map, state and search filters.</value>
+    <comment>Quest view, the last line of the answer's header: the answer holds everything, whatever the list's filters.</comment>
+  </data>
+  <data name="QuestsNothing" xml:space="preserve">
+    <value>No unmet quest conditions.</value>
+    <comment>Quest view, under the answer's header where nothing stands before the goal.</comment>
+  </data>
+  <data name="QuestsShowLater" xml:space="preserve">
+    <value>Show {count, plural, one {# later quest} other {# later quests}}</value>
+    <comment>Quest view, the answer "What {quest} opens", a button under the direct follow-ups: shows the quests that come after them.</comment>
+  </data>
+  <data name="QuestsHideLater" xml:space="preserve">
+    <value>Hide later quests</value>
+    <comment>Quest view, the same button while the later quests show: folds them again.</comment>
+  </data>
+  <data name="QuestsLongestChain" xml:space="preserve">
+    <value>Longest chain</value>
+    <comment>Quest view, an answer row's line on the longest remaining chain of quests (counted in quests, never time).</comment>
+  </data>
+  <data name="QuestsStateNeed" xml:space="preserve">
+    <value>State need</value>
+    <comment>Quest view, an answer row (shown in capitals, in gold): a need for a quest to be active or failed, which the game's log can't show; its sentence follows.</comment>
+  </data>
+  <data name="QuestsGraphEyebrow" xml:space="preserve">
+    <value>The goal graph</value>
+    <comment>Quest view, above the drawing of an answer that branches or joins (a section label, shown in capitals).</comment>
+  </data>
+  <data name="QuestsNoGraphEyebrow" xml:space="preserve">
+    <value>No graph needed</value>
+    <comment>Quest view, above an answer that is one straight line (a section label, shown in capitals): the list shows it all.</comment>
+  </data>
+  <data name="QuestsStraightTitle" xml:space="preserve">
+    <value>A straight line: the list shows it all</value>
+    <comment>Quest view, the title in the middle where every quest of the answer needs only the one before it.</comment>
+  </data>
+  <data name="QuestsOneQuestTitle" xml:space="preserve">
+    <value>One quest: the list shows it all</value>
+    <comment>Quest view, the title in the middle where the answer is one quest.</comment>
+  </data>
+  <data name="QuestsStraightWords" xml:space="preserve">
+    <value>Each quest needs only the one before it. All {count} are in order in the list. Below: the small web around {quest}.</value>
+    <comment>Quest view, under the straight line's title. {count}: how many quests the answer holds. {quest}: the chosen quest's name; the web of the quests around it stands below.</comment>
+  </data>
+  <data name="QuestsOneQuestWords" xml:space="preserve">
+    <value>The answer is one quest. Below: the small web around {quest}.</value>
+    <comment>Quest view, under the one quest's title. {quest}: the chosen quest's name.</comment>
+  </data>
+  <data name="QuestsChainLine" xml:space="preserve">
+    <value>Longest remaining quest chain · {count, plural, one {# quest} other {# quests}}</value>
+    <comment>Quest view, the goal graph's head, in gold: the longest line of quests not done yet, counted in quests.</comment>
+  </data>
+  <data name="QuestsChainNote" xml:space="preserve">
+    <value>One of the longest chains · quests counted, never time.</value>
+    <comment>Quest view, the goal graph's head, under the chain's length: where chains tie, one is marked; it counts quests, not how long they take.</comment>
+  </data>
+  <data name="QuestsStateNeedNote" xml:space="preserve">
+    <value>A quest here needs another to be active or failed, which your log doesn't show. The whole chain is still listed; the list marks it.</value>
+    <comment>Quest view, the goal graph's head where a need for an active or failed state is in the answer.</comment>
+  </data>
+  <data name="QuestsDoneHidden" xml:space="preserve">
+    <value>{count} done, hidden · Show</value>
+    <comment>Quest view, the goal graph's head, a button: the answer's done quests are left out of the drawing; a click draws them in place. {count}: how many.</comment>
+  </data>
+  <data name="QuestsDoneFold" xml:space="preserve">
+    <value>{count} done · Fold</value>
+    <comment>Quest view, the goal graph's head, the same button while the done quests are drawn: a click leaves them out again. {count}: how many.</comment>
+  </data>
+  <data name="QuestsFirstSteps" xml:space="preserve">
+    <value>First steps</value>
+    <comment>Quest view, the goal graph's head, a text link: scrolls the drawing to its top, the quests that can start first.</comment>
+  </data>
+  <data name="QuestsGoToGoal" xml:space="preserve">
+    <value>Go to goal →</value>
+    <comment>Quest view, the goal graph's head, a text link: brings the goal's tile into view.</comment>
+  </data>
+  <data name="QuestsGoToChosen" xml:space="preserve">
+    <value>Go to chosen quest →</value>
+    <comment>Quest view, the goal graph's head for "What does it open?", a text link: brings the chosen quest's tile into view.</comment>
+  </data>
+  <data name="QuestsStep" xml:space="preserve">
+    <value>Step {n}</value>
+    <comment>Quest view, the goal graph: the head of a step of quests (a section label, shown in capitals). {n}: its number, from 1.</comment>
+  </data>
+  <data name="QuestsStepGoal" xml:space="preserve">
+    <value>Step {n} · The goal</value>
+    <comment>Quest view, the goal graph: the head of the last step, which holds the goal (shown in capitals). {n}: its number.</comment>
+  </data>
+  <data name="QuestsTileChain" xml:space="preserve">
+    <value>━ Longest chain</value>
+    <comment>Quest view, the goal graph: the foot of a tile on the longest remaining chain, in gold; the bar is a drawn line, keep it.</comment>
+  </data>
+  <data name="QuestsDetailsInAnswer" xml:space="preserve">
+    <value>Its needs and gates are in the answer list.</value>
+    <comment>Quest view, the chosen quest's details, under NEEDS, while the quest stands as a row in the answer in the list: what it needs is said there, once.</comment>
+  </data>
 </root>

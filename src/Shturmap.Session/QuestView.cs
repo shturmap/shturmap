@@ -478,6 +478,10 @@ public static class QuestList
         _ => false,
     };
 
+    /// <summary>A quest's name as the view shows it, told apart from another of the same name (§3); its id where the data
+    /// lacks it.</summary>
+    public static string NameOf(GameData data, string questId) => data.Tasks.TryGetValue(questId, out var task) ? Label(data, task) : questId;
+
     /// <summary>A quest's name as the view shows it: told apart from another of the same name (§3).</summary>
     internal static string Label(GameData data, ApiTask task) => QuestFacts.Of(data).Labels.GetValueOrDefault(task.Id) ?? task.Name;
 

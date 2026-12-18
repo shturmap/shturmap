@@ -123,6 +123,8 @@ public class QuestAnswersTests
     {
         var data = Data(Quest("b1", "Old Debt"), Quest("b2", "New Debt", needs: Need("b1", "active")));
         var answer = QuestAnswers.Build(data, States(State("b1", QuestState.Completed)), QuestAsk.Needs("b2"))!;
+        // The chain marks what remains: not the done quest at its start.
+        Assert.Equal(["b2"], answer.Chain);
 
         // Old Debt is done, but New Debt needs it active: it stays, under Needs another state.
         Assert.Equal("answer:state: b1 | answer:goal: b2", Groups(answer));
@@ -187,7 +189,8 @@ public class QuestAnswersTests
         Assert.Equal(["Needs Fork failed · your log hasn't seen it yet"], RowOf(answer, "c3").StateNeeds);
         Assert.Equal("Direct and later follow-ups", answer.Graph.Title);
         Assert.Equal("c1", answer.Graph.Goal);
-        Assert.Contains(answer.Graph.Tiles, t => t.QuestId == "c5");
+        // The chosen quest is the graph's first step, each follow-up after what it needs.
+        Assert.Equal(["c1 0", "c2 1", "c3 1", "c4 2", "c5 3"], answer.Graph.Tiles.Select(t => $"{t.QuestId} {t.Step}"));
 
         var shown = QuestAnswers.Build(Fork(), States(), QuestAsk.Opens("c1"), laterShown: true)!;
         Assert.Equal("answer:direct: c2 c3 | answer:later: c4 c5", Groups(shown));
@@ -202,6 +205,8 @@ public class QuestAnswersTests
         var folded = QuestAnswers.Build(data, states, QuestAsk.Opens("d1"))!.Graph;
         Assert.Equal(1, folded.DoneHidden);
         Assert.Equal(["d1", "d3"], folded.Tiles.Select(t => t.QuestId));
+        // Neither needs the other: no quest needs or leads to more than one, so no graph.
+        Assert.True(folded.Straight);
 
         var shown = QuestAnswers.Build(data, states, QuestAsk.Opens("d1"), doneShown: true)!.Graph;
         Assert.Equal(0, shown.DoneHidden);

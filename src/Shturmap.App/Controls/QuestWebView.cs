@@ -14,8 +14,9 @@ namespace Shturmap.App.Controls;
 /// <summary>
 /// The web around the chosen quest (docs/QUESTVIEW.md §5; the model in <see cref="QuestWeb"/>): columns from "and
 /// before" to "and after" with their heads, a tile per quest shown, "+ n more" where a column is longer than the place,
-/// and curved lines from what is needed to what needs it. A native two-axis scroller: the wheel, the keys and a drag on
-/// empty space move it; fades of Ground at the right and the foot say more lies there. A tile is a Tab stop and a
+/// and curved lines from what is needed to what needs it; or an answer's goal graph (§6; <see cref="QuestAnswers"/>), its
+/// steps top to bottom in rows that fit the width. A native scroller, up and down only (owner, 2026-12-18): the wheel, the
+/// keys and a drag on empty space move it; a fade of Ground at the foot says more lies there. A tile is a Tab stop and a
 /// button: a click, Enter or Space chooses its quest. Tiles are kept by quest, so on another quest those that stay travel
 /// to their new places, new ones come in from 6 DIP below, leaving ones fade where they stood and the lines wait (§12).
 /// </summary>
@@ -33,8 +34,11 @@ internal sealed partial class QuestWebView : Grid
     private readonly Rectangle _fadeFoot;
     private readonly Dictionary<string, FrameworkElement> _shown = new(StringComparer.Ordinal);
     private QuestWebGraph? _graph;
+    private QuestGoalGraph? _goal;
+    private string? _goalChosen;
     private IReadOnlySet<string>? _matching;
     private QuestWebLayout? _layout;
+    private QuestGraphLayout? _goalLayout;
     private (uint Pointer, Point At, double X, double Y)? _drag;
 
     public QuestWebView()
@@ -46,8 +50,8 @@ internal sealed partial class QuestWebView : Grid
         _scroll = new ScrollViewer
         {
             Content = _content,
-            HorizontalScrollMode = ScrollMode.Enabled,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollMode = ScrollMode.Enabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             ZoomMode = ZoomMode.Disabled,
@@ -93,9 +97,41 @@ internal sealed partial class QuestWebView : Grid
     public void Show(QuestWebGraph? graph, IReadOnlySet<string>? matching, bool motion, bool centre)
     {
         _graph = graph;
+        _goal = null;
         _matching = matching;
         Lay(motion, centre);
     }
+
+    /// <summary>
+    /// Shows an answer's goal graph (§6): <paramref name="chosen"/> wears the chosen outline; <paramref name="top"/>
+    /// scrolls to its first steps; <paramref name="motion"/> moves the tiles from where they were drawn (§12).
+    /// </summary>
+    public void ShowGraph(QuestGoalGraph graph, string? chosen, IReadOnlySet<string>? matching, bool motion, bool top)
+    {
+        _goal = graph;
+        _goalChosen = chosen;
+        _graph = null;
+        _matching = matching;
+        Lay(motion, top);
+    }
+
+    /// <summary>The goal graph as laid out last, or null: the developer script's line.</summary>
+    public QuestGraphLayout? GoalLayout => _goal is null ? null : _goalLayout;
+
+    /// <summary>First steps: the graph scrolled to its top.</summary>
+    public void FirstSteps() => _scroll.ChangeView(null, 0, null, disableAnimation: !Motion);
+
+    /// <summary>Go to goal →: the tile brought into view, in the middle where it can.</summary>
+    public void GoTo(string questId)
+    {
+        if (_goalLayout?.Tiles.FirstOrDefault(t => t.QuestId == questId) is not { } tile)
+            return;
+        var y = Math.Clamp(tile.Y + _goalLayout.TileHeight / 2 - _scroll.ViewportHeight / 2, 0, Math.Max(0, _goalLayout.Height - _scroll.ViewportHeight));
+        _scroll.ChangeView(null, y, null, disableAnimation: !Motion);
+    }
+
+    /// <summary>Whether the scroller's own moves animate (the window's effects).</summary>
+    public bool Motion { get; set; }
 
     /// <summary>The text size changed: every tile measured again at it, the web where it stands.</summary>
     public void Refit() => Lay(motion: false, centre: false);
@@ -119,6 +155,12 @@ internal sealed partial class QuestWebView : Grid
     private void Lay(bool motion, bool centre)
     {
         var (width, height) = (ActualWidth, ActualHeight);
+        if (_goal is not null)
+        {
+            if (width >= 1 && height >= 1)
+                LayGoal(motion, centre);
+            return;
+        }
         if (_graph is not { } graph || width < 1 || height < 1)
         {
             if (_graph is null)
@@ -155,6 +197,7 @@ internal sealed partial class QuestWebView : Grid
         }
         var layout = QuestWeb.Lay(graph, width, height, tallest);
         _layout = layout;
+        _goalLayout = null;
         _content.Width = layout.Width;
         _content.Height = layout.Height;
 
@@ -184,9 +227,81 @@ internal sealed partial class QuestWebView : Grid
             }
         }
 
-        // What isn't in the web any more leaves it, fading where it stood (§12).
+        var (newX, newY) = centre ? QuestWeb.Centre(layout, graph.Chosen, width, height) : (0, Math.Min(oldY, Math.Max(0, layout.Height - height)));
+        DrawLines(layout);
+        Finish(order, made, before, focused, focusState, newX, newY, motion);
+    }
+
+    // The goal graph (§6): per step a head, then its tiles across in rows; lines from a tile's foot to the next one's top.
+    private void LayGoal(bool motion, bool top)
+    {
+        var graph = _goal!;
+        var (width, height) = (ActualWidth, ActualHeight);
+        var oldY = _scroll.VerticalOffset;
+        var before = new Dictionary<string, Point>(StringComparer.Ordinal);
+        if (motion)
+        {
+            foreach (var (key, element) in _shown)
+                before[key] = Drawn(element, _scroll.HorizontalOffset, oldY);
+        }
+        var focused = _shown.Values.OfType<Control>().FirstOrDefault(c => c.FocusState != FocusState.Unfocused);
+        var focusState = focused?.FocusState ?? FocusState.Unfocused;
+
+        // Every tile at the width the layout gives it, measured: the graph takes its tallest (§1, *Content fit*).
+        var tileWidth = QuestAnswers.Lay(graph, width).TileWidth;
+        var made = new HashSet<string>(StringComparer.Ordinal);
+        var tallest = QuestAnswers.TileHeight;
+        foreach (var tile in graph.Tiles)
+        {
+            var element = (QuestTile)Element("tile:" + tile.QuestId, made);
+            element.Fill(tile, tile.QuestId == _goalChosen, _matching?.Contains(tile.QuestId) == true);
+            element.Width = tileWidth;
+            element.Stretch(double.NaN);
+            TextScale.Probe(element);
+            element.Measure(new Size(tileWidth, double.PositiveInfinity));
+            tallest = Math.Max(tallest, Math.Ceiling(element.DesiredSize.Height));
+        }
+        var layout = QuestAnswers.Lay(graph, width, tallest);
+        _goalLayout = layout;
+        _layout = null;
+        _content.Width = Math.Min(width, Math.Max(layout.Width, width));
+        _content.Height = Math.Max(height, layout.Height);
+
+        var order = new List<string>();
+        var steps = layout.Tiles.GroupBy(t => t.Tile.Step).OrderBy(g => g.Key).ToList();
+        for (var i = 0; i < layout.Heads.Count; i++)
+        {
+            var key = "step:" + i;
+            var head = (TextBlock)Element(key, made);
+            var n = i + 1;
+            head.Text = Caps.Of(graph.GoalStep && i == layout.Heads.Count - 1 ? ViewTexts.QuestsStepGoal(n: n) : ViewTexts.QuestsStep(n: n));
+            head.Width = Math.Max(1, width - QuestAnswers.InsetLeft - QuestAnswers.InsetRight);
+            Place(head, QuestAnswers.InsetLeft, layout.Heads[i].Y + 4);
+            order.Add(key);
+            if (i < steps.Count)
+            {
+                foreach (var placed in steps[i])
+                {
+                    var tileKey = "tile:" + placed.QuestId;
+                    var tile = (QuestTile)_shown[tileKey];
+                    tile.Stretch(layout.TileHeight);
+                    Place(tile, placed.X, placed.Y);
+                    order.Add(tileKey);
+                }
+            }
+        }
+        var newY = top ? 0 : Math.Min(oldY, Math.Max(0, _content.Height - height));
+        DrawGoalLines(layout);
+        Finish(order, made, before, focused, focusState, 0, newY, motion);
+    }
+
+    // What both forms share once placed: what isn't shown any more leaves, fading where it stood; the Tab order; the scroll;
+    // the focus kept; and the travel of those that stay (§12).
+    private void Finish(List<string> order, HashSet<string> made, Dictionary<string, Point> before, Control? focused, FocusState focusState,
+        double newX, double newY, bool motion)
+    {
+        // What isn't shown any more leaves, fading where it stood (§12).
         var wanted = order.ToHashSet(StringComparer.Ordinal);
-        var (newX, newY) = centre ? QuestWeb.Centre(layout, graph.Chosen, width, height) : (Math.Min(oldX, Math.Max(0, layout.Width - width)), Math.Min(oldY, Math.Max(0, layout.Height - height)));
         foreach (var key in _shown.Keys.Where(k => !wanted.Contains(k)).ToList())
         {
             var element = _shown[key];
@@ -201,8 +316,6 @@ internal sealed partial class QuestWebView : Grid
             foreach (var key in order)
                 _tiles.Children.Add(_shown[key]);
         }
-
-        DrawLines(layout);
 
         // The chosen quest scrolled into the middle where it must; a live update keeps where the web stood.
         _scroll.UpdateLayout();
@@ -364,6 +477,28 @@ internal sealed partial class QuestWebView : Grid
         }
     }
 
+    // The goal graph's lines (§6): from a tile's foot centre to the next one's top centre, bending halfway; on the longest
+    // chain Amber 2.5 DIP over the rest, LineStrong 1.5 DIP; a need for an active or failed state, and a route's line into
+    // the quest where the routes join, dashed 4, 4.
+    private void DrawGoalLines(QuestGraphLayout layout)
+    {
+        _lines.Children.Clear();
+        foreach (var line in layout.Lines.OrderBy(l => l.OnChain))
+        {
+            var middle = (line.Y1 + line.Y2) / 2;
+            var figure = new PathFigure { StartPoint = new Point(line.X1, line.Y1) };
+            figure.Segments.Add(new BezierSegment { Point1 = new Point(line.X1, middle), Point2 = new Point(line.X2, middle), Point3 = new Point(line.X2, line.Y2) });
+            var geometry = new PathGeometry();
+            geometry.Figures.Add(figure);
+            var thickness = line.OnChain ? 2.5 : 1.5;
+            var path = new Microsoft.UI.Xaml.Shapes.Path { Data = geometry, Stroke = Res(line.OnChain ? "AmberBrush" : "LineStrongBrush"), StrokeThickness = thickness };
+            // A dash array counts in strokes: 4 DIP on, 4 off.
+            if (line.Dashed)
+                path.StrokeDashArray = new DoubleCollection { 4 / thickness, 4 / thickness };
+            _lines.Children.Add(path);
+        }
+    }
+
     // ---- scrolling ----
 
     private static Rectangle Fade(bool horizontal)
@@ -389,7 +524,7 @@ internal sealed partial class QuestWebView : Grid
     // A fade shows while more of the web lies past that edge.
     private void ShowFades(double x, double y)
     {
-        var (width, height) = (_layout?.Width ?? 0, _layout?.Height ?? 0);
+        var (width, height) = _layout is null && _goalLayout is null ? (0, 0) : (_content.Width, _content.Height);
         _fadeRight.Visibility = width - x - ActualWidth > 0.5 ? Visibility.Visible : Visibility.Collapsed;
         _fadeFoot.Visibility = height - y - ActualHeight > 0.5 ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -447,6 +582,8 @@ internal sealed partial class QuestWebView : Grid
         private readonly KindGlyph _glyph = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
         private readonly TextBlock _name = new() { FontSize = 12.5, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _line = new() { FontSize = 11, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.Wrap };
+        private readonly TextBlock _stateLine = new() { FontSize = 11, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+        private readonly TextBlock _chainWord = new() { FontSize = 11, Foreground = Res("AmberBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 2, 0, 0) };
         private readonly Border _kappa = Mark();
         private readonly Border _lightkeeper = Mark();
         private readonly Grid _state = new() { MinWidth = 12, HorizontalAlignment = HorizontalAlignment.Right };
@@ -466,6 +603,8 @@ internal sealed partial class QuestWebView : Grid
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 1 };
             words.Children.Add(_name);
             words.Children.Add(_line);
+            words.Children.Add(_stateLine);
+            words.Children.Add(_chainWord);
             var marks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Right };
             marks.Children.Add(_kappa);
             marks.Children.Add(_lightkeeper);
@@ -520,12 +659,32 @@ internal sealed partial class QuestWebView : Grid
 
         public void Fill(QuestWebTile tile, bool chosen, bool match)
         {
+            _stateLine.Visibility = Visibility.Collapsed;
+            _chainWord.Visibility = Visibility.Collapsed;
+            Fill(tile.Row, tile.Needs, tile.LeadsTo, chosen, match, onChain: false);
+            _line.Text = tile.Row.Level > 0 ? ViewTexts.QuestsWebTileLine(trader: tile.Row.TraderName, level: tile.Row.Level) : tile.Row.TraderName;
+        }
+
+        /// <summary>A goal graph's tile (§6): §5's tile with its state on a line of its own, "━ Longest chain" at its foot
+        /// on the chain and a 1 DIP Amber frame; "No level" where the data names none.</summary>
+        public void Fill(QuestGraphTile tile, bool chosen, bool match)
+        {
+            Fill(tile.Row, tile.Needs, tile.LeadsTo, chosen, match, tile.OnChain);
             var row = tile.Row;
+            _line.Text = ViewTexts.QuestsWebTileLine(trader: row.TraderName, level: row.Level > 0 ? row.Level.ToString(Core.UiLanguage.Culture) : SessionTexts.QuestViewNoLevel);
+            _stateLine.Text = tile.State;
+            _stateLine.Visibility = Visibility.Visible;
+            _chainWord.Text = ViewTexts.QuestsTileChain;
+            _chainWord.Visibility = tile.OnChain ? Visibility.Visible : Visibility.Collapsed;
+        }
+
+        private void Fill(QuestRow row, IReadOnlyList<QuestLink> needs, IReadOnlyList<QuestLink> leadsTo, bool chosen, bool match, bool onChain)
+        {
             QuestId = row.QuestId;
             var quiet = row.Mark == QuestMark.Done;
-            // The chosen outline over the active frame over the plain one.
+            // The chosen outline over the chain's frame over the active one over the plain one.
             _frame.Background = Res(chosen ? "RaisedBrush" : "CardBrush");
-            _frame.BorderBrush = Res(chosen ? "AmberBrush" : row.Mark == QuestMark.Active ? "LineStrongBrush" : "LineBrush");
+            _frame.BorderBrush = Res(chosen || onChain ? "AmberBrush" : row.Mark == QuestMark.Active ? "LineStrongBrush" : "LineBrush");
             _frame.BorderThickness = new Thickness(chosen ? 1.5 : 1);
             _match = match;
             _tint.Opacity = _match || _over ? 1 : 0;
@@ -533,7 +692,6 @@ internal sealed partial class QuestWebView : Grid
             _glyph.Brush = Res(quiet ? "MutedBrush" : "AmberBrush");
             _name.Text = row.Name;
             _name.Foreground = Res(quiet || row.Mark == QuestMark.Failed ? "MutedBrush" : "InkBrush");
-            _line.Text = row.Level > 0 ? ViewTexts.QuestsWebTileLine(trader: row.TraderName, level: row.Level) : row.TraderName;
             SetMark(_kappa, row.Kappa, ViewTexts.QuestsMarkKappaLetter, ViewTexts.QuestsMarkKappaTip);
             SetMark(_lightkeeper, row.Lightkeeper, ViewTexts.QuestsMarkLightkeeperLetter, ViewTexts.QuestsMarkLightkeeperTip);
             _state.Children.Clear();
@@ -550,7 +708,7 @@ internal sealed partial class QuestWebView : Grid
             // A screen reader hears the row's name, Chosen, and what it needs and leads to, all of it (§5).
             AutomationProperties.SetName(this, QuestRows.SpokenName(row));
             AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsChosen : "");
-            AutomationProperties.SetHelpText(this, ViewTexts.QuestsWebRelations(needs: List(tile.Needs), leadsTo: List(tile.LeadsTo)));
+            AutomationProperties.SetHelpText(this, ViewTexts.QuestsWebRelations(needs: List(needs), leadsTo: List(leadsTo)));
         }
 
         private static string List(IReadOnlyList<QuestLink> links) =>

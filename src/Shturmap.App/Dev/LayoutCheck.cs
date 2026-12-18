@@ -33,7 +33,8 @@ namespace Shturmap.App.Dev;
 /// pixels. <b>trimmed</b>: a text that ends in "…" where the design doesn't let it (<see cref="Fit.MayTrim"/> marks where
 /// it does). <b>overflow</b>: a text or control that sticks out of the nearest element that clips it (a scrolling list
 /// counts its whole extent, not its viewport) or out of the window, a text wider or taller than its own box (cut
-/// without "…"), and a word too long for its line (it breaks inside the word). <b>overlap</b>: two texts over each
+/// without "…"), a word too long for its line (it breaks inside the word), and a scroller wider than its viewport, which
+/// would scroll sideways (owner, 2026-12-18: up and down, never sideways). <b>overlap</b>: two texts over each
 /// other, except within deliberate layers (<see cref="Layers"/>). <b>untranslated</b>, in the pseudo-language only: a
 /// text, or part of one, that isn't the pseudo-language's, nor a game name, a number with its unit, a key or a word on
 /// <see cref="LayoutWords.Neutral"/>'s short list. <b>missing</b>: a text the picture always shows that isn't in it
@@ -247,6 +248,13 @@ internal sealed class LayoutCheck
                 break;
             case ButtonBase or ComboBox when !inScrollBar:
                 CheckRoom(fe, box, LabelOf(fe), chain, clips, inView);
+                break;
+            // Up and down, never sideways (owner, 2026-12-18; docs/DESIGN.md §4, principle 13): a scroller wider than its
+            // viewport is a defect. A text box's own scroller is its input's, not a list.
+            case ScrollViewer scroll when scroll.HorizontalScrollMode != ScrollMode.Disabled && scroll.ScrollableWidth > 0.5
+                                          && !chain.Take(chain.Count - 1).OfType<TextBox>().Any():
+                Report("overflow", fe, chain, AutomationProperties.GetName(fe) ?? "", box, inView,
+                    string.Create(CultureInfo.InvariantCulture, $"scrolls sideways: its content is {scroll.ExtentWidth:0} DIP wide in a view of {scroll.ViewportWidth:0} DIP"));
                 break;
         }
         if (Readable(TipOf(ToolTipService.GetToolTip(fe))) is { } tip)

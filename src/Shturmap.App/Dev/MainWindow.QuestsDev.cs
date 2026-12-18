@@ -1,6 +1,7 @@
 #if DEVTOOLS
 using System.Globalization;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Shturmap.Session;
 
 namespace Shturmap.App;
@@ -80,18 +81,88 @@ public sealed partial class MainWindow
             case "pointer":
                 QuestListRows.DevPointer(arg == "on");
                 break;
+            case "map":
+                // The map menu's choice, by the map's name as the menu shows it (docs/QUESTVIEW.md §3).
+                if (arg.Equals("all", StringComparison.OrdinalIgnoreCase))
+                    QuestMapMenu.SelectedIndex = 0;
+                else if (QuestMapMenu.Items.OfType<ComboBoxItem>().FirstOrDefault(i => string.Equals(i.Content as string, arg, StringComparison.OrdinalIgnoreCase)) is { } map)
+                    QuestMapMenu.SelectedItem = map;
+                else
+                    return $"quests map {arg}: no such map in the menu";
+                break;
+            case "filters":
+                SetQuestFilter(_questFilter.Cleared());
+                break;
+            case "ask":
+                // A question asked (§6): for a quest, by its id or name, or the chosen one; Kappa's What's left?; the n-th
+                // unlock row's What do I still need?.
+                var words = arg.Split(' ', 2);
+                switch (words[0])
+                {
+                    case "needs" or "opens":
+                        var about = words.Length > 1 ? quest : _questChosen;
+                        if (about is null)
+                            return $"quests ask {arg}: no such quest";
+                        Ask(words[0] == "needs" ? QuestAsk.Needs(about) : QuestAsk.Opens(about), "dev");
+                        break;
+                    case "kappa":
+                        if (_questsList?.KappaGoal is not { } goal)
+                            return "quests ask kappa: no Kappa goal in the data";
+                        Ask(QuestAsk.Kappa(goal), "dev");
+                        break;
+                    default:
+                        var n = words.Length > 1 ? int.Parse(words[1], CultureInfo.InvariantCulture) : 1;
+                        if (_questsList is not { } list || list.Unlocks.Count < n)
+                            return $"quests ask {arg}: no unlock row {n}";
+                        Ask(QuestAsk.For(list.Unlocks[n - 1]), "dev");
+                        break;
+                }
+                break;
+            case "answer":
+                ClearAnswer("dev");
+                break;
+            case "later":
+                ToggleLater();
+                break;
+            case "done":
+                ToggleDone();
+                break;
+            case "graph":
+                if (_questAnswer is not { Graph: { Straight: false } graph })
+                    return $"quests graph {arg}: no goal graph";
+                if (arg == "first")
+                    QuestWebPane.FirstSteps();
+                else
+                    QuestWebPane.GoTo(graph.Goal);
+                break;
         }
         var line = $"quests {act} {arg}".TrimEnd() + $": {State}, chosen {_questChosen ?? "none"}, "
-            + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} search \"{_questFilter.Search}\", "
-            + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, web {DevWeb()}";
+            + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} search \"{_questFilter.Search}\", "
+            + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, {DevAnswer()}, web {DevWeb()}";
         AppLog.Info("Developer view: " + line);
         return line;
     }
 
+    // The answer shown: its question and quest, its groups as id:rows, its count, and whether it has a graph.
+    private string DevAnswer()
+    {
+        if (_questAnswer is not { } answer)
+            return "no answer";
+        var groups = string.Join(' ', answer.Groups.Select(g => $"{g.Id.Replace("answer:", "", StringComparison.Ordinal)}:{g.Rows.Count}"));
+        return $"answer {answer.Ask.Question} {answer.Ask.QuestId} [{groups}] \"{answer.Count}\" later {answer.Later}{(answer.LaterShown ? " shown" : "")} "
+            + (answer.Graph.Straight ? "straight" : $"graph {answer.Graph.Tiles.Count} tiles, chain {answer.Graph.Chain}, done {answer.Graph.DoneHidden} hidden of {answer.Graph.DoneCount}");
+    }
+
     // The web's columns as laid out: "-1:2 0:1 1:2+3" (depth: tiles shown, + those a summary stands for), its size and
-    // where it is scrolled.
+    // where it is scrolled; or the goal graph's tiles a row, its size and where it is scrolled.
     private string DevWeb()
     {
+        if (QuestWebPane.GoalLayout is { } goal)
+        {
+            var at = QuestWebPane.Scroll;
+            return string.Create(CultureInfo.InvariantCulture,
+                $"goal graph {goal.Tiles.Count} tiles in {goal.Heads.Count} steps, {goal.PerRow} a row, tiles {goal.TileWidth:0}x{goal.TileHeight:0}, {goal.Width:0}x{goal.Height:0} in {at.ViewportWidth:0}x{at.ViewportHeight:0} at {at.HorizontalOffset:0},{at.VerticalOffset:0}");
+        }
         if (QuestWebPane.Layout is not { } layout)
             return "none";
         var columns = string.Join(' ', layout.Columns.Select(c => $"{c.Depth}:{c.Tiles.Count}" + (c.More > 0 ? $"+{c.More}" : "")));

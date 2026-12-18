@@ -14,11 +14,12 @@ using Shturmap.Session;
 
 namespace Shturmap.App;
 
-// The quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2, §3, §4, §5, §7, §12; slices 1, 2):
+// The quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2 to §7, §12; slices 1 to 3):
 // QUESTS beside PLAN and DESK at the rail's head, and a quest card's "In the quest web →". The rail holds the trader
-// strip as a filter, the state chips and the goals' counts, then the list; the map's place holds the search, the web
-// around the chosen quest (§5; slice 2) and its details. What it was left at is kept while the window stays in the same
-// game mode. The ways (§6), the raid's details (§8), the briefs (§9) and the pictures (§10) come in later slices.
+// strip as a filter, the map menu, the state chips, the goals' counts and the questions, then the list or an answer
+// (§6; MainWindow.QuestAnswers); the map's place holds the search, the web around the chosen quest or an answer's goal
+// graph, and its details. What it was left at is kept while the window stays in the same game mode. The raid's details
+// (§8), the briefs (§9) and the pictures (§10) come in later slices.
 public sealed partial class MainWindow
 {
     private bool _questsChosen;
@@ -52,6 +53,8 @@ public sealed partial class MainWindow
     private void InstallQuests()
     {
         QuestListRows.Chosen += quest => ChooseQuest(quest, "row");
+        QuestListRows.UnlockAsked += unlock => Ask(QuestAsk.For(unlock), "unlock");
+        QuestListRows.LaterToggled += ToggleLater;
         QuestWebPane.Chosen += quest => ChooseQuest(quest, "tile");
         QuestPanel.SizeChanged += (_, _) => ArrangeQuestBody();
         QuestListRows.FocusLost += () => QuestSwitchQuests.Focus(FocusState.Keyboard);
@@ -206,11 +209,16 @@ public sealed partial class MainWindow
             _questsMadeOf = null;
             _questWebOf = null;
             _questWebChosen = null;
+            _questAsk = null;
+            _questAnswer = null;
+            (_questLaterShown, _questDoneShown) = (false, false);
         }
         if (s.Data is not { } data)
             return;
         _questChosen = Session.QuestList.Reconcile(_questChosen, data);
         _questFilter = Session.QuestList.ReconcileFilter(_questFilter, data);
+        if (_questAsk is { } ask && !data.Tasks.ContainsKey(ask.QuestId))
+            _questAsk = null;
         if (!_questsChosen)
             return;
         ShowQuestStrip(s);
@@ -220,10 +228,16 @@ public sealed partial class MainWindow
         {
             _questsMadeOf = madeOf;
             _questsList = Session.QuestList.Build(data, s.Sources, s.Quests, _questFilter);
-            ShowGoals(_questsList);
         }
+        MakeAnswer(s);
+        ShowGoals(_questsList);
+        ShowQuestMapMenu(data);
+        ShowQuestChips();
+        QuestCatalogue.Text = Session.QuestList.Catalogue(data);
+        QuestAskNeeds.IsEnabled = QuestAskOpens.IsEnabled = _questChosen is not null;
         QuestListRows.MotionOnLeave = QuestsMotion;
-        QuestListRows.Show(_questsList, _questChosen, fromPlayer, QuestsMotion);
+        QuestListRows.Show(_questsList, _questAnswer, _questChosen, fromPlayer, QuestsMotion);
+        ShowAnswerHeader(fromPlayer && QuestsMotion);
         ShowQuestWeb(s, motion: fromPlayer && QuestsMotion);
         ShowQuestDetails(s, motion: fromPlayer && QuestsMotion);
     }
@@ -237,6 +251,8 @@ public sealed partial class MainWindow
         _questsMadeOf = null;
         _questDetailsOf = null;
         _questWebOf = null;
+        _questAnswerOf = null;
+        _questMapsOf = null;
         MakeQuestChips();
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s);
@@ -290,19 +306,23 @@ public sealed partial class MainWindow
             return;
         }
         details = details with { Card = BuildCard(quest) ?? details.Card };
-        var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code);
+        // While the quest stands as a row of the shown answer its needs and gates are said there, once (§7).
+        var inAnswer = _questAnswer?.Quests.Contains(quest) == true;
+        var chain = _questAnswer?.Chain ?? (IReadOnlySet<string>)new HashSet<string>();
+        var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code, inAnswer, string.Join(' ', chain.Order()));
         if (_questDetails is { } shown && shown.Details.Card.QuestId == quest)
         {
             if (!Equals(_questDetailsOf, madeOf))
-                shown.Show(details);
+                shown.Show(details, inAnswer, chain);
             _questDetailsOf = madeOf;
             return;
         }
         _questDetailsOf = madeOf;
         var old = _questDetails;
-        var pane = new QuestDetailsPane(details);
+        var pane = new QuestDetailsPane(details, inAnswer, chain);
         pane.Chosen += q => ChooseQuest(q, "details");
         pane.CardAsked += (anchor, q) => _cards.Click(anchor, new CardKey.Quest(q));
+        pane.Asked += (question, q) => Ask(question == QuestQuestion.Opens ? QuestAsk.Opens(q) : QuestAsk.Needs(q), "details");
         _questDetails = pane;
         // Keyboard focus in the old details goes to the new ones' scroller; none is taken from another pane (§7).
         var focusInside = old is not null && FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && IsInside(focused, old);
@@ -329,6 +349,7 @@ public sealed partial class MainWindow
     // language changed. Another quest scrolls it to the middle where it must; its tiles travel as the player chose.
     private void ShowQuestWeb(SessionSnapshot s, bool motion)
     {
+        ShowMiddleHead();
         if (s.Data is not { } data || _questChosen is not { } quest)
         {
             QuestWebPane.Show(null, null, motion: false, centre: false);
@@ -336,6 +357,19 @@ public sealed partial class MainWindow
             return;
         }
         var matching = _questsList?.SearchLine is null ? null : _questsList.Matching;
+        QuestWebPane.Motion = QuestsMotion;
+        // An answer that branches or joins: its goal graph (§6); otherwise the small web around the chosen quest.
+        if (_questAnswer is { Graph: { Straight: false } graph })
+        {
+            var graphOf = (graph, quest, matching, UiLanguage.Code);
+            if (Equals(_questWebOf, graphOf))
+                return;
+            _questWebOf = graphOf;
+            _questWebChosen = null;
+            QuestWebPane.ShowGraph(graph, quest, matching, motion, top: _questGraphTop);
+            _questGraphTop = false;
+            return;
+        }
         var madeOf = (quest, data, s.Quests, matching, UiLanguage.Code);
         if (Equals(_questWebOf, madeOf))
             return;
@@ -352,6 +386,12 @@ public sealed partial class MainWindow
     private void ArrangeQuestBody()
     {
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
+        // Below 1100 DIP the header wraps: the catalogue's count takes a row of its own under the search (§4).
+        Grid.SetRow(QuestCatalogue, stacked ? 1 : 0);
+        Grid.SetColumn(QuestCatalogue, stacked ? 0 : 3);
+        Grid.SetColumnSpan(QuestCatalogue, stacked ? 4 : 1);
+        QuestCatalogue.HorizontalAlignment = stacked ? HorizontalAlignment.Left : HorizontalAlignment.Right;
+        QuestCatalogue.TextAlignment = stacked ? TextAlignment.Left : TextAlignment.Right;
         if (stacked)
         {
             QuestDetailsColumn.Width = new GridLength(0);
@@ -445,7 +485,11 @@ public sealed partial class MainWindow
     {
         QuestChips.Children.Clear();
         _questChips.Clear();
-        foreach (var (chip, words) in new[] { (QuestChip.Active, ViewTexts.QuestsChipActive), (QuestChip.Done, ViewTexts.QuestsChipDone), (QuestChip.Kappa, ViewTexts.QuestsChipKappa) })
+        foreach (var (chip, words) in new[]
+                 {
+                     (QuestChip.Active, ViewTexts.QuestsChipActive), (QuestChip.CouldStart, ViewTexts.QuestsChipCouldStart),
+                     (QuestChip.Done, ViewTexts.QuestsChipDone), (QuestChip.Kappa, ViewTexts.QuestsChipKappa),
+                 })
         {
             var bar = new Rectangle { Width = 3, HorizontalAlignment = HorizontalAlignment.Left, Fill = Resource("AmberBrush") };
             var text = new TextBlock { Text = words, Style = (Style)Application.Current.Resources["StatusText"], Margin = new Thickness(10, 0, 10, 0) };
@@ -479,8 +523,23 @@ public sealed partial class MainWindow
             _questChips[chip] = button;
             QuestChips.Children.Add(button);
         }
+        // Clear filters beside the chips lifts trader, map and chips together, while one is set (§3).
+        _questClearFilters = new HyperlinkButton
+        {
+            Padding = new Thickness(2, 3, 2, 3),
+            VerticalAlignment = VerticalAlignment.Center,
+            Content = new TextBlock { Text = ViewTexts.QuestsClearFilters, FontSize = 12.5, Foreground = Resource("AmberBrush"), TextWrapping = TextWrapping.Wrap },
+        };
+        _questClearFilters.Click += (_, _) =>
+        {
+            Study.Ui("quests.filters.clear");
+            SetQuestFilter(_questFilter.Cleared());
+        };
+        QuestChips.Children.Add(_questClearFilters);
         ShowQuestChips();
     }
+
+    private HyperlinkButton? _questClearFilters;
 
     private void ShowQuestChips()
     {
@@ -493,25 +552,41 @@ public sealed partial class MainWindow
             ((TextBlock)face.Children[1]).Foreground = Resource(on ? "AmberBrush" : "MutedBrush");
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, ((TextBlock)face.Children[1]).Text);
         }
+        if (_questClearFilters is not null)
+            _questClearFilters.Visibility = _questFilter.Filtered ? Visibility.Visible : Visibility.Collapsed;
     }
 
-    // Kappa's and Lightkeeper's counts, each on Panel, where the data marks quests for them (§3; QuestListView says why).
+    // Kappa's and Lightkeeper's counts, each on Panel, where the data has quests for them (§3; QuestListView says why);
+    // Kappa's with What's left? at its right, and a 3 DIP Amber bar at its left while that answer shows.
     private void ShowGoals(QuestListView list)
     {
         QuestGoals.Children.Clear();
-        void Add(QuestGoal? goal, Func<QuestGoal, string> words)
+        void Add(QuestGoal? goal, Func<QuestGoal, string> words, string? goalQuest)
         {
             if (goal is null)
                 return;
-            QuestGoals.Children.Add(new Border
+            var row = new Grid { Background = Resource("CardBrush"), Padding = new Thickness(8, 6, 8, 6), ColumnSpacing = 8 };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var shown = goalQuest is not null && _questAsk is { Question: QuestQuestion.Kappa };
+            row.Children.Add(new Rectangle { Width = 3, Margin = new Thickness(-8, -6, 0, -6), HorizontalAlignment = HorizontalAlignment.Left, Fill = Resource("AmberBrush"), Visibility = shown ? Visibility.Visible : Visibility.Collapsed });
+            row.Children.Add(new TextBlock { Text = words(goal), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center });
+            if (goalQuest is not null)
             {
-                Background = Resource("CardBrush"),
-                Padding = new Thickness(8, 6, 8, 6),
-                Child = new TextBlock { Text = words(goal), TextWrapping = TextWrapping.Wrap },
-            });
+                var ask = new HyperlinkButton
+                {
+                    Padding = new Thickness(0, 2, 0, 2),
+                    VerticalAlignment = VerticalAlignment.Center,
+                    Content = new TextBlock { Text = ViewTexts.QuestsWhatsLeft, FontSize = 12.5, Foreground = Resource("AmberBrush"), TextWrapping = TextWrapping.Wrap },
+                };
+                ask.Click += (_, _) => Ask(QuestAsk.Kappa(goalQuest), "goal");
+                Grid.SetColumn(ask, 1);
+                row.Children.Add(ask);
+            }
+            QuestGoals.Children.Add(row);
         }
-        Add(list.Kappa, g => SessionTexts.QuestViewGoalKappa(done: g.Done, all: g.All, left: g.Left));
-        Add(list.Lightkeeper, g => SessionTexts.QuestViewGoalLightkeeper(done: g.Done, all: g.All, left: g.Left));
+        Add(list.Kappa, g => SessionTexts.QuestViewGoalKappa(done: g.Done, all: g.All, left: g.Left), list.KappaGoal);
+        Add(list.Lightkeeper, g => SessionTexts.QuestViewGoalLightkeeper(done: g.Done, all: g.All, left: g.Left), null);
         QuestGoals.Visibility = QuestGoals.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -529,7 +604,8 @@ public sealed partial class MainWindow
         ShowQuestChips();
         if (_snapshot is not { Data: { } data } s)
             return;
-        if (searchChanged)
+        // While an answer shows, the search keeps its text but changes neither the answer nor the chosen quest (§4).
+        if (searchChanged && _questAsk is null)
         {
             var list = Session.QuestList.Build(data, s.Sources, s.Quests, filter);
             _questChosen = Session.QuestList.ChooseAfterSearch(list, _questChosen);
@@ -543,11 +619,20 @@ public sealed partial class MainWindow
     // Typed: the list follows at once, the caret at the end (§4); while the input method composes, nothing until it commits.
     private void OnQuestSearchChanged(object sender, TextChangedEventArgs e)
     {
+        QuestClearSearch.Visibility = QuestSearch.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_questsTyping || _questsComposing)
             return;
         if (QuestSearch.SelectionStart != QuestSearch.Text.Length)
             QuestSearch.SelectionStart = QuestSearch.Text.Length;
         SetQuestFilter(_questFilter with { Search = QuestSearch.Text });
+    }
+
+    // Clear search: the field emptied, the focus left in it (§4).
+    private void OnQuestClearSearch(object sender, RoutedEventArgs e)
+    {
+        Study.Ui("quests.search.clear", ("how", "button"));
+        QuestSearch.Text = "";
+        QuestSearch.Focus(FocusState.Programmatic);
     }
 
     // Esc in the field clears it and is the field's, even when empty; one the input method composes with is its own.

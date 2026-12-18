@@ -88,15 +88,21 @@ public static class DevScript
             + "clear, settings opened as the gear opens it and its CLEAR THE DESK clicked, through the code the click calls (settings closed, the page forgotten, "
             + "the made-up one let go, and the notice \"Desk cleared.\" with UNDO), and where the notice, its UNDO "
             + "and settings stand into the app log",
-        ["quests"] = "[show] | plan | choose <quest id or name> | card <quest id or name> | search [<text>] | chip active|done|kappa | trader [<trader's name or id>] "
+        ["quests"] = "[show] | plan | choose <quest id or name> | card <quest id or name> | search [<text>] | chip active|couldstart|done|kappa "
+            + "| trader [<trader's name or id>] | map <map's name>|all | filters clear "
             + "| scroll top|end|<dip> | details top|end|<dip> | tile <quest id or name> | focus <quest id or name> | web left|right|top|end|<x> <y> | esc "
-            + "| pointer on|off: the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
+            + "| pointer on|off | ask needs|opens [<quest id or name>] | ask kappa | ask unlock [<n>] | answer clear | later | done | graph first|goal: "
+            + "the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
             + "a quest chosen as a click on its row does; card, a quest card's IN THE QUEST WEB → clicked (the filters that would hide it cleared, its row focused); "
             + "search, the words typed into its field (alone, the field emptied); chip, a filter clicked; trader, a portrait clicked (alone, the trader filter lifted); "
             + "scroll and details, the list's or the details' scroller at its top, its end or that many DIP down; tile, a tile in the web clicked; focus, a tile "
             + "in the web given the keyboard's focus and brought into view; web, the web's scroller at its left or right end, its top or foot, or that many DIP "
             + "across and down; esc, Esc as the window takes it (in the field, the field's); "
-            + "pointer, the pointer onto the list or off it, as its events do (a layout from the logs waits while it is on)",
+            + "pointer, the pointer onto the list or off it, as its events do (a layout from the logs waits while it is on); "
+            + "map, the map menu's choice (all, All maps); filters clear, Clear filters clicked; ask, a question asked: What do I still need? or What does "
+            + "it open? for the quest (alone, the chosen one), Kappa's What's left?, an unlock row's What do I still need? (the n-th, from 1); answer clear, "
+            + "Clear answer clicked; later, Show or Hide later quests clicked; done, the goal graph's done quests shown or folded; graph, First steps or Go to "
+            + "goal → clicked (slice 3, 2026-12-18)",
         ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
             + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
         ["tasks"] = "[<n>] [ended]: the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, n made-up tasks (3; at most 9: "
@@ -142,7 +148,18 @@ public static class DevScript
         "show" or "plan" or "esc" => step.Args.Count <= 1,
         "choose" or "card" or "tile" or "focus" => step.Args.Count >= 2,
         "search" or "trader" => true,
-        "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "done" or "kappa",
+        "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "couldstart" or "done" or "kappa",
+        "map" => step.Args.Count >= 2,
+        "filters" or "answer" => step.Args.Count == 2 && step.Arg(1).Equals("clear", StringComparison.OrdinalIgnoreCase),
+        "later" or "done" => step.Args.Count == 1,
+        "graph" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "first" or "goal",
+        "ask" => step.Args.Count >= 2 && step.Arg(1).ToLowerInvariant() switch
+        {
+            "needs" or "opens" => true,
+            "kappa" => step.Args.Count == 2,
+            "unlock" => step.Args.Count == 2 || step.Args.Count == 3 && int.TryParse(step.Arg(2), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1,
+            _ => false,
+        },
         "scroll" or "details" => step.Args.Count == 2 && (step.Arg(1).ToLowerInvariant() is "top" or "end"
             || double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
         "pointer" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "on" or "off",
@@ -515,8 +532,9 @@ public static class DevScript
             }
             if (verb == "quests" && !QuestsReads(step))
             {
-                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|done|kappa, trader [<name>], "
-                    + "scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc or pointer on|off");
+                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], "
+                    + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
+                    + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done or graph first|goal");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)

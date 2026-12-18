@@ -537,6 +537,33 @@ quests; level, loyalty and standing stand on its rows as facts.
   trader loyalty or standing.
 - *Done folded*: the graph's goal (or chosen quest) never folds. Steps in the graph are counted again over the tiles
   it shows.
+- *The chain's marks*: the chain counts and marks quests not done; a done quest at its start carries no mark.
+
+**As built, the view of slice 3** *(build ruling, 2026-12-18)*: where §3 to §7 and §13 are silent:
+- *The rail's fixed part*, from the top: the trader strip; the map menu (`MAP` as a section label at the left of
+  today's menu, its first choice `All maps`); the chips with `Clear filters` as a text link after them while a chip,
+  a trader or a map is set; the goal rows, `What's left?` an Amber text link at Kappa's row's right; the questions as
+  today's buttons (`Panel`, a 1 DIP `LineStrong` frame), wrapping; while an answer shows, its header.
+- *List rows*: the name wraps to two lines, then trims. Under it, 11 `Muted`, a quest that could start says `Could
+  start` (with `· needs {list}` where it names a level or trader gates: the state has no mark, so the words carry it),
+  and with a map chosen `{n} objectives on this map`. The count line names the map while no search is typed; with one
+  typed, the search's line stands.
+- *Answer rows*: §6's lines under the name; on the longest remaining chain a 3 DIP `Amber` bar at the row's left (the
+  switch's bar). A state need's block has a dotted 2 DIP `Amber` rule at its left, `STATE NEED` in status words and
+  its sentence in 11 `Ink`. A route's sub-head is in status words, `Ink`, 11. `Show {n} later quests` is today's
+  button under the direct follow-ups; the notes stand under the groups in `NoteText`.
+- *The middle's head* stands over the graph or the small web, 18 DIP in, 14 down: the eyebrow, the title, for a graph
+  the chain's line (12 semibold `Amber`, sentence case) over its note, the state need's note, then the done quests'
+  button (today's) and `First steps` and `Go to goal →` as text links; for a straight line its words. With no answer
+  there is no head. Step heads are section labels; a graph's tiles are at least 56 DIP high and all as high as the
+  tallest measured.
+- *The search header*: `Clear search` is today's button after the field while it holds text; the count is in status
+  words, 11, `Muted`, at the right, and on a row of its own under the field below 1100 DIP.
+- *A search typed while an answer shows* keeps the answer and the chosen quest; it lights the web's or graph's tiles it
+  matches.
+- *Details*: the questions stand as today's buttons under the head; `needed for Kappa` and the name follow the 1.0 set
+  and the names that tell two quests apart.
+- *The layout check* reports a scroller wider than its viewport (other than a text box's own) as an overflow.
 
 ## 7. The details (out of a raid)
 

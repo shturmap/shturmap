@@ -505,7 +505,8 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 // The quest view (docs/QUESTVIEW.md): shown, a quest chosen, a card's link, the search, a filter, a scroll, a
                 // tile in the web clicked or focused, the web scrolled.
                 var questsArg = step.Args.Count > 1 ? string.Join(' ', step.Args.Skip(1)) : "";
-                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" ? QuestNamed(questsArg) : null;
+                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" ? QuestNamed(questsArg)
+                    : step.Arg(0).Equals("ask", StringComparison.OrdinalIgnoreCase) && step.Args.Count > 2 ? QuestNamed(string.Join(' ', step.Args.Skip(2))) : null;
                 Say(window.DevQuests(step.Arg(0, "show").ToLowerInvariant(), questsArg, questsQuest));
                 break;
             case "trader":

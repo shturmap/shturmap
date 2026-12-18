@@ -108,6 +108,8 @@ public sealed partial class MainWindow
         var (held, closeCards) = TraderFocus.Escape(_heldTrader, _cards.Cards.Count > 0);
         if (closeCards)
             _cards.CloseAll();
+        else if (_questsChosen && _questAsk is not null)
+            ClearAnswer("esc");
         else if (_questsChosen)
             SetQuests(false, "esc");
         else if (_deskChosen)
