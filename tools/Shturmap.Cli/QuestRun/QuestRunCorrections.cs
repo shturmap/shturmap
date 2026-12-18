@@ -8,7 +8,7 @@ using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Cli.QuestRun;
 
-internal sealed record CorrectionsSummary(Dictionary<string, int> Kinds, int Added, int Changed, int Retired, int Converged);
+internal sealed record CorrectionsSummary(Dictionary<string, int> Kinds, int Added, int Changed, int Retired, int Converged, int Quests = 0);
 internal sealed record CorrectionsDraft(string Json, string Diff, CorrectionsSummary Summary)
 {
     public int Added => Summary.Added;
@@ -53,7 +53,15 @@ internal static class QuestRunCorrections
         }
         var repository = RepositoryRoot();
         var published = repository is null ? null : Path.Combine(repository, "data", "quest-corrections.json");
-        var draft = Build(manifest.Run, facts, loaded, published is not null && File.Exists(published) ? File.ReadAllText(published) : null);
+        var list = facts as IReadOnlyList<QuestFact> ?? facts.ToList();
+        List<JsonObject>? quests = null;
+        if (QuestRunFacts.StorySource(manifest) is { } spt)
+        {
+            var story = QuestRunSpt.Read(spt.Path, spt.Hash, QuestRunFacts.MapIds(manifest));
+            var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
+            quests = QuestRunStory.Entries(story, list, zones, QuestRunFacts.TraderIds(manifest));
+        }
+        var draft = Build(manifest.Run, list, loaded, published is not null && File.Exists(published) ? File.ReadAllText(published) : null, quests);
         File.WriteAllText(Path.Combine(runFolder, "corrections.draft.json"), draft.Json, new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(runFolder, "corrections.diff.txt"), draft.Diff, new UTF8Encoding(false));
         manifest.Corrections = draft.Summary;
@@ -61,7 +69,8 @@ internal static class QuestRunCorrections
     }
 
     public static CorrectionsDraft Build(int run, IEnumerable<QuestFact> current,
-        IReadOnlyDictionary<string, IReadOnlyDictionary<string, ApiTask>> loaded, string? published = null)
+        IReadOnlyDictionary<string, IReadOnlyDictionary<string, ApiTask>> loaded, string? published = null,
+        IReadOnlyList<JsonObject>? quests = null)
     {
         var facts = current.OrderBy(f => f.Fact, StringComparer.Ordinal).ToList();
         var entries = new List<JsonObject>();
@@ -178,21 +187,45 @@ internal static class QuestRunCorrections
         // A mode shared by both sources counts once when its published entry can be shared too.
         var groupedChanges = changes.GroupBy(c => c.Status + "|" + c.Reason + "|" + WithoutModes(c.Entry).ToJsonString())
             .Select(g => new Change(g.First().Status, g.First().Reason, Merge(g.Select(c => c.Entry)).Single())).ToList();
+        // Added quests (the story chapters and their steps): one tarkov.dev's tasks now carry is left out.
+        var added = new List<JsonObject>();
+        var questChanges = new List<string>();
+        var oldQuests = published is null ? [] : QuestCorrections.Parse(published).Quests
+            .ToDictionary(q => q["id"]!.GetValue<string>(), StringComparer.Ordinal);
+        foreach (var quest in quests ?? [])
+        {
+            var id = quest["id"]!.GetValue<string>();
+            if (loaded.Values.Any(tasks => tasks.ContainsKey(id)))
+            {
+                questChanges.Add($"left out: quest {id}: tarkov.dev has it");
+                continue;
+            }
+            added.Add(quest);
+            questChanges.Add(!oldQuests.Remove(id, out var before) ? $"added: quest {id}"
+                : JsonNode.DeepEquals(before, quest) ? "" : $"changed: quest {id}");
+        }
+        foreach (var id in oldQuests.Keys.Order(StringComparer.Ordinal))
+            questChanges.Add($"retired: quest {id}: no longer in the draft");
         var summary = new CorrectionsSummary(merged.GroupBy(e => e["kind"]!.GetValue<string>())
             .ToDictionary(g => g.Key, g => g.Count()), groupedChanges.Count(c => c.Status == "added"),
             groupedChanges.Count(c => c.Status == "changed"), groupedChanges.Count(c => c.Status == "retired"),
-            groupedChanges.Count(c => c.Status == "retired" && c.Reason == "tarkov.dev now agrees"));
+            groupedChanges.Count(c => c.Status == "retired" && c.Reason == "tarkov.dev now agrees"), added.Count);
         var diff = new StringBuilder();
         diff.AppendLine(Summary(summary));
         foreach (var change in groupedChanges)
             diff.AppendLine($"{change.Status}: {Key(change.Entry)}: {change.Reason}; {change.Entry.ToJsonString()}");
+        foreach (var change in questChanges.Where(c => c.Length > 0))
+            diff.AppendLine(change);
         foreach (var note in notes)
             diff.AppendLine(note);
         var output = new StringBuilder();
         output.AppendLine($"{{\"format\":1,\"run\":{run.ToString(CultureInfo.InvariantCulture)},\"facts\":[");
         for (var i = 0; i < merged.Count; i++)
             output.AppendLine("  " + merged[i].ToJsonString() + (i + 1 == merged.Count ? "" : ","));
-        output.AppendLine("],\"quests\":[],\"retired\":[]}");
+        output.AppendLine("],\"quests\":[");
+        for (var i = 0; i < added.Count; i++)
+            output.AppendLine("  " + added[i].ToJsonString() + (i + 1 == added.Count ? "" : ","));
+        output.AppendLine("],\"retired\":[]}");
         // Validate the complete draft before writing it. A bad value must never become a partial overlay.
         QuestCorrections.Parse(output.ToString());
         return new(output.ToString(), diff.ToString(), summary);
@@ -260,7 +293,8 @@ internal static class QuestRunCorrections
 
     public static string Summary(CorrectionsSummary summary) => "quest corrections: "
         + (summary.Kinds.Count == 0 ? "0 entries" : string.Join(", ", summary.Kinds.OrderBy(k => k.Key, StringComparer.Ordinal).Select(k => $"{k.Key} {k.Value}")))
-        + $"; added {summary.Added}, changed {summary.Changed}, retired {summary.Retired}, convergence {summary.Converged}";
+        + $"; added {summary.Added}, changed {summary.Changed}, retired {summary.Retired}, convergence {summary.Converged}"
+        + (summary.Quests > 0 ? $"; added quests {summary.Quests}" : "");
 
     public static CorrectionsSummary Publish(string dataRoot, string destination)
     {

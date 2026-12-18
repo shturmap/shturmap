@@ -133,7 +133,7 @@ renderSources();
 
 function renderMatrix(){
  const outcomes=['agree','only the wiki','only tarkov.dev','differ → wiki','differ → history','differ → game files','owner','mark only','open'];
- if(records.some(f=>f.outcome==='only game files'))outcomes.push('only game files');
+ for(const extra of ['only game files','only SPT','judgement pending'])if(records.some(f=>f.outcome===extra))outcomes.push(extra);
  const cells=new Map(), oldCells=new Map();
  for(const f of facts){const key=f.kind+'|'+f.outcome;if(!cells.has(key))cells.set(key,[]);cells.get(key).push(f);}
  for(const f of previous){const key=f.kind+'|'+f.outcome;oldCells.set(key,(oldCells.get(key)||0)+1);}

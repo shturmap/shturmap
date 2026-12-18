@@ -49,6 +49,34 @@ public sealed class QuestRunTests
     }
 
     [Fact]
+    public async Task The_story_templates_are_a_source_and_their_chapters_reach_the_draft()
+    {
+        using var f = new Fixture();
+        var path = Path.Combine(f.Root, "cache", "spt", "quests.json");
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, QuestRunStoryTests.Templates());
+        var hash = QuestRunSpt.Hash(File.ReadAllBytes(path));
+        var asked = new List<bool>();
+        f.ReadSpt = offline =>
+        {
+            asked.Add(offline);
+            return Task.FromResult(new SptFile(path, "0123456789abcdef", hash, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), 0, "spt: invented"));
+        };
+        var first = await f.Run();
+        var item = Assert.Single(first.Items, i => i.Source == "spt");
+        Assert.Equal((QuestRunSpt.Key, "0123456789abcdef", hash), (item.Key, item.Revision, item.Hash));
+        Assert.Single(f.Lines(), l => l.Source == "spt");
+        Assert.Equal(2, first.Counts["story chapters"]);
+        var draft = QuestCorrections.Parse(File.ReadAllText(Path.Combine(f.Root, "quest-run", "runs", "1", "corrections.draft.json")));
+        Assert.Equal(5, draft.Quests.Count);
+        Assert.Contains(File.ReadAllLines(Path.Combine(f.Root, "quest-run", "facts.jsonl")), l => l.Contains("\"kind\":\"story objective\"", StringComparison.Ordinal));
+        var second = await f.Run(offline: true);
+        Assert.Equal(0, second.Changed);
+        Assert.Single(f.Lines(), l => l.Source == "spt");
+        Assert.Equal([false, true], asked);
+    }
+
+    [Fact]
     public async Task A_new_wiki_revision_fetches_only_that_page_and_names_the_previous_revision()
     {
         using var f = new Fixture();
@@ -365,6 +393,7 @@ public sealed class QuestRunTests
         public FakeWiki Wiki { get; } = new();
         public int Refreshes { get; private set; }
         public Func<Task<int>>? RefreshData { get; set; }
+        public Func<bool, Task<SptFile>>? ReadSpt { get; set; }
         public int ZoneReads { get; private set; }
         private readonly HttpClient _client;
         private readonly WikiApi _wiki;
@@ -401,7 +430,7 @@ public sealed class QuestRunTests
         public Task<QuestRunManifest> Run(bool offline = false, int? asOf = null) => new QuestRunReader(Root, DataCache, _wiki,
             () => { Refreshes++; return RefreshData?.Invoke() ?? Task.FromResult(0); },
             () => { ZoneReads++; return new ZoneReading(Path.Combine(Root, "zones", "manifest.json"), "zones reused"); },
-            _databases).RunAsync(offline, asOf);
+            _databases, readSpt: ReadSpt).RunAsync(offline, asOf);
 
         public List<SourceItem> Lines() => File.ReadAllLines(Path.Combine(Root, "quest-run", "sources.jsonl"))
             .Select(l => JsonSerializer.Deserialize<SourceItem>(l, QuestRunReader.Json)!).ToList();

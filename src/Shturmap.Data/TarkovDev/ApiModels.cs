@@ -162,6 +162,8 @@ public sealed record ApiPossibleLocation(string? Map, List<ApiPosition>? Positio
 /// <param name="UsingWeaponMods">Mods a kill objective's weapon must carry: each inner list is a set fitted together;
 /// any set will do.</param>
 /// <param name="NotWearing">Gear a kill objective forbids (body armor, helmets): none of it may be worn.</param>
+/// <param name="Condition">For an objective of type "condition" (a story step's requirement Shturmap shows without
+/// progress): the game's kind of condition, such as "HideoutArea", "Skill" or "GlobalVariableValue".</param>
 public sealed record ApiObjective(
     string Id,
     string? Type,
@@ -180,7 +182,8 @@ public sealed record ApiObjective(
     List<List<ApiItemRef>>? Wearing = null,
     List<string>? UsingWeapon = null,
     List<List<string>>? UsingWeaponMods = null,
-    List<ApiItemRef>? NotWearing = null);
+    List<ApiItemRef>? NotWearing = null,
+    string? Condition = null);
 
 /// <summary>
 /// What an objective asks, in the game's own keys rather than words: tarkov.dev translates these fields, so the
@@ -217,7 +220,12 @@ public sealed record ApiTask(
     bool Restartable,
     List<ApiTaskRequirement>? TaskRequirements,
     List<ApiObjective>? Objectives,
-    List<ApiNeededKeys>? NeededKeys);
+    List<ApiNeededKeys>? NeededKeys,
+    ApiStory? Story = null);
+
+/// <summary>A story chapter or one of its steps, added from Shturmap's corrections file (tarkov.dev leaves the story
+/// out): a chapter has no Chapter and its Steps in order; a step names its Chapter.</summary>
+public sealed record ApiStory(string? Chapter, List<string>? Steps);
 
 public sealed record ApiTrader(string Id, string Name, string? NormalizedName, string? ImageLink);
 

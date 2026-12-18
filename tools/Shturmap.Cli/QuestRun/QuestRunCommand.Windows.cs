@@ -88,6 +88,9 @@ internal static class QuestRunCommand
         using var transport = new RequestCounter(new SocketsHttpHandler { AutomaticDecompression = System.Net.DecompressionMethods.All });
         using var dataClient = CachedHttp.CreateClient(transport);
         using var wikiClient = WikiApi.CreateClient(CachedHttp.UserAgent);
+        // SPT's templates are a GitHub LFS file on GitHub's media host, which the app's own client does not ask.
+        using var sptClient = new HttpClient(transport, disposeHandler: false) { Timeout = TimeSpan.FromMinutes(5) };
+        sptClient.DefaultRequestHeaders.UserAgent.ParseAdd(CachedHttp.UserAgent);
         var loader = new GameDataLoader(new CachedHttp(dataClient, paths.DataCache));
         async Task<int> Refresh()
         {
@@ -105,7 +108,8 @@ internal static class QuestRunCommand
             ["dev"] = Path.Combine(local, "Shturmap-dev", "shturmap.db"),
         };
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
-            Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read);
+            Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read,
+            offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline));
         await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
     }

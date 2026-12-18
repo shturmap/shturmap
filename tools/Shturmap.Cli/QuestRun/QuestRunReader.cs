@@ -14,7 +14,8 @@ namespace Shturmap.Cli.QuestRun;
 /// <summary>Source snapshots, fact extraction and decisions, and a manifest of every input used.</summary>
 internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi wiki, Func<Task<int>> refreshData,
     Func<ZoneReading> readZones, IReadOnlyDictionary<string, string> databases,
-    Func<SyncStore, IReadOnlyList<SyncSession>>? locateLogs = null, Func<string, IReadOnlyList<GameEvent>>? readSession = null)
+    Func<SyncStore, IReadOnlyList<SyncSession>>? locateLogs = null, Func<string, IReadOnlyList<GameEvent>>? readSession = null,
+    Func<bool, Task<SptFile>>? readSpt = null)
 {
     public static readonly JsonSerializerOptions Json = new()
     {
@@ -146,6 +147,19 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
                     Title = id,
                 });
             }
+        }
+
+        // SPT's quest templates of the pinned commit: the story chapters' steps and objectives (owner, 2026-12-18).
+        if (readSpt is not null)
+        {
+            var spt = await readSpt(offline);
+            manifest.SptRequests = spt.Requests;
+            manifest.Notes.Add(spt.Note);
+            if (spt.Path is not null)
+                Use(new SourceItem("spt", QuestRunSpt.Key, spt.Commit, spt.Hash, spt.Path, spt.FetchedAt, manifest.Run)
+                {
+                    Title = "SP-Tushonka/server-csharp quests.json",
+                });
         }
 
         var wikiStart = wiki.Requests;
@@ -301,7 +315,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
             manifest.Counts["sync resets"] = manifest.Sync.ResetEvents;
             manifest.Counts["sync untrackable"] = manifest.Sync.Excluded.Count;
         }
-        manifest.Requests = manifest.DataRequests + manifest.WikiRequests;
+        manifest.Requests = manifest.DataRequests + manifest.WikiRequests + manifest.SptRequests;
         manifest.Changed = changes.Count;
         foreach (var group in manifest.Items.GroupBy(i => i.Source))
             manifest.Counts[group.Key] = group.Count();
@@ -310,9 +324,11 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         File.AppendAllLines(Path.Combine(root, "sources.jsonl"), changes.Select(i => JsonSerializer.Serialize(i, Json)), new UTF8Encoding(false));
         var summary = new StringBuilder();
         summary.AppendLine($"quest-run {manifest.Run}: S1–S6, S8–S9, {manifest.Requests} requests, {manifest.DurationSeconds:0.0} s");
-        foreach (var source in new[] { "tarkov.dev", "wiki", "game", "history", "owner" })
+        foreach (var source in new[] { "tarkov.dev", "wiki", "spt", "game", "history", "owner" })
         {
             var total = manifest.Items.Count(i => i.Source == source);
+            if (source == "spt" && total == 0)
+                continue;
             var firstRead = changes.Count(i => i.Source == source && i.Previous is null);
             var moved = changes.Count(i => i.Source == source && i.Previous is not null);
             summary.AppendLine($"{source}: {total} items used, {firstRead} first read, {moved} changed, {total - firstRead - moved} skipped unchanged");

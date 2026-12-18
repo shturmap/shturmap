@@ -23,6 +23,8 @@ internal sealed record FactPrevious(string Rule, FactResult Result, int Run);
 internal sealed class FactValues
 {
     public FactSource? TarkovDev { get; set; }
+    /// <summary>SPT's quest templates, in tarkov.dev's place for the story chapters, which tarkov.dev leaves out.</summary>
+    public FactSource? Spt { get; set; }
     public FactSource? Wiki { get; set; }
     public List<FactSource> WikiConflicts { get; set; } = [];
     public FactHistory? History { get; set; }

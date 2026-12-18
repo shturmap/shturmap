@@ -50,6 +50,7 @@ internal static class QuestRunFacts
             .GroupBy(r => (r.Database, r.Mode)).Select(g => (g.Key.Mode, History: new QuestHistory(g.Select(r =>
                 (r.Quest, r.State, DateTime.Parse(r.At, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind).ToUniversalTime()))))).ToList();
 
+        Catalogue? storyCat = null;
         foreach (var mode in new[] { "pve", "regular" })
         {
             var inputs = manifest.Items.Where(i => i.Source == "tarkov.dev" && !i.Key.Contains("/task:")).ToDictionary(i => i.Key);
@@ -78,6 +79,7 @@ internal static class QuestRunFacts
             var traders = Entries(Data("traders")?["data"]?["traders"]).ToDictionary(t => t["id"]!.GetValue<string>(),
                 t => JsonTranslator.Text(t["name"]?.GetValue<string>() ?? t["id"]!.GetValue<string>(), traderTexts));
             var cat = new Catalogue(quests, items, maps, traders);
+            storyCat ??= cat;
             // Name resolution and reverse prerequisites are dependencies of extraction too.
             var catalogueHash = QuestRunReader.Hash(JsonSerializer.Serialize(new
             {
@@ -146,6 +148,21 @@ internal static class QuestRunFacts
             }
             facts.AddRange(QuestRunGame.Facts(manifest, mode, raw!, cat, answers, old));
         }
+        if (StorySource(manifest) is { } spt && storyCat is not null)
+        {
+            var story = QuestRunSpt.Read(spt.Path, spt.Hash, MapIds(manifest));
+            var members = manifest.WikiIndex?.Categories.FirstOrDefault(c => c.Title == WikiMissing.StoryCategory)?.Members
+                .Where(m => !m.Subcategory).Select(m => m.PageId).ToHashSet() ?? [];
+            var storyPages = members.Where(pages.ContainsKey).Order().Select(id =>
+            {
+                var source = JsonSerializer.Deserialize<WikiPageSource>(ReadSource(pages[id]))!;
+                return new StoryPage(id, source.RevId, source.Title, source.Content);
+            }).ToList();
+            var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
+            var storyFacts = QuestRunStory.Facts(story, spt, storyPages, storyCat, zones, manifest).Select(QuestRunRules.Decide).ToList();
+            QuestRunStory.Tally(storyFacts, manifest);
+            facts.AddRange(storyFacts);
+        }
         if (facts.Any(f => f.Values.History is not null) && !manifest.Notes.Contains("history: observation snapshots have no game-build field; verdict builds are unknown"))
             manifest.Notes.Add("history: observation snapshots have no game-build field; verdict builds are unknown");
         facts.Sort((a, b) => StringComparer.Ordinal.Compare(a.Fact, b.Fact));
@@ -184,10 +201,27 @@ internal static class QuestRunFacts
         return facts;
     }
 
+    /// <summary>SPT's quest templates as the manifest names them, when the file is there.</summary>
+    internal static SourceItem? StorySource(QuestRunManifest manifest) =>
+        manifest.Items.FirstOrDefault(i => i.Source == "spt" && i.Key == QuestRunSpt.Key && File.Exists(i.Path));
+
+    /// <summary>The game's location names of tarkov.dev's maps ("bigmap") and their ids, from the first mode's maps.</summary>
+    internal static Dictionary<string, string> MapIds(QuestRunManifest manifest) => manifest.Items
+        .Where(i => i.Source == "tarkov.dev" && i.Key is "pve/maps" or "regular/maps").OrderBy(i => i.Key, StringComparer.Ordinal).Take(1)
+        .SelectMany(i => Entries(JsonNode.Parse(ReadSource(i))?["data"]?["maps"])).Where(m => m["nameId"] is not null && m["id"] is not null)
+        .DistinctBy(m => m["nameId"]!.GetValue<string>(), StringComparer.OrdinalIgnoreCase)
+        .ToDictionary(m => m["nameId"]!.GetValue<string>(), m => m["id"]!.GetValue<string>(), StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>tarkov.dev's trader ids, from both modes' traders (json.tarkov.dev keeps them by id under data).</summary>
+    internal static HashSet<string> TraderIds(QuestRunManifest manifest) => manifest.Items
+        .Where(i => i.Source == "tarkov.dev" && i.Key is "pve/traders" or "regular/traders")
+        .Select(i => JsonNode.Parse(ReadSource(i))?["data"]).SelectMany(d => Entries(d?["traders"] ?? d)).Select(t => t["id"]?.GetValue<string>())
+        .OfType<string>().ToHashSet(StringComparer.Ordinal);
+
     private static string DecisionValue(QuestFact f) => JsonSerializer.Serialize(new
     {
         f.Rule, f.Result, f.Alternatives,
-        td = f.Values.TarkovDev?.Value, wiki = f.Values.Wiki?.Value, game = f.Values.Game?.Value,
+        td = f.Values.TarkovDev?.Value, spt = f.Values.Spt?.Value, wiki = f.Values.Wiki?.Value, game = f.Values.Game?.Value,
         history = f.Values.History, owner = f.Values.Owner?.Value, judgement = f.Values.Judgement,
         conflicts = f.Values.WikiConflicts.Select(s => s.Value),
     }, QuestRunReader.Json);
@@ -325,6 +359,8 @@ internal static class QuestRunFacts
 
     public static void Summary(StringBuilder summary, QuestRunManifest manifest)
     {
+        if (manifest.Counts.ContainsKey("story chapters"))
+            summary.AppendLine(QuestRunStory.Summary(manifest));
         summary.AppendLine($"facts: {manifest.FactCounts.Values.Sum(c => c.Values.Sum())}, {manifest.FactsExtracted} extracted, {manifest.FactsCarried} carried, {manifest.FactsChanged} decisions changed");
         foreach (var (kind, counts) in manifest.FactCounts)
             summary.AppendLine($"{kind}: {string.Join(", ", counts.Select(c => $"{c.Key} {c.Value}"))}");

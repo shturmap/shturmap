@@ -35,6 +35,7 @@ internal sealed class QuestRunManifest
     public int WikiRequests { get; set; }
     public int WikiIndexRequests { get; set; }
     public int WikiPageRequests { get; set; }
+    public int SptRequests { get; set; }
     public int Changed { get; set; }
     public int JudgementsAsked { get; init; }
     public int JudgementsReplayed { get; init; }

@@ -7,7 +7,11 @@ namespace Shturmap.Data.TarkovDev;
 /// <summary>Format 1 quest facts, overlaid after loading tasks. No wiki text is carried here.</summary>
 public static class QuestCorrections
 {
-    public sealed record Document(int Run, IReadOnlyList<JsonObject> Facts);
+    public sealed record Document(int Run, IReadOnlyList<JsonObject> Facts)
+    {
+        /// <summary>Added quests: the story chapters and their steps, which tarkov.dev leaves out.</summary>
+        public IReadOnlyList<JsonObject> Quests { get; init; } = [];
+    }
     public sealed record Done(JsonObject Entry, string Status, bool SourcesDiffer = false, JsonNode? Other = null);
     public sealed record Result(IReadOnlyDictionary<string, ApiTask> Tasks, IReadOnlyList<Done> Done, int? Run = null, LoadProblem? Problem = null);
 
@@ -17,10 +21,10 @@ public static class QuestCorrections
         {
             var root = JsonNode.Parse(json) as JsonObject ?? throw new JsonException();
             if (root["format"]?.GetValue<int>() != 1 || root["run"]?.GetValue<int>() is not { } run
-                || root["facts"] is not JsonArray facts || root["quests"] is not JsonArray { Count: 0 }
+                || root["facts"] is not JsonArray facts || root["quests"] is not JsonArray quests
                 || root["retired"] is not JsonArray { Count: 0 })
                 throw new JsonException("Unsupported quest corrections format.");
-            // Added quests and retired quest ids belong to slice 7; zones belong to slice 5.
+            // Added trader quests and retired quest ids belong to slice 7; zones belong to slice 5.
             var entries = new List<JsonObject>();
             foreach (var node in facts)
             {
@@ -46,12 +50,57 @@ public static class QuestCorrections
                     throw new JsonException("Unsupported quest correction mode.");
                 entries.Add(entry);
             }
-            return new(run, entries);
+            return new(run, entries) { Quests = quests.Select(ValidateQuest).ToList() };
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException)
         {
             throw new JsonException("Invalid quest corrections.", e);
         }
+    }
+
+    // A story chapter or step: ids, numbers, yes or no, and a short name; the app words its objectives itself.
+    private static JsonObject ValidateQuest(JsonNode? node)
+    {
+        var quest = node as JsonObject ?? throw new JsonException("Invalid added quest.");
+        if (string.IsNullOrEmpty(quest["id"]?.GetValue<string>()) || quest["story"]?.GetValue<bool>() != true)
+            throw new JsonException("Unsupported added quest.");
+        _ = quest["name"]?.GetValue<string>();
+        _ = quest["trader"]?.GetValue<string>();
+        _ = quest["chapter"]?.GetValue<string>();
+        _ = quest["minLevel"]?.GetValue<int>();
+        Validate("unlockedBy", quest["unlockedBy"] ?? new JsonArray());
+        Ids(quest["steps"]);
+        foreach (var o in quest["objectives"] as JsonArray ?? [])
+        {
+            if (o is not JsonObject objective || string.IsNullOrEmpty(objective["id"]?.GetValue<string>())
+                || string.IsNullOrEmpty(objective["type"]?.GetValue<string>()))
+                throw new JsonException("Invalid added objective.");
+            _ = objective["kind"]?.GetValue<string>();
+            _ = objective["count"]?.GetValue<int>();
+            _ = objective["foundInRaid"]?.GetValue<bool>();
+            _ = objective["optional"]?.GetValue<bool>();
+            Ids(objective["items"]);
+            Ids(objective["maps"]);
+            Ids(objective["zones"]);
+            if (objective["place"] is JsonObject place && (place["map"]?.GetValue<string>() is null || place["zone"]?.GetValue<string>() is null
+                || place["center"] is { } center && (center is not JsonArray { Count: 3 } xyz || xyz.Any(c => c is null))))
+                throw new JsonException("Invalid place.");
+            if (objective["place"] is JsonObject at && at["center"] is JsonArray c3)
+                foreach (var c in c3)
+                    _ = c!.GetValue<double>();
+        }
+        return quest;
+    }
+
+    private static void Ids(JsonNode? list)
+    {
+        if (list is null)
+            return;
+        if (list is not JsonArray array)
+            throw new JsonException("Expected an id list.");
+        foreach (var item in array)
+            if (item?.GetValue<string>() is null)
+                throw new JsonException("Invalid fact id.");
     }
 
     private static void Validate(string kind, JsonNode? value)
@@ -124,8 +173,7 @@ public static class QuestCorrections
             result[id] = kind switch
             {
                 "minLevel" => task with { MinPlayerLevel = value!.GetValue<int>() },
-                "unlockedBy" => task with { TaskRequirements = value!.AsArray().GroupBy(p => p![0]!.GetValue<string>())
-                    .Select(g => new ApiTaskRequirement(g.Key, g.SelectMany(p => States(p![1]!.GetValue<string>())).Distinct().ToList())).ToList() },
+                "unlockedBy" => task with { TaskRequirements = Requirements(value!.AsArray()) },
                 "neededKeys" => task with { NeededKeys = Keys(task, Strings(value)) },
                 _ => task with { Objectives = task.Objectives!.Select(o => o.Id != objective ? o : kind switch
                 {
@@ -137,7 +185,44 @@ public static class QuestCorrections
             };
             done.Add(new(entry, "applied", Gives(current), current?.DeepClone()));
         }
+        // Added quests, for every mode: dropped once tarkov.dev's tasks carry the id. Their state comes from the logs
+        // alone, as any quest's; nothing here sets it.
+        foreach (var quest in document.Quests)
+        {
+            var id = quest["id"]!.GetValue<string>();
+            if (tasks.ContainsKey(id))
+            {
+                done.Add(new(quest, "no longer needed"));
+                continue;
+            }
+            result[id] = Task(quest);
+            done.Add(new(quest, "added"));
+        }
         return new(result, done, document.Run);
+    }
+
+    private static ApiTask Task(JsonObject quest) => new(
+        quest["id"]!.GetValue<string>(), quest["name"]?.GetValue<string>() ?? "", null, quest["trader"]?.GetValue<string>(), null,
+        quest["minLevel"]?.GetValue<int>(), quest["kappa"]?.GetValue<bool>() == true, false, null, null, null, false,
+        Requirements(quest["unlockedBy"] as JsonArray ?? []),
+        (quest["objectives"] as JsonArray ?? []).OfType<JsonObject>().Select(Objective).ToList(), null,
+        new ApiStory(quest["chapter"]?.GetValue<string>(), quest["steps"] is JsonArray steps ? Strings(steps) : null));
+
+    private static List<ApiTaskRequirement> Requirements(JsonArray pairs) => pairs.GroupBy(p => p![0]!.GetValue<string>())
+        .Select(g => new ApiTaskRequirement(g.Key, g.SelectMany(p => States(p![1]!.GetValue<string>())).Distinct().ToList())).ToList();
+
+    // A place from the game's files becomes the objective's zone, at its center; a place without one has no zone.
+    private static ApiObjective Objective(JsonObject o)
+    {
+        var place = o["place"] as JsonObject;
+        var zones = place?["center"] is JsonArray c
+            ? new List<ApiZone> { new(place["zone"]!.GetValue<string>(), null, place["map"]!.GetValue<string>(),
+                new ApiPosition(c[0]!.GetValue<double>(), c[1]!.GetValue<double>(), c[2]!.GetValue<double>()), null, null, null) }
+            : null;
+        return new ApiObjective(o["id"]!.GetValue<string>(), o["type"]!.GetValue<string>(), null, o["optional"]?.GetValue<bool>() == true,
+            o["maps"] is JsonArray maps ? Strings(maps) : null, zones, null, o["count"]?.GetValue<int>(), null,
+            o["items"] is JsonArray items ? Strings(items) : null, null, null, null, o["foundInRaid"]?.GetValue<bool>() == true,
+            Condition: o["kind"]?.GetValue<string>());
     }
 
     private static string[] States(string state) => state switch

@@ -15,14 +15,18 @@ internal static class QuestRunRules
     public static QuestFact Decide(QuestFact f)
     {
         var v = f.Values;
-        var td = v.TarkovDev;
+        // A story chapter's facts have SPT where other quests have tarkov.dev; the rules are the same.
+        var spt = v.TarkovDev is null && v.Spt is not null;
+        var td = v.TarkovDev ?? v.Spt;
         var wiki = v.Wiki;
         var tdWikiSame = f.Equivalent || !f.Alternatives && Same(td?.Value, wiki?.Value);
-        f.Relation = Empty(wiki) && !Empty(td) ? "only tarkov.dev"
+        f.Relation = Empty(wiki) && !Empty(td) ? spt ? "only SPT" : "only tarkov.dev"
             : Empty(td) && !Empty(wiki) ? "only the wiki"
             : tdWikiSame || Empty(td) && Empty(wiki) ? "agree" : "differ";
         if (f.Kind == "zone shape")
             f.Relation = v.Game is null ? "only tarkov.dev" : td is null ? "only game files" : f.GameEquivalent ? "agree" : "differ";
+        if (v.Judgement?["state"]?.GetValue<string>() == "pending")
+            f.Relation = "judgement pending";
         // Keep disagreements visible even when a value cannot be used to decide the fact.
         var raw = new[] { td, wiki, v.Game }.Where(s => s?.Value is not null).Select(s => s!.Value).ToList();
         f.Differ = wiki?.Value is not null && !tdWikiSame
@@ -55,6 +59,8 @@ internal static class QuestRunRules
             Choose("R1 agree", "agree", td!.Value);
         else if (Gives(wiki))
             Choose("R3 wiki", "wiki", wiki!.Value);
+        else if (spt)
+            Choose("R4 SPT", "spt", td?.Value);
         else
             Choose("R4 tarkov.dev", "tarkov.dev", td?.Value);
 
