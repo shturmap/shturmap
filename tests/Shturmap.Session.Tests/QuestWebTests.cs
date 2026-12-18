@@ -106,7 +106,7 @@ public class QuestWebTests
         var tiles = web.Columns.SelectMany(c => c.Tiles).ToDictionary(t => t.QuestId);
         Assert.Equal(QuestMark.Active, tiles["d"].Row.Mark);
         Assert.Equal(QuestMark.Done, tiles["c"].Row.Mark);
-        Assert.Equal(QuestMark.NotStarted, tiles["b"].Row.Mark);
+        Assert.Equal(QuestMark.NotSeen, tiles["b"].Row.Mark);
         Assert.Equal(["d", "e"], tiles["c"].LeadsTo.Select(l => l.QuestId));
         Assert.Equal(["d", "c"], tiles["e"].Needs.Select(l => l.QuestId));
         // The web never writes a state.
@@ -117,11 +117,14 @@ public class QuestWebTests
     public void No_web_for_a_quest_the_data_lacks() => Assert.Null(QuestWeb.Build(Data(), NoStates, "gone"));
 
     [Theory]
-    // Budget max(3, ⌊(width − 20) / 200⌋); the farther end goes first, the left at an equal distance.
+    // Budget ⌊(width − 20) / 200⌋, at least three where three fit at 150 DIP, else as many as fit at 150 (owner,
+    // 2026-12-18); the farther end goes first, the left at an equal distance.
     [InlineData(640, "-1 0 1")]
     [InlineData(1020, "-2 -1 0 1 2")]
     [InlineData(1220, "-3 -2 -1 0 1 2")]
-    [InlineData(300, "-1 0 1")]
+    [InlineData(470, "-1 0 1")]
+    [InlineData(469, "0 1")]
+    [InlineData(300, "0")]
     public void Only_the_columns_that_fit_stand_the_farthest_going_first(double width, string kept)
     {
         var web = Web(Data(), "d");
@@ -136,7 +139,7 @@ public class QuestWebTests
     }
 
     [Fact]
-    public void Columns_are_clamped_between_200_and_240_and_centred_tiles_30_narrower()
+    public void Columns_are_clamped_between_150_and_240_and_centred_tiles_30_narrower_and_never_wider_than_the_place()
     {
         var web = Web(Data(), "e");
         var wide = QuestWeb.Lay(web, 775, 700);
@@ -148,11 +151,12 @@ public class QuestWebTests
         Assert.Equal(27.5 + 15, wide.Columns[0].Tiles[0].X);
         Assert.Equal(775, wide.Width);
 
-        // Too narrow for three: the columns stay, 200 each, and the content is 20 + 3 × 200 wide.
+        // Too narrow for three at 200: three narrower columns, (516 − 20) / 3 each, and nothing scrolls sideways.
         var narrow = QuestWeb.Lay(web, 516, 300);
-        Assert.Equal(200, narrow.ColumnWidth);
-        Assert.Equal(620, narrow.Width);
+        Assert.Equal(496.0 / 3, narrow.ColumnWidth);
+        Assert.Equal(516, narrow.Width);
         Assert.Equal(10, narrow.Columns[0].X);
+        Assert.Equal(3, narrow.Columns.Count);
     }
 
     [Fact]
@@ -225,13 +229,12 @@ public class QuestWebTests
     }
 
     [Fact]
-    public void The_chosen_quest_is_scrolled_to_the_middle_where_the_web_is_wider_or_below_the_fold()
+    public void The_chosen_quest_is_never_scrolled_sideways()
     {
         var web = Web(Data(), "e");
         var layout = QuestWeb.Lay(web, 516, 150);
-        var e = layout.Tiles.Single(t => t.QuestId == "e");
         var (x, y) = QuestWeb.Centre(layout, "e", 516, 150);
-        Assert.Equal(e.X + 85 - 258, x);
+        Assert.Equal(0, x);
         Assert.Equal(0, y);
 
         // Wide enough: no scroll.

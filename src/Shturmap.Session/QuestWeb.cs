@@ -37,7 +37,7 @@ public sealed record QuestWebColumn(int Depth, double X, IReadOnlyList<QuestWebP
 public sealed record QuestWebLine(string From, string To, double X1, double Y1, double X2, double Y2, bool Chosen);
 
 /// <summary>The web laid out in its viewport (docs/QUESTVIEW.md §5).</summary>
-/// <param name="Width">The content's width: at least the viewport's, and at least 20 + columns × 200.</param>
+/// <param name="Width">The content's width: the viewport's; the columns that fit, never wider (owner, 2026-12-18).</param>
 /// <param name="Height">The content's height: at least the viewport's.</param>
 public sealed record QuestWebLayout(double Width, double Height, double ColumnWidth, double TileWidth, double TileHeight,
     IReadOnlyList<QuestWebColumn> Columns, IReadOnlyList<QuestWebLine> Lines)
@@ -56,8 +56,8 @@ public static class QuestWeb
     /// <summary>The columns' heads stand this far down (§5).</summary>
     public const double HeadTop = 8;
 
-    /// <summary>The narrowest column, and the widest.</summary>
-    public const double MinColumn = 200, MaxColumn = 240;
+    /// <summary>The narrowest column, and the widest; columns are counted at <see cref="BudgetColumn"/> each.</summary>
+    public const double MinColumn = 150, MaxColumn = 240, BudgetColumn = 200;
 
     /// <summary>A tile is this much narrower than its column.</summary>
     public const double TileInset = 30;
@@ -138,13 +138,25 @@ public static class QuestWeb
     }
 
     /// <summary>
-    /// The columns that stand side by side in a viewport <paramref name="width"/> wide: at least three,
-    /// max(3, ⌊(width − 20) / 200⌋), never more than there are; the farthest go first, the farther of the two ends, at an
-    /// equal distance the left one (§5).
+    /// How many columns stand side by side in a viewport <paramref name="width"/> wide, never scrolling sideways (owner,
+    /// 2026-12-18): ⌊(width − 20) / 200⌋, at least three where three fit at 150 DIP (width ≥ 470), otherwise as many as
+    /// fit at 150 DIP, at least one (§5).
+    /// </summary>
+    public static int Budget(double width)
+    {
+        var columns = (int)Math.Floor((width - 20) / BudgetColumn);
+        if (columns >= 3)
+            return columns;
+        return width >= 20 + 3 * MinColumn ? 3 : Math.Max(1, (int)Math.Floor((width - 20) / MinColumn));
+    }
+
+    /// <summary>
+    /// The columns that stand side by side in a viewport <paramref name="width"/> wide (<see cref="Budget"/>), never more
+    /// than there are; the farthest go first, the farther of the two ends, at an equal distance the left one (§5).
     /// </summary>
     public static IReadOnlyList<QuestWebColumnTiles> Kept(QuestWebGraph graph, double width)
     {
-        var budget = Math.Max(3, (int)Math.Floor((width - 20) / MinColumn));
+        var budget = Budget(width);
         var kept = graph.Columns.ToList();
         while (kept.Count > budget)
         {
@@ -157,7 +169,7 @@ public static class QuestWeb
         return kept;
     }
 
-    /// <summary>A column's width: clamp(200, (width − 20) / columns, 240).</summary>
+    /// <summary>A column's width: clamp(150, (width − 20) / columns, 240), so the columns always fit.</summary>
     public static double ColumnWidth(double width, int columns) =>
         Math.Clamp((width - 20) / Math.Max(1, columns), MinColumn, MaxColumn);
 
@@ -176,7 +188,7 @@ public static class QuestWeb
         tileHeight = Math.Max(TileHeight, tileHeight);
         var kept = Kept(graph, width);
         var columnWidth = ColumnWidth(width, kept.Count);
-        // The columns centred; where they don't fit, the content is wider and scrolls (at least 20 + columns × 200).
+        // The columns centred; they fit the width, which the content never exceeds but in a place under 170 DIP.
         var left = Math.Max(10, (width - kept.Count * columnWidth) / 2);
         var contentWidth = Math.Max(width, 2 * left + kept.Count * columnWidth);
         var capacity = Capacity(height, tileHeight);
@@ -216,8 +228,8 @@ public static class QuestWeb
     }
 
     /// <summary>
-    /// Where the viewport scrolls to show the chosen quest: in the middle where the web is wider than its place, and in
-    /// the middle where it would stand below the fold; else at the start (§5).
+    /// Where the viewport scrolls to show the chosen quest: in the middle where it would stand below the fold; else at the
+    /// start (§5). The web never scrolls sideways but in a place too narrow for one column.
     /// </summary>
     public static (double X, double Y) Centre(QuestWebLayout layout, string chosen, double width, double height)
     {

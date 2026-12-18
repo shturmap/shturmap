@@ -52,6 +52,12 @@ details alone in the web's place, at most 720 DIP from the left, is gone. Still 
 filter, `Not seen yet` and `Could start` (§3), the answers and the goal graph (§6), and the web's fit without sideways
 scrolling (§5), which replaces the sideways fallback slice 2 built.
 
+**Built out of a raid, slice 3** *(build ruling, 2026-12-18)*: the map filter, `Not seen yet` and `Could start`, the
+names of two quests with one name and Kappa by the 1.0 rule (§3), the search header's count and `Clear search` (§4),
+the web's fit without sideways scrolling (§5), the answers and the goal graph (§6) and the details' changes (§7), their
+motions (§12) and texts (§13). Lightkeeper's goal row and answer wait for his route in the corrections file (§6), as
+before. The rulings this slice made stand under *As built* in §6.
+
 **Answers and the goal graph** (owner, 2026-12-18, from the quests mock-up v4, after four rounds that day): the list
 leads; a question turns it into its complete answer; a goal graph in the middle explains an answer that branches or
 joins. They replace the ways of the earlier §6 and their line at the search. There is no overview of the whole quest
@@ -500,6 +506,37 @@ quests; level, loyalty and standing stand on its rows as facts.
   chosen quest, even if it has just left the answer; scroll keeps the first visible surviving row or tile and its
   offset, clamped to the new extent. An answer with nothing left shows `No unmet quest conditions.` under its header
   and draws no graph.
+
+**As built, answers** *(build ruling, 2026-12-18; slice 3)*: where §6 and §13 are silent:
+- *Kappa's set*: the quest whose reward items hold the Kappa container (`5c093ca986f7740a1867ab12`), the first in
+  catalogue order if more did, with everything it needs, followed through all its needs whatever states they accept.
+  The answer is the walk back from it (below) and every quest of the set not done; its goal counts as a quest left.
+  The details' `needed for Kappa` uses the same set.
+- *A need met*: the needed quest's state from the logs is one its accepted statuses name (`complete` by done,
+  `active` by active, `failed` by failed, `notstarted` by not seen). A need with no status list, or for a quest the
+  data lacks, is never met, so its quest is `Not seen yet`, never `Could start`.
+- *The walk and the steps*: the walk back follows unmet conditions only; once the answer's quests are known, every
+  need among them, met or not, places a quest after what it needs, in the steps and in the graph.
+- *Needs another state*: a step-zero quest every one of whose needers in the answer needs it active or failed; a
+  need for a quest active or failed is one whose accepted statuses are only those.
+- *One of these*: the deciding quest is one the answer's quests need both done (`complete` among the statuses) and
+  failed (`failed` without `complete`), with no status in common; the first such quest in catalogue order is split.
+  A route is the quests from its needers on that the other route's needers do not lead to; the quests both lead to
+  stay in the steps. The group stands before the first group holding a quest that needs a route's quest, else
+  before `The goal`. Where the log already shows the deciding quest done or failed, the closed route and what only it
+  needed leave the answer, and no routes show.
+- *What a quest opens*: every quest that needs it, followed on; `Direct follow-ups` are those needing it directly, the
+  rest fold under `Later`. A follow-up's need for the chosen quest done counts as met there: with nothing else unmet
+  it says `Could start after this`, with its level or trader gates `Needs {list}`. Its chain starts at the chosen
+  quest, which is the graph's first step and `Go to chosen quest →`'s target.
+- *Gates*: a row whose only unmet quest needs are state needs shows its level and trader gates as `Needs {list}`, or
+  no gates line. A trader requirement compared in a way the texts don't name is left out (today's data has `>=`,
+  `<=` and `<` only). Level and loyalty count only above level one and where the quest's own requirements name them.
+- *Status words* in gates and state-need lines are lower case: `done`, `active`, `failed`, `not started`.
+- *Notes*: the level note where a row not done, failed or active names a level; the loyalty note where one names a
+  trader loyalty or standing.
+- *Done folded*: the graph's goal (or chosen quest) never folds. Steps in the graph are counted again over the tiles
+  it shows.
 
 ## 7. The details (out of a raid)
 
