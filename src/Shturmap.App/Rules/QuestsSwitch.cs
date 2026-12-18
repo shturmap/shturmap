@@ -36,6 +36,14 @@ public static class QuestsSwitch
         shown == WindowState.Desk && deskOverQuests ? WindowState.Quests : WindowState.Plan;
 
     /// <summary>
+    /// Whether leaving the quest view puts the keyboard focus on the MAP list (§2, *Leaving*; owner, 2026-12-18): when the
+    /// focus was inside the view (its rail or its panel) and the player went to Plan or the desk, where the list shows.
+    /// The map itself is no focus stop. A raid taking the window, or a focus elsewhere, leaves the focus alone.
+    /// </summary>
+    public static bool FocusToMapList(WindowState shown, bool focusInside) =>
+        focusInside && shown is WindowState.Plan or WindowState.Desk;
+
+    /// <summary>
     /// Whether a new layout of the list waits (§3, *Re-orders*): one from the logs or new data waits while the pointer is
     /// over the list; the player's own change (a filter, a search, a choice) moves it at once.
     /// </summary>

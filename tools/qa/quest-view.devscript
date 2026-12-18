@@ -164,7 +164,7 @@ quests card 597a0f5686f774273b74f676
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\card-link
 
-# Esc leaves the view for Plan.
+# Esc leaves the view for Plan, the focus on a row moving to the MAP list.
 quests esc
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\esc

@@ -86,6 +86,8 @@ public sealed partial class MainWindow
             return;
         Study.Ui(_questsChosen ? "quests.open" : "quests.close", ("how", how));
         AppLog.Info(_questsChosen ? $"Quest view up ({how})" : $"Quest view left ({how})");
+        var focused = FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
+        var focusInside = !_questsChosen && focused is not null && RailBodies(quests: true).Append(QuestPanel).Any(part => IsInside(focused, part));
         if (_questsChosen)
         {
             if (_deskChosen)
@@ -102,6 +104,16 @@ public sealed partial class MainWindow
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
         SlideQuests(_questsChosen, motion ?? QuestsMotion);
+        if (QuestsSwitch.FocusToMapList(State, focusInside))
+            FocusMapList(focused is Control { FocusState: FocusState.Keyboard } ? FocusState.Keyboard : FocusState.Programmatic);
+    }
+
+    // The keyboard's focus onto the rail's MAP list, the map itself being no focus stop (docs/QUESTVIEW.md §2, *Leaving*).
+    private void FocusMapList(FocusState how)
+    {
+        MapPicker.UpdateLayout();
+        var moved = MapPicker.Focus(how);
+        AppLog.Info($"Quest view left: focus on the MAP list ({how})" + (moved ? "" : " refused"));
     }
 
     // The view comes over the map from its right edge, its rail body fading in as the old one fades out; back, it slides

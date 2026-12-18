@@ -96,7 +96,8 @@ web's edges may cut tiles where it scrolls.
 - `card-entry`: Plan, Chemical - Part 4's card held, IN THE QUEST WEB → after WIKI PAGE ↗ at its foot (`card.png`).
 - `card-link`: the link clicked: the view with Chemical - Part 4 chosen, its row in Skier's group in view and focused
   (the focus ring), no card open.
-- `esc`: Esc: Plan.
+- `esc`: Esc: Plan. The row focused in `card-link` was inside the view, so the MAP list has the focus; the app log says
+  "Quest view left: focus on the MAP list".
 - `desk-over`: the made-up desk's reading over the quest view: the desk in the map's place, DESK chosen.
 - `desk-back`: Esc on that desk: the quest view again, as it was.
 - `raid`: a raid loading took the window: the raid card, no switch.

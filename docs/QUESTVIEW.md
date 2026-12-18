@@ -83,7 +83,9 @@ interim placing, the details alone in the web's place, at most 720 DIP from the 
 - **Leaving**: PLAN opens Plan; DESK opens the desk; QUESTS opens the quest view. Esc with no card, flyout or
   picture open returns from the quest view to Plan. From a desk opened by a stash screenshot over the quest view,
   Esc with no card open closes the desk and returns to Quests (§11's build ruling); an explicit PLAN or QUESTS
-  still opens its named view. These view choices do not clear picks (DESIGN.md, "Keyboard"). A raid
+  still opens its named view. These view choices do not clear picks (DESIGN.md, "Keyboard"). Leaving for Plan or
+  the desk with the keyboard focus inside the view (its rail or its panel) puts the focus on the rail's MAP list, since
+  the map is no focus stop (owner, 2026-12-18); a focus elsewhere stays where it is. A raid
   loading takes the window from the quest view as it does from the desk: the view is replaced by the raid map and
   rail at once, under today's RAID LOADING cue (DESIGN.md §4 principle 3 and "The stash desk",
   *When the desk comes and goes*) *(spec ruling, 2026-12-18)*; the raid's end goes back to Plan, as today.

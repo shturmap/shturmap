@@ -35,6 +35,17 @@ public class QuestsSwitchTests
     }
 
     [Fact]
+    public void Leaving_the_quest_view_with_the_focus_inside_puts_it_on_the_map_list_of_plan_or_the_desk()
+    {
+        Assert.True(QuestsSwitch.FocusToMapList(WindowState.Plan, focusInside: true));
+        Assert.True(QuestsSwitch.FocusToMapList(WindowState.Desk, focusInside: true));
+        Assert.False(QuestsSwitch.FocusToMapList(WindowState.Plan, focusInside: false));
+        Assert.False(QuestsSwitch.FocusToMapList(WindowState.Desk, focusInside: false));
+        Assert.False(QuestsSwitch.FocusToMapList(WindowState.Raid, focusInside: true));
+        Assert.False(QuestsSwitch.FocusToMapList(WindowState.Quests, focusInside: true));
+    }
+
+    [Fact]
     public void A_layout_from_the_logs_waits_for_the_pointer_and_the_players_own_moves_at_once()
     {
         Assert.True(QuestsSwitch.Waits(fromPlayer: false, pointerOverList: true));
