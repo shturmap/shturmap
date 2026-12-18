@@ -280,7 +280,8 @@ Segoe Fluent Icons font for the glyphs.
   [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com) and its contributors, under
   [CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/); Shturmap's corrections file that carries them
   (`data/quest-corrections.json`) is under CC BY-NC-SA 4.0, not the code's licence. The wiki's pictures of quest
-  places are shown with their authors and licences, downloaded at runtime, never bundled.
+  places are credited to their uploaders on the wiki and linked to their file pages, downloaded at runtime, never
+  bundled; pictures the wiki marks fair use are left out.
 - Escape from Tarkov and its game content and materials are trademarks and copyrights of Battlestate Games and its
   licensors. Trader portraits and item icons are Battlestate's art, shown from tarkov.dev at runtime and never
   bundled.

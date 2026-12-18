@@ -24,10 +24,11 @@ public sealed record RaidBrief(string Quest, string Language, long Page, long Re
 /// <summary>
 /// One of the wiki's pictures of an objective's place, as the developer check reviewed it (docs/QUESTVIEW.md §10): the
 /// quest, objective and place it belongs to, the quest page it is shown on (the Referer of its request), its file, the
-/// file's own page, author and licence, and its caption where the wiki gives one.
+/// file's own page, the file's uploader (the wiki names no author; owner, 2026-12-18, the credit "Picture: {uploader},
+/// Escape from Tarkov Wiki" linked to the file page) and licence, and its caption where the wiki gives one.
 /// </summary>
 public sealed record QuestPicture(string Quest, string Objective, string? Place, string Page, string File, Uri FilePage,
-    string Author, string Licence, string? Caption)
+    string Uploader, string Licence, string? Caption)
 {
     /// <summary>The caption, or the file's title without "File:" where it has none.</summary>
     public string Shown => Caption ?? File["File:".Length..];
@@ -38,7 +39,7 @@ public sealed record QuestPictureSet(string Quest, string Objective, string? Pla
 
 /// <summary>
 /// Reads the raid briefs and picture associations of the corrections file. A record without what its display needs
-/// (a resolvable source for a brief line; a file page, author and licence for a picture) is left out on its own, never
+/// (a resolvable source for a brief line; a file page, uploader and licence for a picture) is left out on its own, never
 /// completed here, and never stops the file's facts from applying.
 /// </summary>
 public static class QuestWiki
@@ -85,12 +86,12 @@ public static class QuestWiki
             if (Text(entry["quest"]) is not { } quest || Text(entry["objective"]) is not { } objective || Text(entry["page"]) is not { } page
                 || Text(entry["file"]) is not { Length: > 5 } file || !file.StartsWith("File:", StringComparison.Ordinal)
                 || !Uri.TryCreate(Text(entry["filePage"]), UriKind.Absolute, out var filePage) || !IsFilePage(filePage)
-                || Text(entry["author"]) is not { } author || Text(entry["licence"]) is not { } licence)
+                || Text(entry["uploader"]) is not { } uploader || Text(entry["licence"]) is not { } licence)
                 continue;
             var place = entry["place"] is null ? null : Text(entry["place"]);
             if (entry["place"] is not null && place is null)
                 continue;
-            pictures.Add(new QuestPicture(quest, objective, place, page, file, filePage, author, licence, Text(entry["caption"])));
+            pictures.Add(new QuestPicture(quest, objective, place, page, file, filePage, uploader, licence, Text(entry["caption"])));
         }
         return pictures;
     }

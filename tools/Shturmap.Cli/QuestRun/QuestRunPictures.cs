@@ -30,7 +30,8 @@ internal sealed record PlacedPicture(string Quest, string Objective, string Page
 /// wiki-maps step reads those), each a picture question: which objective's place it shows. Credits come from the file
 /// pages (online: one request per <see cref="WikiApi.Batch"/> files not listed yet, kept in the shared cache's
 /// wiki\credits.json; offline: that listing alone), snapshotted per run. The draft takes a picture only with a file
-/// page, an author and a licence; nothing is completed here.
+/// page, its uploader and a licence (owner, 2026-12-18: the wiki names no author; the credit is the uploader's); nothing
+/// is completed here.
 /// </summary>
 internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
 {
@@ -97,8 +98,8 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
     }
 
     /// <summary>The page's gallery pictures in page order, each with the heading above it, outside Rewards and
-    /// Requirements and without those that may be maps.</summary>
-    public static List<(string Section, GalleryPicture Picture)> Gallery(string content)
+    /// Requirements and without those that may be maps (with them, where <paramref name="maps"/> says).</summary>
+    public static List<(string Section, GalleryPicture Picture)> Gallery(string content, bool maps = false)
     {
         var found = new List<(string, GalleryPicture)>();
         content = content.ReplaceLineEndings("\n");
@@ -109,7 +110,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             var near = Regex.Matches(before, @"^(=+)\s*(.+?)\s*\1[ \t]*$", RegexOptions.Multiline).LastOrDefault()?.Groups[2].Value;
             if (top is not null && LeftOut.Contains(WikiText.StripMarkup(top), StringComparer.OrdinalIgnoreCase))
                 continue;
-            foreach (var picture in WikiGallery.Pictures(g.Value).Where(p => !WikiGallery.MayBeMap(p)))
+            foreach (var picture in WikiGallery.Pictures(g.Value).Where(p => maps || !WikiGallery.MayBeMap(p)))
                 found.Add((WikiText.StripMarkup(near ?? ""), picture));
         }
         return found.DistinctBy(f => f.Item2.File).ToList();
@@ -120,19 +121,43 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
     {
         if (quest.Objectives.Count == 0)
             return [];
-        var candidates = new JsonArray([.. quest.Objectives.Select(o => (JsonNode)o.DeepClone())]);
         return Gallery(quest.Content).Select((g, i) =>
         {
-            var caption = WikiText.StripMarkup(g.Picture.Caption) is { Length: > 0 } c ? c : null;
-            var file = "File:" + g.Picture.File;
-            var input = new JsonObject
-            {
-                ["quest"] = quest.Name, ["trader"] = quest.Trader, ["page"] = quest.Title, ["section"] = g.Section, ["file"] = file,
-                ["caption"] = caption, ["candidates"] = candidates.DeepClone(),
-            };
-            return (QuestRunJudge.Make(QuestRunJudge.PictureJudgement, quest.Id, file, input, quest.Objectives.Select(o => o["id"]!.GetValue<string>())),
-                file, caption, i);
+            var (question, caption) = Question(quest, g.Section, g.Picture);
+            return (question, (string)question.Input["file"]!, caption, i);
         }).ToList();
+    }
+
+    private static (Judgement Question, string? Caption) Question(WikiQuest quest, string section, GalleryPicture picture)
+    {
+        var caption = WikiText.StripMarkup(picture.Caption) is { Length: > 0 } c ? c : null;
+        var file = "File:" + picture.File;
+        var input = new JsonObject
+        {
+            ["quest"] = quest.Name, ["trader"] = quest.Trader, ["page"] = quest.Title, ["section"] = section, ["file"] = file,
+            ["caption"] = caption, ["candidates"] = new JsonArray([.. quest.Objectives.Select(o => (JsonNode)o.DeepClone())]),
+        };
+        return (QuestRunJudge.Make(QuestRunJudge.PictureJudgement, quest.Id, file, input, quest.Objectives.Select(o => o["id"]!.GetValue<string>())), caption);
+    }
+
+    /// <summary>Known picture questions for the models' check: a gallery picture of a trader quest's page that may be a
+    /// map (never a picture question of its own), whose every mark the game's files settle (<see cref="QuestRunMaps.Settled"/>)
+    /// to a zone of the same one of the quest's objectives with a map. The answer is that objective.</summary>
+    public static IEnumerable<KnownJudgement> Known(IEnumerable<WikiQuest> quests, IReadOnlyList<MapMark> marks, IReadOnlyDictionary<string, List<GameZone>> zones)
+    {
+        static string Name(string file) => file.Replace('_', ' ').Trim();
+        foreach (var quest in quests.Where(q => q.Objectives.Count > 0))
+        {
+            var ids = quest.Objectives.Select(o => o["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+            foreach (var (section, picture) in Gallery(quest.Content, maps: true).Where(g => WikiGallery.MayBeMap(g.Picture)))
+            {
+                var settled = marks.Where(m => !m.Story && m.Quest == quest.Id && string.Equals(Name(m.File), Name(picture.File), StringComparison.OrdinalIgnoreCase))
+                    .Select(m => QuestRunMaps.Settled(m, zones)?.Objective).ToList();
+                if (settled.Count == 0 || settled.Any(o => o is null) || settled.Distinct().Count() != 1 || !ids.Contains(settled[0]!))
+                    continue;
+                yield return new KnownJudgement(Question(quest, section, picture).Question, settled[0]!);
+            }
+        }
     }
 
     /// <summary>Asks the picture questions; the pictures whose answer names an objective.</summary>
@@ -187,7 +212,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         manifest.WikiCreditRequests = wiki.Requests - start;
         manifest.Counts["wiki gallery pictures"] = wanted.Count;
         manifest.Counts["wiki gallery pictures without credits listed"] = wanted.Count(w => !listing.ContainsKey(w));
-        manifest.Counts["wiki gallery pictures with an author"] = wanted.Count(w => listing.GetValueOrDefault(w)?.Author is not null);
+        manifest.Counts["wiki gallery pictures with an uploader"] = wanted.Count(w => listing.GetValueOrDefault(w)?.Uploader is not null);
         if (offline && missing.Count > 0)
             manifest.Notes.Add($"wiki picture credits: {missing.Count} files not listed: offline");
         if (site is null)
@@ -244,14 +269,14 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         return new PictureCredit(file, url, uploader, author, licence, templates);
     }
 
-    /// <summary>The draft's picture records: placed pictures with a file page, an author and a licence, by quest and
-    /// page order.</summary>
+    /// <summary>The draft's picture records: placed pictures with a file page, its uploader and a licence (none for fair
+    /// use or another non-free or unknown licence), by quest and page order.</summary>
     public static List<JsonObject> Records(IEnumerable<PlacedPicture> placed, string? site, IReadOnlyDictionary<string, PictureCredit> credits)
     {
         var records = new List<JsonObject>();
         foreach (var p in placed.OrderBy(p => p.Quest, StringComparer.Ordinal).ThenBy(p => p.Order))
         {
-            if (credits.GetValueOrDefault(p.File) is not { FilePage: { } filePage, Author: { } author, Licence: { } licence })
+            if (credits.GetValueOrDefault(p.File) is not { FilePage: { } filePage, Uploader: { } uploader, Licence: { } licence })
                 continue;
             var shown = licence == "site" ? site : licence;
             if (shown is null)
@@ -259,7 +284,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             records.Add(new JsonObject
             {
                 ["quest"] = p.Quest, ["objective"] = p.Objective, ["page"] = p.Page, ["file"] = p.File, ["filePage"] = filePage,
-                ["author"] = author, ["licence"] = shown, ["caption"] = p.Caption,
+                ["uploader"] = uploader, ["licence"] = shown, ["caption"] = p.Caption,
             });
         }
         return records;

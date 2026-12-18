@@ -253,7 +253,7 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     [Fact]
-    public void Check_scores_a_model_on_the_known_answers_and_records_the_score()
+    public void Check_scores_a_model_on_each_types_known_answers_and_records_each_score()
     {
         var (_, book, _) = Run();
         var cat = Cat();
@@ -288,12 +288,18 @@ public sealed class QuestRunJudgeTests : IDisposable
         QuestRunJudge.Write(_root, book);
         var known = QuestRunJudge.ReadKnown(QuestRunJudge.KnownPath(_root));
         Assert.Contains(known, k => k.Question.Type == "zone");
-        var answers = known.Select((k, i) => Said(k.Question.Key, i == 0 ? "unsure" : k.Answer)).ToArray();
-        var (right, total, wrong) = QuestRunJudge.Check(_root, Lines(answers), "test-model", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
-        Assert.Equal((known.Count - 1, known.Count), (right, total));
-        Assert.StartsWith(known[0].Question.Key + ": unsure, right ", Assert.Single(wrong), StringComparison.Ordinal);
-        var record = JsonNode.Parse(File.ReadAllLines(Path.Combine(QuestRunJudge.Folder(_root), "checks.jsonl")).Single())!;
-        Assert.Equal(("test-model", known.Count - 1), (record["model"]!.GetValue<string>(), record["right"]!.GetValue<int>()));
+        // One match answer wrong: the match check scores it, the zone check does not see it.
+        var first = known.First(k => k.Question.Type == "match");
+        var answers = known.Select(k => Said(k.Question.Key, k == first ? "unsure" : k.Answer)).ToArray();
+        var scores = QuestRunJudge.Check(_root, Lines(answers), "test-model", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        Assert.Equal(["match", "zone"], scores.Select(c => c.Type));
+        var (matches, zonesKnown) = (known.Count(k => k.Question.Type == "match"), known.Count(k => k.Question.Type == "zone"));
+        Assert.Equal((matches - 1, matches), (scores[0].Right, scores[0].Total));
+        Assert.StartsWith(first.Question.Key + ": unsure, right ", Assert.Single(scores[0].Wrong), StringComparison.Ordinal);
+        Assert.Equal((zonesKnown, zonesKnown), (scores[1].Right, scores[1].Total));
+        var records = File.ReadAllLines(Path.Combine(QuestRunJudge.Folder(_root), "checks.jsonl")).Select(l => JsonNode.Parse(l)!).ToList();
+        Assert.Equal([("match", matches - 1), ("zone", zonesKnown)], records.Select(r => (r["type"]!.GetValue<string>(), r["right"]!.GetValue<int>())));
+        Assert.All(records, r => Assert.Equal("test-model", r["model"]!.GetValue<string>()));
     }
 
     [Fact]
@@ -328,7 +334,7 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     [Fact]
-    public void Answers_count_only_from_a_model_whose_latest_check_passed_and_a_sure_answer_supersedes_an_unsure_one()
+    public void Answers_count_only_from_a_model_whose_latest_check_of_their_type_passed_and_a_sure_answer_supersedes_an_unsure_one()
     {
         Directory.CreateDirectory(_root);
         var (_, first, _) = Run();
@@ -338,8 +344,15 @@ public sealed class QuestRunJudgeTests : IDisposable
             var kept = Path.Combine(_root, $"kept-{Guid.NewGuid():N}.jsonl");
             File.WriteAllLines(kept, answers.Select(a => JsonSerializer.Serialize(a, QuestRunReader.Json)));
             var checks = Path.Combine(_root, "checks.jsonl");
-            File.WriteAllLines(checks, new[] { ("weak-model", true), ("strong-model", true), ("weak-model", false), ("stronger-model", true) }
-                .Select(c => new JsonObject { ["model"] = c.Item1, ["run"] = 1, ["right"] = c.Item2 ? 9 : 7, ["total"] = 10, ["passed"] = c.Item2 }.ToJsonString()));
+            File.WriteAllLines(checks, new[]
+                {
+                    ("weak-model", "match", true), ("strong-model", "match", true), ("strong-model", "zone", true), ("weak-model", "match", false),
+                    ("stronger-model", "match", true), ("stronger-model", "zone", true),
+                    // Passed for zones only, and a check of no type (scored before checks went by type): neither counts for a match.
+                    ("zone-model", "zone", true), ("untyped-model", null, true),
+                }
+                .Select(c => new JsonObject { ["model"] = c.Item1, ["type"] = c.Item2, ["run"] = 1, ["right"] = c.Item3 ? 9 : 7, ["total"] = 10, ["passed"] = c.Item3 }
+                    .ToJsonString()));
             var manifest = new QuestRunManifest { Run = 2 };
             manifest.Items.Add(new SourceItem("judgements", "answers", "h", "h", kept, DateTimeOffset.MinValue, 2));
             manifest.Items.Add(new SourceItem("judgements", "checks", "c", "c", checks, DateTimeOffset.MinValue, 2));
@@ -348,7 +361,8 @@ public sealed class QuestRunJudgeTests : IDisposable
 
         // The weak model's latest check failed: its answers do not count, so its questions stay pending.
         var book = Run(from: Read(Answer(visit, C(7), "weak-model"), Answer(talk, "none", "weak-model"), Answer(visit, "unsure", "strong-model"),
-            Answer(zone, "zone_four", "strong-model"), Answer(zone, "unsure", "stronger-model"))).Book;
+            Answer(zone, "zone_four", "strong-model"), Answer(zone, "unsure", "stronger-model"), Answer(talk, "none", "zone-model"),
+            Answer(talk, "none", "untyped-model"))).Book;
         Assert.Equal([talk.Key], book.Pending.Select(j => j.Key));
         // Unsure is asked again; a later unsure does not undo a sure answer.
         Assert.Equal([visit.Key], book.Unsure.Select(j => j.Key));
@@ -464,7 +478,7 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     [Fact]
-    public void A_curated_known_set_is_never_rewritten_and_a_changed_question_is_left_out_of_the_check()
+    public void A_curated_known_set_is_never_rewritten_and_a_changed_or_pending_question_is_left_out_of_the_check()
     {
         var (_, book, _) = Run();
         // Without a curated set the run chooses its own.
@@ -473,19 +487,23 @@ public sealed class QuestRunJudgeTests : IDisposable
 
         var visit = Line(book, "Locate the radio tower");
         var talk = Line(book, "Talk to");
+        var settled = book.Known.First(k => k.Question.Type == "match");
         var curated = new[]
         {
-            new CuratedKnown(visit.Key, visit.InputHash, C(7)), new CuratedKnown(talk.Key, "made-up old hash", "none"),
-            new CuratedKnown("match|7001|gone", "made-up hash", "none"),
+            new CuratedKnown(settled.Question.Key, settled.Question.InputHash, settled.Answer), new CuratedKnown(talk.Key, "made-up old hash", "none"),
+            new CuratedKnown("match|7001|gone", "made-up hash", "none"), new CuratedKnown(visit.Key, visit.InputHash, C(7)),
         };
         var text = string.Join("\n", curated.Select(c => JsonSerializer.Serialize(c, QuestRunReader.Json))) + "\n";
         File.WriteAllText(QuestRunJudge.CuratedPath(_root), text);
         var stale = QuestRunJudge.Write(_root, Run().Book);
-        // The curated answer stands where the question is asked unchanged; the others are listed, not rewritten.
+        // The curated answer stands where code settles the question unchanged; one that waits for its answer (visit) is
+        // never a known one; the others are listed, not rewritten.
         var known = Assert.Single(QuestRunJudge.ReadKnown(QuestRunJudge.KnownPath(_root)));
-        Assert.Equal((visit.Key, visit.InputHash, C(7)), (known.Question.Key, known.Question.InputHash, known.Answer));
-        Assert.Equal([(talk.Key, talk.InputHash), ("match|7001|gone", null)], stale.Select(k => (k.Key, k.Current)));
-        Assert.Equal(2, File.ReadAllLines(QuestRunJudge.StalePath(_root)).Length);
+        Assert.Equal((settled.Question.Key, settled.Question.InputHash, settled.Answer), (known.Question.Key, known.Question.InputHash, known.Answer));
+        Assert.Equal([(talk.Key, talk.InputHash), ("match|7001|gone", null), (visit.Key, visit.InputHash)], stale.Select(k => (k.Key, k.Current)));
+        Assert.Equal(3, File.ReadAllLines(QuestRunJudge.StalePath(_root)).Length);
+        Assert.Equal(book.Known.Select(k => k.Question.Key).Distinct().Order(StringComparer.Ordinal),
+            QuestRunJudge.ReadKnown(QuestRunJudge.CandidatesPath(_root)).Select(k => k.Question.Key));
         Assert.Equal(text, File.ReadAllText(QuestRunJudge.CuratedPath(_root)));
     }
 

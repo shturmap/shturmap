@@ -230,7 +230,7 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
         }
         manifest.WikiRequests = wiki.Requests - wikiStart;
 
-        // The wiki's flat quest maps: suggested places a person confirms (owner, 2026-12-18; design §10).
+        // The wiki's flat quest maps: suggested places that models, then a person, confirm (owner, 2026-12-18; design §3).
         if (maps is not null)
         {
             await maps.ReadAsync(manifest, previous, offline, Use);

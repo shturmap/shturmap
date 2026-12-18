@@ -22,7 +22,7 @@ public sealed class QuestWikiTests
     internal static JsonObject Picture(string file, string? place = "zone_a", string? caption = null) => new()
     {
         ["quest"] = Quest, ["objective"] = Objective, ["place"] = place, ["page"] = "Test Alpha", ["file"] = file,
-        ["filePage"] = "https://escapefromtarkov.fandom.com/wiki/" + file.Replace(' ', '_'), ["author"] = "Made-up author",
+        ["filePage"] = "https://escapefromtarkov.fandom.com/wiki/" + file.Replace(' ', '_'), ["uploader"] = "Made-up uploader",
         ["licence"] = "Test licence 2.0", ["caption"] = caption,
     };
 
@@ -93,7 +93,7 @@ public sealed class QuestWikiTests
     }
 
     [Theory]
-    [InlineData("author")]
+    [InlineData("uploader")]
     [InlineData("licence")]
     [InlineData("filePage")]
     [InlineData("file")]

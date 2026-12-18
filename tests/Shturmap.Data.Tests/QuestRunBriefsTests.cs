@@ -134,6 +134,38 @@ public sealed class QuestRunBriefsTests : IDisposable
         Assert.Empty(QuestRunPictures.Questions(Errand() with { Objectives = [] }));
     }
 
+    [Fact]
+    public void A_page_with_only_its_objectives_words_is_a_known_brief_question_whose_answer_is_none()
+    {
+        var known = Assert.Single(QuestRunBriefs.Known([Errand("== Objectives ==\n* Find the crate\n* (Optional) Visit the sheds\n")]));
+        Assert.Equal(($"brief|{Quest}|501", "none"), (known.Question.Key, known.Answer));
+        Assert.Equal(["Objectives"], known.Question.Input["sections"]!.AsArray().Select(x => x!["section"]!.GetValue<string>()));
+        Assert.Equal(["none", "unsure"], known.Question.Allowed);
+        // A line beyond the objectives' words, or a guide (then the page is asked), makes no known question.
+        Assert.Empty(QuestRunBriefs.Known([Errand("== Objectives ==\n* Find the crate\n* The crate is behind the made-up door\n")]));
+        Assert.Empty(QuestRunBriefs.Known([Errand()]));
+    }
+
+    [Fact]
+    public void A_gallery_map_whose_marks_the_game_files_settle_to_one_objective_is_a_known_picture_question()
+    {
+        var zones = new Dictionary<string, List<GameZone>>(StringComparer.Ordinal)
+        {
+            ["zone-crate"] = [new GameZone("map-test", 10, 0, 10) { Footprint = [(8, 8), (12, 8), (12, 12), (8, 12)], Bottom = -5, Top = 5 }],
+            ["zone-shed"] = [new GameZone("map-test", 50, 0, 50) { Footprint = [(48, 48), (52, 48), (52, 52), (48, 52)], Bottom = -5, Top = 5 }],
+        };
+        MapMark Mark(double at, string zone, string objective) => new(501, "Test Errand", 601, false, Quest, "Test Errand", "Mill_crate_map.png",
+            "0123456789abcdef", "map-test", "Test Harbour", ["map-test"], 1, 2, at, at, "wiki-maps/crops/c.png", zone, 0.5, null, zone,
+            [new MarkCandidate(zone, "zone", objective, "findQuestItem", 0.5)]);
+        var known = Assert.Single(QuestRunPictures.Known([Errand()], [Mark(10, "zone-crate", Obj)], zones));
+        Assert.Equal(($"picture|{Quest}|File:Mill crate map.png", Obj), (known.Question.Key, known.Answer));
+        Assert.Equal("Map of the crate", known.Question.Input["caption"]!.GetValue<string>());
+        Assert.Equal([Obj, Other, "none", "unsure"], known.Question.Allowed);
+        // Marks at two objectives' zones, or a mark no game box holds, settle nothing.
+        Assert.Empty(QuestRunPictures.Known([Errand()], [Mark(10, "zone-crate", Obj), Mark(50, "zone-shed", Other)], zones));
+        Assert.Empty(QuestRunPictures.Known([Errand()], [Mark(30, "zone-crate", Obj)], zones));
+    }
+
     [Theory]
     [InlineData("== Licensing ==\n{{Copyright fairuse}}", null, null)]
     [InlineData("File uploaded with MsUpload\n[[Category:Location images]]", null, "site")]
@@ -147,7 +179,7 @@ public sealed class QuestRunBriefsTests : IDisposable
     }
 
     [Fact]
-    public void A_placed_picture_is_drafted_only_with_its_file_page_author_and_licence()
+    public void A_placed_picture_is_drafted_only_with_its_file_page_uploader_and_a_licence_that_is_not_fair_use()
     {
         var questions = QuestRunPictures.Questions(Errand());
         var book = new JudgementBook([Answer(questions[0].Question, JsonValue.Create(Obj)!), Answer(questions[1].Question, JsonValue.Create("none")!)]);
@@ -155,11 +187,15 @@ public sealed class QuestRunBriefsTests : IDisposable
         Assert.Equal((Obj, "File:Mill outside.png"), (placed.Objective, placed.File));
         var page = "https://escapefromtarkov.fandom.com/wiki/File:Mill_outside.png";
         var record = Assert.Single(QuestRunPictures.Records([placed], "Test licence",
-            new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, "u", "Made Up", "site", []) }));
-        Assert.Equal(("Made Up", "Test licence", "The Old Mill from the road"), (record["author"]!.GetValue<string>(), record["licence"]!.GetValue<string>(),
+            new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, "Uploader Made Up", null, "site", []) }));
+        Assert.Equal(("Uploader Made Up", "Test licence", "The Old Mill from the road"), (record["uploader"]!.GetValue<string>(), record["licence"]!.GetValue<string>(),
             record["caption"]!.GetValue<string>()));
+        Assert.Null(record["author"]);
         Assert.Empty(QuestRunPictures.Records([placed], "Test licence",
-            new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, "u", null, "site", []) }));
+            new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, null, "Made Up", "site", []) }));
+        // Fair use: the file page's licence comes to none, and the picture is left out.
+        var fairUse = QuestRunPictures.Credit("File:Mill outside.png", "{{Fairuse}}", "Uploader Made Up", page);
+        Assert.Empty(QuestRunPictures.Records([placed], "Test licence", new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = fairUse }));
         Assert.Empty(QuestRunPictures.Records([placed], "Test licence",
             new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, "u", "Made Up", null, []) }));
     }
@@ -175,7 +211,7 @@ public sealed class QuestRunBriefsTests : IDisposable
         var picture = new JsonObject
         {
             ["quest"] = Quest, ["objective"] = Obj, ["page"] = "Test Errand", ["file"] = "File:Mill outside.png",
-            ["filePage"] = "https://escapefromtarkov.fandom.com/wiki/File:Mill_outside.png", ["author"] = "Made Up", ["licence"] = "Test licence", ["caption"] = null,
+            ["filePage"] = "https://escapefromtarkov.fandom.com/wiki/File:Mill_outside.png", ["uploader"] = "Made Up", ["licence"] = "Test licence", ["caption"] = null,
         };
         var draft = QuestRunCorrections.Build(3, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), briefs: [brief], pictures: [picture]);
         var file = QuestCorrections.Parse(draft.Json);

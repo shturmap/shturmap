@@ -1199,8 +1199,8 @@ quoting it anywhere new.
   followed by the quest view's (below, owner, 2026-12-13): a picture is asked at the address the wiki's API gives for
   it, naming the wiki page it belongs to (the Referer) and Shturmap by its own User-Agent, and the developer's check
   run asks its pictures the same way. The check run (the CLI's `quest-run`) takes the wiki's flat drawn quest maps,
-  the art of its interactive maps' bases, as a source of suggested places that a person confirms where the rules below
-  do not decide, never a correction by itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). Each base is calibrated to the game from
+  the art of its interactive maps' bases, as a source of suggested places that models, and then a person, confirm where
+  the rules below do not decide, never a correction by itself; 3D renders, screenshots and other art are out (owner, 2026-12-18). Each base is calibrated to the game from
   its markers matched by category and name to tarkov.dev's objects, each object on its own (owner, 2026-12-18):
   extracts, transits and locks, and on a map where they lower those three's leave-one-out error, its containers,
   loose keys, player spawns, stationary weapons and switches. The floor and building plans drawn beside the main map
@@ -1216,17 +1216,28 @@ quoting it anywhere new.
   zones (within 2 m, its height band overlapping the box's heights where it has one) picks that zone, among the
   candidates only. A pick other than tarkov.dev's pairing is a rule decision of the game files that the corrections
   draft names, not shipped while zones have no corrections kind. Every other mark (a place tarkov.dev lacks, a
-  disagreement, several boxes or none) stays a person's question. It lists the pictures of the quest and
+  disagreement, several boxes or none) is a place question, answered by models first as every question is (below;
+  owner, 2026-12-18, in place of the person-only rule of that morning). It lists the pictures of the quest and
   story chapter pages' galleries that may be maps with imageinfo, 50 at a time, and downloads them and the bases at
   1,600 px (owner, 2026-12-18), one request at a time and 1.1 s apart, once per file by its SHA-1 into the shared
   cache's `wiki-maps`; their crops stay in the data folder, and nothing of them is in the repository. Only the CLI and
   its tests use OpenCV (OpenCvSharp4) for it, never a project the app ships. The check run's judgement queue, the
   questions code cannot settle from the wiki's words (which objective a line describes, which game zone is a place),
-  is answered by models outside the run: an answer counts only from a model whose latest check on the known answers
-  passed (nine in ten right), and a place question's only from a person. The known answers are a set a person checked
-  (`judgements\known.curated.jsonl`, each with the input it was checked on), which the run never writes; a known
-  question whose input changed, or that the run no longer asks, is left out of the check and listed until a person
-  checks it again. A zone question names its quest and trader. A story chapter's line is matched first by its words
+  is answered by models outside the run, type by type (owner, 2026-12-18): a model's answer counts only where its
+  latest check on that type's known answers passed (nine in ten right; a check scored before checks went by type
+  counts for none), and a person's always. A place question shows the model the crop of the wiki's picture around
+  the mark (the run writes it to the data folder; the prompt names its path) beside the candidates and their distances
+  from the mark; the check of places has known places the game's files confirm (a mark inside exactly one candidate
+  zone's box, or within 15 m of tarkov.dev's paired zone where the game's files hold that zone within 15 m too), and
+  only what the strongest model can't settle goes to a person. The known answers are a set a person checked
+  (`judgements\known.curated.jsonl`, each with the input it was checked on), about ten a type whose answers the game's
+  files, SPT's data or the page's structure settle beyond doubt, never a question that waits for its answer; the run
+  never writes it, and lists every question code settles in `known.candidates.jsonl` to curate from: lines code
+  matched by their words, items or maps (match), tarkov.dev objectives naming one zone of the game's files (zone),
+  marks the game's files confirm (place), pages with no section but Objectives, each line an objective's words, whose
+  answer is none (brief), and gallery maps whose every mark the game's files place at one objective's zone (picture).
+  A known question whose input changed, or that the run no longer asks, is left out of the check and listed until a
+  person checks it again. A zone question names its quest and trader. A story chapter's line is matched first by its words
   (build ruling, 2026-12-18): SPT's English text of each objective, read only in memory for this and never written to
   a file, is compared with the line as the run reads it, both in lower case without "(Optional)", punctuation, numbers,
   articles, "any" and a plural s. Equal words settle the match, and so do words at least 92 % alike (one less the edit
@@ -1241,8 +1252,10 @@ quoting it anywhere new.
   supersedes an earlier unsure one; a person sees only what the strongest model still cannot settle (owner,
   2026-12-18).
   **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
-  of an objective's place are shown to players, each with its caption, author and licence (the wiki's CC BY-NC-SA or
-  the file's own) and a larger view, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid
+  of an objective's place are shown to players, each with its caption and the credit "Picture: {uploader}, Escape from
+  Tarkov Wiki" linked to the file's page (owner, 2026-12-18: the wiki names no author; the uploader comes from the file's
+  imageinfo, within the fetch rules here), and a larger view; a picture whose file page marks it fair use, or carries
+  another marker of a non-free or unknown licence, is left out, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid
   brief of two or three lines per quest, written by a model in the developer check from the quest's wiki page, never
   by the player app, is shown to players with the credit "From the wiki · CC BY-NC-SA" and a source mark per line
   naming the wiki section it came from (owner, 2026-12-12). Both are exceptions to *Not used* above (text from the
@@ -1261,8 +1274,8 @@ quoting it anywhere new.
   format the build can't read, and the later `run` of the two applies; neither is part of the data load's success or
   of its being offline. Beside the facts, format 1 carries `briefs` (quest id, language, page id, revision, page title,
   licence and lines, each with its text, section heading and anchor) and `pictures` (quest, objective and place ids,
-  the quest page the picture is shown on, file title, file page, author, licence, caption where the wiki has one; a
-  set's order is the file's), read by `QuestWiki`; a record without its source, file page, author or licence is left
+  the quest page the picture is shown on, file title, file page, uploader, licence, caption where the wiki has one; a
+  set's order is the file's), read by `QuestWiki`; a record without its source, file page, uploader or licence is left
   out on its own, and never stops the facts from applying. The pictures come through the app's only client for the
   wiki, `QuestPictureFetcher`, apart from `CachedHttp` (which keeps refusing the wiki): GET only, to `api.php`
   (imageinfo, 50 files a request) and to the wiki's own folder on its image host, no redirect followed, one request
@@ -1279,9 +1292,10 @@ quoting it anywhere new.
   and again for the draft. A `picture` question asks which of the quest's objectives with a map a gallery picture of
   its page shows (none for an item, a reward or a person), outside Rewards and Requirements and without the pictures
   that may be maps, which the wiki-maps step reads; the place stays open (`place` null). Credits come from the file
-  pages (`WikiApi.FilePagesAsync`, 50 files a request, kept in the shared cache's `wiki\credits.json`): an author only
-  where the page names one, the page's own licence template (Creative Commons or public domain), the site's licence
-  where it has none, and no licence where it claims fair use; a picture without both is not drafted.
+  pages (`WikiApi.FilePagesAsync`, 50 files a request, kept in the shared cache's `wiki\credits.json`): the current
+  file's uploader from imageinfo, the page's own licence template (Creative Commons or public domain), the site's
+  licence where it has none, and no licence where it claims fair use or carries another non-free or unknown-licence
+  template; a picture without both is not drafted (owner, 2026-12-18, in place of the author the page seldom names).
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.

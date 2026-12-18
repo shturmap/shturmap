@@ -51,9 +51,10 @@ internal static partial class QuestRunStory
         var text = OptionalMark().Replace(plain, "").TrimStart();
         foreach (var (pattern, type) in new[]
         {
-            ("^hand over", "giveItem"), ("^(find|obtain|collect|get)\\b", "findItem"), ("^(eliminate|kill|neutralize)\\b", "shoot"),
-            ("^(stash|plant|place|leave|hide|install)\\b", "plantItem"), ("^(survive and extract|escape)\\b", "extract"),
-            ("^(locate|reach|visit|access|search|investigate|find a way|check|explore|inspect)\\b", "visit"),
+            ("^hand over", "giveItem"), ("^(find|obtain|collect|get|retrieve)\\b", "findItem"), ("^(eliminate|kill|neutralize)\\b", "shoot"),
+            ("^(stash|plant|place|leave|hide|install|repair|burn)\\b", "plantItem"), ("^(survive and extract|escape|return to the hideout)\\b", "extract"),
+            ("^(locate|reach|visit|access|search|investigate|find a way|check|explore|inspect|pass|enter|board|drain|thaw|rescue"
+                + "|gain access|turn on|restore power)\\b", "visit"),
             ("^(use|launch|fire)\\b", "useItem"),
         })
             if (Regex.IsMatch(text, pattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant))
@@ -113,8 +114,8 @@ internal static partial class QuestRunStory
 
     /// <summary>The story facts. With a judgement book, lines code leaves unmatched and places without a zone are
     /// asked (or answered from it); <paramref name="named"/> holds the zones tarkov.dev's objectives name, as "map|id".
-    /// A place whose chapter page has a wiki map mark near its candidates is a person's place question instead of a
-    /// model's zone question (owner, 2026-12-18), unless a model answered the zone question already.</summary>
+    /// A place whose chapter page has a wiki map mark near its candidates is a place question, with the mark's crop,
+    /// instead of a zone question (owner, 2026-12-18), unless a model answered the zone question already.</summary>
     public static List<QuestFact> Facts(SptStory story, SourceItem spt, IReadOnlyList<StoryPage> pages, Catalogue cat,
         IReadOnlyDictionary<string, List<GameZone>> zones, QuestRunManifest manifest, JudgementBook? book = null, IReadOnlySet<string>? named = null,
         IReadOnlyList<MapMark>? marks = null)
@@ -604,7 +605,7 @@ internal static partial class QuestRunStory
             candidates.Select(c => c["id"]!.GetValue<string>()));
     }
 
-    // A person's place question for a story objective: the chapter page's mark nearest one of the zone candidates on
+    // A place question for a story objective: the chapter page's mark nearest one of the zone candidates on
     // its map (within the pairing cutoff), with the candidates within the cutoff of that mark, nearest first.
     private static Judgement? PlaceQuestion(SptQuest chapter, StoryPage page, IReadOnlyList<Line> lines, SptQuest step, SptObjective o, Line l,
         List<JsonObject> candidates, IReadOnlyDictionary<string, List<GameZone>> zones, IReadOnlyList<MapMark> marks, Catalogue cat)

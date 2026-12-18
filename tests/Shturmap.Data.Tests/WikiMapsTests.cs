@@ -343,7 +343,7 @@ public sealed class WikiMapsTests : IDisposable
     }
 
     [Fact]
-    public async Task A_mark_on_a_quests_map_picture_becomes_a_persons_question_and_a_picture_is_fetched_once()
+    public async Task A_mark_on_a_quests_map_picture_becomes_a_place_question_and_a_picture_is_fetched_once()
     {
         var wiki = new FakeWiki { Interactive = Interactive().Interactive.ToJsonString() };
         using var baseImage = Base();
@@ -397,9 +397,10 @@ public sealed class WikiMapsTests : IDisposable
         Assert.Equal("zone-near", question.Input["suggestion"]!.GetValue<string>());
         Assert.Equal(mark.Crop, question.Input["crop"]!.GetValue<string>());
 
-        // A model's answer does not count; a person's does.
-        var byModel = QuestRunMaps.Facts(manifest, new JudgementBook([new(question.Key, question.InputHash, "zone-near", "made-up", "test-model", 1, At)]));
-        Assert.Equal("pending", byModel[0].Values.Judgement!["state"]!.GetValue<string>());
+        // A model's answer counts, recorded by the model; a person's, by the person.
+        var byModel = QuestRunRules.Decide(QuestRunMaps.Facts(manifest,
+            new JudgementBook([new(question.Key, question.InputHash, "zone-near", "made-up", "test-model", 1, At)]))[0]);
+        Assert.Equal(("answered", "model"), (byModel.Values.Judgement!["state"]!.GetValue<string>(), byModel.Result.By));
         var byPerson = QuestRunRules.Decide(QuestRunMaps.Facts(manifest,
             new JudgementBook([new(question.Key, question.InputHash, "zone-near", "made-up", QuestRunJudge.Person, 1, At)]))[0]);
         Assert.Equal("person", byPerson.Result.By);
@@ -417,24 +418,51 @@ public sealed class WikiMapsTests : IDisposable
     }
 
     [Fact]
-    public void Place_questions_are_left_out_of_the_models_export_and_its_import_refuses_them()
+    public void Place_questions_go_to_the_models_with_the_crops_full_path_and_their_answers_are_imported()
     {
         var root = Path.Combine(_root, "quest-run");
         var book = new JudgementBook([]);
-        book.Ask(QuestRunJudge.Make(QuestRunJudge.PlaceJudgement, "500", "aaaa@1,2", new JsonObject { ["file"] = "Test.png" }, ["zone-near"]));
+        book.Ask(QuestRunJudge.Make(QuestRunJudge.PlaceJudgement, "500", "aaaa@1,2",
+            new JsonObject { ["file"] = "Test.png", ["crop"] = "wiki-maps/crops/0123456789ab-1-2.png" }, ["zone-near"]));
         book.Ask(QuestRunJudge.Make(QuestRunJudge.NameJudgement, "500", "key", new JsonObject { ["link"] = "Test" }, ["item-a"]));
         QuestRunJudge.Write(root, book);
-        QuestRunJudge.Export(root, 20, null);
+        var (files, _) = QuestRunJudge.Export(root, 20, null);
         var exported = JsonNode.Parse(File.ReadAllText(Path.Combine(QuestRunJudge.PromptsFolder(root), "export.json")))!["keys"]!.AsObject();
-        Assert.Equal(["name|500|key"], exported.Select(kv => kv.Key));
+        Assert.Equal(["name|500|key", "place|500|aaaa@1,2"], exported.Select(kv => kv.Key));
+        var prompt = files.Select(File.ReadAllText).Single(t => t.Contains("place questions", StringComparison.Ordinal));
+        var line = JsonNode.Parse(prompt.Split('\n').Single(l => l.StartsWith("{\"key\":\"place|", StringComparison.Ordinal)))!;
+        Assert.Equal(Path.GetFullPath(Path.Combine(root, "wiki-maps", "crops", "0123456789ab-1-2.png")), line["picture"]!.GetValue<string>());
         var file = Path.Combine(_root, "answers.jsonl");
         File.WriteAllText(file, """{"key":"place|500|aaaa@1,2","answer":"zone-near","why":"made-up"}""" + "\n");
-        var e = Assert.Throws<ArgumentException>(() => QuestRunJudge.Import(root, file, "test-model"));
-        Assert.Contains("a person's question", e.Message, StringComparison.Ordinal);
+        Assert.Equal(1, QuestRunJudge.Import(root, file, "test-model"));
     }
 
     [Fact]
-    public void A_story_place_with_a_mark_near_a_candidate_is_asked_of_a_person_instead_of_a_model()
+    public void A_mark_the_game_files_settle_is_a_known_place_question_in_the_form_an_asked_one_has()
+    {
+        // Made-up marks: one inside the box of its candidate zone, one 10 m from tarkov.dev's zone that the game's files
+        // hold 10 m off too, one by a quest item alone, and one 40 m from its zone.
+        var zones = new Dictionary<string, List<GameZone>>(StringComparer.Ordinal)
+        {
+            ["zone-box"] = [new GameZone(MapB, 100, 0, 100) { Footprint = [(98, 98), (102, 98), (102, 102), (98, 102)], Bottom = -5, Top = 5 }],
+            ["zone-near"] = [new GameZone(MapB, 210, 0, 200)],
+        };
+        MapMark Mark(double x, string? paired, params MarkCandidate[] candidates) => new(500, "Test Map Quest", 9001, false, "quest-a", "Made-up quest",
+            "Test place Map.png", "0123456789abcdef", MapB, "Testmap", [MapB], 1, 2, x, x == 100 ? 100 : 200, "wiki-maps/crops/c.png", paired, null, null, paired,
+            candidates);
+        var inBox = Mark(100, null, new MarkCandidate("zone-box", "zone", "obj-a", "visit", 0.5));
+        var near = Mark(200, "zone-near", new MarkCandidate("zone-near", "zone", "obj-b", "visit", 10));
+        var item = Mark(200, "item-c", new MarkCandidate("item-c", "item", "obj-c", "findQuestItem", 3));
+        var far = Mark(200, "zone-near", new MarkCandidate("zone-near", "zone", "obj-b", "visit", 40));
+        Assert.Equal("zone-box", QuestRunMaps.Settled(inBox, zones)?.Id);
+        Assert.Equal("zone-near", QuestRunMaps.Settled(near, zones)?.Id);
+        Assert.Null(QuestRunMaps.Settled(item, zones));
+        Assert.Null(QuestRunMaps.Settled(far, zones));
+        Assert.Null(QuestRunMaps.Settled(near, new Dictionary<string, List<GameZone>>(StringComparer.Ordinal)));
+    }
+
+    [Fact]
+    public void A_story_place_with_a_mark_near_a_candidate_is_a_place_question_instead_of_a_zone_question()
     {
         var mark = new MapMark(7001, "Test Chapter (story chapter)", 7101, true, null, null, "Test chapter Map.png", "0123456789abcdef",
             MapB, "Testmap", [MapB], 100, 200, 8, 6, "wiki-maps/crops/0123456789ab-100-200.png", null, null, null, null, []);

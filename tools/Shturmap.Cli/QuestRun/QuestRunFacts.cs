@@ -184,10 +184,13 @@ internal static class QuestRunFacts
         var site = QuestRunPictures.Credits(manifest).Site;
         manifest.Counts["briefs answered"] = QuestRunBriefs.Records(wikiQuests, book, site).Count;
         manifest.Counts["pictures placed"] = QuestRunPictures.Place(wikiQuests, book).Count;
+        // Their known questions, which the page and the game's files settle (design §3).
+        book.Known.AddRange(QuestRunBriefs.Known(wikiQuests));
+        book.Known.AddRange(QuestRunPictures.Known(wikiQuests, QuestRunMaps.Marks(manifest),
+            QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath)));
         manifest.Counts["judgements pending brief"] = book.Pending.Count(j => j.Type == QuestRunJudge.BriefJudgement);
         manifest.Counts["judgements pending picture"] = book.Pending.Count(j => j.Type == QuestRunJudge.PictureJudgement);
-        // Place questions wait for a person, not a model: counted apart.
-        manifest.JudgementsAsked = book.Pending.Count(j => j.Type != QuestRunJudge.PlaceJudgement);
+        manifest.JudgementsAsked = book.Pending.Count;
         if (book.Pending.Count(j => j.Type == QuestRunJudge.PlaceJudgement) is > 0 and var places)
             manifest.Counts["judgements pending place"] = places;
         manifest.JudgementsReplayed = book.Replayed;

@@ -74,6 +74,30 @@ internal static partial class QuestRunBriefs
         return QuestRunJudge.Make(QuestRunJudge.BriefJudgement, quest.Id, quest.Page.ToString(System.Globalization.CultureInfo.InvariantCulture), input, []);
     }
 
+    /// <summary>Known brief questions for the models' check: a quest whose page has no section but Objectives (so it is
+    /// never asked), each of whose bullet lines (and nothing else) repeats the words of one of the quest's objectives (<see cref="QuestRunStory.TextKey"/>).
+    /// The page gives nothing beyond the objectives: the answer is none. The question has the form an asked one has.</summary>
+    public static IEnumerable<KnownJudgement> Known(IEnumerable<WikiQuest> quests)
+    {
+        foreach (var quest in quests)
+        {
+            if (Question(quest) is not null || Sections(quest.Content) is not [{ Section: "Objectives", Text: var text } only])
+                continue;
+            var steps = quest.Steps.Select(QuestRunStory.TextKey).ToHashSet(StringComparer.Ordinal);
+            var lines = text.Split('•').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+            if (lines.Count == 0 || !lines.All(l => steps.Contains(QuestRunStory.TextKey(l))))
+                continue;
+            var input = new JsonObject
+            {
+                ["quest"] = quest.Name, ["trader"] = quest.Trader, ["page"] = quest.Title, ["rev"] = quest.Rev,
+                ["objectives"] = new JsonArray([.. quest.Steps.Select(s => (JsonNode)s)]),
+                ["sections"] = new JsonArray(new JsonObject { ["section"] = only.Section, ["text"] = only.Text }),
+            };
+            yield return new KnownJudgement(QuestRunJudge.Make(QuestRunJudge.BriefJudgement, quest.Id,
+                quest.Page.ToString(System.Globalization.CultureInfo.InvariantCulture), input, []), "none");
+        }
+    }
+
     /// <summary>Why a brief answer fails, or null: its lines' count and length, each line's section one of the
     /// question's, and each number and proper name in a line held by that section, the quest's name or its objectives.</summary>
     public static string? Problem(JsonObject input, JsonNode answer)

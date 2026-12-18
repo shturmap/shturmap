@@ -129,7 +129,7 @@ internal static class QuestRunCommand
         }
     }
 
-    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match|brief|picture>] [--reask] | judge import <file> --model <name> "
+    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match|brief|picture|place>] [--reask] | judge import <file> --model <name> "
         + "| judge check <file> --model <name> [--data <folder>]";
 
     private static void Judge(IReadOnlyList<string> args)
@@ -161,12 +161,16 @@ internal static class QuestRunCommand
                 }
                 case "check" when args.Count == 5 && Option("--model") is { } model && args[3] == "--model":
                 {
-                    var (right, total, wrong) = QuestRunJudge.Check(root, args[2], model);
-                    var passes = QuestRunJudge.Passes(right, total);
-                    Console.WriteLine($"{model}: {right} of {total} known answers right; {(passes ? "passes" : "fails")} (needs {QuestRunJudge.Needed(total)}).");
-                    foreach (var line in wrong)
-                        Console.WriteLine("wrong: " + line);
-                    if (!passes)
+                    var scores = QuestRunJudge.Check(root, args[2], model);
+                    foreach (var (type, right, total, wrong) in scores)
+                    {
+                        var passes = QuestRunJudge.Passes(right, total);
+                        Console.WriteLine($"{model}, {type}: {right} of {total} known answers right; {(passes ? "passes" : "fails")} (needs {QuestRunJudge.Needed(total)}).");
+                        foreach (var line in wrong)
+                            Console.WriteLine("wrong: " + line);
+                    }
+                    // Exit 1 where any type fails: the model's answers count only for the types it passed.
+                    if (scores.Any(c => !QuestRunJudge.Passes(c.Right, c.Total)))
                         Environment.ExitCode = 1;
                     return;
                 }

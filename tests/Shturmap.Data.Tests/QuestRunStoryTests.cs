@@ -225,6 +225,28 @@ public sealed class QuestRunStoryTests
         Assert.DoesNotContain(facts, f => f.Target is "cccccccccccccccccccc0009" or "cccccccccccccccccccc0010");
     }
 
+    [Theory]
+    [InlineData("Retrieve the made-up drive", "findItem")]
+    [InlineData("(Optional) Pass the made-up checkpoint", "visit")]
+    [InlineData("Enter the made-up bunker", "visit")]
+    [InlineData("Board the made-up boat", "visit")]
+    [InlineData("Drain the water in the made-up tunnel", "visit")]
+    [InlineData("Thaw the made-up hatch", "visit")]
+    [InlineData("Rescue the made-up ship", "visit")]
+    [InlineData("Gain access to the made-up lab", "visit")]
+    [InlineData("Turn on the made-up pump", "visit")]
+    [InlineData("Restore power at the made-up station", "visit")]
+    [InlineData("Repair the made-up antenna", "plantItem")]
+    [InlineData("Burn the made-up papers", "plantItem")]
+    [InlineData("Return to the Hideout", "extract")]
+    // Verbs the story pages use for more than one objective type tell none.
+    [InlineData("Unlock the made-up door", null)]
+    [InlineData("Bring the made-up drive", null)]
+    [InlineData("Restore the made-up card", null)]
+    [InlineData("Figure out how to open the made-up door", null)]
+    public void A_line_s_verb_gives_the_objective_type_the_story_pages_use_it_for(string line, string? type) =>
+        Assert.Equal(type, QuestRunStory.Verb(line));
+
     [Fact]
     public void A_line_matches_the_objectives_whose_words_it_repeats_or_the_one_it_is_near_alike_to_on_both_sides()
     {
