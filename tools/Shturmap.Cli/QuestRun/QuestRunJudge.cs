@@ -644,6 +644,23 @@ internal static class QuestRunJudge
         return scores;
     }
 
+    /// <summary>A person's review found a model's answers of a type wrong too often: a failed check line for that model
+    /// and type, so none of its answers of the type count and their questions go to the next model (DESIGN.md §3). A
+    /// later check of the model on the type that passes counts them again.</summary>
+    public static void Supersede(string root, string model, string type, DateTimeOffset? at = null)
+    {
+        if (string.IsNullOrWhiteSpace(model))
+            throw new ArgumentException("Name the model with --model.");
+        if (!Types.Contains(type))
+            throw new ArgumentException("--type is one of " + string.Join(", ", Types) + ".");
+        Directory.CreateDirectory(Folder(root));
+        File.AppendAllLines(ChecksPath(root), [new JsonObject
+        {
+            ["model"] = model, ["type"] = type, ["run"] = LatestRun(root), ["passed"] = false, ["superseded"] = true,
+            ["at"] = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture),
+        }.ToJsonString(Json)], new UTF8Encoding(false));
+    }
+
     private static int LatestRun(string root)
     {
         var runs = Path.Combine(root, "runs");

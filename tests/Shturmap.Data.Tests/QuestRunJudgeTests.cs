@@ -303,6 +303,28 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     [Fact]
+    public void A_superseded_model_s_answers_of_that_type_no_longer_count()
+    {
+        Directory.CreateDirectory(_root);
+        var (_, first, _) = Run();
+        var (visit, zone) = (Line(first, "Locate the radio tower"), Assert.Single(first.Pending, j => j.Type == "zone"));
+        var kept = Path.Combine(_root, "kept.jsonl");
+        File.WriteAllLines(kept, new[] { Answer(visit, C(7), "test-model"), Answer(zone, "zone_four", "test-model") }
+            .Select(a => JsonSerializer.Serialize(a, QuestRunReader.Json)));
+        var checks = QuestRunJudge.ChecksPath(_root);
+        Directory.CreateDirectory(QuestRunJudge.Folder(_root));
+        File.WriteAllLines(checks, new[] { "match", "zone" }.Select(t => new JsonObject { ["model"] = "test-model", ["type"] = t, ["passed"] = true }.ToJsonString()));
+        QuestRunJudge.Supersede(_root, "test-model", "match", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero));
+        var manifest = new QuestRunManifest { Run = 2 };
+        manifest.Items.Add(new SourceItem("judgements", "answers", "h", "h", kept, DateTimeOffset.MinValue, 2));
+        manifest.Items.Add(new SourceItem("judgements", "checks", "c", "c", checks, DateTimeOffset.MinValue, 2));
+        var book = QuestRunJudge.Read(manifest);
+        Assert.Null(book.Ask(visit));
+        Assert.Equal("zone_four", book.Ask(zone)!.Word);
+        Assert.Throws<ArgumentException>(() => QuestRunJudge.Supersede(_root, "test-model", "made-up", null));
+    }
+
+    [Fact]
     public void The_known_set_takes_lines_none_lines_and_zones_in_a_fixed_share_and_order()
     {
         static KnownJudgement K(string type, string target, string answer) =>

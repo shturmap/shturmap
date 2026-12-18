@@ -1250,7 +1250,10 @@ quoting it anywhere new.
   order decides nothing, and the rest are a model's questions. An unsure answer, or one from a model that
   fails the check, goes to the next stronger model before any person, and a sure answer of a model that passed
   supersedes an earlier unsure one; a person sees only what the strongest model still cannot settle (owner,
-  2026-12-18).
+  2026-12-18). Brief and picture checks are weak, so a person reviews 20 random sure answers of each
+  model whose answers of those types were imported; more than two wrong supersede all of that model's answers of the
+  type (`judge supersede`, a failed check line for the model and type), and their questions go to the next model
+  (owner, 2026-12-18).
   **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
   of an objective's place are shown to players, each with its caption and the credit "Picture: {uploader}, Escape from
   Tarkov Wiki · {licence}" linked to the file's page, without " · {licence}" where the record carries none (owner,

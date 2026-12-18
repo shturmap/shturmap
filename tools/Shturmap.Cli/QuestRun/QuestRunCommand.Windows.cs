@@ -130,7 +130,7 @@ internal static class QuestRunCommand
     }
 
     private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match|brief|picture|place>] [--reask] | judge import <file> --model <name> "
-        + "| judge check <file> --model <name> [--data <folder>]";
+        + "| judge check <file> --model <name> | judge supersede --model <name> --type <type> [--data <folder>]";
 
     private static void Judge(IReadOnlyList<string> args)
     {
@@ -172,6 +172,12 @@ internal static class QuestRunCommand
                     // Exit 1 where any type fails: the model's answers count only for the types it passed.
                     if (scores.Any(c => !QuestRunJudge.Passes(c.Right, c.Total)))
                         Environment.ExitCode = 1;
+                    return;
+                }
+                case "supersede" when args.Count == 6 && Option("--model") is { } model && Option("--type") is { } type:
+                {
+                    QuestRunJudge.Supersede(root, model, type);
+                    Console.WriteLine($"{model}'s {type} answers no longer count; run quest-run --offline and export to ask the next model.");
                     return;
                 }
                 default:
