@@ -1220,7 +1220,13 @@ quoting it anywhere new.
   story chapter pages' galleries that may be maps with imageinfo, 50 at a time, and downloads them and the bases at
   1,600 px (owner, 2026-12-18), one request at a time and 1.1 s apart, once per file by its SHA-1 into the shared
   cache's `wiki-maps`; their crops stay in the data folder, and nothing of them is in the repository. Only the CLI and
-  its tests use OpenCV (OpenCvSharp4) for it, never a project the app ships.
+  its tests use OpenCV (OpenCvSharp4) for it, never a project the app ships. The check run's judgement queue, the
+  questions code cannot settle from the wiki's words (which objective a line describes, which game zone is a place),
+  is answered by models outside the run: an answer counts only from a model whose latest check on the run's known
+  answers passed (9 of 10), and a place question's only from a person. An unsure answer, or one from a model that
+  fails the check, goes to the next stronger model before any person, and a sure answer of a model that passed
+  supersedes an earlier unsure one; a person sees only what the strongest model still cannot settle (owner,
+  2026-12-18).
   **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
   of an objective's place are shown to players, each with its caption, author and licence (the wiki's CC BY-NC-SA or
   the file's own) and a larger view, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid

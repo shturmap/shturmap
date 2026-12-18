@@ -22,9 +22,9 @@ public sealed class QuestRunJudgeTests : IDisposable
     }
 
     private static (List<QuestFact> Facts, JudgementBook Book, QuestRunManifest Manifest) Run(IEnumerable<JudgementAnswer>? answers = null,
-        string page = "", Dictionary<string, List<GameZone>>? zones = null)
+        string page = "", Dictionary<string, List<GameZone>>? zones = null, JudgementBook? from = null)
     {
-        var book = new JudgementBook(answers ?? []);
+        var book = from ?? new JudgementBook(answers ?? []);
         var manifest = new QuestRunManifest { Run = 1 };
         var facts = QuestRunStory.Facts(QuestRunSpt.Parse(Templates(), MapIds), Spt,
             [new StoryPage(7001, 7101, "Test Chapter (story chapter)", page.Length > 0 ? page : Page("\n"))], Cat(), zones ?? Zones(), manifest, book)
@@ -314,5 +314,47 @@ public sealed class QuestRunJudgeTests : IDisposable
             Assert.Equal("unsure", book.Ask(j)!.Word);
         Assert.Empty(book.Pending);
         Assert.Empty(QuestRunJudge.Read(new QuestRunManifest()).Pending);
+    }
+
+    [Fact]
+    public void Answers_count_only_from_a_model_whose_latest_check_passed_and_a_sure_answer_supersedes_an_unsure_one()
+    {
+        Directory.CreateDirectory(_root);
+        var (_, first, _) = Run();
+        var (visit, talk, zone) = (Line(first, "Locate the radio tower"), Line(first, "Talk to"), Assert.Single(first.Pending, j => j.Type == "zone"));
+        JudgementBook Read(params JudgementAnswer[] answers)
+        {
+            var kept = Path.Combine(_root, $"kept-{Guid.NewGuid():N}.jsonl");
+            File.WriteAllLines(kept, answers.Select(a => JsonSerializer.Serialize(a, QuestRunReader.Json)));
+            var checks = Path.Combine(_root, "checks.jsonl");
+            File.WriteAllLines(checks, new[] { ("weak-model", true), ("strong-model", true), ("weak-model", false), ("stronger-model", true) }
+                .Select(c => new JsonObject { ["model"] = c.Item1, ["run"] = 1, ["right"] = c.Item2 ? 9 : 7, ["total"] = 10, ["passed"] = c.Item2 }.ToJsonString()));
+            var manifest = new QuestRunManifest { Run = 2 };
+            manifest.Items.Add(new SourceItem("judgements", "answers", "h", "h", kept, DateTimeOffset.MinValue, 2));
+            manifest.Items.Add(new SourceItem("judgements", "checks", "c", "c", checks, DateTimeOffset.MinValue, 2));
+            return QuestRunJudge.Read(manifest);
+        }
+
+        // The weak model's latest check failed: its answers do not count, so its questions stay pending.
+        var book = Run(from: Read(Answer(visit, C(7), "weak-model"), Answer(talk, "none", "weak-model"), Answer(visit, "unsure", "strong-model"),
+            Answer(zone, "zone_four", "strong-model"), Answer(zone, "unsure", "stronger-model"))).Book;
+        Assert.Equal([talk.Key], book.Pending.Select(j => j.Key));
+        // Unsure is asked again; a later unsure does not undo a sure answer.
+        Assert.Equal([visit.Key], book.Unsure.Select(j => j.Key));
+        Assert.Equal("zone_four", book.Ask(zone)!.Word);
+        QuestRunJudge.Write(_root, book);
+        Assert.Equal([visit.Key], QuestRunJudge.ReadPending(QuestRunJudge.ReaskPath(_root)).Select(j => j.Key));
+        string[] Exported() => [.. JsonNode.Parse(File.ReadAllText(Path.Combine(QuestRunJudge.PromptsFolder(_root), "export.json")))!["keys"]!.AsObject()
+            .Select(k => k.Key)];
+        QuestRunJudge.Export(_root, 20, null);
+        Assert.Equal([talk.Key], Exported());
+        QuestRunJudge.Export(_root, 20, null, reask: true);
+        Assert.Equal(new[] { talk.Key, visit.Key }.Order(StringComparer.Ordinal), Exported());
+        Assert.Equal(1, QuestRunJudge.Import(_root, Lines(Said(visit.Key, C(7))), "stronger-model"));
+
+        // The stronger model's sure answer supersedes the strong model's unsure one.
+        var settled = Run(from: Read(Answer(visit, "unsure", "strong-model"), Answer(visit, C(7), "stronger-model"))).Book;
+        Assert.Empty(settled.Unsure);
+        Assert.Equal(C(7), settled.Ask(visit)!.Word);
     }
 }

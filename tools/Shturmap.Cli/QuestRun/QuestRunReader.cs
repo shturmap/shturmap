@@ -304,13 +304,15 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
                 Count = text.Split('\n').Count(l => l.Trim().Length > 0),
             });
         }
-        // The model's answers to the judgement queue, kept as read so a replay decides the same.
+        // The model's answers to the judgement queue and the models' known-answer checks, kept as read so a replay
+        // decides the same.
+        foreach (var (key, path) in new[] { ("answers", QuestRunJudge.AnswersPath(root)), ("checks", QuestRunJudge.ChecksPath(root)) })
         {
-            var text = File.Exists(QuestRunJudge.AnswersPath(root)) ? File.ReadAllText(QuestRunJudge.AnswersPath(root)) : "";
+            var text = File.Exists(path) ? File.ReadAllText(path) : "";
             var hash = Hash(text);
-            var kept = Path.Combine(QuestRunJudge.Folder(root), "kept", $"answers.{hash[..16]}.jsonl");
+            var kept = Path.Combine(QuestRunJudge.Folder(root), "kept", $"{key}.{hash[..16]}.jsonl");
             KeepText(kept, text);
-            Use(new SourceItem("judgements", "answers", hash, hash, kept, manifest.StartedAt, manifest.Run)
+            Use(new SourceItem("judgements", key, hash, hash, kept, manifest.StartedAt, manifest.Run)
             {
                 Count = text.Split('\n').Count(l => l.Trim().Length > 0),
             });

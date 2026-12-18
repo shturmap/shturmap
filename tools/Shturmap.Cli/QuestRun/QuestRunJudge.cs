@@ -22,13 +22,18 @@ internal sealed record JudgementAnswer(string Key, string InputHash, JsonNode An
 /// <summary>A question whose right answer the run settles by code, to check a model before it answers the queue.</summary>
 internal sealed record KnownJudgement(Judgement Question, string Answer);
 
-/// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers.</summary>
+/// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers. Of several
+/// answers the last sure one stands, else the last: a sure answer of a stronger model supersedes an unsure one (owner,
+/// 2026-12-18; design §3).</summary>
 internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 {
     private readonly Dictionary<(string, string), JudgementAnswer> _answers = answers
-        .GroupBy(a => (a.Key, a.InputHash)).ToDictionary(g => g.Key, g => g.Last());
+        .GroupBy(a => (a.Key, a.InputHash)).ToDictionary(g => g.Key, g => g.LastOrDefault(a => a.Word != "unsure") ?? g.Last());
 
     public List<Judgement> Pending { get; } = [];
+
+    /// <summary>The questions whose answer is unsure: export --reask asks the next stronger model.</summary>
+    public List<Judgement> Unsure { get; } = [];
     public List<KnownJudgement> Known { get; } = [];
     public int Replayed { get; private set; }
 
@@ -44,6 +49,8 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
         {
             var answer = _answers[(question.Key, question.InputHash)];
             Replayed++;
+            if (answer.Word == "unsure" && Unsure.All(u => u.Key != question.Key))
+                Unsure.Add(question);
             return answer;
         }
         if (Pending.All(p => p.Key != question.Key))
@@ -81,6 +88,8 @@ internal static class QuestRunJudge
     public static string PendingPath(string root) => Path.Combine(Folder(root), "pending.jsonl");
     public static string AnswersPath(string root) => Path.Combine(Folder(root), "answers.jsonl");
     public static string KnownPath(string root) => Path.Combine(Folder(root), "known.jsonl");
+    public static string ChecksPath(string root) => Path.Combine(Folder(root), "checks.jsonl");
+    public static string ReaskPath(string root) => Path.Combine(Folder(root), "reask.jsonl");
     public static string PromptsFolder(string root) => Path.Combine(Folder(root), "prompts");
 
     public static Judgement Make(string type, string scope, string target, JsonObject input, IEnumerable<string> candidates)
@@ -94,10 +103,22 @@ internal static class QuestRunJudge
         return new Judgement($"{type}|{scope}|{target}", type, hash, input, allowed);
     }
 
-    /// <summary>The answers the run's manifest names (a snapshot, so a replay with --as-of gives the same facts).</summary>
-    public static JudgementBook Read(QuestRunManifest manifest) =>
-        new(manifest.Items.FirstOrDefault(i => i.Source == "judgements" && i.Key == "answers") is { } item && File.Exists(item.Path)
-            ? ReadAnswers(item.Path) : []);
+    /// <summary>The answers the run's manifest names (a snapshot, so a replay with --as-of gives the same facts). A
+    /// model's answers count only while its latest known-answer check in the snapshot of checks.jsonl passed; a
+    /// person's always. A manifest without that snapshot (runs before it was taken) replays as it ran.</summary>
+    public static JudgementBook Read(QuestRunManifest manifest)
+    {
+        string? Snapshot(string key) => manifest.Items.FirstOrDefault(i => i.Source == "judgements" && i.Key == key)?.Path;
+        var answers = Snapshot("answers") is { } path && File.Exists(path) ? ReadAnswers(path) : [];
+        if (Snapshot("checks") is { } checks)
+        {
+            var passed = (File.Exists(checks) ? File.ReadLines(checks) : []).Where(l => l.Trim().Length > 0).Select(l => JsonNode.Parse(l)!)
+                .GroupBy(c => c["model"]?.GetValue<string>()).Where(g => g.Last()["passed"]?.GetValue<bool>() == true)
+                .Select(g => g.Key).ToHashSet(StringComparer.Ordinal);
+            answers = answers.Where(a => a.Model == Person || passed.Contains(a.Model)).ToList();
+        }
+        return new(answers);
+    }
 
     public static List<JudgementAnswer> ReadAnswers(string path) => File.Exists(path)
         ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<JudgementAnswer>(l, Json)!).ToList() : [];
@@ -108,11 +129,14 @@ internal static class QuestRunJudge
     public static List<KnownJudgement> ReadKnown(string path) => File.Exists(path)
         ? File.ReadLines(path).Where(l => l.Trim().Length > 0).Select(l => JsonSerializer.Deserialize<KnownJudgement>(l, Json)!).ToList() : [];
 
-    /// <summary>pending.jsonl and known.jsonl of this run, each line a whole question, in key order.</summary>
+    /// <summary>pending.jsonl, reask.jsonl (the unsure ones) and known.jsonl of this run, each line a whole question,
+    /// in key order.</summary>
     public static void Write(string root, JudgementBook book)
     {
         Directory.CreateDirectory(Folder(root));
         File.WriteAllLines(PendingPath(root), book.Pending.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => JsonSerializer.Serialize(j, Json)),
+            new UTF8Encoding(false));
+        File.WriteAllLines(ReaskPath(root), book.Unsure.OrderBy(j => j.Key, StringComparer.Ordinal).Select(j => JsonSerializer.Serialize(j, Json)),
             new UTF8Encoding(false));
         File.WriteAllLines(KnownPath(root), ChooseKnown(book.Known).Select(k => JsonSerializer.Serialize(k, Json)), new UTF8Encoding(false));
     }
@@ -254,11 +278,13 @@ internal static class QuestRunJudge
     /// <summary>
     /// Batch prompt files for the questions not yet answered: about <paramref name="batch"/> questions a file, those
     /// sharing a candidate list together, with the list once. Also the known questions, as known.txt, unmarked. The
-    /// folder is replaced, and export.json keeps each exported key's input hash for the import.
+    /// folder is replaced, and export.json keeps each exported key's input hash for the import. With
+    /// <paramref name="reask"/> the questions answered unsure are asked again, for the next stronger model.
     /// </summary>
-    public static (List<string> Files, long Bytes) Export(string root, int batch, string? type)
+    public static (List<string> Files, long Bytes) Export(string root, int batch, string? type, bool reask = false)
     {
-        var pending = ReadPending(PendingPath(root)).Where(j => j.Type != PlaceJudgement && (type is null || j.Type == type)).ToList();
+        var pending = ReadPending(PendingPath(root)).Concat(reask ? ReadPending(ReaskPath(root)) : []).DistinctBy(j => j.Key)
+            .Where(j => j.Type != PlaceJudgement && (type is null || j.Type == type)).ToList();
         var folder = PromptsFolder(root);
         if (Directory.Exists(folder))
             Directory.Delete(folder, true);
@@ -371,15 +397,16 @@ internal static class QuestRunJudge
     }
 
     /// <summary>
-    /// Appends a model's answers to answers.jsonl after checking every line: its key is a pending question's, its
-    /// answer one the question allows, and its question unchanged since the export (and since the line's own input
+    /// Appends a model's answers to answers.jsonl after checking every line: its key is a pending or unsure question's,
+    /// its answer one the question allows, and its question unchanged since the export (and since the line's own input
     /// hash, where it gives one). Any invalid line rejects the whole file.
     /// </summary>
     public static int Import(string root, string file, string model, DateTimeOffset? at = null)
     {
         if (string.IsNullOrWhiteSpace(model))
             throw new ArgumentException("Name the model with --model.");
-        var pending = ReadPending(PendingPath(root)).ToDictionary(j => j.Key, StringComparer.Ordinal);
+        var pending = ReadPending(PendingPath(root)).Concat(ReadPending(ReaskPath(root))).DistinctBy(j => j.Key)
+            .ToDictionary(j => j.Key, StringComparer.Ordinal);
         var exportPath = Path.Combine(PromptsFolder(root), "export.json");
         var exported = File.Exists(exportPath) ? JsonNode.Parse(File.ReadAllText(exportPath))?["keys"] as JsonObject : null;
         var lines = ReadModelLines(file);
@@ -446,7 +473,7 @@ internal static class QuestRunJudge
         }
         var right = known.Count - wrong.Count;
         Directory.CreateDirectory(Folder(root));
-        File.AppendAllLines(Path.Combine(Folder(root), "checks.jsonl"), [new JsonObject
+        File.AppendAllLines(ChecksPath(root), [new JsonObject
         {
             ["model"] = model, ["run"] = LatestRun(root), ["right"] = right, ["total"] = known.Count, ["passed"] = right >= CheckPass,
             ["at"] = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture),
