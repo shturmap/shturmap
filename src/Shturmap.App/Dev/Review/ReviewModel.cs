@@ -22,6 +22,8 @@ internal sealed record ReviewPlace(string RunsFolder, string WikiCache, bool Dem
 
     public string AnswersFile => Path.Combine(RunsFolder, "answers.jsonl");
 
+    public string FactsFile => Path.Combine(Path.GetDirectoryName(RunsFolder)!, "quest-run", "facts.jsonl");
+
     public string PageFile(long pageId, long revId) => Path.Combine(WikiCache, $"{pageId}-{revId}.json");
 
     public string SiteInfoFile => Path.Combine(WikiCache, "siteinfo.json");
@@ -47,7 +49,15 @@ internal sealed record ReviewClaim(
 {
     public const string OpenRule = "open";
 
-    public bool Open => SettledBy == OpenRule;
+    public bool Open => SettledBy == OpenRule || OpenReasons.Count > 0 || HasOwner;
+
+    public string Rule { get; init; } = "";
+    public string Result { get; init; } = "";
+    public int? ChangedInRun { get; init; }
+    public IReadOnlyList<ReviewOpenReason> OpenReasons { get; init; } = [];
+    public bool HasOwner { get; init; }
+    public bool OwnerChanged { get; init; }
+    public string? Target { get; init; }
 
     /// <summary>For a quest only the wiki has: since when the wiki-check has seen it missing from tarkov.dev (the first run
     /// that found it, carried from run to run); null in other runs and in runs before it was kept.</summary>
@@ -57,6 +67,91 @@ internal sealed record ReviewClaim(
 
     /// <summary>The claims that are decided alike: the same kind of fact with the same pair of values.</summary>
     public string GroupKey => $"{FactKind}\u001f{TarkovDevValue}\u001f{WikiValue}";
+
+    /// <summary>Prefer quest-run's current facts; keep wiki-check's answers and the pre-first-run fallback.</summary>
+    public static List<ReviewClaim> Read(ReviewPlace place)
+    {
+        if (!File.Exists(place.FactsFile))
+            return ReadRuns(place.RunsFolder);
+        var pages = new Dictionary<(long, long), JsonNode?>();
+        var claims = new List<ReviewClaim>();
+        foreach (var line in File.ReadLines(place.FactsFile).Where(l => !string.IsNullOrWhiteSpace(l)))
+        {
+            if (ParseFact(line) is not { } claim)
+                continue;
+            var key = (claim.WikiPageId, claim.WikiRevId);
+            if (!pages.TryGetValue(key, out var page))
+            {
+                var file = place.PageFile(key.WikiPageId, key.WikiRevId);
+                page = File.Exists(file) ? JsonNode.Parse(File.ReadAllText(file)) : null;
+                pages[key] = page;
+            }
+            claims.Add(claim with
+            {
+                WikiTitle = page?["Title"]?.GetValue<string>() ?? claim.WikiTitle,
+                WikiRevTimestamp = page?["Timestamp"]?.GetValue<string>(),
+            });
+        }
+        return claims;
+    }
+
+    /// <summary>A quest-run fact in the card's existing vocabulary. Keep factIndex for the unchanged answers format.</summary>
+    public static ReviewClaim? ParseFact(string line)
+    {
+        if (JsonNode.Parse(line) is not JsonObject o || o["quest"] is null || o["kind"] is null)
+            return null;
+        string S(string name) => o[name]?.GetValue<string>() ?? "";
+        var values = o["values"];
+        var td = values?["tarkovDev"];
+        var wiki = values?["wiki"];
+        var history = values?["history"];
+        var owner = values?["owner"];
+        var rule = S("rule");
+        var relation = S("relation");
+        var reasons = new List<ReviewOpenReason>();
+        if (history?["tarkovDevOut"]?.GetValue<bool>() == true && history?["wikiOut"]?.GetValue<bool>() == true)
+            reasons.Add(ReviewOpenReason.HistoryBoth);
+        if (o["pagesContradict"]?.GetValue<bool>() == true)
+            reasons.Add(ReviewOpenReason.PagesContradict);
+        if (o["differ"]?.GetValue<bool>() == true && S("correction") == "mark only")
+            reasons.Add(ReviewOpenReason.MarkOnly);
+        var notes = new[] { o["notes"], td?["notes"], wiki?["notes"], history?["basis"] }
+            .OfType<JsonArray>().SelectMany(a => a).Select(n => n?.GetValue<string>()).OfType<string>().Distinct().ToList();
+        var file = td?["from"]?.DeepClone();
+        if (file is JsonObject from)
+            from["name"] = from["file"]?.DeepClone();
+        var result = o["result"];
+        var resultValue = result?["value"];
+        var resultText = new[] { td, wiki, values?["game"] }.FirstOrDefault(s => s is not null && JsonNode.DeepEquals(s["value"], resultValue));
+        return new ReviewClaim(S("quest"), S("questName"), S("trader"), S("kind"), o["factIndex"]?.GetValue<int>() ?? 0,
+            SourceText(td), SourceText(wiki), relation switch
+            {
+                "only the wiki" => ReviewFocus.TarkovDevSilent,
+                "only tarkov.dev" => ReviewFocus.WikiSilent,
+                _ => relation,
+            }, rule == "R5 open" ? OpenRule : result?["by"]?.GetValue<string>() ?? rule,
+            S("questName"), wiki?["from"]?["page"]?.GetValue<long>() ?? 0, wiki?["from"]?["rev"]?.GetValue<long>() ?? 0, null,
+            file, td?["from"]?["fingerprint"]?.GetValue<string>() ?? "", notes,
+            S("correction") == "set" ? resultText is null ? ValueText(resultValue) : SourceText(resultText) : null)
+        {
+            Rule = rule,
+            Result = $"{(resultText is null ? ValueText(resultValue) : SourceText(resultText))} ({result?["by"]?.GetValue<string>() ?? ""})",
+            ChangedInRun = o["run"]?.GetValue<int>(), OpenReasons = reasons,
+            HasOwner = owner is not null, OwnerChanged = owner?["changed"]?.GetValue<bool>() == true,
+            Target = o["target"]?.GetValue<string>(),
+        };
+    }
+
+    private static string SourceText(JsonNode? source) => source?["display"]?.GetValue<string>() ?? source?["value"]?.ToJsonString() ?? "";
+
+    private static string ValueText(JsonNode? value) => value switch
+    {
+        null => "none",
+        JsonArray a => a.Count == 0 ? "none" : string.Join("; ", a.Select(ValueText)),
+        JsonValue v when v.TryGetValue<bool>(out var b) => b ? "yes" : "no",
+        JsonValue v when v.TryGetValue<string>(out var s) => s,
+        _ => value.ToJsonString(),
+    };
 
     /// <summary>A line of claims.jsonl, with its place among the quest's claims of its kind; null when it isn't one.</summary>
     public static ReviewClaim? Parse(string line, int index)
@@ -122,13 +217,15 @@ internal sealed record ReviewAnswer(
     /// <summary>A place answer's place (the review's map; ReviewPlaces): null for an answer to a claim.</summary>
     public ReviewPlaceFix? Place { get; init; }
 
+    public string? Target { get; init; }
+
     public FactKey Key => Place is { } p ? new(QuestId, FactKind, 0, p.Key) : new(QuestId, FactKind, FactIndex);
 
     public bool Decides => Answer is TarkovDev or Wiki or Fixed;
 
     public static ReviewAnswer For(ReviewClaim c, string answer, string? value, DateTimeOffset at, string? groupKey = null, int? groupSize = null) =>
         new(c.QuestId, c.QuestName, c.FactKind, c.Index, answer, value, groupKey, groupSize, at, c.WikiTitle, c.WikiRevId, c.WikiRevTimestamp,
-            c.TarkovDevFile?.DeepClone(), c.Fingerprint, c.SettledBy, c.TarkovDevValue, c.WikiValue);
+            c.TarkovDevFile?.DeepClone(), c.Fingerprint, c.SettledBy, c.TarkovDevValue, c.WikiValue) { Target = c.Target };
 
     public string ToLine()
     {
@@ -142,6 +239,8 @@ internal sealed record ReviewAnswer(
         };
         if (Place is not null)
             o["place"] = Place.ToJson();
+        if (Target is not null)
+            o["target"] = Target;
         return o.ToJsonString(new JsonSerializerOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
     }
 
@@ -157,7 +256,7 @@ internal sealed record ReviewAnswer(
                 o["group"]?["key"]?.GetValue<string>(), o["group"]?["size"]?.GetValue<int>(),
                 DateTimeOffset.Parse(S("answeredAt"), System.Globalization.CultureInfo.InvariantCulture), S("wikiTitle"), o["wikiRevId"]?.GetValue<long>() ?? 0,
                 o["wikiRevTimestamp"]?.GetValue<string>(), o["tarkovDevFile"]?.DeepClone(), S("tarkovDevQuestFingerprint"), S("settledBy"),
-                S("tarkovDevValue"), S("wikiValue")) { Place = ReviewPlaceFix.Parse(o["place"]) };
+                S("tarkovDevValue"), S("wikiValue")) { Place = ReviewPlaceFix.Parse(o["place"]), Target = o["target"]?.GetValue<string>() };
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
         {
@@ -207,8 +306,8 @@ internal static class ReviewAnswers
     }
 }
 
-/// <summary>Where a fact stands: no answer, skipped, decided, or decided against an older wiki revision or tarkov.dev
-/// record than the claim's now ("changed since your answer").</summary>
+/// <summary>Where a fact stands: no answer, skipped, decided, or decided against a different pair of source values
+/// ("changed since your answer").</summary>
 internal enum FactState { Unanswered, Skipped, Decided, Changed }
 
 /// <summary>A quest of the queue: its open facts (those the filter shows) and the claims rules settled.</summary>
@@ -245,9 +344,9 @@ internal sealed class ReviewSession
         _append = append;
         _now = now ?? (() => DateTimeOffset.Now);
         _answers = ReviewAnswers.Fold(_lines);
-        Traders = claims.Where(c => c.Open).Select(c => c.Trader).Distinct().OrderBy(TraderOrder).ThenBy(t => t, StringComparer.Ordinal).ToList();
-        Kinds = claims.Where(c => c.Open).Select(c => c.FactKind).Distinct().Order(StringComparer.Ordinal)
-            .Concat(hasPlaces is not null && claims.Any(c => c.Open && hasPlaces(c.QuestId)) ? [WithPlaces] : []).ToList();
+        Traders = claims.Where(Reviewable).Select(c => c.Trader).Distinct().OrderBy(TraderOrder).ThenBy(t => t, StringComparer.Ordinal).ToList();
+        Kinds = claims.Where(Reviewable).Select(c => c.FactKind).Distinct().Order(StringComparer.Ordinal)
+            .Concat(hasPlaces is not null && claims.Any(c => Reviewable(c) && hasPlaces(c.QuestId)) ? [WithPlaces] : []).ToList();
         Build();
         Start();
     }
@@ -298,11 +397,16 @@ internal sealed class ReviewSession
 
     public FactState StateOf(ReviewClaim c) => _answers.GetValueOrDefault(c.Key) switch
     {
-        null => FactState.Unanswered,
+        null => c.HasOwner ? c.OwnerChanged ? FactState.Changed : FactState.Decided : FactState.Unanswered,
         { Decides: false } => FactState.Skipped,
-        var a when a.WikiRevId != c.WikiRevId || a.Fingerprint != c.Fingerprint => FactState.Changed,
+        var a when a.TarkovDevValue != c.TarkovDevValue || a.WikiValue != c.WikiValue => FactState.Changed,
         _ => FactState.Decided,
     };
+
+    public bool Reviewable(ReviewClaim c) => c.Open || _answers.ContainsKey(c.Key);
+
+    public IEnumerable<ReviewOpenReason> ReasonsOf(ReviewClaim c) => (StateOf(c) == FactState.Decided ? [] : c.OpenReasons)
+        .Concat(StateOf(c) == FactState.Changed ? [ReviewOpenReason.Changed] : []);
 
     public ReviewAnswer? AnswerOf(ReviewClaim c) => _answers.GetValueOrDefault(c.Key);
 
@@ -329,12 +433,12 @@ internal sealed class ReviewSession
 
     private void Build()
     {
-        var shown = _claims.Where(c => c.Open && (TraderFilter is null || c.Trader == TraderFilter)
+        var shown = _claims.Where(c => Reviewable(c) && (TraderFilter is null || c.Trader == TraderFilter)
             && (KindFilter is null || c.FactKind == KindFilter || KindFilter == WithPlaces && _hasPlaces?.Invoke(c.QuestId) == true)).ToList();
         var ids = shown.Select(c => c.QuestId).ToHashSet();
         Quests = _claims.Where(c => ids.Contains(c.QuestId))
             .GroupBy(c => c.QuestId)
-            .Select(g => new ReviewQuest(g.Key, g.First().QuestName, g.First().Trader, g.Where(shown.Contains).ToList(), g.Where(c => !c.Open).ToList()))
+            .Select(g => new ReviewQuest(g.Key, g.First().QuestName, g.First().Trader, g.Where(shown.Contains).ToList(), g.Where(c => !Reviewable(c)).ToList()))
             .OrderBy(q => TraderOrder(q.Trader)).ThenBy(q => q.Trader, StringComparer.Ordinal).ThenBy(q => q.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
         _groups = shown.GroupBy(c => c.GroupKey).ToDictionary(g => g.Key, g => g.ToList());

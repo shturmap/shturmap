@@ -188,7 +188,7 @@ review list
 wait 0.5
 snapshot %TEMP%\shturmap-qa\review-facts\r2
 
-# l6 and l7 (900x560): the list with its narrow columns, then a page down.
+# l6 and l7 (900x560): the extra reason-filter row leaves fewer visible rows; the narrow list keeps CHANGED IN RUN.
 review list key esc
 review size 900 560
 wait 1.5
@@ -197,6 +197,50 @@ review list key pagedown
 wait 0.5
 snapshot %TEMP%\shturmap-qa\review-facts\l7
 review list key esc
+review close
+wait 1
+
+# quest-run facts: review demo also wrote this isolated fixture. The original stills exercised claims fallback.
+review open %TEMP%\shturmap-qa\review-facts\data\wiki-check-demo\facts-demo
+review size 1600 900
+wait 2
+review list
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q1
+# The list's arrow keys reach the new columns without extending the script parser's list of column names.
+review list key left
+review list key left
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q-run
+review list key left
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q-result
+review list key left
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q-rule
+# A quest named by the overview can be found; its two history facts count separately on one row.
+review list type "Test Fact History"
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q2
+review list key enter
+wait 1
+snapshot %TEMP%\shturmap-qa\review-facts\q3
+review answer 1
+wait 0.5
+review list
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q4
+review list key enter
+review undo
+review list
+review list key esc
+# A changed pair stays changed; the other answered pair kept its values despite a provenance change.
+review list filter status "Changed since your answer"
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q5
+review list filter status Answered
+wait 0.5
+snapshot %TEMP%\shturmap-qa\review-facts\q6
 review close
 wait 1
 exit

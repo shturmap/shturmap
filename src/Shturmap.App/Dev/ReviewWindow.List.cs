@@ -24,6 +24,7 @@ internal sealed partial class ReviewWindow
     private readonly ComboBox _listStatus = new() { MinWidth = 150 };
     private readonly ComboBox _listTraders = new() { MinWidth = 130 };
     private readonly ComboBox _listKinds = new() { MinWidth = 150 };
+    private readonly ComboBox _listReasons = new() { MinWidth = 180, MaxWidth = 240 };
     private readonly TextBlock _listSearch = new() { FontSize = 13, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _listSummary = new() { FontSize = 12.5, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _listRange = new() { FontSize = 12, HorizontalAlignment = HorizontalAlignment.Right };
@@ -48,9 +49,11 @@ internal sealed partial class ReviewWindow
         (ListColumn.Status, "STATUS", 168), (ListColumn.Trader, "TRADER", 96), (ListColumn.Quest, "QUEST", 0), (ListColumn.Level, "LVL", 38),
         (ListColumn.Open, "OPEN", 46), (ListColumn.Answered, "ANSWERED", 72), (ListColumn.Agree, "AGREE", 52), (ListColumn.Kinds, "KINDS PRESENT", 250),
         (ListColumn.LastAnswered, "LAST ANSWERED", 104), (ListColumn.Page, "WIKI PAGE", 88),
+        (ListColumn.Rule, "RULE", 120), (ListColumn.Result, "RESULT", 230), (ListColumn.ChangedInRun, "CHANGED IN RUN", 116),
     ];
 
-    private static readonly ListColumn[] DropOrder = [ListColumn.Page, ListColumn.LastAnswered, ListColumn.Agree, ListColumn.Answered, ListColumn.Kinds];
+    private static readonly ListColumn[] DropOrder = [ListColumn.Page, ListColumn.LastAnswered, ListColumn.Agree, ListColumn.Answered, ListColumn.Kinds,
+        ListColumn.Result, ListColumn.Rule, ListColumn.ChangedInRun];
 
     private const double QuestMinWidth = 190;
 
@@ -105,6 +108,7 @@ internal sealed partial class ReviewWindow
         Fill(_listTraders, "Trader: all", _allRows.Select(r => r.Trader).Where(t => t.Length > 0).Distinct()
             .OrderBy(ReviewSession.TraderOrder).ThenBy(t => t, StringComparer.Ordinal));
         Fill(_listKinds, "Kind: any", Enum.GetValues<FactProblem>().Where(k => _allRows.Any(r => r.Kinds.Contains(k))).Select(ReviewFocus.Words));
+        Fill(_listReasons, "Open by reason: any", Enum.GetValues<ReviewOpenReason>().Select(ReviewList.Words));
         _listSyncing = false;
         Refilter();
     }
@@ -125,7 +129,9 @@ internal sealed partial class ReviewWindow
         var trader = _listTraders.SelectedIndex > 0 ? _listTraders.SelectedItem as string : null;
         FactProblem? kind = _listKinds.SelectedIndex > 0 && _listKinds.SelectedItem is string k
             ? Enum.GetValues<FactProblem>().First(v => ReviewFocus.Words(v) == k) : null;
-        _rows = ReviewList.Sort(ReviewList.Filter(_allRows, status, trader, kind, _search), _sortBy, _sortDown);
+        ReviewOpenReason? reason = _listReasons.SelectedIndex > 0 && _listReasons.SelectedItem is string why
+            ? Enum.GetValues<ReviewOpenReason>().First(v => ReviewList.Words(v) == why) : null;
+        _rows = ReviewList.Sort(ReviewList.Filter(_allRows, status, trader, kind, _search, reason), _sortBy, _sortDown);
         if (_rows.All(r => r.QuestId != _listQuest))
             _listQuest = _rows.FirstOrDefault()?.QuestId;
     }
@@ -238,7 +244,7 @@ internal sealed partial class ReviewWindow
     {
         if (!_listShown)
             return "The list isn't shown.";
-        var box = which switch { "status" => _listStatus, "trader" => _listTraders, _ => _listKinds };
+        var box = which switch { "status" => _listStatus, "trader" => _listTraders, "reason" => _listReasons, _ => _listKinds };
         var items = (box.ItemsSource as IList<string>) ?? [];
         var at = words.Equals("any", StringComparison.OrdinalIgnoreCase) ? 0
             : items.ToList().FindIndex(i => i.Equals(words, StringComparison.OrdinalIgnoreCase));
@@ -322,6 +328,7 @@ internal sealed partial class ReviewWindow
         foreach (var h in new[] { GridLength.Auto, GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto })
             _list.RowDefinitions.Add(new RowDefinition { Height = h });
 
+        var filters = new StackPanel { Spacing = 6 };
         var controls = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Padding = new Thickness(8, 0, 8, 0) };
         controls.Children.Add(Eyebrow("CHECKED QUESTS", B("InkBrush")));
         controls.Children.Add(new Border
@@ -342,7 +349,20 @@ internal sealed partial class ReviewWindow
             controls.Children.Add(box);
         }
         ToolTipService.SetToolTip(_listStatus, "Only quests of this status (Tab reaches it; Esc goes back to the list)");
-        _list.Children.Add(controls);
+        filters.Children.Add(controls);
+        var reasons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Padding = new Thickness(8, 0, 8, 0) };
+        reasons.Children.Add(Eyebrow("OPEN BY REASON", B("MutedBrush")));
+        _listReasons.SelectionChanged += (_, _) =>
+        {
+            if (_listSyncing)
+                return;
+            Refilter();
+            _listTop = 0;
+            RenderList();
+        };
+        reasons.Children.Add(_listReasons);
+        filters.Children.Add(reasons);
+        _list.Children.Add(filters);
 
         _listSummary.Foreground = B("AmberBrush");
         _listSummary.FontWeight = FontWeights.SemiBold;
@@ -434,7 +454,7 @@ internal sealed partial class ReviewWindow
         _listRange.Text = _rows.Count == 0 ? "" : $"rows {_listTop + 1}–{Math.Min(_rows.Count, _listTop + fits)} of {_rows.Count}";
     }
 
-    private static bool Right(ListColumn c) => c is ListColumn.Level or ListColumn.Open or ListColumn.Answered or ListColumn.Agree;
+    private static bool Right(ListColumn c) => c is ListColumn.Level or ListColumn.Open or ListColumn.Answered or ListColumn.Agree or ListColumn.ChangedInRun;
 
     private static void Columned(Grid grid, List<(ListColumn Column, string Head, double Width)> columns)
     {
@@ -454,7 +474,12 @@ internal sealed partial class ReviewWindow
         Columned(grid, columns);
         for (var i = 0; i < columns.Count; i++)
         {
-            var cell = Cell(row, columns[i].Column);
+            var column = columns[i].Column;
+            var cell = Cell(row, column);
+            if (column is ListColumn.Rule or ListColumn.Result)
+                ToolTipService.SetToolTip(cell, column == ListColumn.Rule ? row.Rule : row.Result);
+            if (column == ListColumn.Open && row.Reasons.Count > 0)
+                ToolTipService.SetToolTip(cell, string.Join(" · ", row.Reasons.Select(r => $"{ReviewList.Words(r.Key)}: {r.Value}")));
             Grid.SetColumn(cell, i);
             grid.Children.Add(cell);
         }
@@ -509,6 +534,12 @@ internal sealed partial class ReviewWindow
                 return new Border { Child = kinds, VerticalAlignment = VerticalAlignment.Center };
             case ListColumn.LastAnswered:
                 return Text(Date(row.LastAnswered), "MutedBrush");
+            case ListColumn.Rule:
+                return Text(row.Rule.Length > 0 ? row.Rule : "—");
+            case ListColumn.Result:
+                return Text(row.Result.Length > 0 ? row.Result : "—");
+            case ListColumn.ChangedInRun:
+                return Text(row.ChangedInRun?.ToString(CultureInfo.InvariantCulture) ?? "—", "MutedBrush", true);
             default:
                 return Text(Date(row.Page), "MutedBrush");
         }

@@ -145,16 +145,20 @@ public sealed class ReviewTests : IDisposable
     }
 
     [Fact]
-    public void A_newer_wiki_revision_or_tarkov_dev_record_makes_an_old_answer_changed_and_waiting_again()
+    public void Only_a_changed_pair_makes_an_old_answer_changed_and_waiting_again()
     {
         var written = new List<ReviewAnswer>();
         Session(Run(), written).Answer(ReviewAnswer.Wiki);
         Assert.Equal(FactState.Decided, Session(Run(), written).StateOf(Run()[3]));
         var newer = Session(Run(revA: 102), written);
-        Assert.Equal(FactState.Changed, newer.StateOf(newer.Quests[0].Facts[0]));
-        Assert.Equal(0, newer.Lit); // it waits again, first on the card
+        Assert.Equal(FactState.Decided, newer.StateOf(newer.Quests[0].Facts[0]));
+        Assert.Equal(1, newer.Lit); // unchanged pair: the next unanswered fact waits
         var other = Session(Run(fingerprintA: "f1"), written);
-        Assert.Equal(FactState.Changed, other.StateOf(other.Quests[0].Facts[0]));
+        Assert.Equal(FactState.Decided, other.StateOf(other.Quests[0].Facts[0]));
+        var moved = Run().Select(c => c.QuestId == "q1" && c.FactKind == "objective maps" ? c with { WikiValue = "Test Map Z" } : c).ToList();
+        var changed = Session(moved, written);
+        Assert.Equal(FactState.Changed, changed.StateOf(changed.Quests[0].Facts[0]));
+        Assert.Equal(0, changed.Lit);
     }
 
     [Fact]
@@ -702,7 +706,7 @@ public sealed class ReviewTests : IDisposable
         session.Answer(ReviewAnswer.Wiki); // Test Quest A: maps
         session.Answer(ReviewAnswer.Wiki); // and kappa: answered
         var stale = claims.First(c => c.QuestId == "q3");
-        written.Add(ReviewAnswer.For(stale with { WikiRevId = 99 }, ReviewAnswer.Wiki, "yes", new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero)));
+        written.Add(ReviewAnswer.For(stale with { WikiRevId = 99, TarkovDevValue = "yes" }, ReviewAnswer.Wiki, "yes", new DateTimeOffset(2026, 1, 1, 9, 0, 0, TimeSpan.Zero)));
         session = Session(claims, written);
 
         var rows = ReviewList.Rows(session).ToDictionary(r => r.Name);

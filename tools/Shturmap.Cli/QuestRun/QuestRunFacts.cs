@@ -11,7 +11,7 @@ namespace Shturmap.Cli.QuestRun;
 /// <summary>S6 and S8 read only the inputs named by the manifest. No HTTP, database or game access.</summary>
 internal static class QuestRunFacts
 {
-    public const int ParserVersion = 2;
+    public const int ParserVersion = 3;
 
     internal static string ReadSource(SourceItem item)
     {

@@ -9,7 +9,9 @@ namespace Shturmap.App.Dev.Review;
 internal enum QuestStatus { Open, NewQuest, MissingOnWiki, Changed, Answered, AllAgree, StoryChapter }
 
 /// <summary>The list's columns, in the order they stand.</summary>
-internal enum ListColumn { Status, Trader, Quest, Level, Open, Answered, Agree, Kinds, LastAnswered, Page }
+internal enum ListColumn { Status, Trader, Quest, Level, Open, Answered, Agree, Kinds, LastAnswered, Page, Rule, Result, ChangedInRun }
+
+internal enum ReviewOpenReason { HistoryBoth, PagesContradict, MarkOnly, Changed }
 
 /// <summary>One row of the list: a quest of the runs with its counts. <paramref name="Open"/> counts open facts without a
 /// standing decision (skipped ones too), <paramref name="Answered"/> those decided (also against an older source),
@@ -17,6 +19,11 @@ internal enum ListColumn { Status, Trader, Quest, Level, Open, Answered, Agree, 
 internal sealed record ReviewListRow(string QuestId, string Name, string Trader, int? Level, QuestStatus Status, int Open, int Answered, int Agree,
     IReadOnlyList<FactProblem> Kinds, DateTimeOffset? LastAnswered, DateTimeOffset? Page)
 {
+    public string Rule { get; init; } = "";
+    public string Result { get; init; } = "";
+    public int? ChangedInRun { get; init; }
+    public IReadOnlyDictionary<ReviewOpenReason, int> Reasons { get; init; } = new Dictionary<ReviewOpenReason, int>();
+
     /// <summary>Whether Enter has a card to open: a quest with an open fact.</summary>
     public bool HasCard => Open + Answered > 0;
 }
@@ -34,7 +41,7 @@ internal static class ReviewList
         foreach (var g in s.Claims.GroupBy(c => c.QuestId))
         {
             var first = g.First();
-            var open = g.Where(c => c.Open).ToList();
+            var open = g.Where(s.Reviewable).ToList();
             var states = open.Select(s.StateOf).ToList();
             var waiting = states.Count(x => x is FactState.Unanswered or FactState.Skipped);
             var answered = states.Count(x => x is FactState.Decided or FactState.Changed);
@@ -46,7 +53,13 @@ internal static class ReviewList
             var last = s.Standing.Values.Where(a => a.QuestId == g.Key && (a.Decides || a.Place is not null)).Select(a => (DateTimeOffset?)a.AnsweredAt).Max();
             rows.Add(new ReviewListRow(g.Key, first.QuestName, first.Trader, level?.Invoke(g.Key) ?? LevelOf(g), status, waiting, answered, g.Count() - open.Count,
                 open.Select(ReviewFocus.KindOf).Distinct().Order().ToList(), last,
-                DateTimeOffset.TryParse(first.WikiRevTimestamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out var page) ? page : null));
+                DateTimeOffset.TryParse(first.WikiRevTimestamp, CultureInfo.InvariantCulture, DateTimeStyles.None, out var page) ? page : null)
+            {
+                Rule = string.Join(" · ", g.Select(c => c.Rule.Length > 0 ? c.Rule : c.SettledBy).Distinct().Order(StringComparer.Ordinal)),
+                Result = string.Join(" · ", g.Where(c => c.Result.Length > 0).Select(c => $"{c.FactKind}: {c.Result}").Distinct()),
+                ChangedInRun = g.Max(c => c.ChangedInRun),
+                Reasons = open.SelectMany(s.ReasonsOf).GroupBy(r => r).ToDictionary(r => r.Key, r => r.Count()),
+            });
         }
         return Sort(rows, ListColumn.Trader, false);
     }
@@ -67,6 +80,14 @@ internal static class ReviewList
         _ => "Story chapter",
     };
 
+    public static string Words(ReviewOpenReason reason) => reason switch
+    {
+        ReviewOpenReason.HistoryBoth => "History rules out both",
+        ReviewOpenReason.PagesContradict => "Pages contradict each other",
+        ReviewOpenReason.MarkOnly => "Sources differ and marked only",
+        _ => "Changed since your answer",
+    };
+
     /// <summary>The rows by one column, the quest's name breaking ties (the trader column: the wiki-check's order of traders).</summary>
     public static IReadOnlyList<ReviewListRow> Sort(IEnumerable<ReviewListRow> rows, ListColumn column, bool descending)
     {
@@ -85,14 +106,19 @@ internal static class ReviewList
             ListColumn.Kinds => By(r => r.Kinds.Count == 0 ? 99 : (int)r.Kinds[0]),
             ListColumn.LastAnswered => By(r => r.LastAnswered ?? DateTimeOffset.MinValue),
             ListColumn.Page => By(r => r.Page ?? DateTimeOffset.MinValue),
+            ListColumn.Rule => By(r => r.Rule, name),
+            ListColumn.Result => By(r => r.Result, name),
+            ListColumn.ChangedInRun => By(r => r.ChangedInRun ?? -1),
             _ => By(r => r.Name, name),
         };
         return sorted.ThenBy(r => r.Name, name).ToList();
     }
 
     /// <summary>The rows the filters keep (null: any) whose quest's name holds the search, case ignored.</summary>
-    public static IReadOnlyList<ReviewListRow> Filter(IEnumerable<ReviewListRow> rows, QuestStatus? status, string? trader, FactProblem? kind, string search) =>
+    public static IReadOnlyList<ReviewListRow> Filter(IEnumerable<ReviewListRow> rows, QuestStatus? status, string? trader, FactProblem? kind, string search,
+        ReviewOpenReason? reason = null) =>
         rows.Where(r => (status is null || r.Status == status) && (trader is null || r.Trader == trader) && (kind is null || r.Kinds.Contains(kind.Value))
+                        && (reason is null || r.Reasons.ContainsKey(reason.Value))
                         && (search.Length == 0 || r.Name.Contains(search, StringComparison.OrdinalIgnoreCase))).ToList();
 
     /// <summary>The line above the list: the rows, then each status with its count, in the statuses' order.</summary>

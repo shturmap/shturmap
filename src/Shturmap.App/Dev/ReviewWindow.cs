@@ -109,7 +109,7 @@ internal sealed partial class ReviewWindow : Window
         _readings.Clear();
         _objectivesOf.Clear();
         _mapQuest = null;
-        var claims = ReviewClaim.ReadRuns(place.RunsFolder);
+        var claims = ReviewClaim.Read(place);
         _claimCount = claims.Count;
         _session = new ReviewSession(claims, ReviewAnswers.Read(place.AnswersFile), a => ReviewAnswers.Append(place.AnswersFile, a), hasPlaces: HasPlaces);
         try
@@ -603,6 +603,9 @@ internal sealed partial class ReviewWindow : Window
         if (s.StateOf(c) == FactState.Changed)
             head.Children.Add(ChangedBadge());
         panel.Children.Add(head);
+
+        if (c.Rule.Length > 0)
+            panel.Children.Add(Note($"{c.Rule} · {c.Result} · changed in run {c.ChangedInRun}"));
 
         var gap = ReviewFocus.IsWikiGap(c);
         var (tdParts, wikiParts) = ReviewFocus.Marks(c);

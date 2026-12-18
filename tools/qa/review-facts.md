@@ -11,10 +11,15 @@ The real runs hold the wiki's text and pictures, which never enter the repositor
 objective maps open with a note that tarkov.dev contradicts itself, Kappa open, three facts agreed; Test Quest Bravo:
 Kappa open, two facts settled; Test Quest Charlie: an open fact of each kind; Test Quest New, which only the wiki has;
 Test Quest Wikiless, which has no wiki page; Test Story Chapter), thirty of a "Test Trader Two" for the list (a third
-with an open level, two answered before, one of them against an older revision), their made-up page sources and two
+with an open level, two answered before, one of them against a different value pair), their made-up page sources and two
 generated placeholder pictures into `<data folder>\wiki-check-demo`, and opens the window on it. The real runs, the shared cache and the real answers are not touched. The pictures stand in the card's browser
 view (WebView2), which loads them from a made-up host mapped to the demo's folder, so the replay needs no network; its
 own data goes to `<data folder>\wiki-check\browser`.
+
+For the quest-run part it also writes a separate `wiki-check-demo\facts-demo\quest-run\facts.jsonl`: seven invented
+facts of six quests, covering every open reason, a changed answer, an unchanged answer with newer provenance, and an
+agreement. The script opens that folder after the original claims replay. Its answers stay in
+`wiki-check-demo\facts-demo\wiki-check\answers.jsonl`.
 
 ## Run it
 
@@ -38,6 +43,7 @@ $app.WaitForExit()
   enough; the window's own sizes are t7 and t8.
 - The answers of the run are in `$qa\data\wiki-check-demo\wiki-check\answers.jsonl`; with `--verbose` the app log
   (`$qa\data\logs`) has "Developer view: review …" for each step with what it said.
+- The quest-run stills are `q1`, `q-run`, `q-result`, `q-rule`, and `q2` … `q6`, under the same replay folder.
 
 ## What each still must show (review.png)
 
@@ -105,12 +111,14 @@ $app.WaitForExit()
   rather than pushing the map up); the place pushed 5 km right ("… It stopped at the map's edge.", the place at the
   map's bounds, out of the framed view: an arrow at the map's edge points to it).
 - **l1** (1600x900): the LIST · L tab lit; CHECKED QUESTS, "Type to search", the filters Status: any, Trader: all,
-  Kind: any; in amber "36 quests · 11 open · 1 new quest · 1 missing on the wiki · 1 changed since your answer · 1
+  Kind: any; a second filter row OPEN BY REASON, "Open by reason: any"; in amber "36 quests · 11 open · 1 new quest · 1 missing on the wiki · 1 changed since your answer · 1
   answered · 20 all agree · 1 story chapter"; the heads STATUS, TRADER ▲ (amber), QUEST, LVL, OPEN, ANSWERED, AGREE,
-  KINDS PRESENT, LAST ANSWERED, WIKI PAGE; Test Quest Alpha's row lit; the Test Trader's quests first, then Test Trader
+  KINDS PRESENT, LAST ANSWERED, RULE, RESULT, CHANGED IN RUN (WIKI PAGE drops at this width); the claims fallback
+  shows its settling rules under RULE and — under RESULT and CHANGED IN RUN. Test Quest Alpha's row lit; the Test Trader's quests first, then Test Trader
   Two's, Test Story Chapter last; each status with its mark (Open filled amber, New quest filled ink, Missing on the
   wiki an outline, Changed since your answer an amber ring, Answered filled green, All agree filled grey), Charlie's
-  kinds DISAGREE, CONTRADICTS, NOT IN TARKOV.DEV, NOT ON WIKI; "rows 1–25 of 36" or as many as fit; the bar's counter
+  kinds DISAGREE, CONTRADICTS, NOT IN TARKOV.DEV, NOT ON WIKI; "rows 1–N of 36", where N is the rows that fit after
+  the added filter row (each row is 26 DIP high); the bar's counter
   "36 of 36 quests", the queue's filters and progress line hidden; the foot shows the list's keys.
 - **l2**: sorted by level, LVL ▲ in amber, the rows without a level (—) first. **l3**: Status: Answered, Test Quest 03
   alone. **l4**: Kind: New quest, not in tarkov.dev, Test Quest New alone. **l5**: "charlie" in the search, Test Quest
@@ -138,9 +146,29 @@ $app.WaitForExit()
   wiki is right (the whole record)", the trader's row lit.
 - **r2**: its trader fixed as "Test Trader Two": the list again, "new" still in its search, Test Quest New Answered,
   LAST ANSWERED today.
-- **l6** (900x560, the search cleared): WIKI PAGE, LAST ANSWERED and AGREE gone, the rest in one line each, nothing
+- **l6** (900x560, the search cleared): only STATUS, TRADER, QUEST, LVL, OPEN, RULE and CHANGED IN RUN fit; both filter rows
+  stay visible; the columns stand in one line each, nothing
   clipped but the quest's name trimmed where long; **l7**: Page Down: the next rows, the selection on the last row
-  shown, "rows … of 36".
+  shown, "rows … of 36". The added filter row reduces the number of visible rows here too.
+- **q1** (1600x900): six rows, "6 quests · 3 open · 1 changed since your answer · 1 answered · 1 all agree", and the
+  reason filter on its own row. Test Fact History has OPEN 2, RULE R5 open, two results of 10 (open), and CHANGED IN RUN 7
+  (its other fact changed in run 6). Test Fact Pages and Test Fact Marked each have OPEN 1. Test Fact Changed has
+  ANSWERED 1 and the changed status; Test Fact Answered has ANSWERED 1 and the answered status; Test Fact Agree has
+  AGREE 1. Hovering History's OPEN count says "History rules out both: 2". The new column cells trim with full rule and
+  result text in their tooltips. **q-run**, **q-result**, **q-rule**: CHANGED IN RUN ▲, RESULT ▲, then RULE ▲ show that
+  the list's arrow keys can sort each new column.
+- **q2**: search "Test Fact History" finds one quest, OPEN 2; **q3**: Enter opens its card with two facts and
+  "R5 open · 10 (open) · changed in run 7" on the lit row. **q4**: after answering its first fact, the same search
+  finds the same row with OPEN 1, ANSWERED 1; the history reason count is now 1. The script then undoes that answer.
+- **q5**: Status: Changed since your answer finds Test Fact Changed alone. **q6**: Status: Answered finds Test Fact
+  Answered alone; changed provenance with the same pair does not make it changed.
+
+For the new reason selector, open the facts fixture again in the developer view with
+`review open %TEMP%\shturmap-qa\review-facts\data\wiki-check-demo\facts-demo`, then `review list`, and choose each
+reason with the mouse or Tab. History rules out both finds History (2 facts); Pages contradict each other finds Pages
+(1); Sources differ and marked only finds Marked (1); Changed since your answer finds Changed (1). Combine a reason
+with the trader, status, kind and search controls, then clear it with "Open by reason: any". This is a manual check:
+the existing script parser accepts only status, trader and kind filters, and its file is outside this change's scope.
 
 Not covered by a still: typing on the real keyboard into the list's search (`list type` adds the words as the
 keyboard's letters do), a click on a column's head or a row, the wheel in the list, the filters' lists open, the

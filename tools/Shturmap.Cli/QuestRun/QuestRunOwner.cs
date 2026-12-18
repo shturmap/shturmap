@@ -60,10 +60,10 @@ internal static class QuestRunOwner
             if (choice is not ("wiki" or "tarkovDev" or "fixed"))
                 return;
             var text = (choice == "fixed" ? answer["value"] : answer[choice == "wiki" ? "wikiValue" : "tarkovDevValue"])?.GetValue<string>() ?? "";
-            changed = answer["tarkovDevValue"]?.GetValue<string>() != f.Values.TarkovDev?.Display
-                || answer["wikiValue"]?.GetValue<string>() != f.Values.Wiki?.Display;
-            var sources = new[] { f.Values.TarkovDev, f.Values.Wiki, previous?.Values.TarkovDev, previous?.Values.Wiki };
-            var known = sources.FirstOrDefault(s => s?.Display == text);
+            changed = answer["tarkovDevValue"]?.GetValue<string>() != Text(f.Values.TarkovDev)
+                || answer["wikiValue"]?.GetValue<string>() != Text(f.Values.Wiki);
+            var sources = new[] { f.Values.TarkovDev, f.Values.Wiki, f.Values.Game, previous?.Values.TarkovDev, previous?.Values.Wiki, previous?.Values.Game };
+            var known = sources.FirstOrDefault(s => s is not null && Text(s) == text);
             value = known is not null ? known.Value?.DeepClone() : ParseValue(f.Kind, text, cat);
         }
         // A moved pair retires an unpinned answer once the two sources agree.
@@ -76,10 +76,14 @@ internal static class QuestRunOwner
         f.Values.Owner = new FactOwner(value, pinned, changed);
     }
 
+    private static string Text(FactSource? source) => source?.Display ?? source?.Value?.ToJsonString() ?? "";
+
     private static JsonNode? ParseValue(string kind, string text, Catalogue cat)
     {
         if (text is "" or "none" or "none (global variable only)")
             return null;
+        if (kind == "zone shape")
+            return JsonNode.Parse(text);
         if (text is "yes" or "no")
             return JsonValue.Create(text == "yes");
         if (int.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var number))

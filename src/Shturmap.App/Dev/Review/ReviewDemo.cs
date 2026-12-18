@@ -177,7 +177,7 @@ internal static class ReviewDemo
         };
         File.WriteAllLines(Path.Combine(run, "claims.jsonl"), claims.Select(c => c.ToJsonString()), new UTF8Encoding(false));
         // Thirty more of a second made-up trader, for the list to sort, filter and scroll: a third with an open level each
-        // (no two alike), the rest all agreed; two answered before the replay, one of them against an older revision.
+        // (no two alike), the rest all agreed; two answered before the replay, one of them against an older value pair.
         var more = Path.Combine(place.RunsFolder, "test-trader-two");
         Directory.CreateDirectory(more);
         var lines = new List<JsonObject>();
@@ -201,13 +201,59 @@ internal static class ReviewDemo
         ReviewAnswers.Append(place.AnswersFile, new[] { 3, 6 }.Select(i =>
         {
             var c = ReviewClaim.Parse(lines[i * 2 - 1].ToJsonString(), 0)!;
-            return ReviewAnswer.For(i == 6 ? c with { WikiRevId = c.WikiRevId - 1 } : c, ReviewAnswer.Wiki, c.WikiValue, answered);
+            return ReviewAnswer.For(i == 6 ? c with { WikiRevId = c.WikiRevId - 1, WikiValue = "2" } : c, ReviewAnswer.Wiki, i == 6 ? "2" : c.WikiValue, answered);
         }));
         File.WriteAllText(place.SiteInfoFile, new JsonObject { ["licence"] = "CC BY-NC-SA (made up for the replay)", ["url"] = "" }.ToJsonString());
 
         Picture(place, "File:Test demo office.png", "Test Quest Alpha", revA, 640, 400, (0x45, 0x46, 0x3F), (0xC9, 0xAD, 0x62));
         Picture(place, "File:Test demo tank.png", "Test Quest Alpha", revA, 640, 480, (0x2A, 0x2B, 0x27), (0x8D, 0xA6, 0x5E));
+        WriteFacts(Path.Combine(root, "facts-demo"));
         return map is { } m ? place with { Tasks = new Dictionary<string, ApiTask> { [QuestA] = Task(m.MapId, m.Bounds) } } : place;
+    }
+
+    // A separate quest-run fixture for the replay's `review open`: the original demo keeps testing claims fallback.
+    private static void WriteFacts(string root)
+    {
+        var place = ReviewPlace.For(root, Path.Combine(root, "cache"));
+        Directory.CreateDirectory(Path.GetDirectoryName(place.FactsFile)!);
+        JsonObject Fact(string quest, string name, string rule, string by, string correction, string kind = "min level", int wiki = 12) => new()
+        {
+            ["fact"] = $"{quest}|{kind}||pve", ["quest"] = quest, ["questName"] = name, ["trader"] = "Test Trader",
+            ["kind"] = kind, ["factIndex"] = 0, ["modes"] = new JsonArray("pve"),
+            ["values"] = new JsonObject
+            {
+                ["tarkovDev"] = new JsonObject { ["value"] = 10, ["display"] = "10", ["from"] = new JsonObject { ["file"] = "pve/tasks", ["fingerprint"] = "test-f1" } },
+                ["wiki"] = new JsonObject { ["value"] = wiki, ["display"] = wiki.ToString(System.Globalization.CultureInfo.InvariantCulture), ["from"] = new JsonObject() },
+            },
+            ["relation"] = wiki == 10 ? "agree" : "differ", ["differ"] = wiki != 10, ["rule"] = rule,
+            ["result"] = new JsonObject { ["value"] = by == "wiki" ? wiki : 10, ["by"] = by },
+            ["correction"] = correction, ["run"] = 7, ["since"] = 5,
+        };
+        var history = Fact("test-history", "Test Fact History", "R5 open", "open", "open");
+        history["values"]!["history"] = new JsonObject { ["tarkovDevOut"] = true, ["wikiOut"] = true, ["basis"] = new JsonArray("Made-up history rules out both") };
+        var secondHistory = history.DeepClone().AsObject();
+        secondHistory["fact"] = "test-history|hand-over count||pve";
+        secondHistory["kind"] = "hand-over count";
+        secondHistory["run"] = 6;
+        var pages = Fact("test-pages", "Test Fact Pages", "R5 open", "open", "open");
+        pages["pagesContradict"] = true;
+        var marked = Fact("test-marked", "Test Fact Marked", "R3 wiki", "wiki", "mark only", "loyalty level");
+        marked["result"]!["value"] = 10;
+        var changed = Fact("test-changed", "Test Fact Changed", "R0 owner", "owner", "none");
+        changed["values"]!["owner"] = new JsonObject { ["value"] = 10, ["pinned"] = false, ["changed"] = true };
+        var answered = Fact("test-answered", "Test Fact Answered", "R0 owner", "owner", "set");
+        answered["values"]!["owner"] = new JsonObject { ["value"] = 12, ["pinned"] = false, ["changed"] = false };
+        answered["result"]!["value"] = 12;
+        var agree = Fact("test-agree", "Test Fact Agree", "R1 agree", "agree", "none", wiki: 10);
+        File.WriteAllLines(place.FactsFile, new[] { history, secondHistory, pages, marked, changed, answered, agree }.Select(f => f.ToJsonString()), new UTF8Encoding(false));
+        var at = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        var changedClaim = ReviewClaim.ParseFact(changed.ToJsonString())!;
+        var answeredClaim = ReviewClaim.ParseFact(answered.ToJsonString())!;
+        ReviewAnswers.Append(place.AnswersFile,
+        [
+            ReviewAnswer.For(changedClaim with { WikiValue = "11" }, ReviewAnswer.TarkovDev, "10", at),
+            ReviewAnswer.For(answeredClaim with { Fingerprint = "test-f0", WikiRevId = 1 }, ReviewAnswer.Wiki, "12", at),
+        ]);
     }
 
     /// <summary>Test Quest Alpha's made-up record on a real map: the ledger's place and the fuel tank's zone at fractions of

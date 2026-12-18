@@ -17,7 +17,8 @@ internal static class QuestRunGame
             .Where(n => n["mapId"] is not null && n["corners"] is JsonArray).ToList() : [];
         var tdSource = manifest.Items.Single(i => i.Source == "tarkov.dev" && i.Key == mode + "/tasks");
         var tdZones = ZoneCompare.Zones(tasks);
-        foreach (var group in tdZones.GroupBy(z => (z.MapId, z.Id)))
+        var indexes = new Dictionary<string, int>();
+        foreach (var group in tdZones.GroupBy(z => (z.MapId, z.Id)).OrderBy(g => g.Key.Id, StringComparer.Ordinal).ThenBy(g => g.Key.MapId, StringComparer.Ordinal))
         {
             var matches = game.Where(g => g["id"]?.GetValue<string>() == group.Key.Id && g["mapId"]?.GetValue<string>() == group.Key.MapId).ToList();
             var tdShape = Shapes(group.Select(td => Shape(td.Outline, td.Top, td.Bottom)));
@@ -35,11 +36,13 @@ internal static class QuestRunGame
             var same = distance <= ZoneCompare.Tolerance;
             foreach (var quest in group.SelectMany(td => td.Tasks).Distinct())
             {
+                var index = indexes.GetValueOrDefault(quest);
+                indexes[quest] = index + 1;
                 var f = new QuestFact
                 {
                     Fact = $"{quest}|zone shape|{group.Key.MapId}:{group.Key.Id}|{mode}", Quest = quest, QuestName = cat.QuestName(quest),
                     Trader = cat.TraderNames.GetValueOrDefault(cat.Quests.GetValueOrDefault(quest)?.TraderId ?? "", ""),
-                    Kind = "zone shape", Target = group.Key.Id, Modes = [mode], GameEquivalent = same,
+                    Kind = "zone shape", Target = group.Key.Id, FactIndex = index, Modes = [mode], GameEquivalent = same,
                     MarkOnly = matches.Count > 0 && !same && distance <= ZoneShipTolerance,
                     Values = new FactValues
                     {
