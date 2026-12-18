@@ -91,6 +91,23 @@ public sealed class RaidDetails
         return held.QuestId;
     }
 
+    private (string Quest, object Details)? _kept;
+
+    /// <summary>
+    /// The details to show of <paramref name="quest"/>: the fresh ones where they could be made, kept while it is pinned;
+    /// where the catalogue has dropped the pinned quest (<paramref name="fresh"/> null), its last accepted details (§8,
+    /// *When it is decided again*: a pin keeps its last accepted quest details if the catalogue removes its id).
+    /// </summary>
+    public T? DetailsOf<T>(string quest, T? fresh) where T : class
+    {
+        if (fresh is not null)
+        {
+            _kept = quest == Pinned ? (quest, fresh) : null;
+            return fresh;
+        }
+        return quest == Pinned && _kept is { } kept && kept.Quest == quest ? kept.Details as T : null;
+    }
+
     /// <summary>A quest's book, a strip tab or Pin: that quest is held until Unpin or the raid's end; the details open.</summary>
     public void Pin(string questId)
     {
@@ -103,6 +120,7 @@ public sealed class RaidDetails
     public void Unpin()
     {
         Pinned = null;
+        _kept = null;
         _incumbent = null;
     }
 
@@ -123,6 +141,7 @@ public sealed class RaidDetails
     public void End()
     {
         Pinned = null;
+        _kept = null;
         Closed = false;
         Opened = false;
         _incumbent = null;

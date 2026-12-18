@@ -62,9 +62,9 @@ before. The rulings this slice made stand under *As built* in §6.
 choice of `RaidDetails` (the rail 440 DIP, the head, NEXT and EXIT, the mode band, the quest strip wrapping into rows, the
 quest, Nearest and Pinned, Quest details on the map and the raid card's books, focus, the open, close and quest-change
 motions of §12 and the texts of §13), and §9's briefs and §10's pictures in the details out of a raid and in the raid's
-rail, with the larger view, the credits and the offline lines. The rulings this made stand under *As built* in §8 and
-§10. Not built yet: the strip's tabs travelling (§12), the details' sources line (§7), and a pin keeping its last details
-when the catalogue drops its quest (§8).
+rail, with the larger view, the credits and the offline lines; the strip's tabs travelling and the shadow on long moves
+(§12); the details' sources line and Sources differ (§7); a pin keeping its last details when the catalogue drops its
+quest (§8). The rulings this made stand under *As built* in §7, §8 and §10.
 
 **Answers and the goal graph** (owner, 2026-12-18, from the quests mock-up v4, after four rounds that day): the list
 leads; a question turns it into its complete answer; a goal graph in the middle explains an answer that branches or
@@ -643,6 +643,12 @@ focus. Explicit picture closing returns focus to its thumbnail when it still exi
 Automatic changes never take focus from another pane. Narrator gets a polite `Quest details: {quest}` announcement
 on a quest handoff, not on every distance update *(build ruling)*.
 
+**As built, sources** *(build ruling, 2026-12-18)*: `Where this comes from` stands above `Wiki page ↗` once a corrections
+file was accepted; its words name each picture's uploader where §13 says author, following the owner's credit of
+2026-12-18 (§10). A Sources differ mark and line close their objective's block, before its pictures; a prerequisite's,
+the level's or the keys' close Needs (not shown while the quest stands in the answer); one whose objective the details
+don't show stands after the objectives. In a raid only the objectives' marks show, across the row under the distance.
+
 **Build order** *(build ruling)*: implement the view over the app's existing task, offer and progress data first.
 The corrections-dependent content in §11 ships only with that deliverable and its runtime contract; do not create
 a second file, endpoint or guessed wire schema for this view. That deliverable must define the version, address,
@@ -801,8 +807,9 @@ slot or substitute place line in the compact form. No page or picture ever rotat
 objectives or a larger picture scroll inside the details.
 
 **As built, the raid** *(build ruling, 2026-12-18)*: where §8, §12 and §13 are silent:
-- *The head while open*: the map's name and side at its left, the clock at its right; the RAID heading, the hint, the MAP
-  list and the trader strip give way with the lists. The lists stay under the details while they slide in and are hidden
+- *The head while open*: the map's name and side at its left, the clock at its right, on a plain `Panel` band without the
+  card's frame, as the visual contract draws it; the RAID heading, the hint, the MAP list and the trader strip give way
+  with the lists. Section heads and the mode word stay in capitals, as §8 and DESIGN.md's type roles decide. The lists stay under the details while they slide in and are hidden
   once they stand; a closing shows them before the details slide out.
 - *Where*: the data names an objective's maps, not a place's name, so the line under an objective is the quest card's
   (its maps, or nothing where its text names them). Without a place on this map an objective says `After raid` for a
@@ -813,6 +820,8 @@ objectives or a larger picture scroll inside the details.
 - *Done objectives* unfold and fold with a click on their row, kept while the quest stays shown.
 - *The strip* names each quest by the data's name; a tab's least width is its longest word, so a long name wraps within
   its tab and tabs wrap into rows.
+- *A pin's last details*: where the catalogue drops the pinned quest, its last details stay, without distances, until
+  Unpin or the raid's end.
 - *The quest changing*: the new contents rise from 6 DIP below over 220 ms (in-out) while the old fade over them in 132 ms
   (out); with effects off and in a still both stand at once.
 
@@ -976,7 +985,9 @@ details and the list's re-orders (travel, entry from 6 DIP below, leaving rows f
 travelling more than 8 DIP drawn above). *As built in slice 2*: another quest in the web (tiles, heads and `+ n more`
 that stay travel from where they were drawn, the scroll's change included; new ones come in from 6 DIP below; leaving
 ones fade where they stood; the lines wait hidden for the travel and fade in). A live update and a new size of the
-web's place stand at once. Not yet built: the travelling row's and tile's shadow beyond 60 DIP. Rows outside the
+web's place stand at once. *As built in a raid* (2026-12-18): the raid details' open and close slides, the quest's
+change, the strip's tabs travelling, and the shadow beyond 60 DIP for rows, tiles and tabs (a sprite of the element's own
+ground under its contents, for the travel only). Rows outside the
 list's viewport and the screens beside it stand at once. Plan and Desk keep today's immediate
 replacement of map/desk and rail contents (DESIGN.md, "The stash desk", *When the desk comes and goes*), and their
 switch changes at once *(spec ruling, 2026-12-18)*.

@@ -156,6 +156,10 @@ web's edges may cut tiles where it scrolls.
   lines each ending in an Amber [n], "From the wiki · CC BY-NC-SA 3.0"; under the first objective two drawn pictures side
   by side at 16 : 9 in LineStrong frames, each with its caption and "Picture: {uploader}, Escape from Tarkov Wiki ·
   {licence}" (the second without its licence, its caption the file's title); under the second objective one picture.
+  The made-up differences: under the first counted objective, before its pictures, the framed mark "SOURCES DIFFER · THE
+  WIKI SAYS n" in Ink and under it, behind a hairline, "Wiki n · tarkov.dev m · showing the wiki's", always shown, no
+  chevron; closing NEEDS the "or" prerequisite's mark and line ending "showing tarkov.dev's". Above WIKI PAGE ↗, WHERE
+  THIS COMES FROM and its words.
 - `picture-large`: the first picture in the details' place: "Chemical - Part 4 · picture 1 of 2" with CLOSE, the picture
   across the width, its caption, credit, OPEN ON THE WIKI ↗ and the objective's line; the web unchanged.
 - `pictures-loading`: each frame "Loading picture…" in Muted (a still draws no sweep); captions and credits kept.
@@ -169,8 +173,9 @@ web's edges may cut tiles where it scrolls.
   (off) and Close details, and "Waiting for your position"; no Quest details on the map.
 - `raid-nearest`: a position: the strip's tabs (the shown first, its 3 DIP Ink foot line, After, the picks), the shown
   quest's head with its portrait, "{trader} · Active · from the game log", its brief, OPEN OBJECTIVES with "Fix n s ago",
-  each placed objective's distance in Amber 22 over its direction, BRING, LANDMARKS two to a row at 64 DIP. Nothing
-  scrolls sideways; a strip that doesn't fit wraps into rows.
+  each placed objective's distance in Amber 22 over its direction, BRING, LANDMARKS two to a row at 64 DIP. The head a
+  plain band on Panel. A made-up count difference under its objective, across the row under the distance, always open;
+  no prerequisite's mark. Nothing scrolls sideways; a strip that doesn't fit wraps into rows.
 - `raid-pinned`: the second tab clicked: PINNED with the pin mark on Raised with its Ink bar, Unpin, the tab PINNED, the
   name bold.
 - `raid-picture-large`: Chemical - Part 4 pinned, its first landmark in the quest's place: the head with CLOSE, the

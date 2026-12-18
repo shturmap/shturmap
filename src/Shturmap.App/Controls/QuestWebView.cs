@@ -369,7 +369,15 @@ internal sealed partial class QuestWebView : Grid
             (travel.X, travel.Y) = (dx, dy);
             element.Opacity = 1;
             Canvas.SetZIndex(element, Math.Sqrt(dx * dx + dy * dy) > Raise ? 1 : 0);
-            QuestMotion.Run(element, 0, 0, 1, 280, QuestMotion.InOut, done: () => Canvas.SetZIndex(element, 0));
+            // Beyond 60 DIP it casts a shadow for the travel only (§12).
+            if (Math.Sqrt(dx * dx + dy * dy) > QuestMotion.ShadowBeyond && element is ILiftable lifted)
+                QuestMotion.Lift(lifted);
+            QuestMotion.Run(element, 0, 0, 1, 280, QuestMotion.InOut, done: () =>
+            {
+                Canvas.SetZIndex(element, 0);
+                if (element is ILiftable landed)
+                    QuestMotion.Drop(landed.LiftHost);
+            });
         }
         QuestMotion.Stop(_lines);
         _lines.Opacity = 0;
@@ -575,8 +583,12 @@ internal sealed partial class QuestWebView : Grid
     /// 1.5 DIP Amber outline; active: a LineStrong frame; a search match and the pointer: the linked fill. Done: name and
     /// glyph Muted; failed: name Muted.
     /// </summary>
-    private sealed partial class QuestTile : Button
+    private sealed partial class QuestTile : Button, ILiftable
     {
+        public Panel LiftHost => (Panel)_frame.Child;
+
+        public Windows.UI.Color LiftGround => (_frame.Background as SolidColorBrush)?.Color ?? Microsoft.UI.Colors.Black;
+
         private readonly Border _frame = new() { BorderThickness = new Thickness(1) };
         private readonly Rectangle _tint = new() { Fill = Res("LinkBrush"), IsHitTestVisible = false };
         private readonly KindGlyph _glyph = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };

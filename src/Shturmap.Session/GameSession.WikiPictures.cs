@@ -22,6 +22,12 @@ public sealed partial class GameSession
     public RaidBrief? QuestBrief(GameData data, string quest) =>
         MadeUpBrief(quest) ?? data.RaidBrief(quest, Shturmap.Core.UiLanguage.Code);
 
+    /// <summary>Whether the details name where their facts come from: once a corrections file was accepted (§7, §11).</summary>
+    public bool QuestSourcesNamed(GameData data) => MadeUpDifferences("") is not null || data.QuestCorrections is { Problem: null };
+
+    /// <summary>The quest's facts the wiki and tarkov.dev disagree on, from the corrections file (§7.4).</summary>
+    public IReadOnlyList<SourcesDifference> QuestSourcesOf(GameData data, string quest) => MadeUpDifferences(quest) ?? QuestSources.Of(data, quest);
+
     /// <summary>The wiki's picture sets of the quest's objectives' places (§10).</summary>
     public IReadOnlyList<QuestPictureSet> QuestPictureSets(GameData data, string quest) => MadeUpPictureSets(quest) ?? data.PictureSets(quest);
 
@@ -54,6 +60,8 @@ public sealed partial class GameSession
 
     private IReadOnlyList<QuestPictureSet>? MadeUpPictureSets(string quest) => DevWiki?.Sets(quest);
 
+    private IReadOnlyList<SourcesDifference>? MadeUpDifferences(string quest) => DevWiki is { } dev ? dev.Differences(quest) ?? [] : null;
+
     private (Func<QuestPicture, PictureLoad?> Load, bool Offline)? MadeUpPictureLoads() => DevWiki is { } dev ? (dev.Load, dev.Offline) : null;
 
     /// <summary>The developer script's made-up briefs and pictures ("wiki demo"), in place of the corrections file's.</summary>
@@ -73,6 +81,8 @@ public sealed partial class GameSession
     private static RaidBrief? MadeUpBrief(string quest) => null;
 
     private static IReadOnlyList<QuestPictureSet>? MadeUpPictureSets(string quest) => null;
+
+    private static IReadOnlyList<SourcesDifference>? MadeUpDifferences(string quest) => null;
 
     private static (Func<QuestPicture, PictureLoad?> Load, bool Offline)? MadeUpPictureLoads() => null;
 #endif

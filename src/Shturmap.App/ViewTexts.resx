@@ -1216,4 +1216,12 @@
     <value>Quest details: {quest}</value>
     <comment>Quest view in a raid, said to screen readers when the details show another quest by themselves. {quest}: the quest's name.</comment>
   </data>
+  <data name="QuestsDetailsSourcesHead" xml:space="preserve">
+    <value>Where this comes from</value>
+    <comment>Quest view, the chosen quest's details: the heading over where its facts come from (shown in capitals).</comment>
+  </data>
+  <data name="QuestsDetailsSources" xml:space="preserve">
+    <value>Your own games first, then the wiki, then tarkov.dev; places from the game's own files count as your games do. Where they disagree, it says Sources differ and which is shown. Pictures from the wiki, each with its uploader and licence.</value>
+    <comment>Quest view, the chosen quest's details, under WHERE THIS COMES FROM: which source wins where they disagree, and that the wiki's pictures carry their credits.</comment>
+  </data>
 </root>

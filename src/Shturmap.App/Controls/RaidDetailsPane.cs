@@ -23,7 +23,12 @@ public sealed record RaidTabItem(string QuestId, string Name, RaidTabLabel Label
 /// <param name="Instead">In the distance's place where it has none: After raid, Anywhere or another map's name.</param>
 /// <param name="DoneLine">A done objective's line: ticked by the player, with its day, or Done.</param>
 public sealed record RaidObjectiveRow(string ObjectiveId, ObjectiveKind Kind, string Text, string Where, string Distance, string Direction,
-    string Instead, string DoneLine = "");
+    string Instead, string DoneLine = "")
+{
+    /// <summary>Its facts the sources disagree on: mark and line always shown, across the row (§8, DESIGN.md "Screen
+    /// anatomy", *Sources differ in a raid*).</summary>
+    public IReadOnlyList<SourcesDifference> Differences { get; init; } = [];
+}
 
 /// <summary>A thing to bring for the shown quest: its cell, its name with the count, and what it is for.</summary>
 public sealed record RaidBringRow(string ItemId, string? PictureId, string? Glyph, string Text, string Why);
@@ -338,6 +343,15 @@ public sealed partial class RaidDetailsPane : Grid
     // with a 3 DIP Ink line along its foot, the others Muted. A click, Enter or Space pins its quest.
     private void ShowStrip(IReadOnlyList<RaidTabItem> tabs)
     {
+        // Where each tab is drawn now, for those that stay to travel from there (§12).
+        var before = new Dictionary<string, Point>(StringComparer.Ordinal);
+        foreach (var old in _strip.Children.OfType<StripTab>())
+        {
+
+            var at = old.TransformToVisual(_strip).TransformPoint(new Point(0, 0));
+            before[(string)old.Tag] = at;
+            QuestMotion.Stop(old);
+        }
         _strip.Children.Clear();
         _strip.Visibility = tabs.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
         foreach (var tab in tabs)
@@ -371,7 +385,7 @@ public sealed partial class RaidDetailsPane : Grid
                 SetColumnSpan(foot, 2);
                 grid.Children.Add(foot);
             }
-            var button = new Button
+            var button = new StripTab(grid)
             {
                 Content = grid, Padding = new Thickness(0), BorderThickness = new Thickness(0), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch, CornerRadius = new CornerRadius(0),
@@ -384,6 +398,38 @@ public sealed partial class RaidDetailsPane : Grid
             StripPanel.SetLongestWord(button, name);
             _strip.Children.Add(button);
         }
+        if (!Motion || before.Count == 0)
+            return;
+        // Tabs that stay travel to their new places over 280 ms (in-out); a long way, above the rest, with a shadow (§12).
+        _strip.UpdateLayout();
+        foreach (var tab in _strip.Children.OfType<StripTab>())
+        {
+            if (!before.TryGetValue((string)tab.Tag, out var was))
+                continue;
+            var now = tab.TransformToVisual(_strip).TransformPoint(new Point(0, 0));
+            var (dx, dy) = (was.X - now.X, was.Y - now.Y);
+            if (Math.Abs(dx) < 0.5 && Math.Abs(dy) < 0.5)
+                continue;
+            var shift = QuestMotion.Shift(tab);
+            (shift.X, shift.Y) = (dx, dy);
+            var far = Math.Sqrt(dx * dx + dy * dy);
+            Canvas.SetZIndex(tab, far > 8 ? 1 : 0);
+            if (far > QuestMotion.ShadowBeyond)
+                QuestMotion.Lift(tab);
+            QuestMotion.Run(tab, 0, 0, null, 280, QuestMotion.InOut, done: () =>
+            {
+                Canvas.SetZIndex(tab, 0);
+                QuestMotion.Drop(tab.LiftHost);
+            });
+        }
+    }
+
+    // A tab of the strip: lifted on its rail's ground while it travels far.
+    private sealed partial class StripTab(Grid face) : Button, ILiftable
+    {
+        public Panel LiftHost => face;
+
+        public Windows.UI.Color LiftGround => (Wiki.Brush("RailBrush") as SolidColorBrush)?.Color ?? Microsoft.UI.Colors.Black;
     }
 
     private static string LabelOf(RaidTabLabel label) => label switch
@@ -534,6 +580,19 @@ public sealed partial class RaidDetailsPane : Grid
         }
         SetColumn(right, 2);
         grid.Children.Add(right);
+        // Its Sources differ under its text and need, across the line's width, under the distance too.
+        if (row.Differences.Count > 0)
+        {
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            var marks = new StackPanel();
+            foreach (var d in row.Differences)
+                marks.Children.Add(new SourcesDifferView(d));
+            SetRow(marks, 1);
+            SetColumn(marks, 1);
+            SetColumnSpan(marks, 2);
+            grid.Children.Add(marks);
+        }
         Linked.SetObjective(grid, row.ObjectiveId);
         return grid;
     }

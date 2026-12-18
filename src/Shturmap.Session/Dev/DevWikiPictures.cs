@@ -34,6 +34,7 @@ public sealed class DevWikiPictures
     private readonly Dictionary<string, RaidBrief> _briefs = new(StringComparer.Ordinal);
     private readonly Dictionary<string, IReadOnlyList<QuestPictureSet>> _sets = new(StringComparer.Ordinal);
     private readonly Dictionary<string, string> _paths = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, IReadOnlyList<SourcesDifference>> _differences = new(StringComparer.Ordinal);
 
     public DevPictureState State { get; set; } = DevPictureState.Shown;
 
@@ -78,10 +79,25 @@ public sealed class DevWikiPictures
                 sets.Add(new QuestPictureSet(quest, objective.Id, place, pictures));
             }
             _sets[quest] = sets;
+            // Made-up differences: the first counted objective's count, the wiki's shown, and where the quest needs another,
+            // an "or" only marked, in the details' words (docs/QUESTVIEW.md §7.4).
+            var differences = new List<SourcesDifference>();
+            if ((task.Objectives ?? []).FirstOrDefault(o => o.Count is > 0) is { Count: { } count } counted)
+                differences.Add(new(counted.Id, "count", SessionTexts.SourcesDifferMark(value: (count + 2).ToString()),
+                    SessionTexts.SourcesDifferNumberWiki(wiki: (count + 2).ToString(), tarkovDev: count.ToString())));
+            if (task.TaskRequirements is [{ Task: { } need }, ..] && data.Tasks.TryGetValue(need, out var needed))
+            {
+                var or = needed.Name + SessionTexts.QuestViewOr + "Made-up Quest";
+                differences.Add(new(null, "unlockedBy", SessionTexts.SourcesDifferMark(value: or),
+                    SessionTexts.SourcesDifferWordsTarkovDev(wiki: or, tarkovDev: needed.Name)));
+            }
+            _differences[quest] = differences;
         }
     }
 
     public RaidBrief? Brief(string quest) => _briefs.GetValueOrDefault(quest);
+
+    public IReadOnlyList<SourcesDifference>? Differences(string quest) => _differences.TryGetValue(quest, out var d) ? d : null;
 
     public IReadOnlyList<QuestPictureSet>? Sets(string quest) => _sets.TryGetValue(quest, out var sets) ? sets : null;
 

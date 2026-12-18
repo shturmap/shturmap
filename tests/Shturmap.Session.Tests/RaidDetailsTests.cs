@@ -109,4 +109,22 @@ public class RaidDetailsTests
         // No position yet: no shown quest, no After.
         Assert.Equal(["q-p1", "q-p2"], RaidDetails.Strip(null, null, picks, complete, []).Select(t => t.QuestId));
     }
+
+    [Fact]
+    public void A_pin_keeps_its_last_details_when_the_catalogue_drops_its_quest()
+    {
+        var raid = new RaidDetails();
+        Assert.Equal("fresh", raid.DetailsOf("q1", "fresh"));
+        Assert.Null(raid.DetailsOf("q1", (string?)null)); // not pinned: nothing kept
+        raid.Pin("q1");
+        Assert.Equal("pinned", raid.DetailsOf("q1", "pinned"));
+        Assert.Equal("pinned", raid.DetailsOf("q1", (string?)null)); // dropped from the catalogue: the last accepted
+        Assert.Null(raid.DetailsOf("q2", (string?)null));
+        raid.Unpin();
+        Assert.Null(raid.DetailsOf("q1", (string?)null));
+        raid.Pin("q1");
+        raid.DetailsOf("q1", "again");
+        raid.End();
+        Assert.Null(raid.DetailsOf("q1", (string?)null));
+    }
 }

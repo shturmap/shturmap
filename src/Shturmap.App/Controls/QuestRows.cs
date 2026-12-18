@@ -255,7 +255,15 @@ internal sealed partial class QuestRows : Grid
             QuestMotion.Stop(element);
             QuestMotion.Shift(element).Y = travel;
             Canvas.SetZIndex(element, Math.Abs(travel) > Raise ? 1 : 0);
-            QuestMotion.Run(element, null, 0, 1, 280, QuestMotion.InOut, done: () => Canvas.SetZIndex(element, 0));
+            // Beyond 60 DIP it casts a shadow for the travel only (§12).
+            if (Math.Abs(travel) > QuestMotion.ShadowBeyond && element is ILiftable lifted)
+                QuestMotion.Lift(lifted);
+            QuestMotion.Run(element, null, 0, 1, 280, QuestMotion.InOut, done: () =>
+            {
+                Canvas.SetZIndex(element, 0);
+                if (element is ILiftable landed)
+                    QuestMotion.Drop(landed.LiftHost);
+            });
         }
     }
 
@@ -425,8 +433,13 @@ internal sealed partial class QuestRows : Grid
     /// state mark, and in Active the trader's portrait; under the name its notes (Could start, objectives on the chosen
     /// map), or in an answer its lines (§6, *Rows*). Raised while chosen, the linked tint under the pointer; on an
     /// answer's longest remaining chain a 3 DIP Amber bar at its left.</summary>
-    private sealed partial class QuestRowButton : Button
+    private sealed partial class QuestRowButton : Button, ILiftable
     {
+        public Panel LiftHost => _ground;
+
+        // Its ground while lifted: Raised when chosen, else the rail's.
+        public Windows.UI.Color LiftGround => (_ground.Background as SolidColorBrush ?? Brush("RailBrush") as SolidColorBrush)?.Color ?? Microsoft.UI.Colors.Black;
+
         private readonly Grid _ground = new();
         private readonly Rectangle _tint = new() { Fill = Brush("LinkBrush"), Opacity = 0, IsHitTestVisible = false };
         private readonly Rectangle _chain = new() { Width = 3, Fill = Brush("AmberBrush"), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };

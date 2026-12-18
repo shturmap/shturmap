@@ -180,10 +180,15 @@ public sealed partial class MainWindow
             .Concat(placed.Where(o => !s.Picks.Contains(o.QuestId)).OrderBy(o => o.Distance))
             .Select(o => o.QuestId).ToList();
         var tabs = RaidDetails.Strip(shown, _raidDetails.Pinned, picks, complete, next)
-            .Select(t => new RaidTabItem(t.QuestId, data?.Tasks.GetValueOrDefault(t.QuestId)?.Name ?? t.QuestId, t.Label,
+            .Select(t => new RaidTabItem(t.QuestId, data?.Tasks.GetValueOrDefault(t.QuestId)?.Name ?? _raidDetails.DetailsOf<RaidQuestModel>(t.QuestId, null)?.Name ?? t.QuestId, t.Label,
                 t.PickSlot is { } slot ? Linked.PickBrush(slot) : Resource("AmberBrush"), t.QuestId == shown))
             .ToList();
-        var quest = shown is not null && data is not null ? RaidQuestOf(s, data, shown, _raidDetails.Pinned == shown, compact) : null;
+        var fresh = shown is not null && data is not null ? RaidQuestOf(s, data, shown, _raidDetails.Pinned == shown, compact) : null;
+        // A pin keeps its last details where the catalogue dropped its quest; only objectives still valid get live
+        // readouts, so the kept ones have none (§8).
+        var quest = shown is null ? null : _raidDetails.DetailsOf(shown, fresh) is { } kept && fresh is null
+            ? kept with { Open = kept.Open.Select(o => o with { Distance = "", Direction = "", Instead = "" }).ToList(), FixAge = "" }
+            : fresh;
         var message = quest is not null ? null
             : !hasMapObjective && _raidDetails.Pinned is null ? ViewTexts.RaidDetailsEmpty
             : ViewTexts.RaidDetailsWaiting;
@@ -211,6 +216,8 @@ public sealed partial class MainWindow
         var age = s.RaidFix is { } fix ? FixAge.Of(fix.At, DateTime.Now) : (TimeSpan?)null;
         var fresh = age < FreshFix;
         var rows = new List<RaidObjectiveRow>();
+        // A prerequisite's mark never shows in a raid: only the objectives' (DESIGN.md, "Screen anatomy", *Raid*).
+        var differences = _session.QuestSourcesOf(data, questId).Where(d => d.Objective is not null).ToList();
         var doneRows = new List<RaidObjectiveRow>();
         foreach (var o in card.Objectives)
         {
@@ -237,7 +244,10 @@ public sealed partial class MainWindow
                 : o.Kind == ObjectiveKind.Trader ? ViewTexts.RaidDetailsAfterRaid
                 : maps.Count == 0 || here is not null || s.RaidMap is { } raidMap && maps.Contains(raidMap.Id) ? ViewTexts.RaidDetailsAnywhere
                 : string.Join(", ", maps.Select(m => data.Maps.GetValueOrDefault(m)?.Name).OfType<string>().Distinct());
-            rows.Add(new RaidObjectiveRow(o.ObjectiveId, o.Kind, o.Text, o.Where, distance, direction, instead));
+            rows.Add(new RaidObjectiveRow(o.ObjectiveId, o.Kind, o.Text, o.Where, distance, direction, instead)
+            {
+                Differences = differences.Where(d => d.Objective == o.ObjectiveId).ToList(),
+            });
         }
         // Placed objectives first, nearest first; the rest after them in the card's order.
         rows = rows.OrderBy(r => r.Distance.Length > 0 ? 0 : 1)
@@ -303,8 +313,11 @@ public sealed partial class MainWindow
         RaidEyebrow.Visibility = up ? Visibility.Collapsed : Visibility.Visible;
         RaidHint.Opacity = up ? 0 : 1;
         RaidHint.MaxHeight = up ? 0 : double.PositiveInfinity;
-        RaidHead.BorderThickness = up ? new Thickness(1) : new Thickness(1, 1, 1, 0);
-        RaidHead.Padding = up ? new Thickness(14, 6, 14, 6) : new Thickness(14, 12, 14, 6);
+        // A plain band on Panel, as the visual contract draws it (build ruling, 2026-12-18), the card's Raised frame back
+        // with the lists.
+        RaidHead.BorderThickness = up ? new Thickness(0) : new Thickness(1, 1, 1, 0);
+        RaidHead.Background = Resource(up ? "CardBrush" : "RaisedBrush");
+        RaidHead.Padding = up ? new Thickness(12, 4, 12, 4) : new Thickness(14, 12, 14, 6);
         Grid.SetColumnSpan(RaidTitleRow, up ? 1 : 2);
         RaidTitleRow.VerticalAlignment = up ? VerticalAlignment.Center : VerticalAlignment.Stretch;
         Grid.SetRow(RaidClockView, up ? 0 : 1);
@@ -320,8 +333,11 @@ public sealed partial class MainWindow
         if (_snapshot is not { Data: { } data } s)
             return;
         if (_questDetails is { } details)
-            details.ShowWiki(_session.QuestBrief(data, details.Details.Card.QuestId),
-                _session.QuestPictureShelfOf(_session.QuestPictureSets(data, details.Details.Card.QuestId), inRaid: false));
+        {
+            var quest = details.Details.Card.QuestId;
+            details.ShowWiki(_session.QuestBrief(data, quest), _session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), inRaid: false));
+            details.ShowSources(_session.QuestSourcesOf(data, quest), _session.QuestSourcesNamed(data));
+        }
         if (_raidPaneUp)
             UpdateRaidDetails(s);
     }

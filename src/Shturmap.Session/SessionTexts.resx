@@ -1260,4 +1260,52 @@
     <value>{objective} · {map}</value>
     <comment>Quest view, as QuestViewPictureContext for a picture whose place has no name. {objective}: the objective's text. {map}: the map's name.</comment>
   </data>
+  <data name="SourcesDifferMark" xml:space="preserve">
+    <value>Sources differ · The wiki says {value}</value>
+    <comment>Quest view, the details: the mark under a fact the wiki and tarkov.dev give different values for (shown in capitals). {value}: the wiki's value, "8", a map's or quest's name.</comment>
+  </data>
+  <data name="SourcesDifferNumberWiki" xml:space="preserve">
+    <value>Wiki {wiki} · tarkov.dev {tarkovDev} · showing the wiki's</value>
+    <comment>Quest view, the details: the line under the mark for a number, the wiki's shown. {wiki} and {tarkovDev}: each source's number.</comment>
+  </data>
+  <data name="SourcesDifferNumberTarkovDev" xml:space="preserve">
+    <value>Wiki {wiki} · tarkov.dev {tarkovDev} · showing tarkov.dev's</value>
+    <comment>Quest view, the details: the line under the mark for a number, tarkov.dev's shown. {wiki} and {tarkovDev}: each source's number.</comment>
+  </data>
+  <data name="SourcesDifferWordsWiki" xml:space="preserve">
+    <value>Wiki: {wiki} · tarkov.dev: {tarkovDev} · showing the wiki's</value>
+    <comment>Quest view, the details: the line under the mark for words, quests, items or maps, the wiki's shown. {wiki} and {tarkovDev}: each source's value.</comment>
+  </data>
+  <data name="SourcesDifferWordsTarkovDev" xml:space="preserve">
+    <value>Wiki: {wiki} · tarkov.dev: {tarkovDev} · showing tarkov.dev's</value>
+    <comment>Quest view, the details: the line under the mark for words, quests, items or maps, tarkov.dev's shown. {wiki} and {tarkovDev}: each source's value.</comment>
+  </data>
+  <data name="SourcesDifferAlso" xml:space="preserve">
+    <value>also {maps}</value>
+    <comment>Quest view, the details' Sources differ line: the maps one source has beyond the other's. {maps}: the maps' names.</comment>
+  </data>
+  <data name="SourcesDifferNoHandover" xml:space="preserve">
+    <value>no hand-over</value>
+    <comment>Quest view, the details' Sources differ line: tarkov.dev has no hand-over where the wiki has one.</comment>
+  </data>
+  <data name="SourcesDifferHandover" xml:space="preserve">
+    <value>hand over ×{count}</value>
+    <comment>Quest view, the details' Sources differ mark and line: the wiki's hand-over. {count}: how many.</comment>
+  </data>
+  <data name="SourcesDifferHandoverFoundInRaid" xml:space="preserve">
+    <value>hand over ×{count}, found in raid</value>
+    <comment>Quest view, the details' Sources differ mark and line: the wiki's hand-over of items found in raid. {count}: how many.</comment>
+  </data>
+  <data name="SourcesDifferFoundInRaid" xml:space="preserve">
+    <value>found in raid</value>
+    <comment>Quest view, the details' Sources differ line: an objective's items must be found in raid.</comment>
+  </data>
+  <data name="SourcesDifferNotFoundInRaid" xml:space="preserve">
+    <value>not found in raid</value>
+    <comment>Quest view, the details' Sources differ line: an objective's items need not be found in raid.</comment>
+  </data>
+  <data name="SourcesDifferNone" xml:space="preserve">
+    <value>none</value>
+    <comment>Quest view, the details' Sources differ line: a source names nothing for the fact.</comment>
+  </data>
 </root>

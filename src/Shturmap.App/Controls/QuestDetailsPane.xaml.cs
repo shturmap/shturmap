@@ -20,11 +20,26 @@ public sealed record QuestChipItem(QuestLink Link, bool OnChain);
 public sealed partial class QuestDetailsPane : UserControl
 {
     public QuestDetailsPane(QuestDetails details, bool inAnswer = false, IReadOnlySet<string>? chain = null, RaidBrief? brief = null,
-        PictureShelf? shelf = null)
+        PictureShelf? shelf = null, IReadOnlyList<SourcesDifference>? differences = null, bool sourcesLine = false)
     {
         Take(details, inAnswer, chain);
         InitializeComponent();
+        _differences = differences ?? [];
+        SourcesSection.Visibility = sourcesLine ? Visibility.Visible : Visibility.Collapsed;
         TakeWiki(brief, shelf ?? PictureShelf.None);
+    }
+
+    private IReadOnlyList<SourcesDifference> _differences = [];
+
+    /// <summary>The facts the sources disagree on, and whether the corrections file names the sources (§7): made again
+    /// with the details.</summary>
+    public void ShowSources(IReadOnlyList<SourcesDifference> differences, bool sourcesLine)
+    {
+        SourcesSection.Visibility = sourcesLine ? Visibility.Visible : Visibility.Collapsed;
+        if (differences.SequenceEqual(_differences))
+            return;
+        _differences = differences;
+        TakeWiki(_brief, _shelf);
     }
 
     /// <summary>Whether the loading sweep moves (§12): off with Windows' animation effects off and in a still.</summary>
@@ -66,6 +81,14 @@ public sealed partial class QuestDetailsPane : UserControl
         _slots.RemoveAll(slot => !slot.IsLoaded);
         foreach (var slot in _slots)
             Fill(slot);
+        // The quest's own differences close Needs; one whose objective isn't shown stands after the objectives.
+        var shown = Details.Card.Objectives.Select(o => o.ObjectiveId).ToHashSet(StringComparer.Ordinal);
+        NeedsSources.Children.Clear();
+        foreach (var d in _differences.Where(d => d.Objective is null))
+            NeedsSources.Children.Add(new SourcesDifferView(d));
+        OtherSources.Children.Clear();
+        foreach (var d in _differences.Where(d => d.Objective is { } o && !shown.Contains(o)))
+            OtherSources.Children.Add(new SourcesDifferView(d));
         // A larger picture whose frame is gone, or no longer shown, closes (§7).
         if (_largerFrame is { } open && !shelf.Sets.SelectMany(set => set.Frames).Any(f => f.Picture == open.Picture && f.State == PictureFrameState.Picture))
             CloseLarger();
@@ -85,6 +108,9 @@ public sealed partial class QuestDetailsPane : UserControl
         slot.Children.Clear();
         if (slot.Tag is not string objective)
             return;
+        // Its facts' Sources differ close its block, before its pictures (§7.4).
+        foreach (var d in _differences.Where(d => d.Objective == objective))
+            slot.Children.Add(new SourcesDifferView(d));
         foreach (var set in _shelf.Sets.Where(set => set.Set.Objective == objective))
         {
             var frames = set.Frames.Select(f =>

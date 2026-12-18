@@ -323,12 +323,14 @@ public sealed partial class MainWindow
             if (!Equals(_questDetailsOf, madeOf))
                 shown.Show(details, inAnswer, chain);
             shown.ShowWiki(brief, shelf);
+            shown.ShowSources(_session.QuestSourcesOf(data, quest), _session.QuestSourcesNamed(data));
             _questDetailsOf = madeOf;
             return;
         }
         _questDetailsOf = madeOf;
         var old = _questDetails;
-        var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf) { Motion = QuestsMotion };
+        var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf, _session.QuestSourcesOf(data, quest),
+            _session.QuestSourcesNamed(data)) { Motion = QuestsMotion };
         pane.Chosen += q => ChooseQuest(q, "details");
         pane.CardAsked += (anchor, q) => _cards.Click(anchor, new CardKey.Quest(q));
         pane.Asked += (question, q) => Ask(question == QuestQuestion.Opens ? QuestAsk.Opens(q) : QuestAsk.Needs(q), "details");

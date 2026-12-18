@@ -110,6 +110,34 @@ public sealed partial class BriefView : Grid
     }
 }
 
+/// <summary>
+/// A fact the sources disagree on, in the details (docs/QUESTVIEW.md §7.4, §8; DESIGN.md, "Quest cards", *Sources differ*):
+/// the mark, its words in the status words' style in Ink in a 1 DIP LineStrong frame with square corners, 5 DIP under the
+/// line above it; 4 DIP under it the line in the note style, 8 DIP in from a 1 DIP LineStrong hairline. Here, as in the
+/// raid card, the line always stands and the mark has no chevron and is no button (§7).
+/// </summary>
+public sealed partial class SourcesDifferView : StackPanel
+{
+    public SourcesDifferView(SourcesDifference difference)
+    {
+        Margin = new Thickness(0, 5, 0, 0);
+        Spacing = 4;
+        var words = Wiki.Text(Caps.Of(difference.Mark), 12, style: "StatusText");
+        words.VerticalAlignment = VerticalAlignment.Top;
+        Children.Add(new Border
+        {
+            Child = words, BorderBrush = Wiki.Brush("LineStrongBrush"), BorderThickness = new Thickness(1), Padding = new Thickness(7, 2, 6, 2),
+            HorizontalAlignment = HorizontalAlignment.Left,
+        });
+        var line = Wiki.Text(difference.Line, 12.5, style: "NoteText");
+        Children.Add(new Border
+        {
+            Child = line, BorderBrush = Wiki.Brush("LineStrongBrush"), BorderThickness = new Thickness(1, 0, 0, 0), Padding = new Thickness(8, 0, 0, 0),
+        });
+        AutomationProperties.SetName(this, difference.Mark + ". " + difference.Line);
+    }
+}
+
 /// <summary>Lays its one child out at a width-fitted 16 : 9, or at a fixed height where one is given.</summary>
 public sealed partial class AspectBox : Panel
 {
