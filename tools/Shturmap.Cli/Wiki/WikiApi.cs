@@ -257,6 +257,42 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
         return found;
     }
 
+    /// <summary>A file page as the credits need it: its source (the licensing template, an author where the page names
+    /// one) and the file's uploader and SHA-1, from imageinfo.</summary>
+    public sealed record FilePage(string Asked, string Title, string Content, string? Uploader, string? Sha1, string? Url);
+
+    /// <summary>The file pages of these titles ("File:Name.png"), <see cref="Batch"/> a request: their source and the
+    /// uploader of the current file. Files the wiki hasn't got are left out.</summary>
+    public async Task<List<FilePage>> FilePagesAsync(IReadOnlyList<string> fileTitles, CancellationToken ct = default)
+    {
+        var found = new List<FilePage>();
+        foreach (var batch in fileTitles.Distinct().Chunk(Batch))
+        {
+            var json = await QueryAsync(new()
+            {
+                ["action"] = "query", ["prop"] = "revisions|imageinfo", ["rvprop"] = "content", ["rvslots"] = "main", ["iiprop"] = "user|sha1|url",
+                ["titles"] = string.Join("|", batch), ["format"] = "json", ["formatversion"] = "2",
+            }, ct);
+            var query = json?["query"];
+            var renamed = new Dictionary<string, string>();
+            foreach (var r in query?["normalized"]?.AsArray() ?? [])
+                if (r?["from"]?.GetValue<string>() is { } from && r["to"]?.GetValue<string>() is { } to)
+                    renamed[from] = to;
+            var pages = (query?["pages"]?.AsArray() ?? []).OfType<JsonNode>().Where(p => p["missing"] is null && p["title"] is not null)
+                .ToDictionary(p => p["title"]!.GetValue<string>());
+            foreach (var asked in batch)
+            {
+                if (!pages.TryGetValue(renamed.GetValueOrDefault(asked, asked), out var page))
+                    continue;
+                var info = page["imageinfo"]?[0];
+                found.Add(new FilePage(asked, page["title"]!.GetValue<string>(),
+                    page["revisions"]?[0]?["slots"]?["main"]?["content"]?.GetValue<string>() ?? "",
+                    info?["user"]?.GetValue<string>(), info?["sha1"]?.GetValue<string>(), info?["descriptionurl"]?.GetValue<string>()));
+            }
+        }
+        return found;
+    }
+
     /// <summary>The width of the thumbnails asked for.</summary>
     public const int ThumbWidth = 640;
 

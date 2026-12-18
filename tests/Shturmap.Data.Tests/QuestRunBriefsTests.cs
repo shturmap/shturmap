@@ -1,0 +1,226 @@
+using System.Net;
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Shturmap.Cli.QuestRun;
+using Shturmap.Cli.Wiki;
+using Shturmap.Core.Logs;
+using Shturmap.Data.TarkovDev;
+
+namespace Shturmap.Data.Tests;
+
+// The check run's raid briefs and wiki pictures (docs/QUESTVIEW.md §9, §10) on a made-up quest page: every title,
+// line, file, uploader and id is invented.
+public sealed class QuestRunBriefsTests : IDisposable
+{
+    private readonly string _root = Path.Combine(Path.GetTempPath(), $"briefs-{Guid.NewGuid():N}");
+    private const string At = "2026-01-01T00:00:00.0000000+00:00", Quest = "aaaaaaaaaaaaaaaaaaaa0001", Obj = "aaaaaaaaaaaaaaaaaaaa0002",
+        Other = "aaaaaaaaaaaaaaaaaaaa0003";
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+            Directory.Delete(_root, true);
+    }
+
+    private const string Page = """
+        {{Infobox quest|name=Test Errand}}
+        == Objectives ==
+        * Find the made-up crate in the Old Mill on Test Harbour
+        == Guide ==
+        The crate is on the second floor of the Old Mill, behind the locked door. Bring the Mill key and 2 grenades.
+        <gallery>
+        File:Mill outside.png|The Old Mill from the road
+        File:Mill crate map.png|Map of the crate
+        File:Mill door.jpg
+        </gallery>
+        === Second spawn ===
+        Sometimes it is in the shed east of the Old Mill instead.
+        == Rewards ==
+        <gallery>
+        File:Reward thing.png|A reward
+        </gallery>
+        == Trivia ==
+        Nothing here matters for a raid, and this sentence is long enough to count.
+        """;
+
+    private static WikiQuest Errand(string content = Page) => new(Quest, "Test Errand", "Test Trader", 501, 601, "Test Errand", content,
+        [new JsonObject { ["id"] = Obj, ["text"] = "Find the crate", ["maps"] = new JsonArray("Test Harbour") },
+         new JsonObject { ["id"] = Other, ["text"] = "Visit the shed", ["maps"] = new JsonArray("Test Harbour") }])
+    {
+        Steps = ["Find the crate", "Visit the shed", "Hand over the crate"],
+    };
+
+    private static JsonObject Brief(params (string Text, string Section)[] lines) => new()
+    {
+        ["lines"] = new JsonArray([.. lines.Select(l => (JsonNode)new JsonObject { ["text"] = l.Text, ["section"] = l.Section })]),
+    };
+
+    private static JudgementAnswer Answer(Judgement j, JsonNode answer, string model = "test-model") => new(j.Key, j.InputHash, answer, "made-up reason", model, 1, At);
+
+    [Fact]
+    public void A_brief_question_gives_the_pages_objectives_guide_and_notes_by_heading()
+    {
+        var sections = QuestRunBriefs.Sections(Page);
+        Assert.Equal(["Objectives", "Guide", "Second spawn"], sections.Select(s => s.Section));
+        Assert.DoesNotContain("gallery", sections[1].Text, StringComparison.OrdinalIgnoreCase);
+        var question = QuestRunBriefs.Question(Errand())!;
+        Assert.Equal($"brief|{Quest}|501", question.Key);
+        Assert.Equal(["none", "unsure"], question.Allowed);
+        Assert.Equal(601, question.Input["rev"]!.GetValue<long>());
+        // A new revision is a new question.
+        Assert.NotEqual(question.InputHash, QuestRunBriefs.Question(Errand(Page.Replace("2 grenades", "3 grenades")))!.InputHash);
+        Assert.Null(QuestRunBriefs.Question(Errand("== Objectives ==\n* Find the made-up crate somewhere\n")));
+    }
+
+    [Fact]
+    public void Each_line_is_checked_against_its_section()
+    {
+        var input = QuestRunBriefs.Question(Errand())!.Input;
+        Assert.Null(QuestRunBriefs.Problem(input, Brief(("Second floor of the Old Mill, behind the locked door.", "Guide"),
+            ("Bring the Mill key and 2 grenades.", "Guide"), ("It may be in the shed east of the mill.", "Second spawn"))));
+        Assert.Contains("3 is not in Guide", QuestRunBriefs.Problem(input, Brief(("Bring 3 grenades to the Old Mill.", "Guide"), ("Check the crate.", "Guide"))));
+        Assert.Contains("Lighthouse is not in", QuestRunBriefs.Problem(input, Brief(("The crate is at the Lighthouse instead.", "Guide"), ("Check the crate.", "Guide"))));
+        Assert.Contains("not one of the question's sections", QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Trivia"), ("Check the crate.", "Guide"))));
+        Assert.Contains("2 or 3 lines", QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Guide"))));
+        Assert.NotNull(QuestRunBriefs.Problem(input, JsonValue.Create("lines")!));
+    }
+
+    [Fact]
+    public void Only_a_counted_answer_that_passes_becomes_a_brief_record_under_the_sites_licence()
+    {
+        var question = QuestRunBriefs.Question(Errand())!;
+        var good = Brief(("Second floor of the Old Mill, behind the locked door.", "Guide"), ("Bring the Mill key and 2 grenades.", "Guide"));
+        var record = Assert.Single(QuestRunBriefs.Records([Errand()], new JudgementBook([Answer(question, good)]), "Test licence"));
+        Assert.Equal((Quest, "en", 501L, 601L, "Test licence"), (record["quest"]!.GetValue<string>(), record["lang"]!.GetValue<string>(),
+            record["page"]!.GetValue<long>(), record["rev"]!.GetValue<long>(), record["licence"]!.GetValue<string>()));
+        Assert.Equal("Guide", record["lines"]![0]!["anchor"]!.GetValue<string>());
+        var bad = Brief(("Bring 9 grenades.", "Guide"), ("Check the crate.", "Guide"));
+        var book = new JudgementBook([Answer(question, bad)]);
+        Assert.Empty(QuestRunBriefs.Records([Errand()], book, "Test licence"));
+        Assert.Empty(QuestRunBriefs.Records([Errand()], new JudgementBook([Answer(question, good)]), null));
+        // Unanswered: pending for a model.
+        var pending = new JudgementBook([]);
+        QuestRunBriefs.Records([Errand()], pending, "Test licence");
+        Assert.Equal(question.Key, Assert.Single(pending.Pending).Key);
+    }
+
+    [Fact]
+    public void The_import_takes_a_brief_that_passes_and_rejects_one_that_does_not()
+    {
+        var book = new JudgementBook([]);
+        QuestRunBriefs.Records([Errand()], book, "Test licence");
+        QuestRunJudge.Write(_root, book);
+        var key = book.Pending[0].Key;
+        string File(JsonObject answer)
+        {
+            var path = Path.Combine(_root, $"answers-{Guid.NewGuid():N}.jsonl");
+            System.IO.File.WriteAllText(path, new JsonObject { ["key"] = key, ["answer"] = answer, ["why"] = "made-up reason" }.ToJsonString());
+            return path;
+        }
+        Assert.Throws<ArgumentException>(() => QuestRunJudge.Import(_root, File(Brief(("Bring 9 grenades.", "Guide"), ("Check the crate.", "Guide"))), "test-model"));
+        Assert.Equal(1, QuestRunJudge.Import(_root, File(Brief(("Behind the locked door of the Old Mill.", "Guide"), ("Bring the Mill key.", "Guide"))), "test-model"));
+    }
+
+    [Fact]
+    public void Gallery_pictures_outside_rewards_and_maps_are_picture_questions_over_the_objectives_with_a_map()
+    {
+        Assert.Equal(["Mill outside.png", "Mill door.jpg"], QuestRunPictures.Gallery(Page).Select(g => g.Picture.File));
+        var questions = QuestRunPictures.Questions(Errand());
+        Assert.Equal([$"picture|{Quest}|File:Mill outside.png", $"picture|{Quest}|File:Mill door.jpg"], questions.Select(q => q.Question.Key));
+        Assert.Equal([Obj, Other, "none", "unsure"], questions[0].Question.Allowed);
+        Assert.Equal("The Old Mill from the road", questions[0].Caption);
+        Assert.Null(questions[1].Caption);
+        Assert.Equal("Guide", questions[0].Question.Input["section"]!.GetValue<string>());
+        Assert.Empty(QuestRunPictures.Questions(Errand() with { Objectives = [] }));
+    }
+
+    [Theory]
+    [InlineData("== Licensing ==\n{{Copyright fairuse}}", null, null)]
+    [InlineData("File uploaded with MsUpload\n[[Category:Location images]]", null, "site")]
+    [InlineData("{{Information|description=x|author=[[User:Made Up|Made Up]]}}\n{{CC-BY-SA-3.0}}", "Made Up", "CC BY-SA 3.0")]
+    [InlineData("{{Information|author=Made Up}}\n{{PD}}", "Made Up", "Public domain")]
+    public void A_file_pages_credit_comes_only_from_what_it_says(string content, string? author, string? licence)
+    {
+        var credit = QuestRunPictures.Credit("File:Made up.png", content, "Uploader Made Up", "https://escapefromtarkov.fandom.com/wiki/File:Made_up.png");
+        Assert.Equal((author, licence), (credit.Author, credit.Licence));
+        Assert.Equal("Uploader Made Up", credit.Uploader);
+    }
+
+    [Fact]
+    public void A_placed_picture_is_drafted_only_with_its_file_page_author_and_licence()
+    {
+        var questions = QuestRunPictures.Questions(Errand());
+        var book = new JudgementBook([Answer(questions[0].Question, JsonValue.Create(Obj)!), Answer(questions[1].Question, JsonValue.Create("none")!)]);
+        var placed = Assert.Single(QuestRunPictures.Place([Errand()], book));
+        Assert.Equal((Obj, "File:Mill outside.png"), (placed.Objective, placed.File));
+        var page = "https://escapefromtarkov.fandom.com/wiki/File:Mill_outside.png";
+        var record = Assert.Single(QuestRunPictures.Records([placed], "Test licence",
+            new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, "u", "Made Up", "site", []) }));
+        Assert.Equal(("Made Up", "Test licence", "The Old Mill from the road"), (record["author"]!.GetValue<string>(), record["licence"]!.GetValue<string>(),
+            record["caption"]!.GetValue<string>()));
+        Assert.Empty(QuestRunPictures.Records([placed], "Test licence",
+            new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, "u", null, "site", []) }));
+        Assert.Empty(QuestRunPictures.Records([placed], "Test licence",
+            new Dictionary<string, PictureCredit> { ["File:Mill outside.png"] = new("File:Mill outside.png", page, "u", "Made Up", null, []) }));
+    }
+
+    [Fact]
+    public void The_draft_carries_briefs_and_pictures_the_app_reads()
+    {
+        var brief = new JsonObject
+        {
+            ["quest"] = Quest, ["lang"] = "en", ["page"] = 501, ["rev"] = 601, ["title"] = "Test Errand", ["licence"] = "Test licence",
+            ["lines"] = new JsonArray(new JsonObject { ["text"] = "Behind the locked door.", ["section"] = "Guide", ["anchor"] = "Guide" }),
+        };
+        var picture = new JsonObject
+        {
+            ["quest"] = Quest, ["objective"] = Obj, ["page"] = "Test Errand", ["file"] = "File:Mill outside.png",
+            ["filePage"] = "https://escapefromtarkov.fandom.com/wiki/File:Mill_outside.png", ["author"] = "Made Up", ["licence"] = "Test licence", ["caption"] = null,
+        };
+        var draft = QuestRunCorrections.Build(3, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), briefs: [brief], pictures: [picture]);
+        var file = QuestCorrections.Parse(draft.Json);
+        Assert.Equal(Quest, Assert.Single(file.Briefs).Quest);
+        Assert.Equal("Mill outside.png", Assert.Single(file.Pictures).Shown);
+        Assert.Contains("raid briefs: 1; wiki pictures: 1", draft.Diff, StringComparison.Ordinal);
+    }
+
+    private sealed class FakeFilePages : HttpMessageHandler
+    {
+        public List<(HttpMethod Method, Uri Uri, string Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Requests.Add((request.Method, request.RequestUri!, await request.Content!.ReadAsStringAsync(ct)));
+            var body = new JsonObject
+            {
+                ["query"] = new JsonObject
+                {
+                    ["normalized"] = new JsonArray(new JsonObject { ["from"] = "File:made up.png", ["to"] = "File:Made up.png" }),
+                    ["pages"] = new JsonArray(
+                        new JsonObject
+                        {
+                            ["title"] = "File:Made up.png",
+                            ["revisions"] = new JsonArray(new JsonObject { ["slots"] = new JsonObject { ["main"] = new JsonObject { ["content"] = "{{PD}}" } } }),
+                            ["imageinfo"] = new JsonArray(new JsonObject { ["user"] = "Uploader Made Up", ["sha1"] = "abc", ["descriptionurl"] = "https://escapefromtarkov.fandom.com/wiki/File:Made_up.png" }),
+                        },
+                        new JsonObject { ["title"] = "File:Gone.png", ["missing"] = true }),
+                },
+            };
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(body.ToJsonString()) };
+        }
+    }
+
+    [Fact]
+    public async Task File_pages_come_from_the_wikis_api_in_one_request()
+    {
+        var transport = new FakeFilePages();
+        using var client = WikiApi.CreateClient("Shturmap-test", transport);
+        var api = new WikiApi(client, _root);
+        var pages = await api.FilePagesAsync(["File:made up.png", "File:Gone.png"], TestContext.Current.CancellationToken);
+        var page = Assert.Single(pages);
+        Assert.Equal(("File:made up.png", "File:Made up.png", "{{PD}}", "Uploader Made Up"), (page.Asked, page.Title, page.Content, page.Uploader));
+        var (method, uri, form) = Assert.Single(transport.Requests);
+        Assert.Equal((HttpMethod.Post, "/api.php"), (method, uri.AbsolutePath));
+        Assert.Contains("prop=revisions%7Cimageinfo", form, StringComparison.Ordinal);
+    }
+}

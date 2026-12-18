@@ -1263,6 +1263,17 @@ quoting it anywhere new.
   again at most once a week: downloaded only when the file's SHA-1 changed. Each file is tried once per run; a 403,
   429 or a challenge stops every further wiki request of the run, and the app log says so. Nothing is fetched while
   the file has no picture records.
+  The check run writes both sections from the judgement queue's answers, which count as every answer does (a model
+  whose latest known-answer check passed; an unsure one goes to the next stronger model). A `brief` question gives a
+  trader quest's Objectives, Guide and Notes sections of its current revision by heading; the answer is two or three
+  lines of at most 160 characters, each naming its section, and a line whose section is not the question's or that
+  names a number or proper name its section, the quest's name and objectives do not hold is refused at the import
+  and again for the draft. A `picture` question asks which of the quest's objectives with a map a gallery picture of
+  its page shows (none for an item, a reward or a person), outside Rewards and Requirements and without the pictures
+  that may be maps, which the wiki-maps step reads; the place stays open (`place` null). Credits come from the file
+  pages (`WikiApi.FilePagesAsync`, 50 files a request, kept in the shared cache's `wiki\credits.json`): an author only
+  where the page names one, the page's own licence template (Creative Commons or public domain), the site's licence
+  where it has none, and no licence where it claims fair use; a picture without both is not drafted.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.

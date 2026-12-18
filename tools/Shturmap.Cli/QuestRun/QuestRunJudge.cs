@@ -83,7 +83,12 @@ internal static class QuestRunJudge
 {
     public const int PromptVersion = 2;
     public const string NameJudgement = "name", ListJudgement = "list", ObjectiveJudgement = "objective", ZoneJudgement = "zone", MatchJudgement = "match";
-    public static readonly string[] Types = [NameJudgement, ListJudgement, ObjectiveJudgement, ZoneJudgement, MatchJudgement];
+
+    /// <summary>A quest's raid brief, written from its wiki page (<see cref="QuestRunBriefs"/>), and which objective's
+    /// place a gallery picture shows (<see cref="QuestRunPictures"/>; docs/QUESTVIEW.md §9, §10).</summary>
+    public const string BriefJudgement = "brief", PictureJudgement = "picture";
+
+    public static readonly string[] Types = [NameJudgement, ListJudgement, ObjectiveJudgement, ZoneJudgement, MatchJudgement, BriefJudgement, PictureJudgement];
 
     /// <summary>A place a wiki map's mark suggests (<see cref="QuestRunMaps"/>): answered by a person, never a model.
     /// Export leaves it out, check never scores it, import refuses it; an answer counts only with the model
@@ -371,6 +376,15 @@ internal static class QuestRunJudge
             + "game's files on the objective's map, each with its family (visit, place, flare, kill) and size in metres. Answer one "
             + "candidate's id, none if no candidate fits, or unsure if you cannot tell.",
         NameJudgement => "Which quest, item or map does the wiki link mean? Answer one candidate's id, none, or unsure.",
+        BriefJudgement => "Write the quest's raid brief for a player about to go into the raid: two or three short lines, at most 160 characters "
+            + "each, on where exactly to go, what to bring and the catch, taken only from the wiki page's sections in the input. Write each line "
+            + "in your own words, give the heading of the section it came from, and use only numbers and names that section, the quest's name or "
+            + "its objectives hold. Answer a JSON object {\"lines\":[{\"text\":\"…\",\"section\":\"<a section's heading>\"}]}, none if the page "
+            + "gives nothing a player needs beyond the objectives, or unsure if you cannot tell.",
+        PictureJudgement => "Which objective's place does the wiki picture show? The input gives the quest, the page's heading above the "
+            + "picture (section), the file's name and its caption; the candidates are the quest's objectives that happen on a map, each with "
+            + "its text and maps. Answer the candidate's id when the picture shows where that objective is done, none when it shows no "
+            + "objective's place (an item, a reward, a trader, a person), or unsure if you cannot tell.",
         ListJudgement => "Is the wiki's list meant complete? Answer complete, partial, alternatives (one of them is needed) or unsure.",
         _ => "What does the objective line ask? Answer an object with type (one of " + string.Join(", ", ObjectiveTypes)
             + "), count, items and maps (ids from the input), or unsure.",
@@ -547,6 +561,8 @@ internal static class QuestRunJudge
     {
         if (answer is JsonValue v && v.TryGetValue<string>(out var word))
             return question.Allowed.Contains(word) ? null : $"answer {word} is not allowed";
+        if (question.Type == BriefJudgement)
+            return QuestRunBriefs.Problem(question.Input, answer);
         if (question.Type == MatchJudgement && answer is JsonArray)
             return SetIds(answer) is { Count: >= 2 } set && Alternatives(question).Any(g => set.All(g.Contains)) ? null
                 : "a set answer needs two or more ids of one alternatives group";
