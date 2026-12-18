@@ -1,0 +1,156 @@
+# QA replay of the quest view out of a raid (owner, 2026-12-11, approved 2026-12-12; docs/QUESTVIEW.md §2, §3, §4, §7,
+# §12; slice 1): QUESTS at the rail's head, the list's groups and states from the logs alone, the chips and the trader
+# filter, the search with its unlocks, the details of quests in each state, a layout from the logs waiting for the
+# pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's desk over the view, and a
+# raid taking the window. The quests are tarkov.dev's, by their ids so every language finds them; their states are made
+# up through the fake game's log. A developer build plays it with --dev-view --dev-script; how to run it, and what each
+# still must show: quest-view.md beside this file. Times are in seconds.
+
+# A --dev-view session starts as a first start: the tour opens by itself; it ends first and its notice is waited out.
+tour end
+map customs
+wait 7
+
+# The log's states: Debut and Background Check done; Shootout Picnic, Chemical - Part 4, The Tarkov Shooter - Part 2
+# (for Kappa, so Part 1 counts as done because Part 2 needs it) and Worst Job in the World active; Supply Plans failed.
+quest complete 5936d90786f7742b1420ba5b
+quest complete 5936da9e86f7742d65037edf
+quest start 59674cd986f7744ab26e32f2
+quest start 597a0f5686f774273b74f676
+quest start 5bc479e586f7747f376c7da3
+quest start 63a9b229813bba58a50c9ee5
+quest fail 596a0e1686f7741ddf17dbee
+wait 7
+
+# QUESTS: the view comes over the map from its right edge (entering, mid-way), then stands (list): Active first, then
+# a group per trader; the first quest of the catalogue chosen.
+quests show
+snapshot %TEMP%\shturmap-qa\quest-view\entering
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-view\list
+
+# The details of a quest in each state.
+quests choose 59674cd986f7744ab26e32f2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-active
+quests choose 5bc4776586f774512d07cf05
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-implied
+quests choose 5936d90786f7742b1420ba5b
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-done
+quests choose 596a0e1686f7741ddf17dbee
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-failed
+quests choose 597a160786f77477531d39d2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-conditional
+quests choose 63a9b229813bba58a50c9ee5
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-unlocks
+quests details end
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\detail-lower
+quests details top
+
+# The chips, alone and together, and the trader filter with them.
+quests chip active
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\filter-active
+quests chip active
+quests chip done
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\filter-done
+quests chip done
+quests chip kappa
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\filter-kappa
+quests chip active
+quests trader prapor
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\filter-or
+quests chip active
+quests chip kappa
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\trader
+quests trader
+quests scroll top
+
+# The search: quests, one unlock (its quest chosen), several unlocks, nothing, a short word; Esc in the field clears it.
+quests search flare
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\search
+quests search lancer
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\search-unlock
+quests search grenade
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\search-multiple
+quests search zzzz
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\search-empty
+quests search hp
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\search-short
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\search-cleared
+
+# A state from the log while the pointer is over the list: the row's mark changes, the list waits (waits); the pointer
+# leaves and Ironclad Proof joins Active (moved).
+quests choose 5936da9e86f7742d65037edf
+quests pointer on
+quest start 59ca1a6286f774509a270942
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-view\waits
+quests pointer off
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\moved
+
+# The view's memory: PLAN, then QUESTS again, the Kappa chip and the chosen quest kept.
+quests chip kappa
+quests plan
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\plan
+quests show
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\memory
+quests chip kappa
+
+# A quest card's IN THE QUEST WEB →: in Plan, Chemical - Part 4's card held (card-entry); the link clicked, the view
+# with it chosen, its row in view and focused (card-link).
+quests plan
+wait 1
+show chemical-part-4
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\card-entry
+quests card 597a0f5686f774273b74f676
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\card-link
+
+# Esc leaves the view for Plan.
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\esc
+
+# A stash screenshot read over the quest view opens the desk there; Esc goes back to the view.
+quests show
+wait 1
+desk 1
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-view\desk-over
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\desk-back
+
+# A raid loading takes the window at once; after it, Plan.
+load
+steps
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-view\raid
+start
+wait 2
+end
+wait 7
+snapshot %TEMP%\shturmap-qa\quest-view\after
+exit

@@ -39,6 +39,10 @@ public sealed partial class MainWindow
     private bool _questsTyping;
     private bool _questsComposing;
 
+    /// <summary>"--quests &lt;quest&gt;" (snapshots, the layout check): the quest view with that quest chosen, by its id or
+    /// tarkov.dev's normalized name, once the data is there.</summary>
+    public string? QuestsOnStart { get; set; }
+
     private bool QuestsMotion => !SnapshotMode && new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
 
     private void InstallQuests()
@@ -134,6 +138,16 @@ public sealed partial class MainWindow
     // and the list and details follow what changed.
     private void UpdateQuests(SessionSnapshot s, bool fromPlayer = false)
     {
+        if (QuestsOnStart is { } wanted && s.Data is { } startData && !ViewModel.InRaid)
+        {
+            QuestsOnStart = null;
+            _questsMode = s.Mode;
+            _questChosen = startData.Tasks.ContainsKey(wanted) ? wanted
+                : startData.Tasks.Values.FirstOrDefault(t => t.NormalizedName == wanted.Trim().ToLowerInvariant())?.Id;
+            AppLog.Info($"Quest view on start: {_questChosen ?? "no quest " + wanted}");
+            SetQuests(true, "start", motion: false);
+            return;
+        }
         if (ViewModel.InRaid && _questsChosen)
             SetQuests(false, "raid", motion: false);
         if (_questsMode != s.Mode)
@@ -370,7 +384,7 @@ public sealed partial class MainWindow
             QuestGoals.Children.Add(new Border
             {
                 Background = Resource("CardBrush"),
-                Padding = new Thickness(12, 8, 12, 8),
+                Padding = new Thickness(8, 6, 8, 6),
                 Child = new TextBlock { Text = words(goal), TextWrapping = TextWrapping.Wrap },
             });
         }

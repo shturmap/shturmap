@@ -19,7 +19,7 @@ param(
   # Window sizes in DIP, as Windows counts a window (title bar and frame included): 900x560 is the smallest Shturmap
   # allows (docs/DESIGN.md §4, "The window"). Scaled to the pixels of the monitor the app opens on.
   [string[]] $Sizes = @('900x560', '1600x900'),
-  # Which views (all when empty): plan, raid, report, crash, whatsnew, quest, desk, desklook, glance, tour1 … tour7. Settings (settings.png) is
+  # Which views (all when empty): plan, raid, report, crash, whatsnew, quest, desk, desklook, quests, glance, tour1 … tour7. Settings (settings.png) is
   # in every one, as each snapshot opens it; help (help.png) in those where it opens by itself, all but the tour's.
   [string[]] $States,
   # Also start in English, switch to each other language once the data is there (--switch-language), and compare every
@@ -56,6 +56,8 @@ $views = [ordered]@{
   # The desk's reading 2, seven minutes on: the backpack in front, every other region stepped back and dated, the windows
   # folded to a framed line each (owner, 2026-10-27, D1 B: the newest look in front).
   desklook = @{ PlanOnly = $true; AppArgs = @('--desk', '2') }
+  # The quest view in the map's place with a quest of four trader unlocks chosen (docs/QUESTVIEW.md; --quests).
+  quests   = @{ PlanOnly = $true; AppArgs = @('--quests', 'worst-job-in-the-world') }
   # The in-raid glance's plate over the map, the made-up body (tools\fake-raid.ps1 -Glance 2: a Scav raid, no roll call to
   # end the plate; UI QA pass of 2026-10-19, F6).
   glance   = @{ PlanOnly = $false; Glance = 2 }

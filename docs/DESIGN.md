@@ -5754,7 +5754,9 @@ Rules:
   OPERATIONAL, and the cue of the tasks read over the map, which a snapshot keeps up as it keeps every cue, its row of
   the task that ran out ENDED (owner, 2026-10-19, B, and after trying the dev build; the file isn't written;
   `-Operational 8`: the cue's "+3"; `-Operational 9` adds a kill on Ground Zero at the game's 0 % with two counted
-  objectives, so no single count: the rail's "0%", UI QA re-check of 94591a5, F3); `-Desk` (the app's `--desk [<n>]`, with a fake
+  objectives, so no single count: the rail's "0%", UI QA re-check of 94591a5, F3); the app's `--quests <quest>` (by its id or
+  tarkov.dev's normalized name; `tools\layout-check.ps1`'s `quests` view; 2026-12-18) puts up the quest view with that quest
+  chosen once the data is there (docs/QUESTVIEW.md); `-Desk` (the app's `--desk [<n>]`, with a fake
   game only; with `-PlanOnly`) puts up the made-up stash desk as a reading in the menus brings it once the data is there
   (`Rules.DeskExample`: real items of the catalogue, so their art and cards are there, with made-up prices, counts,
   conditions and needs, built through the model as a reading's page is; LOADOUT's boxes with "?" slots, a scaled

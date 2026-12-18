@@ -40,6 +40,13 @@ body-text line for content, put the fixed region in its own vertical scroller, b
 controls remain reachable by Tab. The details retain their own scroller. This is the overflow fallback at any
 height or text size; it does not change the width breakpoint or the content omissions in §8.
 
+**Built out of a raid, slice 1** *(build ruling, 2026-12-18)*: §2's entry points out of a raid, §3, §4, §7 out of a
+raid (without the brief, the pictures and the sources line), their motions (§12) and texts (§13). The web (§5), the ways
+(§6), the raid (§8), the briefs (§9) and the pictures (§10) follow; where the built parts would lead to them, the entry
+is left out (no `Show the way`, no way's line or group), not shown doing nothing. Until the web is built the details
+take its place too: one column under the search, at most 720 DIP wide, from the left. This text moves into DESIGN.md
+once the view's parts out of a raid have all landed.
+
 ## 1. What it is, and why
 
 - **An exception beside §1's three questions** (owner, 2026-12-11; approved 2026-12-12): players plan by quest lines,
@@ -106,9 +113,15 @@ The rail keeps its 384 DIP width. From the top:
   trader-filter slot as the portraits: another click clears it; a portrait replaces it, and Story replaces a portrait.
   A quest with honest words instead of a state matches no state chip; it can match Kappa if its data marks it for
   Kappa, without entering the goal count. The way's own group remains complete (§6).
+  *(Build ruling, 2026-12-18)*: `Available` and `Locked` are not offered: the logs give no quest either state (§11,
+  2026-12-13), so they would never match. They come back with a rule that gives evidence for them.
+  *(Build ruling, 2026-12-18)*: story chapters and quests known only to the wiki have no data before the corrections
+  file (§11): the `Story` button, group and honest words appear only when the data holds such quests, none yet.
 - **Goal rows**: `Kappa: {done} of {all} done, {left} to go` and the same for `Lightkeeper`, each on `Panel` with
   `Show the way` at its right (`Clear the way` while that goal is drawn, its row then with a 3 DIP `Amber` bar
   at its left). Counts take only quests the logs can follow.
+  *(Build ruling, 2026-12-18)*: a goal's row shows only where the data marks a quest for that goal; tarkov.dev marks
+  none for Lightkeeper, so his row comes with his way (§6). `Show the way` and `Clear the way` come with §6.
 - **Scrolling part**, in this order, on the rail's `Rail` ground, with `EyebrowText` heads and today's
   12–18 DIP between groups and 20 DIP above a section label (DESIGN.md, "Design system"):
   1. while a search is typed: one line, `{n} quests and {m} unlocks match "{text}"`, then the `Unlocks` group (§4);
@@ -170,6 +183,9 @@ The rail keeps its 384 DIP width. From the top:
   no resolved observation, without a state mark or invented provenance. This does not establish Available/Locked
   membership: their eligibility rule remains a product decision. Keep the existing failed state and its provenance;
   its filter/way membership and new row/tile mark also remain a product decision.
+  *(Build ruling, 2026-12-18, after §11's 2026-12-13 decision)*: a failed row's mark is the word `Failed` in the
+  status words' style, `Muted`, in the state mark's place, its name `Muted`; a not-started row has no mark. Tooltips and
+  screen readers name the state, `Not started` and `Failed` included.
 - **The Active shortcut's extra letter** *(build ruling)*: reserve an auto-sized slot after the state mark, using
   the strip portrait's letter and tooltip; the name takes the remaining width and trims as already specified.
   K / L marks, level and state keep their existing order. The accessible name already names the trader in full.
@@ -217,6 +233,9 @@ The rail keeps its 384 DIP width. From the top:
   catalogue order for ties. An offer with no resolvable unlock quest supplies no quest-way row. A zero-match search
   uses the existing count sentence with zeroes, omits empty groups and keeps the selected details; it needs no
   additional empty-result message *(build ruling)*.
+- *(Build ruling, 2026-12-18)*: until the ways are built (§6) an unlock's row has no `Show the way` and chooses
+  nothing; a single qualifying unlock still chooses its quest. The search's words for an offer's kind are texts of
+  their own (`sale`, `barter`), so the search finds them in the language in use.
 - Typing keeps the focus and puts the caret at the end after each input change, including insertion, deletion and
   paste in the middle; the list moves as the player's own action (§3).
   Keep one native TextBox alive across result updates. During IME composition leave provisional text, selection
@@ -397,6 +416,12 @@ and the explanation of multiple possible places (DESIGN.md, "Quest cards"). Pair
 found-in-raid rule before displaying rows; a folded handover does not become an extra objective. Full objective
 text is used here and in the raid details, rather than the rail's synopsis. Unlock quest chips choose their quest
 just as Needs chips do. These details display ticks; the original card remains their editor (§1).
+
+*(Build ruling, 2026-12-18)*: out of a raid, before the corrections file, the details end with `Wiki page ↗` alone,
+without `Where this comes from` and its words, which name sources and pictures not yet shown. A need the data cannot
+resolve is a chip named by its id that chooses nothing. The quests it opens are all listed, by level, then catalogue
+order (the quest card lists five). A need accepting other states than completion reads `{quest}: Started or
+Completed`.
 
 A larger picture (§10) takes the details' place while open. Choosing a different quest starts its details at the top,
 with Done objectives folded in a raid; an enlarged picture of the previous quest closes on that change.
@@ -696,7 +721,11 @@ A raid loading finishes running quest-view motions at their end states and repla
 map and rail under the RAID LOADING cue, without travelling Plan rows or a view fade
 (DESIGN.md §4 principle 3) *(spec ruling, 2026-12-18)*.
 
-The quest view's own entrance, exit and rail-body fades above remain approved. Plan and Desk keep today's immediate
+The quest view's own entrance, exit and rail-body fades above remain approved.
+*As built out of a raid (2026-12-18)*: the entrance and exit slides, the new rail body's fade-in, another quest's
+details and the list's re-orders (travel, entry from 6 DIP below, leaving rows fading where they stood, a row
+travelling more than 8 DIP drawn above). Not yet built: the old rail body's 105 ms fade-out (it goes at once) and the
+travelling row's shadow beyond 60 DIP. Rows outside the list's viewport and its neighbouring screens stand at once. Plan and Desk keep today's immediate
 replacement of map/desk and rail contents (DESIGN.md, "The stash desk", *When the desk comes and goes*), and their
 switch changes at once *(spec ruling, 2026-12-18)*.
 
