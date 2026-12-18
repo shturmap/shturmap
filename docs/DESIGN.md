@@ -6801,7 +6801,9 @@ language's texts are written (owner, 2026-10-10). The pseudo-language (`UiLangua
 docs/LANGUAGES.md) shows English game names. A language is offered, and chosen by itself, only once every text of it is
 translated and reviewed (`UiLanguage.Supported`: English; German was offered from 2026-10-10, once its texts, tour and
 What's New were reviewed and the layout check passed in it, and is paused until Shturmap is feature complete, owner,
-2026-12-18: new texts English only, German back after one full translation and review pass, docs/LANGUAGES.md); one
+2026-12-18: new texts English only, German back after one full translation and review pass, docs/LANGUAGES.md; a
+German game meanwhile keeps its German names under English texts, as any game language without texts does, owner,
+2026-12-18); one
 being translated (`UiLanguage.InTranslation`: German) shows only in a developer build's settings and a developer run
 (`--culture de-DE`), English where a text isn't written yet. A saved choice of a language no longer offered counts as
 Automatic, without a word to the player. The language **switches while Shturmap
