@@ -32,8 +32,8 @@ public sealed class WikiPanelsTests
 
         public PlaneTransform Baseline => MapCalibrator.Calibrate("map-test", "Testmap", Original).Transform!;
 
-        public PanelCalibration Calibrate(string title = "Testmap") =>
-            MapPanels.Calibrate("map-test", title, Wiki, Game, Markers, Width, Height, Baseline, Original);
+        public PanelCalibration Calibrate() =>
+            MapPanels.Calibrate("map-test", Wiki, Game, Markers, Width, Height, Baseline, Original);
 
         public void Add(string category, string name, (double Px, double Py) px, double x, double z, double y)
         {
@@ -84,12 +84,6 @@ public sealed class WikiPanelsTests
 
         // A mark in empty base, near neither panel's controls, is unsupported.
         Assert.Equal((null, "outside validated control support"), MapPanels.Assign(2900, 200, c));
-
-        // A base whose main drawing is a render: its main panel is not used, the plan beside it is.
-        var render = world.Calibrate("Interchange");
-        Assert.Equal(MapCalibrator.NotFlatArtReason, render.Panels[0].Skipped);
-        Assert.True(render.Panels[1].Used);
-        Assert.True(render.Used);
     }
 
     [Fact]
@@ -201,7 +195,7 @@ public sealed class WikiPanelsTests
         var original = MapCalibrator.Points(interactive, map, new Dictionary<string, string>(), new Dictionary<string, string>());
         Assert.Equal(exits.Length, original.Count);
         var baseline = MapCalibrator.Calibrate("map-test", "Testmap", original).Transform;
-        var c = MapPanels.Calibrate("map-test", "Testmap", wiki, game, all, Width, Height, baseline, original);
+        var c = MapPanels.Calibrate("map-test", wiki, game, all, Width, Height, baseline, original);
         var container = Assert.Single(c.Categories, k => k.Category == "container");
         var spawn = Assert.Single(c.Categories, k => k.Category == "spawn");
         Assert.Equal((bags.Count, true), (container.Controls, container.Used));

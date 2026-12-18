@@ -37,7 +37,7 @@ internal sealed record MapCalibration(string Map, string Title, string? Model, P
 /// tarkov.dev's extracts, transits and locks; a similarity (reflection allowed) and an affine fit, each after rejecting
 /// points further than <see cref="OutlierM"/> from a two-point similarity consensus; leave-one-out errors; the model
 /// with the smaller median. This first fit starts the panels (<see cref="MapPanels"/>); its rules of use (at least
-/// <see cref="MinPoints"/> points kept, a median of at most <see cref="MaxLooMedianM"/>, a base drawn as flat art) are
+/// <see cref="MinPoints"/> points kept, a median of at most <see cref="MaxLooMedianM"/>) are
 /// the main panel's.
 /// </summary>
 internal static partial class MapCalibrator
@@ -57,13 +57,6 @@ internal static partial class MapCalibrator
 
     /// <summary>A map is used only with this many control points kept after rejection.</summary>
     public const int MinPoints = 5;
-
-    /// <summary>Wiki maps whose base's main drawing is not flat art (a 3D render): its main panel is out by the owner's
-    /// rule of 2026-12-18 whatever the fit; plans drawn beside it are judged as panels of their own. Interchange's main
-    /// drawing is its rendered exterior (study stage 2).</summary>
-    public static readonly IReadOnlySet<string> NotFlatArt = new HashSet<string>(StringComparer.Ordinal) { "Interchange" };
-
-    public const string NotFlatArtReason = "base is not flat art";
 
     [GeneratedRegex(@"\(.*?\)")]
     private static partial Regex Bracketed();

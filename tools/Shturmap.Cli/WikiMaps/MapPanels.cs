@@ -599,9 +599,9 @@ internal static partial class MapPanels
 
     /// <summary>A base's panels: built once with every category, each added category checked against the original
     /// anchors (the first fit's points within its outlier distance), then built again with the original categories and
-    /// those that lowered the anchors' median. The main panel keeps the first fit's rules of use (flat art, at least
+    /// those that lowered the anchors' median. The main panel keeps the first fit's rules of use (at least
     /// <see cref="MapCalibrator.MinPoints"/> points, a median of at most <see cref="MapCalibrator.MaxLooMedianM"/>).</summary>
-    public static PanelCalibration Calibrate(string map, string title, IReadOnlyList<WikiControl> wiki, IReadOnlyList<GameControl> game,
+    public static PanelCalibration Calibrate(string map, IReadOnlyList<WikiControl> wiki, IReadOnlyList<GameControl> game,
         IReadOnlyList<(double X, double Y)> markers, double width, double height, PlaneTransform? baseline, IReadOnlyList<ControlPoint> original)
     {
         var first = Build(map, wiki, game, markers, width, height, baseline);
@@ -622,8 +622,7 @@ internal static partial class MapPanels
         var built = Build(map, [.. wiki.Where(w => enabled.Contains(w.Category))], [.. game.Where(g => enabled.Contains(g.Category))], markers, width, height, baseline);
         var panels = built.Panels.Select((p, i) => p with
         {
-            Skipped = p.Source == Baseline && MapCalibrator.NotFlatArt.Contains(title) ? MapCalibrator.NotFlatArtReason
-                : i > 0 ? null
+            Skipped = i > 0 ? null
                 : p.Points.Count < MapCalibrator.MinPoints ? $"{p.Points.Count} control points kept, fewer than {MapCalibrator.MinPoints}"
                 : p.Fit.Median > MapCalibrator.MaxLooMedianM ? $"leave-one-out median {p.Fit.Median:0.0} m above {MapCalibrator.MaxLooMedianM:0} m" : null,
         }).ToList();

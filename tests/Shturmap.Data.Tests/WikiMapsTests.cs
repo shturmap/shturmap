@@ -53,7 +53,7 @@ public sealed class WikiMapsTests : IDisposable
         var (x, z) = c.Transform!.Back(OriginalPx(12, -34).Item1, OriginalPx(12, -34).Item2);
         Assert.InRange(Math.Abs(x - 12) + Math.Abs(z + 34), 0, 1.0);
 
-        // Too few points kept, too large an error, a base that is not flat art.
+        // Too few points kept, too large an error, too few points to fit.
         Assert.Equal("4 control points kept, fewer than 5", MapCalibrator.Calibrate("m", "Testmap", points.Take(4).ToList()).Skipped);
         var noisy = Exits.Select((e, i) => Point(e.Name, e.X, e.Z, i % 2 == 0 ? 45 : -45)).ToList();
         Assert.StartsWith("leave-one-out median", MapCalibrator.Calibrate("m", "Testmap", noisy).Skipped, StringComparison.Ordinal);

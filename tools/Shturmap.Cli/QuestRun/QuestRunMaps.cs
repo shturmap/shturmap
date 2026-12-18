@@ -124,7 +124,7 @@ internal sealed class QuestRunMaps(WikiApi wiki, string cacheRoot)
             var points = MapCalibrator.Points(interactive, group[0], mapTexts, itemTexts);
             var first = MapCalibrator.Calibrate(group[0]["id"]!.GetValue<string>(), title, points);
             var (wikiControls, gameControls, markers) = MapPanels.Records(interactive, group[0], definitions, mapTexts, itemTexts);
-            var panels = MapPanels.Calibrate(title, title, wikiControls, gameControls, markers, MapCalibrator.Num(width),
+            var panels = MapPanels.Calibrate(title, wikiControls, gameControls, markers, MapCalibrator.Num(width),
                 MapCalibrator.Num(interactive["mapBounds"]![1]![1]), first.Transform, points);
             maps.Add(new WikiMap(title, [.. group.Select(m => m["id"]!.GetValue<string>())], WikiGallery.Normalise(image), MapCalibrator.Num(width), first, panels));
         }

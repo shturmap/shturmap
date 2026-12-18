@@ -1207,8 +1207,8 @@ quoting it anywhere new.
   are found at the base's empty margins and fitted each on its own (similarity, affine only where it validates clearly
   better; at least 4 controls; leave-one-out at most 5 m median and 10 m p90 beside the main map, 15 m and 25 m for
   any). A mark counts only inside a validated plan's controls and is dropped as unsupported elsewhere; the main
-  drawing keeps the first rules of use (flat art, at least 5 points, a median of at most 12 m), so Interchange's
-  rendered exterior stays out while a flat plan beside it is judged as a plan of its own. A plan whose controls lie
+  drawing keeps the first rules of use (at least 5 points, a median of at most 12 m). Interchange's main drawing, a
+  top-down render of its exterior, counts as flat art under those rules (owner, 2026-12-18). A plan whose controls lie
   within 2.5 m of height gives its marks that height band, which is not proof of the objective's floor, and a floor
   number only where its rooms' keys name one floor. Two rules decide before a person is asked (owner, 2026-12-18): a
   trader quest's mark within 15 m of its paired own place as tarkov.dev gives it (a zone, or a quest item's possible
