@@ -276,6 +276,11 @@ Segoe Fluent Icons font for the glyphs.
   [Tarkov Pilot](https://github.com/ggdiam/TarkovPilot) and [RatScanner](https://github.com/RatScanner/RatScanner).
   No code was taken from them.
 - Quest and interactive-map links go to the [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com).
+- Corrected quest facts and the quest view's raid briefs come from the
+  [Escape from Tarkov Wiki](https://escapefromtarkov.fandom.com) and its contributors, under
+  [CC BY-NC-SA](https://creativecommons.org/licenses/by-nc-sa/4.0/); Shturmap's corrections file that carries them
+  (`data/quest-corrections.json`) is under CC BY-NC-SA 4.0, not the code's licence. The wiki's pictures of quest
+  places are shown with their authors and licences, downloaded at runtime, never bundled.
 - Escape from Tarkov and its game content and materials are trademarks and copyrights of Battlestate Games and its
   licensors. Trader portraits and item icons are Battlestate's art, shown from tarkov.dev at runtime and never
   bundled.

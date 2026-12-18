@@ -61,7 +61,14 @@ internal static class QuestRunCorrections
             var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
             quests = QuestRunStory.Entries(story, list, zones, QuestRunFacts.TraderIds(manifest));
         }
-        var draft = Build(manifest.Run, list, loaded, published is not null && File.Exists(published) ? File.ReadAllText(published) : null, quests);
+        // The raid briefs and the pictures, from the answers the run's snapshot counts (docs/QUESTVIEW.md §9, §10).
+        var book = QuestRunJudge.Read(manifest);
+        var wikiQuests = QuestRunPictures.Quests(manifest);
+        var (site, credits) = QuestRunPictures.Credits(manifest);
+        var briefs = QuestRunBriefs.Records(wikiQuests, book, site);
+        var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book), site, credits);
+        var draft = Build(manifest.Run, list, loaded, published is not null && File.Exists(published) ? File.ReadAllText(published) : null, quests,
+            briefs, pictures);
         File.WriteAllText(Path.Combine(runFolder, "corrections.draft.json"), draft.Json, new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(runFolder, "corrections.diff.txt"), draft.Diff, new UTF8Encoding(false));
         manifest.Corrections = draft.Summary;
@@ -70,7 +77,7 @@ internal static class QuestRunCorrections
 
     public static CorrectionsDraft Build(int run, IEnumerable<QuestFact> current,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, ApiTask>> loaded, string? published = null,
-        IReadOnlyList<JsonObject>? quests = null)
+        IReadOnlyList<JsonObject>? quests = null, IReadOnlyList<JsonObject>? briefs = null, IReadOnlyList<JsonObject>? pictures = null)
     {
         var facts = current.OrderBy(f => f.Fact, StringComparer.Ordinal).ToList();
         var entries = new List<JsonObject>();
@@ -226,6 +233,7 @@ internal static class QuestRunCorrections
             diff.AppendLine(change);
         foreach (var note in notes)
             diff.AppendLine(note);
+        diff.AppendLine($"raid briefs: {briefs?.Count ?? 0}; wiki pictures: {pictures?.Count ?? 0}");
         var output = new StringBuilder();
         output.AppendLine($"{{\"format\":1,\"run\":{run.ToString(CultureInfo.InvariantCulture)},\"facts\":[");
         for (var i = 0; i < merged.Count; i++)
@@ -233,7 +241,13 @@ internal static class QuestRunCorrections
         output.AppendLine("],\"quests\":[");
         for (var i = 0; i < added.Count; i++)
             output.AppendLine("  " + added[i].ToJsonString() + (i + 1 == added.Count ? "" : ","));
-        output.AppendLine("],\"retired\":[]}");
+        output.AppendLine("],\"retired\":[],\"briefs\":[");
+        for (var i = 0; i < (briefs?.Count ?? 0); i++)
+            output.AppendLine("  " + briefs![i].ToJsonString() + (i + 1 == briefs.Count ? "" : ","));
+        output.AppendLine("],\"pictures\":[");
+        for (var i = 0; i < (pictures?.Count ?? 0); i++)
+            output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
+        output.AppendLine("]}");
         // Validate the complete draft before writing it. A bad value must never become a partial overlay.
         QuestCorrections.Parse(output.ToString());
         return new(output.ToString(), diff.ToString(), summary);

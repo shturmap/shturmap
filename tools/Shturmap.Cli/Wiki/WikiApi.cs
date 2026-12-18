@@ -15,9 +15,9 @@ internal sealed record WikiMember(long PageId, string Title, bool Subcategory);
 internal sealed record WikiPageSource(string Title, long PageId, long RevId, long ParentId, DateTimeOffset Timestamp, DateTimeOffset ReadAt, string Content);
 
 /// <summary>
-/// The developer's wiki-check asks the Escape from Tarkov wiki's MediaWiki API, and nothing else. This is the only
-/// code that contacts the wiki, and it lives in the developer CLI only (tools\Shturmap.Cli): the app's own client
-/// (Shturmap.Data's CachedHttp) keeps refusing the wiki (AllowedHostsTests). Requests go in batches of
+/// The developer's wiki-check asks the Escape from Tarkov wiki's MediaWiki API, and nothing else. It lives in the
+/// developer CLI only (tools\Shturmap.Cli); the app asks the wiki only for the quest view's pictures, with a client of
+/// its own (Shturmap.Data's QuestPictureFetcher), and its CachedHttp keeps refusing the wiki (AllowedHostsTests). Requests go in batches of
 /// <see cref="Batch"/> titles and carry the app's User-Agent; a page's source is kept in the shared cache's wiki
 /// folder as &lt;pageid&gt;-&lt;revid&gt;.json, so a revision is downloaded once and old ones stay for later diffs.
 /// </summary>
@@ -253,6 +253,42 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
                 ["titles"] = string.Join("|", batch), ["format"] = "json", ["formatversion"] = "2",
             }, ct);
             found.AddRange(WikiImageInfo.Read(json, batch));
+        }
+        return found;
+    }
+
+    /// <summary>A file page as the credits need it: its source (the licensing template, an author where the page names
+    /// one) and the file's uploader and SHA-1, from imageinfo.</summary>
+    public sealed record FilePage(string Asked, string Title, string Content, string? Uploader, string? Sha1, string? Url);
+
+    /// <summary>The file pages of these titles ("File:Name.png"), <see cref="Batch"/> a request: their source and the
+    /// uploader of the current file. Files the wiki hasn't got are left out.</summary>
+    public async Task<List<FilePage>> FilePagesAsync(IReadOnlyList<string> fileTitles, CancellationToken ct = default)
+    {
+        var found = new List<FilePage>();
+        foreach (var batch in fileTitles.Distinct().Chunk(Batch))
+        {
+            var json = await QueryAsync(new()
+            {
+                ["action"] = "query", ["prop"] = "revisions|imageinfo", ["rvprop"] = "content", ["rvslots"] = "main", ["iiprop"] = "user|sha1|url",
+                ["titles"] = string.Join("|", batch), ["format"] = "json", ["formatversion"] = "2",
+            }, ct);
+            var query = json?["query"];
+            var renamed = new Dictionary<string, string>();
+            foreach (var r in query?["normalized"]?.AsArray() ?? [])
+                if (r?["from"]?.GetValue<string>() is { } from && r["to"]?.GetValue<string>() is { } to)
+                    renamed[from] = to;
+            var pages = (query?["pages"]?.AsArray() ?? []).OfType<JsonNode>().Where(p => p["missing"] is null && p["title"] is not null)
+                .ToDictionary(p => p["title"]!.GetValue<string>());
+            foreach (var asked in batch)
+            {
+                if (!pages.TryGetValue(renamed.GetValueOrDefault(asked, asked), out var page))
+                    continue;
+                var info = page["imageinfo"]?[0];
+                found.Add(new FilePage(asked, page["title"]!.GetValue<string>(),
+                    page["revisions"]?[0]?["slots"]?["main"]?["content"]?.GetValue<string>() ?? "",
+                    info?["user"]?.GetValue<string>(), info?["sha1"]?.GetValue<string>(), info?["descriptionurl"]?.GetValue<string>()));
+            }
         }
         return found;
     }

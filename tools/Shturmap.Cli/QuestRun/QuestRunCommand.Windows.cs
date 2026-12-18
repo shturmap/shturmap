@@ -117,7 +117,8 @@ internal static class QuestRunCommand
         var reader = new QuestRunReader(paths.Root, paths.DataCache, new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")),
             Refresh, ZonesCommand.ReadForQuestRun, databases, QuestRunSyncWindows.Locate, QuestRunSyncWindows.Read,
             offline => QuestRunSpt.FetchAsync(sptClient, paths.CacheRoot, offline),
-            new QuestRunMaps(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot));
+            new QuestRunMaps(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot),
+            new QuestRunPictures(new WikiApi(wikiClient, Path.Combine(paths.CacheRoot, "wiki")), paths.CacheRoot));
         var manifest = await reader.RunAsync(args.Contains("--offline"), asOf);
         Console.Write(File.ReadAllText(Path.Combine(paths.Root, "quest-run", "summary.txt")));
         // Design §1: exit 2 while judgements wait for a model.
@@ -128,7 +129,7 @@ internal static class QuestRunCommand
         }
     }
 
-    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match>] [--reask] | judge import <file> --model <name> "
+    private const string JudgeUsage = "       quest-run judge export [--batch <n>] [--type <name|list|objective|zone|match|brief|picture>] [--reask] | judge import <file> --model <name> "
         + "| judge check <file> --model <name> [--data <folder>]";
 
     private static void Judge(IReadOnlyList<string> args)

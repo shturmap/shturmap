@@ -179,6 +179,13 @@ internal static class QuestRunFacts
             facts.AddRange(storyFacts);
             book.Known.AddRange(QuestRunJudge.KnownZones(storyTasks, storyTexts, storyCat, zones, named));
         }
+        // The raid briefs and the pictures' places (docs/QUESTVIEW.md §9, §10): questions for a model.
+        var wikiQuests = QuestRunPictures.Quests(manifest);
+        var site = QuestRunPictures.Credits(manifest).Site;
+        manifest.Counts["briefs answered"] = QuestRunBriefs.Records(wikiQuests, book, site).Count;
+        manifest.Counts["pictures placed"] = QuestRunPictures.Place(wikiQuests, book).Count;
+        manifest.Counts["judgements pending brief"] = book.Pending.Count(j => j.Type == QuestRunJudge.BriefJudgement);
+        manifest.Counts["judgements pending picture"] = book.Pending.Count(j => j.Type == QuestRunJudge.PictureJudgement);
         // Place questions wait for a person, not a model: counted apart.
         manifest.JudgementsAsked = book.Pending.Count(j => j.Type != QuestRunJudge.PlaceJudgement);
         if (book.Pending.Count(j => j.Type == QuestRunJudge.PlaceJudgement) is > 0 and var places)
