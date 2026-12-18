@@ -7,11 +7,20 @@ beside the map. This document binds for the quest view until each part is built;
 docs/DESIGN.md and leaves here. Where this document and DESIGN.md disagree, this one wins for the quest view, and every
 such place is marked **Departs from DESIGN.md**, with the section named.
 
-**Where this document is silent, DESIGN.md and docs/REDESIGN.md hold**: the look (colours, type, grounds, shapes and
-motion rules) is REDESIGN.md's, not the mock-up's older Field kit look; behaviour, placement, states and texts not named
-here stay as DESIGN.md describes them. The mock-up's own colours and fonts are not a reference. Look values the
-mock-up does not settle for the restyled look are chosen here and marked *(spec ruling)*; they are not owner
-decisions. What the mock-up fakes is listed at the end (§14); what is still open before building is listed in §11.
+**Where this document is silent, DESIGN.md holds**: use today's look from §4, "Design system" and "Visual language";
+behaviour, placement, states and texts not named here stay as DESIGN.md describes them. The mock-up's own colours and
+fonts are not a reference. Choices without a direct equivalent in today's look are marked
+*(spec ruling, 2026-12-18: today's look)*; they are not owner decisions. The quest view's own motions remain in §12.
+What the mock-up fakes is listed at the end (§14); what is still open before building is listed in §11.
+
+**Look values**: DESIGN.md's token values and meanings apply throughout: `Ground` #0B0C0B, `Rail` #101110,
+`Panel` #151614, `Raised` #1E1F1B, `Line` #2A2B27, `LineStrong` #45463F, `Ink` #D9D5C4,
+`Muted` #8A8778 and `Amber` #C9AD62 (gold). Use Bahnschrift: section labels in `EyebrowText` (11,
+semi-condensed semibold, uppercase, 0.14 em spacing), status words in `StatusText` (12, semi-condensed semibold,
+uppercase, 0.08 em), titles in `TitleText` (17, semi-condensed semibold), body in the regular body style and
+secondary text in `NoteText` (12.5). Quest-view sizes explicitly named below keep their layout roles in this face.
+Corners are square throughout, including chips, tiles, search and picture frames. Focus uses `AmberHi` #E2CF9C
+with a `Ground` line inside (DESIGN.md, "Design system").
 
 Sizes are DIP at 100 % text size (CSS px in the mock-up). Text and icon glyphs follow DESIGN.md §4, *Text size*:
 Windows' setting times the app's step, capped at 225 %, through its text-sizing curve. Spacing, frames, control
@@ -50,10 +59,12 @@ height or text size; it does not change the width breakpoint or the content omis
 
 ## 2. Entry points
 
-- **QUESTS beside PLAN | DESK** at the rail's head: three words, `Plan | Desk | Quests`, one frame, the chosen word's
-  bar travelling as REDESIGN.md §4 and §6 describe for PLAN | DESK (owner, 2026-12-11; approved 2026-12-12).
-  **Departs from DESIGN.md**, §4 principle 3 (two words, two views out of a raid). The status bar's mode chip says
-  `Quest web` while it shows (REDESIGN.md §9 adds this chip text).
+- **QUESTS beside PLAN | DESK** at the rail's head: three words, `PLAN | DESK | QUESTS`, one frame (owner,
+  2026-12-11; approved 2026-12-12). Use today's switch: a `LineStrong` frame and dividers, 36 DIP high,
+  title-style words; the chosen third on `Raised`, its word and 3 DIP left bar in `Amber`, the others on `Rail`
+  with `Muted` words and `Raised` under the pointer (DESIGN.md, "The stash desk", *The switch*).
+  The chosen state changes at once, without a travelling bar *(spec ruling, 2026-12-18)*.
+  **Departs from DESIGN.md**, §4 principle 3 (two words, two views out of a raid).
 - **A quest card's link**: `In the quest web →` after `Wiki page ↗` at the card's foot opens the view with that quest
   chosen (out of a raid). **Departs from DESIGN.md**, "Quest cards" (a link to the wiki page, nothing else).
 - **In a raid**: a book button on each quest's head in the raid card pins that quest's details (§8); a click on the
@@ -63,9 +74,9 @@ height or text size; it does not change the width breakpoint or the content omis
   picture open returns from the quest view to Plan. From a desk opened by a stash screenshot over the quest view,
   Esc with no card open closes the desk and returns to Quests (§11's build ruling); an explicit PLAN or QUESTS
   still opens its named view. These view choices do not clear picks (DESIGN.md, "Keyboard"). A raid
-  loading takes the window from the quest view as it does from the desk (REDESIGN.md §6, *The desk becomes the raid
-  card*: the rail as from Plan, the view fades out over the raid's map, 252 ms out) *(spec ruling)*; the raid's end
-  goes back to Plan, as today.
+  loading takes the window from the quest view as it does from the desk: the view is replaced by the raid map and
+  rail at once, under today's RAID LOADING cue (DESIGN.md §4 principle 3 and "The stash desk",
+  *When the desk comes and goes*) *(spec ruling, 2026-12-18)*; the raid's end goes back to Plan, as today.
 - **View memory** *(build ruling)*: keep selection, search, chips, trader/Story filter, way, Show all and scroll
   positions in memory while this window stays in the same game mode, across Plan/Desk/Quests, screenshots and raids.
   Choosing QUESTS again changes none of them. A restart or mode change starts with the empty filters/search already
@@ -86,18 +97,20 @@ The rail keeps its 384 DIP width. From the top:
   it. Tooltip `{trader}: show only this trader's quests`. After the traders, a `Story` button with the book glyph
   (tooltip `Story chapters`) shows only the Story group. In the view the strip filters; it does not hold Plan's focus.
 - **State filters**: chips `Active`, `Available`, `Locked`, `Done`, `Kappa`, any number at once; a quest shows when it
-  matches any chosen chip (Kappa: needed for Kappa). Chip 24 DIP high, a 1 DIP `Line` frame, 2 DIP corners, words in
-  button style (Segoe UI Variable Text semibold 11), `Muted`; chosen: `Raised`, `Ink`, a 3 DIP neutral `Amber` bar
-  along its foot *(spec ruling: PLAN | DESK's chosen look)*.
+  matches any chosen chip (Kappa: needed for Kappa). Chip 24 DIP high, a 1 DIP `Line` frame, square corners, words in
+  status-word style (Bahnschrift semi-condensed semibold 12), `Muted`; chosen: `Raised`, `Amber` words,
+  a 3 DIP `Amber` bar at its left, taking today's switch as the nearest control
+  *(spec ruling, 2026-12-18: today's look)*.
   Initially no chip or trader is chosen: no chips means all states. Within the chips the test is OR; that result,
   the trader/Story filter and the search are combined with AND for the ordinary groups. Story uses the same single
   trader-filter slot as the portraits: another click clears it; a portrait replaces it, and Story replaces a portrait.
   A quest with honest words instead of a state matches no state chip; it can match Kappa if its data marks it for
   Kappa, without entering the goal count. The way's own group remains complete (§6).
 - **Goal rows**: `Kappa: {done} of {all} done, {left} to go` and the same for `Lightkeeper`, each on `Panel` with
-  `Show the way` at its right (`Clear the way` while that goal is drawn, its row then with a 3 DIP neutral `Amber` bar
+  `Show the way` at its right (`Clear the way` while that goal is drawn, its row then with a 3 DIP `Amber` bar
   at its left). Counts take only quests the logs can follow.
-- **Scrolling part**, in this order, each group on its own ground with a plain ruled head (REDESIGN.md §4):
+- **Scrolling part**, in this order, on the rail's `Rail` ground, with `EyebrowText` heads and today's
+  12–18 DIP between groups and 20 DIP above a section label (DESIGN.md, "Design system"):
   1. while a search is typed: one line, `{n} quests and {m} unlocks match "{text}"`, then the `Unlocks` group (§4);
   2. while a way is drawn: `The way, in order`, every quest on the way in its order (§6);
   3. **`Active`** (owner, 2026-12-12; not in the mock-up): every quest the player has active, from all traders, in
@@ -108,17 +121,18 @@ The rail keeps its 384 DIP width. From the top:
   4. `Story`: story chapters, which belong to no trader (owner, 2026-12-12; approved from the mock-up);
   5. one group per trader in the strip's order, head `{trader} · {done} of {count} done`, plus ` · {n} can't follow`
      where it has quests the logs can't follow (those stay out of both counts). Rows by level.
-  A group with nothing to show after filters and search shows no ground.
+  A group with nothing to show after filters and search shows no heading or gap.
 - **A row**: type glyph, name (13 semibold `Ink`, trimmed with "…"), Kappa and Lightkeeper marks, level (12, `Muted`,
   tabular), state mark; under the name, for a quest the logs can't follow, its words (§3, *Honest states*, 11,
-  `Muted`). Rows 7 DIP above and below and 10 DIP either side, as REDESIGN.md §4. Marks: `K` and `L`, 9.5 bold in a
-  1 DIP `LineStrong` frame with 2 DIP corners. State marks: active a filled 9 DIP square in neutral `Amber`;
+  `Muted`). Rows use 3 DIP above and below and 10 DIP either side, taking the upper end of today's 2–3 DIP
+  inside-row spacing (DESIGN.md, "Design system") *(spec ruling, 2026-12-18: today's look)*.
+  Marks: `K` and `L`, 9.5 bold in a 1 DIP `LineStrong` frame with square corners. State marks: active a filled 9 DIP square in `Amber`;
   available an open 7 DIP square with a 1.5 DIP `Ink` edge; done a check in `Muted`; locked a padlock in `Muted`. Done
   and locked names are `Muted`. Tooltips name the state (`Active`, `Available`, `Locked`, `Done`) and the marks
   (`Needed for Kappa`, `Needed for Lightkeeper`).
-- **Chosen row**: `Raised`. Under the pointer: the linked fill, neutral `Amber` at 8 %, over the row's base
-  (`Raised` when chosen, `Panel` otherwise; REDESIGN.md §2). A quest on the drawn way outside the way's own group:
-  its name underlined in neutral `Amber`, 3 DIP below the baseline.
+- **Chosen row**: `Raised`. Under the pointer: today's linked fill, `Amber` at 18 %, over the row's base
+  (`Raised` when chosen, `Rail` otherwise; DESIGN.md, "Design system", *Colours*).
+  A quest on the drawn way outside the way's own group: its name underlined in `Amber`, 3 DIP below the baseline.
 - **Choosing**: a click, Enter or Space on a row chooses the quest: the web and the details follow. The list holds no
   hover card; the details are the quest's card here *(as the mock-up)*.
   Each displayed row is a Tab stop, in displayed order; Shift+Tab goes back. This does not restore the removed
@@ -131,10 +145,11 @@ The rail keeps its 384 DIP width. From the top:
   otherwise the previous one, otherwise the QUESTS control. Selecting a quest does not move focus into details.
   Static heads remain readable by Narrator; decorative marks add no separate Tab stops or announcements
   *(build ruling)*.
-- **Re-orders** (filters, search, a quest becoming active or done) move as REDESIGN.md §6 *A list re-orders*; the
+- **Re-orders** (filters, search, a quest becoming active or done) move as §12 *The list re-orders*; the
   rule for lists under the pointer holds (owner, 2026-12-12): one that comes from the logs while the pointer is over
   the list waits until the pointer leaves; the player's own actions (a filter, a search, a chosen way) move at once.
-  Re-orders from new data and other non-player changes wait by the same inherited rule (REDESIGN.md §6).
+  Re-orders from new data and other non-player changes also wait. **Departs from DESIGN.md**, "Quest cards",
+  *The lit row comes into view* (a list never moves under the pointer): the player's own changes are the exception.
   Only list membership, order and positions wait; current row values, state marks, counts, details, web and live
   way update immediately. Resolve activation by quest id against current data, never by the old row index; a quest
   removed from the catalogue has an inert row until the deferred layout is applied. A player action applies the
@@ -167,8 +182,9 @@ The rail keeps its 384 DIP width. From the top:
 ## 4. Search
 
 - **One field** at the top of the map's place: 32 DIP high, at most 520 DIP wide, a 1 DIP `LineStrong` frame on
-  `Panel`, 2 DIP corners, the search glyph in `Muted`, placeholder `Search quests, objectives, items, unlocks, maps`
-  (accessible name `Search the quests`); focused, the 2 DIP focus ring (REDESIGN.md §2).
+  `Panel`, square corners, the search glyph in `Muted`, placeholder `Search quests, objectives, items, unlocks, maps`
+  (accessible name `Search the quests`); focused, a 2 DIP `AmberHi` ring with `Ground` inside
+  (DESIGN.md, "Design system", *Colours*).
   It starts empty. The header is on `Rail`, padding 10 above and below, 14 either side, 10 DIP between pieces,
   a 1 DIP `Line` rule at its foot. Search takes the available width up to its maximum; then the way's line,
   Show all / Show the next steps and Clear the way. Below 1100 DIP the header wraps, with the way's line last on
@@ -267,19 +283,19 @@ untrackable steps: that route policy remains a product decision *(build ruling)*
   map shortcuts leave it alone, as in Desk; Page Up/Down goes to the focused scroller *(build ruling)*.
 
 **Tiles**: 56 DIP high (104 DIP for all of a web that holds a quest the logs can't follow, so its words fit), `Panel`,
-a 1 DIP `Line` frame, 2 DIP corners, padding 4 × 8: type glyph; name (12.5 semibold, up to two lines); under it
+a 1 DIP `Line` frame, square corners, padding 4 × 8: type glyph; name (12.5 semibold, up to two lines); under it
 `{trader} · {level}` (11, `Muted`) or the honest words; at the right the K / L marks over the state mark. Tooltip
 `{quest} · {trader} · level {level} · {state}`. A click, Enter or Space chooses it.
-- Chosen: `Raised` with a 1.5 DIP neutral `Amber` outline. On the drawn way: a 1 DIP neutral `Amber` frame. Active:
+- Chosen: `Raised` with a 1.5 DIP `Amber` outline. On the drawn way: a 1 DIP `Amber` frame. Active:
   a 1 DIP `LineStrong` frame. A search match: the linked fill. Done: name and glyph `Muted`; locked: name `Muted`
   *(spec ruling: words step back instead of the mock-up's 55 % opacity)*.
   Border priority is on-way over active over the plain frame; the chosen outline stands over any of these. Chosen
   uses `Raised`; search-match fill is the linked overlay on that base (or on `Panel` when unchosen), as for rows
-  *(spec ruling: REDESIGN.md §2's layering)*. Muted done/locked words and K / L marks keep their meaning in every
+  *(spec ruling, 2026-12-18: today's look)*. Muted done/locked words and K / L marks keep their meaning in every
   combination; the keyboard's 2 DIP focus ring is separate from the chosen outline.
 
 **Lines**: from what is needed (the tile's right middle) to what needs it (the left middle), a curve whose bends sit
-halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on a drawn way: neutral `Amber`,
+halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on a drawn way: `Amber`,
 2.5 DIP; the rest `LineStrong`, 1.5 DIP. Lines are drawn only between tiles shown.
 
 ## 6. Kappa, Lightkeeper and the way to an unlock
@@ -316,7 +332,7 @@ halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on
   rows are numbered afresh within each earlier step. No such prerequisite sorts last; equal means keep the incoming
   order. The second sweep uses the first sweep's result. These sweeps take priority over the initial level/open-first
   order in the web only. Lines run downward from a tile's foot to the next one's top; a line to the next step is
-  neutral `Amber` 2.5 DIP, one that skips steps `LineStrong` 1 DIP at
+  `Amber` 2.5 DIP, one that skips steps `LineStrong` 1 DIP at
   60 %, so the near ones read first. Columns of the shorter forms get the same two sweeps.
 - **Kappa's requirements beyond quests** (owner, 2026-12-13): since game 1.0 the quest that gives Kappa needs four
   quests directly, ten with what they need, and also a player level and trader standing (level 40, a loyalty level
@@ -348,8 +364,8 @@ halfway, at least 12 DIP out. A line to or from the chosen quest, or any line on
 
 The chosen quest, in the details column, padding 12 × 16, scrolling inside. In order:
 
-1. **Head**: the trader portrait (40 DIP; the book glyph for a story chapter), type glyph and name (Segoe UI Variable
-   Display semibold 16, the card name's role), `{trader} · from level {n} · loyalty {n}`, then ` · needed for Kappa`
+1. **Head**: the trader portrait (40 DIP; the book glyph for a story chapter), type glyph and name (Bahnschrift
+   semi-condensed semibold 17, `TitleText`), `{trader} · from level {n} · loyalty {n}`, then ` · needed for Kappa`
    and ` · needed for Lightkeeper` where they hold; the state line in the quest card's state style: `Active · from
    the game log, {date}`, `Done · from the game log, {date}`, `Available · start it at {trader}`, `Locked · needs
    {quest}, {quest}` (the unfinished ones) or `Locked · from level {n}`, or the honest words. For a story chapter
@@ -365,11 +381,11 @@ The chosen quest, in the details column, padding 12 × 16, scrolling inside. In 
    deriving an unobserved quest's state *(build ruling)*.
 2. **The raid brief** where the quest has one (§9): directly under the head, always.
 3. **Needs**: a chip per needed quest (type glyph, name, state mark; 26 DIP high, `Raised`, a 1 DIP `LineStrong`
-   frame; on a drawn way a neutral `Amber` frame; done `Muted`), or `Nothing: the first of its line.`; then `Level
+   frame; on a drawn way an `Amber` frame; done `Muted`), or `Nothing: the first of its line.`; then `Level
    {n} · {trader} loyalty {n}` (`Muted`). A chip chooses its quest.
 4. **Objectives**: each with its type glyph, its text, and under it where (`{map} · {place}`) or `Done · ticked by you,
    {date}`; the pictures of its place (§10). A fact the sources disagree on carries a `Sources differ` badge (9.5
-   semibold, `Ink`, a 1 DIP `LineStrong` frame, 2 DIP corners) and a line under it in `Muted`: what each source says
+   semibold, `Ink`, a 1 DIP `LineStrong` frame, square corners) and a line under it in `Muted`: what each source says
    and `Shown: {value}.` (example: "The wiki says 8, tarkov.dev 6. Shown: the wiki's 8.").
 5. **Bring**: today's BRING rows for the quest (DESIGN.md, "Quest cards").
 6. **Unlocks**: a chip per quest it opens, or `No further quests.`; a row per trader unlock: the item's cell, its name,
@@ -413,9 +429,9 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
   | 900 × 560 | 460 × 488 |
 
 - **While open**, from the top, outside what scrolls: the raid card's head (map name and side at its left, the clock
-  at its right: minutes in Segoe UI Variable Display semibold 30, tabular, neutral `Amber`, `Red` in the last ten
+  at its right: minutes in Bahnschrift semi-condensed semibold 44, tabular, `Ink`, `Red` in the last ten
   minutes, `Min left` beside them; no `Min in` and no rule while the details are open); NEXT and EXIT as today's glance
-  pair (measured label column, rows 6 DIP above and below, distances 26), without `All {n} ↓`; then a 1 DIP `LineStrong`
+  pair (measured label column, rows 6 DIP above and below, distances 22), without `All {n} ↓`; then a 1 DIP `LineStrong`
   rule and the details: the mode band, the quest strip and the quest. The MAP list, THIS RAID, the summary, the bosses
   and the lists (PICKED, OPERATIONAL, COMPLETE, PROGRESS, BRING, ANY MAP, the ways out under `All {n} ↓`) give way
   while the details are open; the map still draws every way out. Padding 8 DIP above, 14 either side.
@@ -440,18 +456,18 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
   it uses no Nearest hysteresis and predicts no route.
   Deduplicate by quest id; After excludes every objective of the shown quest. Order: shown, after, then the picks
   in pick order. One tab's label uses the first applicable of Pinned, Shown, After, Picked. Each tab: a 3 × 22 DIP
-  bar in its pick colour (neutral `Amber` for an unpicked quest), its name (12, wrapping to two lines), and under it
+  bar in its pick colour (`Amber` for an unpicked quest), its name (12, wrapping to two lines), and under it
   a small label (9 semibold): `Pinned` with the pin mark,
   `Shown`, `After` or `Picked`. The shown tab: `Ink` words and a 3 DIP `Ink` line along its foot; the others `Muted`.
   Padding 6 above and below. Tooltip `Pin {quest} until unpinned or raid end`; accessible name of the strip `Raid
   quests; choose a quest to pin it`. A click, Enter or Space pins.
 - **The quest** (padding 10 × 14, scrolling inside only past what fits, below):
-  1. head: portrait, glyph and name (Segoe UI Variable Display semibold 20), `{trader} · Active · from the game log`
+  1. head: portrait, glyph and name (Bahnschrift semi-condensed semibold 17, `TitleText`), `{trader} · Active · from the game log`
      (`Done` once the log says so);
   2. the raid brief (§9), under the head;
   3. `Open objectives`, with the position's age at the head's right (`Fix {age} ago`, `Muted`): each open objective
-     with glyph, text, `{map} · {place}`, and at the right the distance (Segoe UI Variable Display semibold 22,
-     tabular, neutral `Amber`) over its direction (11) as the quest card gives them in a raid (direction relative to
+     with glyph, text, `{map} · {place}`, and at the right the distance (Bahnschrift semi-condensed semibold 22,
+     tabular, `Amber`) over its direction (11) as the quest card gives them in a raid (direction relative to
      the facing for 45 s after a fix, then map directions; height where known; principle 8). An objective with no
      place on this map (a handover, a trader's) is `Muted` with `After raid` where the distance stands. Rows 6 × 10.
   4. `Bring`: the raid's own BRING rows for the quest, without the planning prices, or `No special gear needed.`;
@@ -506,8 +522,8 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
   or later when one appears). `Close details` or Esc (with no card, flyout or picture open) closes them,
   and they stay closed through every later event of that raid; a pin is kept. `Quest details` reopens them on the
   pinned or nearest quest; a quest's book in the restored lists reopens them pinned to that quest. The next raid
-  opens them by itself again. A cancelled loading returns to Plan as the existing raid-loading transition does
-  (REDESIGN.md §6).
+  opens them by itself again. A cancelled loading returns to Plan at once, as today's automatic return from Raid
+  (DESIGN.md §4 principle 3) *(spec ruling, 2026-12-18)*.
 - **Nothing needs input**: the details change by themselves; pin, unpin and close are optional (principle 1).
 
 **Transit** *(build ruling)*: a map transit without a raid-end event keeps the pin and manual-close flag: their
@@ -554,7 +570,7 @@ objectives or a larger picture scroll inside the details.
 - **Look**: on `Panel`, a 3 DIP `LineStrong` bar at its left *(spec ruling)*, padding 8 × 10; head `Raid brief` in
   the section head's style; lines in body type 13, line height 1.4; the credit under them, `From the wiki ·
   {licence}` (CC BY-NC-SA for the wiki's text) in the note style.
-- **A source mark per line** (owner, 2026-12-12; approved from the mock-up): after each line `[{n}]` in neutral
+- **A source mark per line** (owner, 2026-12-12; approved from the mock-up): after each line `[{n}]` in
   `Amber`, 11, underlined under the pointer, at least 26 × 26 DIP to hit (22 × 20 in a raid); tooltip `Wiki: {section}`;
   accessible name `Source for line {n}: wiki, {section}`. It opens the quest's wiki page at that
   section in the browser (as `Wiki page ↗` does); the app shows no wiki passage of its own *(build ruling: the brief
@@ -569,7 +585,7 @@ objectives or a larger picture scroll inside the details.
 ## 10. Pictures from the wiki
 
 - **Shown to players** (owner, 2026-12-11): under each objective with a place, the wiki's pictures of that place, in
-  the planning details two to a row at 16 : 9, 8 DIP apart, each in a 1 DIP `LineStrong` frame with 2 DIP corners on
+  the planning details two to a row at 16 : 9, 8 DIP apart, each in a 1 DIP `LineStrong` frame with square corners on
   `Raised`; under each its caption (11.5, `Ink`) and `Picture: {author} · {licence} · from the wiki` (the wiki's
   CC BY-NC-SA or the file's own licence; note style). In a raid as §8 says.
 - **A larger view**: a click or Enter on a picture (tooltip `Show larger (Enter)`) shows it in the details' place: head
@@ -647,34 +663,48 @@ with it (owner, 2026-12-12): the one place in the repository that holds wiki-der
 
 ## 12. Motion
 
-REDESIGN.md §6's rules hold: two easings, **out** `cubic-bezier(0.2, 0.7, 0.2, 1)` and **in-out** `cubic-bezier(0.45,
+The quest view uses two easings, **out** `cubic-bezier(0.2, 0.7, 0.2, 1)` and **in-out** `cubic-bezier(0.45,
 0, 0.2, 1)`; nothing with text in it is ever scaled; a change during a motion starts from what is drawn and goes to the
 newest state, which takes the pointer and the keyboard at once. **With Windows' animation effects off, and in
 `--snapshot` runs and a developer script's `snapshot`, every change below is instant and drawn in its end state.**
 
 | motion | trigger | what moves | time, easing |
 | --- | --- | --- | --- |
-| **The view comes over the map** | QUESTS, or a quest card's link | as the desk: the view slides in from the map column's right edge; the rail changes its body; the three words' bar travels. Back: it slides out to the right | in 300 ms in-out; out 300 ms out; the rail's fades as REDESIGN.md's desk row; the bar 300 ms in-out |
+| **The view comes over the map** | QUESTS, or a quest card's link | the quest view slides in from the map column's right edge; its rail body fades in as the old one fades out. Back: the quest view slides out to the right. The switch's chosen state changes at once | in 300 ms in-out; out 300 ms out; old rail body 105 ms out; new rail body 165 ms out after 75 ms |
 | **Another quest is chosen** | a row, tile, chip, search or goal | tiles that stay travel to their new places; new tiles fade in from 6 DIP below; tiles that go fade where they were; the lines wait, hidden, and fade in once the tiles have landed; the details' new contents fade in from 6 DIP below, the old fade where they were | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out; lines hidden 280 ms, then fade 120 ms out |
 | **The way is drawn, widened or cleared** | Show the way, Show all, Show the next steps, Clear the way | the same, every tile of the old and new web | as above (Show all moves every tile at once) |
-| **The list re-orders** | filters, search, the strip's filter, a state from the log | REDESIGN.md §6 *A list re-orders*, the pointer rule of §3 | as there |
+| **The list re-orders** | filters, search, the strip's filter, a state from the log, new data | surviving row instances travel from their drawn places to the new ones, neighbouring rows making room or closing gaps; new rows and heads fade in from 6 DIP below; departing rows fade where they stand. The pointer rule below and §3 apply | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out |
 | **A larger picture opens** | a click or Enter on a picture | fades in over the details' place; closing is instant | 180 ms out |
 | **The raid details open** (layout A) | by themselves, `Quest details`, a quest book | the details slide in from the rail's left edge over the lists | 300 ms in-out |
 | **The raid details close** | `Close details`, Esc | they slide out to the rail's left edge, uncovering the lists | 300 ms out |
 | **The quest in a raid changes** | Nearest decides another quest, a pin, Unpin | the new contents rise in from 6 DIP below and fade in; a copy of the old contents fades over them; strip tabs travel to their new places | 220 ms in-out; the old contents 132 ms out; tabs 280 ms in-out |
 | **A picture loads** | a picture still loading | a quiet sweep across its frame, repeating; with effects off the frame stands still with its words | 1.6 s linear |
 
-A tile that travels more than 8 DIP is drawn above those that travel less, one more than 60 DIP casts REDESIGN.md §6's
-travelling shadow; at the end of every move, also a cancelled one, every tile stands at its own place, untransformed,
-with nothing left raised (the mock-up's v4 found tiles left out of place after a lift). A new position changes
-distances and directions at once, without motion (REDESIGN.md §6).
+A row or tile travelling more than 8 DIP draws above those travelling less. Beyond 60 DIP it casts a black shadow
+at 40 %, offset (0, 6 DIP), blur 10 DIP, for the travel only. At the end of every move, including a cancelled one,
+each stands at its own place with no transform or raised drawing order left. A new position updates distances and
+directions at once, without motion.
+
+**Under the pointer**: player actions apply the newest list layout immediately, even under the pointer; log events,
+new data and other automatic re-orders wait until the pointer leaves the list (§3). Current values update at once.
+**Departs from DESIGN.md**, "Quest cards", *The lit row comes into view* (no list movement under the pointer).
+
+**Interruption and groups**: interrupted motion continues from the currently drawn positions toward the latest
+layout; departing instances fade from there. A section head moves with its group; its ground follows its rows,
+and an empty group's head and ground fade with its last departing row. Cells and glyphs travel with their row.
+A raid loading finishes running quest-view motions at their end states and replaces the view with today's raid
+map and rail under the RAID LOADING cue, without travelling Plan rows or a view fade
+(DESIGN.md §4 principle 3) *(spec ruling, 2026-12-18)*.
+
+The quest view's own entrance, exit and rail-body fades above remain approved. Plan and Desk keep today's immediate
+replacement of map/desk and rail contents (DESIGN.md, "The stash desk", *When the desk comes and goes*), and their
+switch changes at once *(spec ruling, 2026-12-18)*.
 
 **Row identity with shortcuts** *(build ruling)*: within this view key a rendered row by `(group id, quest id)`, with
 stable group ids for Active, The way, Story and each trader, independent of translated headings. Selection remains
 one quest id, shared by every occurrence. Only the same instance travels; an instance that leaves fades in its own
 group, and an instance newly appearing elsewhere enters there. Never move a duplicate from another group to fill
-its place. Keep keyboard focus on its surviving instance and use §3's recovery when it leaves. **Departs from
-REDESIGN.md**, §6 *Identity*, whose one-row assumption does not hold for this view's Active/way shortcuts.
+its place. Keep keyboard focus on its surviving instance and use §3's recovery when it leaves.
 
 ## 13. Texts
 
@@ -685,7 +715,6 @@ today's are reused.
 | where | text |
 | --- | --- |
 | the view's word | Quests |
-| mode chip, the quest view | Quest web |
 | quest card, link | In the quest web → |
 | trader strip, a portrait's tooltip | {trader}: show only this trader's quests |
 | trader strip, Story | Story · tooltip: Story chapters |
@@ -786,7 +815,7 @@ fakes:
 - pictures: drawn placeholders with invented authors; fetching, the cache, loading, failures and offline are simulated;
 - the web's lines: simple curves between columns, not routed around tiles;
 - the `Active` group (owner, 2026-12-12): not shown in the mock-up;
-- the look: Field kit's colours and fonts, replaced here by REDESIGN.md's;
+- the look: Field kit's colours and fonts, replaced here by today's DESIGN.md look;
 - its own review switches (raid layouts B, C and v7, opening only when chosen, Story under a trader, the brief off or
   under the objectives, one credit line, picture states, window size, text size, contrast theme, effects, slow ×4),
   which are not part of the app; only layout A and the switches' defaults bind;
