@@ -5753,7 +5753,7 @@ settings' Close-up (*Screenshot taps*, "The close-up").
 
 **Global hotkeys, optional** (owner, 2026-12-19; §2): off unless switched on in settings, seven combinations work
 while the game has the focus (Ctrl+Alt+K and J for the previous and next quest in the raid's details, P pin or unpin,
-O pictures, D details, = and − zoom); docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
+O pictures, D details, Page Up and Page Down zoom); docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
 
 ## 5. Quest taxonomy
 

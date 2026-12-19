@@ -80,7 +80,7 @@ state is checked at 1600 × 900 and 1920 × 1080, and the stacked form below 110
 
 **Quest details everywhere** (owner, 2026-12-19, from the quest details mock-up v2, after two rounds that day): one
 quest-details element in three sizes, the preview card on hover, a pane at the right of Plan and Quests that a click on
-a quest pins, and the raid's rail; Quests' middle only where it adds something; a quest's pictures all at once in the
+a quest pins, and the raid's rail; Quests' middle only where it adds something (no single-tile web); a quest's pictures all at once in the
 middle; optional global hotkeys. §15 to §17 bind, and where they and §§1–12 differ they win; each replaced place is
 marked **Replaced by §15** (or §16, §17). **Search with suggestions and story progress from screenshots** (owner,
 2026-12-19, specified without a mock-up): §18 and §19. Their texts are in §20.
@@ -347,9 +347,10 @@ The rail keeps its 384 DIP width. From the top:
 
 ## 5. The web
 
-**Replaced by §15**, *The middle in Quests* (owner, 2026-12-19): the web around one quest no longer stands in the middle;
-the details widen there instead. The rules below stay for reference until the owner confirms its code may go (the build
-plan keeps it unused, not deleted).
+**Changed by §15**, *The middle in Quests* *(build ruling, 2026-12-19)*: the web around one quest stays for a quest
+with quest links (it needs a quest or leads to one); a quest with none gets no single-tile web, and the details widen
+into the middle instead. The details beside the web are §15's pane, its width the splitter's, in place of the 440 DIP
+column below.
 
 The map's place, under the search, holds the web and the details: side by side, the details a column 440 DIP wide
 at its right (a 1 DIP `Line` rule between); in a window narrower than 1100 DIP, stacked: the web the upper 44 %,
@@ -526,8 +527,9 @@ quests; level, loyalty and standing stand on its rows as facts.
   one other, the answer is one straight line and the list shows it all: no graph; the middle says `A straight line:
   the list shows it all` (`One quest: the list shows it all` for one quest), `Each quest needs only the one before it.
   All {count} are in order in the list. Below: the small web around {quest}.`, and shows §5's web around the chosen
-  quest. Otherwise the graph. **Replaced by §15**, *The middle in Quests*: a straight line draws no graph and no small
-  web; the details widen into the middle, and the middle's words go.
+  quest. Otherwise the graph. **Changed by §15**, *The middle in Quests* *(build ruling, 2026-12-19)*: where the chosen
+  quest has no quest links (a one-quest answer can be such), no small web stands under the words; the details widen
+  into the middle under them.
 - **Head**: `THE GOAL GRAPH` (`EyebrowText`; `NO GRAPH NEEDED` over a straight line), the title (`TitleText`: `The way
   to your goal`, `To Kappa`, `To Lightkeeper`, `To unlock {item}`, `Direct and later follow-ups`); `Longest remaining
   quest chain · {count} quests` (`Amber`, the status words' size) and its line (`NoteText`); then `{n} done, hidden ·
@@ -1250,7 +1252,8 @@ look's reference; where they and this text differ, this text wins. Where §§2�
   list marks it, the questions ask about it, the graph marks it. With none pinned nothing is chosen and the questions
   are off (§3). The pin is part of the view memory (§2) and kept across Plan, Desk, Quests and raids; a restart or a
   mode change starts with none. **Replaces** §2's "the first quest in catalogue order selected" at a restart.
-- **The pane** (owner, 2026-12-19): at the right of the middle, from under the search header to the status bar,
+- **The pane** (owner, 2026-12-19): at the right of the middle, from the middle's top (in Quests under its search
+  header) to the status bar,
   on `Ground` with a 1 DIP `Line` rule at its left, scrolling inside. Its band, 42 DIP high on `Rail`, padding 9 × 14:
   the pin glyph (`Pin` U+E718) and `PINNED QUEST` (`EyebrowText`) at the left, `Unpin` (today's button) at the right.
   The content's padding is §7's (12 × 16). In Plan the map narrows as the pane opens and widens as it goes, at once,
@@ -1278,12 +1281,13 @@ look's reference; where they and this text differ, this text wins. Where §§2�
 - **The middle in Quests** (owner, 2026-12-19): it shows something only where it adds something, the first that
   holds: pictures open (§16); an answer that branches or joins, its goal graph (§6); a map chosen (§3), that map;
   nothing pinned, one line at its top left, 18 DIP in and 14 down, `Choose a quest in the list, or search above, to see
-  its details here.` (`NoteText`, `Muted`) *(build ruling; the mock-up's examples are not built)*. Otherwise the details
-  widen into the middle: the pane takes the middle's room and its own, without the splitter, its band across the
-  whole width, its content in one column at most 900 DIP wide, centred *(spec ruling, from the mock-up's 908)*, picture
-  thumbnails in rows of up to three. So §5's web around one quest and §6's small web under a straight line no longer
-  show (**Replaces** §5's place in the middle and §6 *When*'s "shows §5's web around the chosen quest"). The middle
-  changes at once between these.
+  its details here.` (`NoteText`, `Muted`) *(build ruling; the mock-up's examples are not built)*; a pinned quest with
+  quest links (it needs a quest or leads to one), §5's web around it, under §6's words where a straight answer shows
+  *(build ruling, 2026-12-19: the single-tile web is what goes)*. Otherwise, a pinned quest with no quest links, the
+  details widen into the middle: the pane takes the middle's room and its own, without the splitter, its band across
+  the whole width, its content in one column at most 900 DIP wide, centred *(spec ruling, from the mock-up's 908)*,
+  picture thumbnails in rows of up to three (**Changes** §5's web and §6 *When*'s small web for such a quest). The
+  middle changes at once between these.
 - **Motion** *(spec ruling, 2026-12-19)*: the pane opens and closes at once, the map's or graph's width with it; its
   contents enter as §12's *Another quest is chosen* has the details' (from 6 DIP below, 180 ms out after 60 ms). A
   step in the pane enters the same way. With effects off and in snapshots, at once.
@@ -1299,11 +1303,11 @@ the balanced grid chosen the same day over one row).
 - **Opening**: a click or Enter on any picture thumbnail (the pane, a preview card, the widened details, the raid's
   Landmarks; tooltip `Show the pictures (Enter)`), or the pictures hotkey (§17). Out of a raid a thumbnail outside the
   pane pins its quest first *(build ruling, from the mock-up)*. The pictures stand over the middle: Plan's map, Quests'
-  middle (graph or map; widened details step back into the pane at its width while pictures show), in a raid the map's
+  middle (graph, web or map; widened details step back into the pane at its width while pictures show), in a raid the map's
   room right of the rail. The pane and the rail stay. The thumbnail clicked is the one large picture's start.
 - **Head**, 22 DIP in: the quest's name (`EyebrowText`), the title (`TitleText`) `All {n} pictures` or `Picture {k} of
-  {n}`; at the right a button back to what it covers, `← Back to map`, `← Back to the goal graph` or `← Back to the
-  details`, with `Esc` after it in `Muted`. Under it the two views, `All pictures | One large`, in today's switch
+  {n}`; at the right a button back to what it covers, `← Back to map`, `← Back to the goal graph`, `← Back to the
+  web` or `← Back to the details`, with `Esc` after it in `Muted`. Under it the two views, `All pictures | One large`, in today's switch
   (chosen: `Raised`, `Amber` word and 1 DIP `Amber` frame), and at the right `Choose a picture to see it large` or
   `Left and right arrows: previous and next` (`NoteText`, `Muted`).
 - **All pictures** (the owner's choice: balanced): every picture of the quest at once, in objective order and each
@@ -1342,7 +1346,7 @@ the balanced grid chosen the same day over one row).
   Shturmap's own view. Never a keyboard hook, never reading other keys, never sending a key or input anywhere, no other
   fallback. **Off by default**: nothing is registered until the player switches them on in Settings; switched off, or
   as Shturmap exits, every combination is unregistered.
-- **The actions and their defaults** (owner, 2026-12-19; free in the owner's game bindings):
+- **The actions and their defaults** (owner, 2026-12-19; free in the owner's game bindings; zoom's below):
 
   | action | default | in a raid | out of a raid |
   | --- | --- | --- | --- |
@@ -1351,8 +1355,12 @@ the balanced grid chosen the same day over one row).
   | Pin or unpin | Ctrl+Alt+P | `Pin` the shown quest, or `Unpin` (§8) | pins the quest whose preview card is open, else unpins the pinned quest |
   | Pictures | Ctrl+Alt+O | opens the shown quest's pictures (§16), or closes them | the pinned quest's, or closes them |
   | Details | Ctrl+Alt+D | `Close details` or `Quest details` (§8) | unpins, and again pins the quest last unpinned |
-  | Zoom in | Ctrl+Alt+= | the map's + (DESIGN.md, *Keyboard*) | the same where a map shows |
-  | Zoom out | Ctrl+Alt+− | the map's − | the same where a map shows |
+  | Zoom in | Ctrl+Alt+Page Up | the map's + (DESIGN.md, *Keyboard*) | the same where a map shows |
+  | Zoom out | Ctrl+Alt+Page Down | the map's − | the same where a map shows |
+
+  *Zoom's defaults* *(build ruling, 2026-12-19)*: Page Up and Page Down in place of the mock-up's = and −, because
+  Ctrl+Alt+= is AltGr with the + key on German layouts, which types `~`. The warning for a combination that types a
+  character (below) still holds for any combination a player picks.
 
   *Nearest order* *(build ruling)*: the raid's quests that the strip offers (§8), each by its nearest open placed
   objective's distance from the last fix, as Nearest measures it; quests without one after them in the strip's order;
@@ -1434,10 +1442,13 @@ the balanced grid chosen the same day over one row).
     its name what matched, in `NoteText` `Muted`: `Objective · {text}`, `Raid brief · {text}`, `Item · {item}`, `Map ·
     {map}`, `Unlock · {kind}` (the first that matches in that order; the matched words' context trimmed to one line).
   The token goes with its ×, Backspace at the field's start, Esc or `Clear search`.
-- **From Plan** (owner, 2026-12-19, the mock-up v2's proposal): Plan gets §4's search header above its map (the field,
-  without the catalogue's count). The first character typed there opens Quests with the text and its suggestions, the
-  focus in the field and the caret at its end; Plan's map, picks and pin stay as they were. **Departs from DESIGN.md**,
-  "Screen anatomy", *Map* (the map's room starts under this header). A raid has no search.
+- **From Plan** (owner, 2026-12-19; its place a *build ruling* of the same day): a search field at the top of Plan's
+  rail, under `PLAN | DESK | QUESTS`, the rail's width less its padding, §4's look and placeholder; the map keeps its
+  height. Typing there shows the same suggestions under it, the list at least 360 DIP wide and reaching over the map
+  where the rail is narrower. Choosing a suggestion, or Enter for all text, opens Quests with that choice made there
+  (the token, the map menu, the pinned quest, the trader filter or the text), the focus in Quests' field; Esc clears
+  Plan's field. Plan's map, picks and pin stay as they were. **Departs from DESIGN.md**, "Screen anatomy", *Rail*
+  (the field joins Plan's rail). A raid has no search.
 - **While an answer shows**, as §4: the answer stays; a token or text lights the graph's tiles it matches.
 - **Accessibility** *(build ruling)*: the field is a combo box with the list as its popup; each row's accessible name
   is its group, name and info (`Item: {item}, {category}`).
@@ -1503,7 +1514,8 @@ are reused.
 | the pane | PINNED QUEST · Unpin · ← Back · accessible name: Quest details · splitter: Quest details width · a row's item status: Pinned |
 | Quests, nothing pinned | Choose a quest in the list, or search above, to see its details here. |
 | a thumbnail | tooltip: Show the pictures (Enter) |
-| pictures | All {count, plural, one {# picture} other {# pictures}} · Picture {k} of {n} · ← Back to map · ← Back to the goal graph · ← Back to the details · Esc · All pictures · One large · Choose a picture to see it large · Left and right arrows: previous and next · ← Previous · {k} / {n} · Next → · {k} · {caption} · accessible name: Picture {k} of {n}: {caption} |
+| pictures | All {count, plural, one {# picture} other {# pictures}} · Picture {k} of {n} · ← Back to map · ← Back to the goal graph · ← Back to the web · ← Back to the details · Esc · All pictures · One large · Choose a picture to see it large · Left and right arrows: previous and next · ← Previous · {k} / {n} · Next → · {k} · {caption} · accessible name: Picture {k} of {n}: {caption} |
+| Plan, search field | the placeholder and accessible name of §4 |
 | Settings, hotkeys | GLOBAL HOTKEYS · Shortcuts that work while the game has the focus · Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well. · Reset · Off · Registered · Windows refused it · Already used for {action}. · Press a combination with Ctrl or Alt (box, while recording) |
 | hotkey actions | Previous quest · Next quest · Pin or unpin · Pictures · Details · Zoom in · Zoom out |
 | hotkey warnings | The game uses {key} too ({gameKeys}). Check your game's controls. · On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program. · Another program uses this combination. Choose another; the other shortcuts still work. · notice: Windows refused {combination} for {action}. Choose another in Settings. |
