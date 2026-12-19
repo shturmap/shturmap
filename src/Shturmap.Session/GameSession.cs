@@ -2340,6 +2340,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             DetailedLog = _detailedLog,
             DeleteScreenshots = _deleteScreenshots,
             ScreenshotKeys = _settings.ScreenshotKeys,
+            GameBoundKeys = _settings.BoundKeys,
             Plan = _plan,
             Picks = Picks,
             PickSlots = PickMap is { } pickMap && _picks is not null ? _picks.Slots(_mode, pickMap) : new Dictionary<string, int>(),

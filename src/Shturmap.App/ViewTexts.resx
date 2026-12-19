@@ -1324,4 +1324,100 @@
     <value>Picture {k} of {n}: {caption}</value>
     <comment>A quest's pictures: what a screen reader says for a picture. {k}: its number, 1. {n}: how many the quest has, 3. {caption}: the wiki's caption, or the file's name where it has none.</comment>
   </data>
+  <data name="SettingsHotkeys" xml:space="preserve">
+    <value>GLOBAL HOTKEYS</value>
+    <comment>Settings: heading over the global hotkeys, key combinations that work while the game has the focus. Upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysOn" xml:space="preserve">
+    <value>Shortcuts that work while the game has the focus</value>
+    <comment>Settings, global hotkeys: the tick that switches them on. Ticked, Shturmap asks Windows for the key combinations below, so they work while the game is the active window.</comment>
+  </data>
+  <data name="SettingsHotkeysNote" xml:space="preserve">
+    <value>Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well.</value>
+    <comment>Settings, global hotkeys: the note under the tick, what switching them on means for the player's keyboard and the game.</comment>
+  </data>
+  <data name="SettingsHotkeysReset" xml:space="preserve">
+    <value>Reset</value>
+    <comment>Settings, global hotkeys: the button beside a combination that puts its default back. A verb.</comment>
+  </data>
+  <data name="SettingsHotkeysOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Settings, global hotkeys: a row's state while the hotkeys are switched off. Status word, shown in upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysRegistered" xml:space="preserve">
+    <value>Registered</value>
+    <comment>Settings, global hotkeys: a row's state when Windows took the combination and it works. Status word, shown in upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysRefused" xml:space="preserve">
+    <value>Windows refused it</value>
+    <comment>Settings, global hotkeys: a row's state when Windows wouldn't give Shturmap the combination (another program has it). Status words, shown in upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysUsed" xml:space="preserve">
+    <value>Already used for {action}.</value>
+    <comment>Settings, global hotkeys: said under a row when the combination just pressed is another action's already; the row keeps its own. {action}: that other action's name, e.g. Pin or unpin.</comment>
+  </data>
+  <data name="SettingsHotkeysRecording" xml:space="preserve">
+    <value>Press a combination with Ctrl or Alt</value>
+    <comment>Settings, global hotkeys: the combination's box while it waits for the player to press a new combination in Shturmap's window (Esc cancels).</comment>
+  </data>
+  <data name="SettingsHotkeysBoxName" xml:space="preserve">
+    <value>{action}: {combination}. Press Enter to change it.</value>
+    <comment>Settings, global hotkeys: what a screen reader says for a combination's box. {action}: the action's name. {combination}: its keys, e.g. Ctrl+Alt+K.</comment>
+  </data>
+  <data name="HotkeyPrevious" xml:space="preserve">
+    <value>Previous quest</value>
+    <comment>A global hotkey's action: in a raid, the quest before the shown one in the raid's details.</comment>
+  </data>
+  <data name="HotkeyNext" xml:space="preserve">
+    <value>Next quest</value>
+    <comment>A global hotkey's action: in a raid, the quest after the shown one in the raid's details.</comment>
+  </data>
+  <data name="HotkeyPin" xml:space="preserve">
+    <value>Pin or unpin</value>
+    <comment>A global hotkey's action: pins the shown quest, or unpins the pinned one.</comment>
+  </data>
+  <data name="HotkeyPictures" xml:space="preserve">
+    <value>Pictures</value>
+    <comment>A global hotkey's action: opens the shown quest's pictures, or closes them.</comment>
+  </data>
+  <data name="HotkeyDetails" xml:space="preserve">
+    <value>Details</value>
+    <comment>A global hotkey's action: in a raid, closes or opens the quest details; out of a raid, unpins and pins again.</comment>
+  </data>
+  <data name="HotkeyZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+    <comment>A global hotkey's action: zooms the map in.</comment>
+  </data>
+  <data name="HotkeyZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+    <comment>A global hotkey's action: zooms the map out.</comment>
+  </data>
+  <data name="HotkeyGameClash" xml:space="preserve">
+    <value>The game uses {key} too ({gameKeys}). Check your game's controls.</value>
+    <comment>Settings, global hotkeys: a warning under a row whose combination the game binds too. {key}: the key, e.g. K. {gameKeys}: the game's bindings with it, as the game names keys, e.g. K, Ctrl+Alt+K.</comment>
+  </data>
+  <data name="HotkeyTypes" xml:space="preserve">
+    <value>On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program.</value>
+    <comment>Settings, global hotkeys: a warning under a row whose combination types a character on the player's keyboard layout (Ctrl+Alt is AltGr on many layouts). {character}: that character, e.g. @.</comment>
+  </data>
+  <data name="HotkeyRefusedNote" xml:space="preserve">
+    <value>Another program uses this combination. Choose another; the other shortcuts still work.</value>
+    <comment>Settings, global hotkeys: said under a row Windows refused.</comment>
+  </data>
+  <data name="HotkeyRefusedNotice" xml:space="preserve">
+    <value>Windows refused {combination} for {action}. Choose another in Settings.</value>
+    <comment>A notice at Shturmap's start with global hotkeys on, when Windows wouldn't give it a combination. {combination}: its keys, e.g. Ctrl+Alt+K. {action}: the action's name, e.g. Previous quest.</comment>
+  </data>
+  <data name="HelpHotkeysHeading" xml:space="preserve">
+    <value>GLOBAL HOTKEYS · WHILE THE GAME HAS THE FOCUS</value>
+    <comment>Help: heading over the global hotkeys, which work while the game is the active window. Upper case.</comment>
+  </data>
+  <data name="HelpHotkeysOff" xml:space="preserve">
+    <value>Global hotkeys are off; Settings can switch them on.</value>
+    <comment>Help: the line under KEYS while the global hotkeys are switched off.</comment>
+  </data>
+  <data name="RaidDetailsHotkeys" xml:space="preserve">
+    <value>{previous} / {next}</value>
+    <comment>Quest view in a raid, after the mode's word (NEAREST or PINNED) while global hotkeys are on: the combinations for the previous and the next quest. {previous}: e.g. Ctrl+Alt+K. {next}: e.g. Ctrl+Alt+J.</comment>
+  </data>
 </root>

@@ -355,6 +355,9 @@ public sealed record SessionSnapshot
     /// <summary>The game's screenshot keys, named when shown (<see cref="Shturmap.Game.Settings.GameKey.Name"/>).</summary>
     public IReadOnlyList<Shturmap.Game.Settings.GameKey> ScreenshotKeys { get; init; } = [];
 
+    /// <summary>Every key or combination the game's Control.ini binds, for the global hotkeys' clash warning.</summary>
+    public IReadOnlyList<Shturmap.Game.Settings.GameKey> GameBoundKeys { get; init; } = [];
+
     /// <summary>Every map with work on it for the next raid, best first: the maps with picks, most picks first, then
     /// the planner's order. NEXT RAID lists them all (owner, 2026-10-09; until then its best four), and the MAP list
     /// says what each holds (owner, 2026-10-08).</summary>

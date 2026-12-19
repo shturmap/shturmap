@@ -1,0 +1,135 @@
+# QA replay of the optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): Settings' GLOBAL
+# HOTKEYS section off, on, with a refusal, a box recording, a combination another action has, a clash with made-up game
+# bindings and a combination that types a character; the start's notice for a refused combination; the key hints in Plan's
+# pane, on the map's buttons, on the pictures' back button and in the raid's rail; each action run as a press of its
+# combination runs it. A script never asks Windows (`hotkey`): every combination counts as registered but those it refuses,
+# so real registration, and a game in the foreground, are checked by hand on the PC. The quests are tarkov.dev's, by their
+# ids; their states are made up through the fake game's log. The raid is played twice: first with the corrections file's
+# real briefs and the wiki's pictures, then with made-up ones drawn by the app (wiki demo). How to run it, and what each
+# still must show: hotkeys.md beside this file. Times are in seconds.
+
+tour end
+map customs
+wait 7
+
+# Background Check and Shootout Picnic active, Chemical - Part 4 too.
+quest complete 5936d90786f7742b1420ba5b
+quest start 5936da9e86f7742d65037edf
+quest start 59674cd986f7744ab26e32f2
+quest start 597a0f5686f774273b74f676
+wait 7
+
+# Settings, off: every row OFF, no hint anywhere (settings-off).
+hotkey settings
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\settings-off
+# On: every row REGISTERED (settings-on).
+hotkey on
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\settings-on
+# Windows refuses Zoom out's combination: its row WINDOWS REFUSED IT and the line under it, no hint under the map's −
+# (settings-refused).
+hotkey refuse zoomOut
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\settings-refused
+# Details' box clicked: it waits for a combination (settings-recording); Ctrl+Alt+P pressed, Pin or unpin's: refused in
+# place, Details keeps Ctrl+Alt+D. Made-up game bindings K alone, Ctrl+Alt+P and Shift+O: Previous quest and Pin or unpin
+# warn of the clash, Pictures (Shift+O) not. Zoom in on Ctrl+Alt+Q: on a German layout it types @, and its row says so; on a US one
+# no line (settings-warnings).
+hotkey record details
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\settings-recording
+hotkey game K LeftControl+LeftAlt+P LeftShift+O
+hotkey record zoomIn LeftControl+LeftAlt+Q
+hotkey record details LeftControl+LeftAlt+P
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\settings-warnings
+hotkey reset zoomIn
+hotkey game
+hotkey settings close
+wait 1
+# A start with hotkeys on: Zoom out still refused, one notice (start-notice).
+hotkey start
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\start-notice
+# The notice goes by itself.
+wait 6
+
+# Out of a raid: Background Check pinned in Plan, Ctrl+Alt+P under Unpin and the zoom combinations under the map's + and −
+# (plan-hints); Pictures: its pictures over the map, Ctrl+Alt+O under the back button (plan-pictures); again: closed;
+# Details: unpinned, and again: pinned again (plan-details).
+quests pin 5936da9e86f7742d65037edf
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\plan-hints
+hotkey pictures
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\plan-pictures
+hotkey pictures
+wait 1
+hotkey details
+wait 1
+hotkey details
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\plan-details
+hotkey zoomin
+quests unpin
+wait 1
+
+# A raid on Customs with the real briefs and pictures: the rail's details, Ctrl+Alt+K / Ctrl+Alt+J after NEAREST, Ctrl+Alt+P
+# under Pin and Ctrl+Alt+D under Close details (raid-hints); Next: the next quest in nearest order pinned (raid-next);
+# Pictures: its pictures over the map's room (raid-pictures); closed; Details: closed, Ctrl+Alt+D under Quest details on
+# the map (raid-closed); again: open.
+load
+steps
+wait 2
+start
+wait 2
+pos -220.21 1.07 -141.94 90
+wait 3
+snapshot %TEMP%\shturmap-qa\hotkeys\raid-hints
+hotkey next
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\raid-next
+hotkey pictures
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\raid-pictures
+hotkey pictures
+wait 1
+hotkey details
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\raid-closed
+hotkey details
+wait 1
+hotkey previous
+wait 1
+hotkey pin
+wait 1
+end
+wait 3
+
+# The same raid with made-up briefs and pictures (wiki demo): the hints in the rail (demo-raid-hints), Previous from
+# Nearest's quest (demo-raid-previous), its pictures (demo-raid-pictures).
+wiki demo active
+load
+steps
+wait 2
+start
+wait 2
+pos -220.21 1.07 -141.94 90
+wait 3
+snapshot %TEMP%\shturmap-qa\hotkeys\demo-raid-hints
+hotkey previous
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\demo-raid-previous
+hotkey pictures
+wait 2
+snapshot %TEMP%\shturmap-qa\hotkeys\demo-raid-pictures
+hotkey pictures
+end
+wait 3
+
+# Switched off: every combination given back, no hint left (off).
+hotkey off
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\off
+exit

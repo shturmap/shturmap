@@ -53,6 +53,7 @@ public sealed class PinnedPane : Grid
         unpin.Click += (_, _) => UnpinClicked?.Invoke();
         SetColumn(unpin, 3);
         band.Children.Add(unpin);
+        UnpinButton = unpin;
         Band = new Border
         {
             Background = Res("RailBrush"),
@@ -83,6 +84,9 @@ public sealed class PinnedPane : Grid
         VerticalAlignment = VerticalAlignment.Center,
         Content = new TextBlock { Text = words, TextWrapping = TextWrapping.Wrap },
     };
+
+    /// <summary>Unpin, in the band: the global hotkeys' hint stands under its word (docs/QUESTVIEW.md §17).</summary>
+    public Button UnpinButton { get; }
 
     /// <summary>The band across the pane's top.</summary>
     public Border Band { get; }

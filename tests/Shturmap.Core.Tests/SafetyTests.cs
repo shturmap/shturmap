@@ -16,26 +16,48 @@ public class SafetyTests
         // worked")
         "SendInput", "keybd_event", "mouse_event", "PostMessage", "SendMessage",
         // hooks
-        "SetWindowsHookEx", "RegisterHotKey",
+        "SetWindowsHookEx",
         // screen capture
         "BitBlt", "CopyFromScreen", "PrintWindow", "GraphicsCaptureItem", "Windows.Graphics.Capture", "IDXGIOutputDuplication",
         "DesktopDuplication",
     ];
 
+    // The optional global hotkeys (owner, 2026-12-19; docs/DESIGN.md §2, *Optional global hotkeys*): RegisterHotKey, and
+    // UnregisterHotKey with it, in this one file and nowhere else; every hook and input-sending API stays forbidden there too.
+    private static readonly string HotkeysFile = Path.Combine("Shturmap.App", "GlobalHotkeys.cs");
+
     [Fact]
     public void Shipped_code_never_uses_forbidden_windows_apis()
     {
         var src = Path.Combine(RepositoryRoot(), "src");
-        var violations = Directory.EnumerateFiles(src, "*.cs", SearchOption.AllDirectories)
-            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}") &&
-                        !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
-            .SelectMany(f => File.ReadLines(f).Select((line, i) => (File: f, Line: i + 1, Text: line)))
-            .Where(l => !l.Text.TrimStart().StartsWith("//", StringComparison.Ordinal))
-            .SelectMany(l => Forbidden.Where(token => l.Text.Contains(token, StringComparison.Ordinal))
-                .Select(token => $"{Path.GetRelativePath(src, l.File)}:{l.Line} uses {token}"))
-            .ToList();
+        var violations = ForbiddenUses(Lines(src), src);
         Assert.True(violations.Count == 0, string.Join(Environment.NewLine, violations));
     }
+
+    [Fact]
+    public void Registering_a_hotkey_outside_the_one_file_fails()
+    {
+        var src = Path.Combine("x", "src");
+        var stray = (Path.Combine(src, "Shturmap.App", "MainWindow.xaml.cs"), 1, "RegisterHotKey(window, 1, 3, 0x4B);");
+        var allowed = (Path.Combine(src, HotkeysFile), 1, "private static extern bool RegisterHotKey(nint window, int id, uint modifiers, uint key);");
+        Assert.Equal(["Shturmap.App/MainWindow.xaml.cs:1 uses RegisterHotKey"], ForbiddenUses([stray, allowed], src).Select(v => v.Replace('\\', '/')));
+    }
+
+    [Theory]
+    [InlineData("SetWindowsHookEx(13, proc, 0, 0);", "SetWindowsHookEx")]
+    [InlineData("SendInput(1, inputs, size);", "SendInput")]
+    [InlineData("PostMessage(window, 0x0100, key, 0);", "PostMessage")]
+    public void A_hook_or_input_in_the_hotkeys_file_fails(string line, string api)
+    {
+        var src = Path.Combine("x", "src");
+        Assert.Equal([$"{HotkeysFile}:7 uses {api}"], ForbiddenUses([(Path.Combine(src, HotkeysFile), 7, line)], src));
+    }
+
+    private static List<string> ForbiddenUses(IEnumerable<(string File, int Line, string Text)> lines, string src) =>
+        lines.SelectMany(l => Forbidden.Where(token => l.Text.Contains(token, StringComparison.Ordinal))
+                .Concat(l.Text.Contains("RegisterHotKey", StringComparison.Ordinal) && Path.GetRelativePath(src, l.File) != HotkeysFile ? ["RegisterHotKey"] : [])
+                .Select(token => $"{Path.GetRelativePath(src, l.File)}:{l.Line} uses {token}"))
+            .ToList();
 
     // The public data and art Shturmap downloads, and its own project page (named in the User-Agent). Reports go to the
     // address the release is built with (eng\sentry.dsn), never one written in the code (docs/DESIGN.md §8, "Reports").

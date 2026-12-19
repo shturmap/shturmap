@@ -6,7 +6,12 @@ namespace Shturmap.Game.Settings;
 /// <param name="ScreenshotKeys">The keys bound to "MakeScreenshot", e.g. Print and Home, named when shown ("PrtSc",
 /// "Home"; <see cref="GameKey.Name"/>). Empty if unbound.</param>
 /// <param name="Language">The game's UI language code, e.g. "en".</param>
-public sealed record GameSettings(IReadOnlyList<GameKey> ScreenshotKeys, string? Language, bool Found);
+public sealed record GameSettings(IReadOnlyList<GameKey> ScreenshotKeys, string? Language, bool Found)
+{
+    /// <summary>Every key or combination Control.ini binds to any action, once each: the optional global hotkeys warn of a
+    /// clash with them (docs/QUESTVIEW.md §17).</summary>
+    public IReadOnlyList<GameKey> BoundKeys { get; init; } = [];
+}
 
 /// <summary>Reads Control.ini and Game.ini (JSON despite the extension), read-only.</summary>
 public sealed class GameSettingsReader(IGameEnvironment env)
@@ -18,7 +23,44 @@ public sealed class GameSettingsReader(IGameEnvironment env)
         return new GameSettings(
             control is null ? [] : ScreenshotKeys(control),
             game is null ? null : Language(game),
-            control is not null || game is not null);
+            control is not null || game is not null)
+        {
+            BoundKeys = control is null ? [] : BoundKeys(control),
+        };
+    }
+
+    /// <summary>Every binding's variants, as <see cref="ScreenshotKeys"/> reads the screenshot key's, once each.</summary>
+    internal static IReadOnlyList<GameKey> BoundKeys(string controlJson)
+    {
+        var keys = new List<GameKey>();
+        try
+        {
+            using var doc = JsonDocument.Parse(controlJson);
+            if (!Property(doc.RootElement, "keyBindings", out var bindings) || bindings.ValueKind != JsonValueKind.Array)
+                return [];
+            foreach (var binding in bindings.EnumerateArray())
+                keys.AddRange(Variants(binding));
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException)
+        {
+            return [];
+        }
+        return keys.Distinct().ToList();
+    }
+
+    private static IEnumerable<GameKey> Variants(JsonElement binding)
+    {
+        if (!Property(binding, "variants", out var variants) || variants.ValueKind != JsonValueKind.Array)
+            yield break;
+        foreach (var variant in variants.EnumerateArray())
+        {
+            if (!Property(variant, "keyCode", out var codes) || codes.ValueKind != JsonValueKind.Array)
+                continue;
+            var combo = codes.EnumerateArray().Where(c => c.ValueKind == JsonValueKind.String)
+                .Select(c => c.GetString() ?? "").Where(s => s.Length > 0 && !s.Contains('+')).ToList();
+            if (combo.Count > 0)
+                yield return new GameKey(string.Join("+", combo));
+        }
     }
 
     internal static IReadOnlyList<GameKey> ScreenshotKeys(string controlJson)
@@ -32,20 +74,7 @@ public sealed class GameSettingsReader(IGameEnvironment env)
             {
                 if (!Property(binding, "keyName", out var name) || name.ValueKind != JsonValueKind.String || name.GetString() != "MakeScreenshot")
                     continue;
-                var keys = new List<GameKey>();
-                if (Property(binding, "variants", out var variants) && variants.ValueKind == JsonValueKind.Array)
-                {
-                    foreach (var variant in variants.EnumerateArray())
-                    {
-                        if (!Property(variant, "keyCode", out var codes) || codes.ValueKind != JsonValueKind.Array)
-                            continue;
-                        var combo = codes.EnumerateArray().Where(c => c.ValueKind == JsonValueKind.String)
-                            .Select(c => c.GetString() ?? "").Where(s => s.Length > 0 && !s.Contains('+')).ToList();
-                        if (combo.Count > 0)
-                            keys.Add(new GameKey(string.Join("+", combo)));
-                    }
-                }
-                return keys;
+                return Variants(binding).ToList();
             }
         }
         catch (Exception e) when (e is JsonException or InvalidOperationException)

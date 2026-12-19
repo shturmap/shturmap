@@ -111,6 +111,19 @@ cues, notices and the screenshot taps' plate stay over them. In a raid they also
 the compact rail (below 1100 DIP) has no landmarks (§8), so there they open from a card's thumbnail. In One large the
 focus stays on the step button pressed while it can still be pressed.
 
+**Built: optional global hotkeys, slice C** *(build ruling, 2026-12-19)*: §17 whole: `RegisterHotKey` in
+`src/Shturmap.App/GlobalHotkeys.cs` through a subclass of the main window, the Settings section, the warnings, the
+refusal's line and start notice, the key hints, help, the diagnostics and the README's sentences. Rulings made in
+building: a combination is kept in shturmap.db and named as the game writes and names keys (`LeftControl+LeftAlt+K`,
+shown `Ctrl+Alt+K`, Page Up as `PageUp`), and `{gameKeys}` lists the clashing bindings so; the clash warning shows only
+while the hotkeys are on (the README reads the game's bindings then), the layout's character always; a refused
+combination has no key hint; with several refused at a start, the notice names the first and Settings each; while a box
+records nothing is registered, a combination without Ctrl or Alt leaves it waiting, Esc or the focus leaving cancels;
+out of a raid Pin pins the quest of the last open quest card, or unpins where that is the pinned quest; an action run
+by a hotkey says what it did as its control's click does, nothing naming the key; zoom acts where the map shows (not
+under the desk, under pictures over the map, or in Quests' middle without its map). The layout's character comes from
+Windows (`ToUnicodeEx` with a made-up key state), never from a key read.
+
 ## 1. What it is, and why
 
 - **An exception beside §1's three questions** (owner, 2026-12-11; approved 2026-12-12): players plan by quest lines,

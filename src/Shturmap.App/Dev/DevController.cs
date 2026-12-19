@@ -523,6 +523,11 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                     ? QuestNamed(string.Join(' ', picturesK is null ? picturesArgs : picturesArgs.SkipLast(1))) : null;
                 Say(window.DevPictures(step.Arg(0).ToLowerInvariant(), string.Join(' ', picturesArgs), picturesQuest, picturesK));
                 break;
+            case "hotkey":
+                // The optional global hotkeys (docs/QUESTVIEW.md §17), never asking Windows: settings' rows, a refusal, and
+                // each action run as a press runs it.
+                Say(await window.DevHotkey(step.Arg(0).ToLowerInvariant(), step.Args.Skip(1).ToList()));
+                break;
             case "raid":
                 // The raid's quest details (docs/QUESTVIEW.md §8): pinned, a tab, Unpin, Close details, Esc, Quest details,
                 // the done objectives, a landmark larger.

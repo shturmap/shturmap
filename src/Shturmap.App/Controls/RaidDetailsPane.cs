@@ -1,4 +1,4 @@
-using Microsoft.UI.Text;
+﻿using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
@@ -113,6 +113,10 @@ public sealed partial class RaidDetailsPane : Grid
 
     /// <summary>Close details, for the focus to come back to Quest details on the map.</summary>
     public Button? CloseButton => _close;
+
+    /// <summary>The global hotkeys' combinations while they are on (docs/QUESTVIEW.md §17, *Key hints*), else null: under
+    /// Pin or Unpin and Close details, and after the mode's word previous / next. Taken at the next Show.</summary>
+    public IReadOnlyDictionary<HotkeyAction, string?>? KeyHints { get; set; }
 
     private TextBlock? _fixAge;
 
@@ -307,6 +311,13 @@ public sealed partial class RaidDetailsPane : Grid
         mode.Children.Add(mark);
         var word = Wiki.Text(Caps.Of(model.Pinned ? ViewTexts.RaidDetailsPinned : ViewTexts.RaidDetailsNearest), 12, style: "StatusText");
         mode.Children.Add(word);
+        if (KeyHints is { } hints && (hints[HotkeyAction.Previous] ?? hints[HotkeyAction.Next]) is not null)
+        {
+            var keys = Wiki.Text(ViewTexts.RaidDetailsHotkeys(previous: hints[HotkeyAction.Previous] ?? "–", next: hints[HotkeyAction.Next] ?? "–"), 11, "MutedBrush");
+            keys.VerticalAlignment = VerticalAlignment.Center;
+            keys.TextWrapping = TextWrapping.Wrap;
+            mode.Children.Add(keys);
+        }
         ToolTipService.SetToolTip(mode, model.Pinned ? ViewTexts.RaidDetailsPinnedTip : ViewTexts.RaidDetailsNearestTip);
         _band.Children.Add(mode);
         _pin = Action(model.Pinned ? ViewTexts.RaidDetailsUnpin : ViewTexts.RaidDetailsPin, model.Pinned ? ViewTexts.RaidDetailsUnpinTip : ViewTexts.RaidDetailsPinTip, 1);
@@ -320,6 +331,8 @@ public sealed partial class RaidDetailsPane : Grid
         };
         _close = Action(ViewTexts.RaidDetailsClose, null, 2);
         _close.Click += (_, _) => CloseAsked?.Invoke();
+        KeyHint.Show(_pin, KeyHints?[HotkeyAction.Pin]);
+        KeyHint.Show(_close, KeyHints?[HotkeyAction.Details]);
     }
 
     private Button Action(string text, string? tip, int column)

@@ -65,8 +65,10 @@ public sealed partial class MainWindow
         MapNotes.Margin = _questsChosen ? QuestNotesMargin()
             : new Thickness(Math.Max(16 + strips.Left, _notesClearOf), 16 + strips.Top, 16 + strips.Right, 16);
         MapControls.Margin = new Thickness(16, 16, 16 + strips.Right, 16 + strips.Bottom);
-        MapFoot.Margin = new Thickness(16 + strips.Left, 0, 64 + strips.Right, 10 + strips.Bottom);
-        ReplayBand.Margin = new Thickness(strips.Left, 0, 68 + strips.Right, 46 + strips.Bottom);
+        // The buttons' column: 36 DIP, wider while the global hotkeys' combinations stand under + and − (QUESTVIEW §17).
+        var buttons = MapButtonsWidth();
+        MapFoot.Margin = new Thickness(16 + strips.Left, 0, 28 + buttons + strips.Right, 10 + strips.Bottom);
+        ReplayBand.Margin = new Thickness(strips.Left, 0, 32 + buttons + strips.Right, 46 + strips.Bottom);
         if (TourOpen)
             PlaceTour();
         // Where they now stand, after the layout pass, and the notes' plates with them.

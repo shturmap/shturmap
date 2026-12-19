@@ -21,6 +21,22 @@ public class GameSettingsTests
         Assert.Equal("en", GameSettingsReader.Language("""{ "Version": 1, "Language": "en" }"""));
     }
 
+    // The global hotkeys' clash warning (docs/QUESTVIEW.md §17): every binding's keys, once each, read-only as the
+    // screenshot key's; made-up bindings.
+    [Fact]
+    public void Reads_every_bound_key_once()
+    {
+        const string control = """
+            { "keyBindings": [
+              { "keyName": "MadeUpOne", "variants": [ { "keyCode": ["K"] }, { "keyCode": ["LeftControl", "J"] } ] },
+              { "keyName": "MadeUpTwo", "variants": [ { "keyCode": ["K"] }, { "keyCode": [] }, 5 ] },
+              { "keyName": "MadeUpThree" }
+            ] }
+            """;
+        Assert.Equal(new[] { "K", "LeftControl+J" }, GameSettingsReader.BoundKeys(control).Select(k => k.Codes));
+        Assert.Empty(GameSettingsReader.BoundKeys("not json"));
+    }
+
     [Fact]
     public void Unbound_screenshot_key_is_empty()
     {

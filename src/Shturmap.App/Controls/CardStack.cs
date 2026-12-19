@@ -233,6 +233,9 @@ public sealed class CardStack
         return _levels[level].Card;
     }
 
+    /// <summary>What the open cards show, the first opened first.</summary>
+    public IEnumerable<CardKey> OpenKeys => _levels.Select(l => l.Face.Key);
+
     /// <summary>Whether any card is held (a click elsewhere lets go of it).</summary>
     public bool AnyHeld => _levels.Any(l => l.Held);
 

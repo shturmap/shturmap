@@ -419,6 +419,9 @@
 
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.HelpKeysHeading}" />
                 <ItemsControl ItemsSource="{x:Bind Keys}" ItemTemplate="{StaticResource KeyHelpTemplate}" />
+                <!-- The optional global hotkeys (docs/QUESTVIEW.md §17): while on, under a heading of their own after KEYS, each
+                     with its combination; off, one line under KEYS (MainWindow.Hotkeys fills HelpHotkeys). -->
+                <StackPanel x:Name="HelpHotkeys" Spacing="8" />
                 <!-- Screenshot taps (docs/DESIGN.md, *Screenshot taps*): the game's own key, which works while the game has the
                      focus, so not under the window's KEYS (UI QA pass of the screenshot taps, 2026-11-04). -->
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.HelpTapsHeading}" />
@@ -580,6 +583,27 @@
                   </Grid>
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind MapGridNote}" />
+                <!-- The optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): off unless ticked,
+                     applying at once; one row per action with its combination's box, Reset and its state, and the lines
+                     under a row (MainWindow.Hotkeys fills HotkeyRows). -->
+                <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.SettingsHotkeys}" Margin="0,10,0,0" />
+                <ToggleButton x:Name="HotkeysTick" IsChecked="{x:Bind ViewModel.HotkeysOn, Mode=OneWay}" Click="OnHotkeysClick"
+                              Style="{StaticResource TickToggle}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsHotkeysOn}">
+                  <Grid ColumnSpacing="9">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                            Background="{x:Bind StudyBoxBrush(ViewModel.HotkeysOn), Mode=OneWay}">
+                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
+                                Visibility="{x:Bind ShownIfTrue(ViewModel.HotkeysOn), Mode=OneWay}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsHotkeysOn}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </Grid>
+                </ToggleButton>
+                <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysNote}" />
+                <StackPanel x:Name="HotkeyRows" Spacing="6" Margin="0,4,0,0" />
                 <!-- The screenshot taps' close-up (owner, 2026-11-04: "Near should be a fixed close up value that should be able
                      to set in the settings. But it should be really close per default"; docs/DESIGN.md §4, *Screenshot taps*):
                      three steps, the closest by default; the next code takes a choice (MainWindow.Taps). -->
@@ -2221,8 +2245,8 @@
           <!-- Off, the view only moves when you move it: a new position pings instead. This shows it. -->
           <Button Style="{StaticResource MapButton}" Click="OnShowMeClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapShowMeTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapShowMeName}"><FontIcon Glyph="&#xE81D;" FontSize="15" /></Button>
           <Button Style="{StaticResource MapButton}" Click="OnFitClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFitTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFitName}"><FontIcon Glyph="&#xE9A6;" FontSize="15" /></Button>
-          <Button Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="15" /></Button>
-          <Button Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="15" /></Button>
+          <Button x:Name="ZoomInButton" Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="15" /></Button>
+          <Button x:Name="ZoomOutButton" Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="15" /></Button>
         </StackPanel>
         <!-- Clear of the map buttons' column (16 + 36, and a gap): at a larger text size the credit wraps before it
              rather than running under the buttons (2026-10-19). -->

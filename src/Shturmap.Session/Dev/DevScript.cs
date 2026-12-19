@@ -110,6 +110,14 @@ public static class DevScript
             + "in Plan or Quests: width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
             + "or an item in the pane clicked, its element opened as a step; back, ← Back; crumb, the breadcrumb's n-th part clicked (0, the pinned "
             + "quest); unpin, Unpin",
+        ["hotkey"] = "on | off | <action> | refuse <action> | start | record <action> [<combination>] | reset <action> | game [<key> ...] "
+            + "| settings [close]: the optional global hotkeys (docs/QUESTVIEW.md §17), never asked of Windows in a script: every "
+            + "combination counts as registered but those refused here. on and off, settings' tick; <action> (previous, next, pin, "
+            + "pictures, details, zoomIn, zoomOut), its action run as a press of its combination runs it; refuse, Windows refusing that "
+            + "action's combination from now on; start, every combination asked again as at a start (a refusal's notice); record, the "
+            + "row's box clicked (waiting for a combination) or, with a combination as the game writes keys (LeftControl+LeftAlt+Q), "
+            + "that combination pressed in it; reset, its Reset; game, the game's bound keys made up (LeftControl+K K) in place of "
+            + "Control.ini's; settings, settings opened for the next snapshot's settings.png, or closed",
         ["raid"] = "pin|book <quest id or name> | tab <n> | unpin | close | esc | open | done | picture <n>|close: the raid's quest details "
             + "(docs/QUESTVIEW.md §8) as the player drives them: Pin (or a strip tab, the n-th from 1, or the raid card's book) pins that quest and "
             + "opens them; unpin, Unpin; close, Close details; esc, Esc as the window takes it; open, Quest details on the map; done, the done "

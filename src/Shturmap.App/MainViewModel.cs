@@ -752,6 +752,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The screenshot taps' "Close-up" in settings: "Close", "Closer" or "Closest" (Map.CloseUp).</summary>
     [ObservableProperty] public partial string CloseUpStep { get; set; } = "Closest";
 
+    /// <summary>The optional global hotkeys switched on in settings (docs/QUESTVIEW.md §17): off unless ticked.</summary>
+    [ObservableProperty] public partial bool HotkeysOn { get; set; }
+
     /// <summary>What settings say under "Updates" when this run can't update, and why (Distribution.NoUpdatesText).</summary>
     [ObservableProperty] public partial string UpdatesNote { get; set; } = Shturmap.Session.Distribution.NoUpdatesText(false, false);
 

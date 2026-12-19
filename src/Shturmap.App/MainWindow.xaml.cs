@@ -236,6 +236,8 @@ public sealed partial class MainWindow : Window
     public void StopForExit()
     {
         _stopped = true;
+        // Every global hotkey given back to Windows as Shturmap exits (docs/QUESTVIEW.md §17).
+        EndHotkeys();
         _clock.Stop();
         _noticeTimer.Stop();
         Linked.Stop();
@@ -515,7 +517,7 @@ public sealed partial class MainWindow : Window
     private string DiagnosticsText() =>
         Diagnostics.Build(Volatile.Read(ref _snapshot) ?? new SessionSnapshot(), GameSession.Version, Diagnostics.WindowsVersion(), App.BuildKind,
             AppLog.Tail(Diagnostics.LogLines), DateTime.Now, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            AppPaths.Default.KindText);
+            AppPaths.Default.KindText, HotkeysDiagnostics());
 
 #if DEVTOOLS
     // "Keep a study log" in settings: developer builds only (owner, 2026-10-03: "The study log should only be part of the
@@ -724,6 +726,7 @@ public sealed partial class MainWindow : Window
         LoadFollowOnce();
         LoadGridOnce();
         LoadCloseUpOnce();
+        LoadHotkeysOnce();
         UpdateMap(s);
         LookAtHalloween();
         _cards.Refresh(UpdateCard);
@@ -3196,6 +3199,9 @@ public sealed partial class MainWindow : Window
                 await RenderToPngAsync(settings, Path.Combine(folder, "settings.png"), popup: true);
                 SettingsFlyout.Hide();
             }
+            // Settings a developer script opened (`hotkey settings`): its picture too, left open.
+            else if (!SnapshotMode && SettingsFlyout.IsOpen && SettingsFlyout.Content is UIElement open)
+                await RenderToPngAsync(open, Path.Combine(folder, "settings.png"), popup: true);
             var cards = _cards.Cards;
             for (var i = 0; i < cards.Count; i++)
             {

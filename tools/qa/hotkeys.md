@@ -1,0 +1,49 @@
+# QA replay: the optional global hotkeys
+
+The optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): off unless `Shortcuts that work
+while the game has the focus` is ticked in Settings' GLOBAL HOTKEYS; on, Shturmap asks Windows for seven combinations
+with `RegisterHotKey` (`src/Shturmap.App/GlobalHotkeys.cs`, the one file allowed to), each changing only its own view:
+previous and next quest in the raid's rail (Ctrl+Alt+K, J), pin or unpin (P), pictures (O), details (D), zoom in and out
+(Page Up, Page Down). Each row has its combination's box, `Reset` and its state (`OFF`, `REGISTERED`, `WINDOWS REFUSED
+IT`); under it, where they apply: `Already used for {action}.`, the refusal's line, the clash with the game's
+`Control.ini`, and the character the combination types on the keyboard layout. The combinations stand under their
+controls' words while on (none for a refused one), and help lists them.
+
+`hotkeys.devscript` replays it on the fake game. A script never asks Windows: its `hotkey` steps count every combination
+as registered but those `hotkey refuse` names, and run an action as a press of its combination does, through the same
+code; a refused one does nothing, as it never arrives. Real registration, a press while the game has the focus, a
+combination another program holds and the exit giving them back are checked by hand on the PC, not in a replay. The quests are tarkov.dev's, named by their ids; their states
+are made up through the fake game's log. The raid is played with the corrections file's real briefs and the wiki's
+pictures, then with made-up ones drawn by the app (`wiki demo`). The game's bindings in `settings-warnings` are made up
+(`hotkey game`). The rules are held by `HotkeysTests` (defaults, combinations, duplicates, the clash, a made-up layout,
+nearest order, the diagnostics), `GameSettingsTests` and `SafetyTests`.
+
+## Run it
+
+As `quest-details.md` says, with `tools\qa\hotkeys.devscript` and its own data folder; then at `900x560` with another
+data folder (docs/QA.md, "Replay scripts"). Settings' stills are each folder's `settings.png`.
+
+## The stills
+
+Every still: no layout file reports a problem, a sideways scroller included; no WARN or ERROR in the app log.
+
+- `settings-off`: GLOBAL HOTKEYS before Close-up: the tick unticked, the note, seven rows each `OFF`; no hint anywhere.
+- `settings-on`: ticked; every row `REGISTERED`; in the window, the map's + and − with Ctrl+Alt+PageUp and PageDown under
+  them.
+- `settings-refused`: Zoom out `WINDOWS REFUSED IT` in Amber, `Another program uses this combination. …` under it; in the
+  window no hint under the map's −.
+- `settings-recording`: Details' box in an Amber frame saying `Press a combination with Ctrl or Alt`.
+- `settings-warnings`: Previous quest `The game uses K too (K). …` and Pin or unpin `The game uses P too (Ctrl+Alt+P). …`
+  beside a dotted Amber rule; Zoom in on Ctrl+Alt+Q with `On your keyboard this combination types @. …` on a German
+  layout (no line on a US one); Details still Ctrl+Alt+D with `Already used for Pin or unpin.` under it.
+- `start-notice`: the notice `Windows refused Ctrl+Alt+PageDown for Zoom out. Choose another in Settings.`
+- `plan-hints`: Background Check pinned in Plan: Ctrl+Alt+P under the pane's `Unpin`.
+- `plan-pictures`: its pictures over the map, Ctrl+Alt+O under `← Back to map`.
+- `plan-details`: unpinned by Details, then pinned again: the pane back on Background Check.
+- `raid-hints`: the raid's rail: `NEAREST Ctrl+Alt+K / Ctrl+Alt+J`, Ctrl+Alt+P under Pin, Ctrl+Alt+D under Close details.
+- `raid-next`: the next quest in nearest order pinned, the band `PINNED`, `Unpin` with Ctrl+Alt+P.
+- `raid-pictures`: the shown quest's pictures over the map's room.
+- `raid-closed`: the details closed; `Quest details` on the map with Ctrl+Alt+D under it.
+- `demo-raid-hints`, `demo-raid-previous`, `demo-raid-pictures`: the same with made-up briefs and pictures; Previous
+  pins the quest before the shown one.
+- `off`: unticked: every row `OFF`, no hint left, help's one line under KEYS.
