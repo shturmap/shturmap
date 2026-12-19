@@ -137,6 +137,13 @@ internal static class QuestRunCorrections
                 var was = QuestCorrections.ValueOf(task, kind, objective);
                 if (value is null || QuestCorrections.Same(was, value))
                     continue;
+                // An empty prerequisite list is the wiki's silence, never a correction (as ConflictingPages judges it): the
+                // app would empty the quest's needs, Kappa's quest's among them.
+                if (kind == "unlockedBy" && !mark && value is JsonArray { Count: 0 })
+                {
+                    notes.Add($"{fact.Kind}: an empty wiki list is silence, not shipped ({fact.Fact})");
+                    continue;
+                }
                 if (!IsId(fact.Quest) || objective is not null && !IsId(objective) || !IdsOnly(kind, value))
                 {
                     notes.Add($"{fact.Kind}: unresolved ids, not shipped ({fact.Fact})");
