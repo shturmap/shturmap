@@ -132,6 +132,11 @@ public static class DevScript
             + "wiki pictures (drawn here, never the game's) for those quests (active: every quest the log shows active) in place of the corrections file's (docs/QUESTVIEW.md §9, §10), "
             + "their pictures shown, loading, failed, offline with none kept, or mixed (each set's first shown, its second failed, the rest "
             + "loading); off, the corrections file's again",
+        ["story"] = "read <chapter id or name> [done <n>...] [active <n>...] [unread <n>...] | fail | age <days> | undo: a made-up reading of the game's story chapter screen, "
+            + "as a screenshot taken now would give it, handed to the consumer the story reader will feed (docs/QUESTVIEW.md §19): the parts named done, active "
+            + "or unread (numbers from 1, or ranges 1-4), the others not started; a chapter the data doesn't have is told as one that couldn't be read; "
+            + "fail, a story chapter screen that couldn't be read at all; age, every story reading of the mode that many days older; "
+            + "undo, the standing notice's UNDO clicked, through the code the click calls",
         ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
             + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
         ["tasks"] = "[<n>] [ended]: the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, n made-up tasks (3; at most 9: "
@@ -294,6 +299,47 @@ public static class DevScript
     /// cue's last place can say "+N": QA pass of 2026-10-19, F3; the ninth the rail's "0%": UI QA re-check of 94591a5, F3) and whether one more runs out at once ("ended"). Null for
     /// any other word.
     /// </summary>
+    /// <summary>A "story" step (docs/QUESTVIEW.md §19): read with its chapter and the parts named done, active and unread;
+    /// fail; or age with its days. Null for anything else.</summary>
+    public static DevStory? StoryOf(DevStep step)
+    {
+        switch (step.Arg(0).ToLowerInvariant())
+        {
+            case "fail" when step.Args.Count == 1:
+                return new DevStory(DevStoryAct.Fail, "", [], [], [], 0);
+            case "undo" when step.Args.Count == 1:
+                return new DevStory(DevStoryAct.Undo, "", [], [], [], 0);
+            case "age" when step.Args.Count == 2 && double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var days) && days >= 0:
+                return new DevStory(DevStoryAct.Age, "", [], [], [], days);
+            case "read" when step.Args.Count >= 2:
+                var lists = new Dictionary<string, List<int>> { ["done"] = [], ["active"] = [], ["unread"] = [] };
+                List<int>? into = null;
+                foreach (var arg in step.Args.Skip(2))
+                {
+                    if (lists.TryGetValue(arg.ToLowerInvariant(), out var list))
+                        into = list;
+                    else if (into is null || Parts(arg) is not { } parts)
+                        return null;
+                    else
+                        into.AddRange(parts);
+                }
+                return new DevStory(DevStoryAct.Read, step.Arg(1), lists["done"], lists["active"], lists["unread"], 0);
+            default:
+                return null;
+        }
+
+        // "4", or a range "1-4" (an en dash too).
+        static IEnumerable<int>? Parts(string arg)
+        {
+            var ends = arg.Split('-', '–');
+            if (ends.Length is < 1 or > 2 || !ends.All(e => int.TryParse(e, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1))
+                return null;
+            var first = int.Parse(ends[0], CultureInfo.InvariantCulture);
+            var last = int.Parse(ends[^1], CultureInfo.InvariantCulture);
+            return last < first ? null : Enumerable.Range(first, last - first + 1);
+        }
+    }
+
     public static (int Count, bool Ended)? TasksOf(DevStep step)
     {
         var count = 3;
@@ -633,6 +679,11 @@ public static class DevScript
                 errors.Add($"line {i + 1}: 'wiki' takes demo <quest> [<quest> ...], pictures shown|loading|failed|offline|mixed or off");
                 continue;
             }
+            if (verb == "story" && StoryOf(step) is null)
+            {
+                errors.Add($"line {i + 1}: 'story' takes read <chapter> [done <n>...] [active <n>...] [unread <n>...], fail, age <days> or undo");
+                continue;
+            }
             if (verb == "glance" && GlanceOf(step) is null)
             {
                 errors.Add($"line {i + 1}: 'glance' takes a reading, 1 or 2");
@@ -710,4 +761,16 @@ public static class DevScript
         return words;
     }
 }
+/// <summary>What a "story" step does (docs/QUESTVIEW.md §19).</summary>
+public enum DevStoryAct
+{
+    Read,
+    Fail,
+    Age,
+    Undo,
+}
+
+/// <summary>A "story" step: a made-up reading of a chapter (its parts done, active, unread by number from 1), a failed one,
+/// or the readings aged by days.</summary>
+public sealed record DevStory(DevStoryAct Act, string Chapter, IReadOnlyList<int> Done, IReadOnlyList<int> Active, IReadOnlyList<int> Unread, double Days);
 #endif

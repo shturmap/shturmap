@@ -940,10 +940,6 @@
     <value>Story</value>
     <comment>Quest view: the game's story chapters and their steps, which belong to no trader. The list's group heading (a section label, shown in capitals), the Story button's screen reader name, and the word in a trader's place in a story quest's details, answer rows and web tiles.</comment>
   </data>
-  <data name="QuestViewStoryHonest" xml:space="preserve">
-    <value>Story progress isn't in the game's log</value>
-    <comment>Quest view: stands in place of a state for a story chapter or step the game's logs haven't shown, under its name in the list, in its details and tiles: Shturmap can't follow the story from the logs.</comment>
-  </data>
   <data name="QuestViewStoryPart" xml:space="preserve">
     <value>{chapter} · part {number}</value>
     <comment>Quest view: a story step's name wherever it shows. {chapter}: the story chapter's name, from the game data. {number}: the step's place in the chapter, from 1.</comment>
@@ -1439,5 +1435,93 @@
   <data name="QuestMatchUnlock" xml:space="preserve">
     <value>Unlock · {item}</value>
     <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in a sale or barter the quest unlocks at a trader. {item}: the unlocked item's name.</comment>
+  </data>
+  <data name="StoryNotRead" xml:space="preserve">
+    <value>Not read yet: open the chapter in the game and take a screenshot.</value>
+    <comment>Quest view, a story chapter's line where no screenshot of it was read yet (in the list under its name, the details' head, an answer's row, a tile). The game's logs don't carry story progress: Shturmap reads it from the player's screenshot of the chapter in the game's story screen.</comment>
+  </data>
+  <data name="StoryFromScreenshot" xml:space="preserve">
+    <value>From your screenshot · {age}</value>
+    <comment>Quest view, a story chapter's line: its progress as Shturmap read it from the player's screenshot of the chapter in the game's story screen. {age}: how old the screenshot is (StoryAgeSeconds, StoryAgeMinutes, StoryAgeHours, StoryAgeDays).</comment>
+  </data>
+  <data name="StoryFromScreenshotRaids" xml:space="preserve">
+    <value>From your screenshot · {age} · {count, plural, one {# raid since} other {# raids since}}</value>
+    <comment>Quest view, a story chapter's line once it is possibly out of date: as StoryFromScreenshot, and how many raids ended since the screenshot. {age}: how old the screenshot is. {count}: the raids.</comment>
+  </data>
+  <data name="StoryStale" xml:space="preserve">
+    <value>Possibly out of date</value>
+    <comment>Quest view: the status words over a story chapter's line, shown in capitals, once raids or quests happened since the player's screenshot of the chapter, or 7 days passed; also a story part's state where the screenshot couldn't read the part.</comment>
+  </data>
+  <data name="StoryDrift" xml:space="preserve">
+    <value>The game shows progress your last screenshot doesn't: take a new one.</value>
+    <comment>Quest view, under a story chapter's line when the game's logs show a part done that the player's last screenshot of the chapter showed active or not started.</comment>
+  </data>
+  <data name="StoryProbablyActive" xml:space="preserve">
+    <value>Probably active · last seen {age} ago</value>
+    <comment>Quest view: a story part the player's screenshot showed active, once the screenshot is possibly out of date. {age}: how old the screenshot is (StoryAgeMinutes and the like).</comment>
+  </data>
+  <data name="StoryProbablyNotStarted" xml:space="preserve">
+    <value>Probably not started · last seen {age} ago</value>
+    <comment>Quest view: a story part the player's screenshot showed not started, once the screenshot is possibly out of date. {age}: how old the screenshot is.</comment>
+  </data>
+  <data name="StoryOverviewFresh" xml:space="preserve">
+    <value>{count} up to date</value>
+    <comment>Quest view, the Story group's head after "Story · ": how many story chapters the player's screenshots show up to date. {count}: the chapters, never 0 (a zero is left out).</comment>
+  </data>
+  <data name="StoryOverviewStale" xml:space="preserve">
+    <value>{count} possibly out of date</value>
+    <comment>Quest view, the Story group's head: how many story chapters' screenshots are possibly out of date. {count}: the chapters, never 0.</comment>
+  </data>
+  <data name="StoryOverviewUnread" xml:space="preserve">
+    <value>{count} not read yet</value>
+    <comment>Quest view, the Story group's head: how many story chapters no screenshot was read of yet. {count}: the chapters, never 0.</comment>
+  </data>
+  <data name="StoryHowTo" xml:space="preserve">
+    <value>To update a chapter, open it in the game's story screen and take a screenshot.</value>
+    <comment>Quest view, under the Story group's head: how the player tells Shturmap their story progress, with the game's own screenshot key.</comment>
+  </data>
+  <data name="StoryReadNotice" xml:space="preserve">
+    <value>{chapter}: {changes}</value>
+    <comment>Notice after a screenshot of a story chapter was read, with UNDO. {chapter}: the chapter's name, from the game data. {changes}: what changed, StoryPartsDone, StoryPartDone and StoryPartActive joined by the list separator, or StoryNothingNew.</comment>
+  </data>
+  <data name="StoryPartsDone" xml:space="preserve">
+    <value>parts {first}–{last} done</value>
+    <comment>In StoryReadNotice's {changes}: a run of story parts the screenshot shows newly done. {first}, {last}: the parts' numbers in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryPartDone" xml:space="preserve">
+    <value>part {number} done</value>
+    <comment>In StoryReadNotice's {changes}: one story part the screenshot shows newly done. {number}: its number in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryPartActive" xml:space="preserve">
+    <value>part {number} now active</value>
+    <comment>In StoryReadNotice's {changes}: a story part the screenshot shows newly active. {number}: its number in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryNothingNew" xml:space="preserve">
+    <value>nothing new</value>
+    <comment>StoryReadNotice's {changes} when the screenshot shows no part newly done or active.</comment>
+  </data>
+  <data name="StoryPartUnread" xml:space="preserve">
+    <value>Part {number} couldn't be read; it keeps its last state.</value>
+    <comment>Notice after a story chapter's screenshot was read, on a second line: a part the reading couldn't make out. {number}: its number in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryReadFailed" xml:space="preserve">
+    <value>Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.</value>
+    <comment>Notice when a screenshot of the game's story screen couldn't be read, or showed a chapter Shturmap doesn't know; nothing changed.</comment>
+  </data>
+  <data name="StoryAgeSeconds" xml:space="preserve">
+    <value>{seconds} s</value>
+    <comment>A story screenshot's age under a minute, as the status bar's fix says it: 12 s. {seconds}: whole seconds.</comment>
+  </data>
+  <data name="StoryAgeMinutes" xml:space="preserve">
+    <value>{minutes} min</value>
+    <comment>A story screenshot's age under an hour: 4 min. {minutes}: whole minutes.</comment>
+  </data>
+  <data name="StoryAgeHours" xml:space="preserve">
+    <value>{hours} h</value>
+    <comment>A story screenshot's age under a day: 2 h. {hours}: whole hours.</comment>
+  </data>
+  <data name="StoryAgeDays" xml:space="preserve">
+    <value>{days, plural, one {# day} other {# days}}</value>
+    <comment>A story screenshot's age from a day on: 3 days. {days}: whole days.</comment>
   </data>
 </root>

@@ -140,7 +140,7 @@ public class QuestSearchSuggestionsTests
         Assert.Equal(("Vera · Active", Vera), (night.Info, night.TraderId));
         // A story quest: the book in the portrait's place, and the honest words.
         var road = Assert.Single(Suggest("long road"), s => s.Kind == QuestSuggestionKind.Quest);
-        Assert.Equal((SessionTexts.QuestViewStoryHonest, (string?)null), (road.Info, road.TraderId));
+        Assert.Equal((SessionTexts.StoryNotRead, (string?)null), (road.Info, road.TraderId));
         var trader = Assert.Single(Suggest("bos"), s => s.Kind == QuestSuggestionKind.Trader);
         Assert.Equal(("t-bosun", "3 quests"), (trader.Key, trader.Info));
     }

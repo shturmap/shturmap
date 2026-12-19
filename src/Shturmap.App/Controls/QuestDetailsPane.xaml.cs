@@ -14,7 +14,7 @@ public sealed record QuestChipItem(QuestLink Link, bool OnChain);
 
 /// <summary>A story chapter's part in its details: the step's chip over its objectives' rows, or the line that the game
 /// keeps its conditions to itself.</summary>
-public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<CardObjective> Objectives, string Unseen);
+public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<CardObjective> Objectives, string Unseen, string State = "");
 
 /// <summary>
 /// The chosen quest's details out of a raid (docs/QUESTVIEW.md §7): its head with the state and where it came from, its
@@ -198,7 +198,7 @@ public sealed partial class QuestDetailsPane : UserControl
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
-        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true), p.Objectives, p.Unseen)).ToList();
+        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true), p.Objectives, p.Unseen, p.State)).ToList();
     }
 
     /// <summary>The details' scroller: a new quest starts at its top, the same one keeps where it stood.</summary>
@@ -362,6 +362,21 @@ public sealed partial class QuestDetailsPane : UserControl
         details.Card.Objectives.Count > 0 || details.Parts.Count > 0 || details.Unseen.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ShownIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
+
+    // A story quest's progress (docs/QUESTVIEW.md §19): the line under the part's word, and the block once possibly out of date.
+    public string StoryUnder(StoryNote? progress) => progress?.Under ?? "";
+
+    public Visibility StaleShown(StoryNote? progress) => progress is { Stale: true } ? Visibility.Visible : Visibility.Collapsed;
+
+    public string StaleHead => SessionTexts.StoryStale;
+
+    public string StaleLine(StoryNote? progress) => progress is { Stale: true } ? progress.Line : "";
+
+    public string StaleDrift(StoryNote? progress) => progress?.DriftLine ?? "";
+
+    public Visibility StoryUnderShown(StoryNote? progress) => ShownIf(progress?.Under);
+
+    public Visibility StaleDriftShown(StoryNote? progress) => ShownIf(progress?.DriftLine);
 
     public Visibility ShownIfAny(IEnumerable? items) => items?.GetEnumerator().MoveNext() == true ? Visibility.Visible : Visibility.Collapsed;
 

@@ -1,0 +1,86 @@
+# QA replay of story progress from screenshots (owner, 2026-12-19; docs/QUESTVIEW.md §19, slice E1: the reader a seam):
+# never read, a reading with its notice and UNDO, UNDO, possibly out of date after a raid, drift from a started step, a
+# screen that couldn't be read, the Story group's overview, and 7 days passing. The chapters and their steps are the
+# corrections file's, named by their ids; every reading is made up ("story read", the consumer the reader will feed), and
+# the quests' states through the fake game's log. How to run it, and what each still must show: story-progress.md beside
+# this file. Times are in seconds.
+
+# A --dev-view session starts as a first start: the tour opens by itself; it ends first and its notice is waited out.
+tour end
+map customs
+wait 7
+
+# Never read: QUESTS with the Story button held, the overview and its how-to; The Labyrinth chosen and open.
+quests show
+quests story
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\never-read
+quests choose 68e3a35002661eb2d30ce387
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\chapter-not-read
+
+# A reading: part 1 active, part 4 done, part 5 unread; its notice with UNDO and the second line (reading); UNDO puts the
+# chapter back as not read (undone).
+story read 68e3a35002661eb2d30ce387 active 1 done 4 unread 5
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\reading
+story undo
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\undone
+
+# A fresh reading: part 1 done, part 2 active; once the notice is gone, the chapter's line and its parts' words (fresh).
+# Tour too, parts 1 to 3 done and 4 active, for the overview's mix later.
+story read 68e3a35002661eb2d30ce387 done 1 active 2
+story read 68cbd33676fe74b1e80bfd91 done 1-3 active 4
+wait 9
+snapshot %TEMP%\shturmap-qa\story-progress\fresh
+quests choose 68e4cf5136a9240a3704e777
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\part-fresh
+
+# A raid ends: both chapters possibly out of date, "1 raid since", part 2 "Probably active · last seen …" (stale, the
+# part's details part-stale).
+load
+steps
+wait 2
+start
+wait 2
+end
+wait 8
+quests show
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\part-stale
+quests choose 68e3a35002661eb2d30ce387
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\stale
+
+# Tour read again fresh, part 4 active; then part 5 starts in the log, which shows part 4 done: drift. The Labyrinth read
+# again fresh, for the overview's mix later.
+story read 68cbd33676fe74b1e80bfd91 done 1-3 active 4
+story read 68e3a35002661eb2d30ce387 done 1 active 2 3
+wait 9
+quest start 6895bf42a3de8e8f1d0426a8
+wait 3
+quests choose 68cbd33676fe74b1e80bfd91
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\drift
+
+# A story screen that couldn't be read, and a reading of a chapter the data lacks: the same notice, nothing changes.
+story fail
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\failed
+wait 9
+story read made-up-chapter done 1
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\unknown
+wait 9
+
+# The overview's mix, The Labyrinth up to date and Tour possibly out of date (overview); then 8 days pass: every reading
+# possibly out of date (aged).
+quests scroll top
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\overview
+story age 8
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\aged
+exit

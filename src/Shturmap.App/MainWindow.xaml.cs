@@ -209,7 +209,8 @@ public sealed partial class MainWindow : Window
         {
             if (!_stopped)
                 ShowNotice(notice.Text, notice.Duration, notice.OffersReport,
-                    notice.Undo is { } offer ? new NoticeUndoAct(offer.Reading, () => _session.UndoDeskAsync(offer.Id)) : null);
+                    notice.Undo is { } offer ? new NoticeUndoAct(offer.Reading, () => _session.UndoDeskAsync(offer.Id))
+                    : notice.StoryUndo is { } story ? new NoticeUndoAct(null, () => _session.UndoStoryAsync(story.Id)) : null);
         });
         session.Cue += cue => DispatcherQueue.TryEnqueue(() =>
         {
@@ -1638,7 +1639,7 @@ public sealed partial class MainWindow : Window
         if (_snapshot is not { Data: { } data } s)
             return null;
         var inRaid = ViewModel.InRaid;
-        return new QuestCardDetails(Session.QuestList.Details(data, s.Sources, s.Quests, questId, s.Ticks), _session.QuestBrief(data, questId),
+        return new QuestCardDetails(Session.QuestList.Details(data, s.Sources, s.Quests, questId, s.Ticks, s.Story), _session.QuestBrief(data, questId),
             _session.QuestPictureShelfOf(_session.QuestPictureSets(data, questId), inRaid), _session.QuestSourcesNamed(data), Questions: !inRaid);
     }
 

@@ -56,7 +56,8 @@ public class QuestStoryTests
 
         Assert.Equal(["active", "story", "trader:t-bosun", "trader:t-vera"], view.Groups.Select(g => g.Id));
         var story = view.Groups[1];
-        Assert.Equal("Story", story.Head);
+        Assert.Equal("Story · 1 not read yet", story.Head);
+        Assert.Equal("To update a chapter, open it in the game's story screen and take a screenshot.", story.Note);
         Assert.Equal(["ch", "s2", "s1", "s3"], story.Rows.Select(r => r.QuestId));
         Assert.Equal(["Long Road", "Long Road · part 1", "Long Road · part 2", "Loose End"], story.Rows.Select(r => r.Name));
         Assert.All(story.Rows, r => { Assert.True(r.Story); Assert.Null(r.TraderId); Assert.Equal("Story", r.TraderName); });
@@ -64,13 +65,13 @@ public class QuestStoryTests
     }
 
     [Fact]
-    public void A_chapter_is_folded_to_one_row_with_its_step_count_and_the_honest_words_once()
+    public void A_chapter_is_folded_to_one_row_with_its_step_count_and_its_line_once()
     {
         var folded = List().Groups[1].Rows;
         Assert.Equal(["ch", "s3"], folded.Select(r => r.QuestId));
         Assert.Equal(2, folded[0].Steps);
         Assert.False(folded[0].Open);
-        Assert.Equal(["2 steps", "Story progress isn't in the game's log"], folded[0].Notes);
+        Assert.Equal(["2 steps", "Not read yet: open the chapter in the game and take a screenshot."], folded[0].Notes);
 
         // Open: its steps under it without the words again.
         var open = List(null, "ch").Groups[1].Rows.ToDictionary(r => r.QuestId);
@@ -113,16 +114,16 @@ public class QuestStoryTests
     }
 
     [Fact]
-    public void A_story_quest_the_logs_havent_shown_says_so_in_place_of_a_state_and_one_they_show_keeps_it()
+    public void A_story_quest_the_logs_havent_shown_says_it_is_not_read_yet_in_place_of_a_state_and_one_they_show_keeps_it()
     {
         var rows = List(null, "ch").Groups[1].Rows.ToDictionary(r => r.QuestId);
 
         Assert.Equal(QuestMark.Story, rows["ch"].Mark);
         Assert.Equal(QuestMark.Story, rows["s2"].Mark);
-        Assert.Equal(["Story progress isn't in the game's log"], rows["s3"].Notes);
+        Assert.Equal(["Not read yet: open the chapter in the game and take a screenshot."], rows["s3"].Notes);
         Assert.Equal(QuestMark.Active, rows["s1"].Mark);
         Assert.Empty(rows["s1"].Notes);
-        Assert.Equal("Story progress isn't in the game's log", QuestList.StateWord(QuestMark.Story));
+        Assert.Equal("Not read yet: open the chapter in the game and take a screenshot.", QuestList.StateWord(QuestMark.Story));
         // In no state chip.
         Assert.Empty(List(QuestFilter.None.WithChip(QuestChip.CouldStart)).Matching);
     }
@@ -180,13 +181,13 @@ public class QuestStoryTests
     }
 
     [Fact]
-    public void A_chapters_details_say_story_in_the_traders_place_and_the_honest_words()
+    public void A_chapters_details_say_story_in_the_traders_place_and_not_read_yet()
     {
         var details = QuestList.Details(Data(), null, States(), "ch")!;
 
         Assert.True(details.Story);
         Assert.Equal("Story", details.Facts);
-        Assert.Equal("Story progress isn't in the game's log", details.State);
+        Assert.Equal("Not read yet: open the chapter in the game and take a screenshot.", details.State);
         Assert.Equal(QuestMark.Story, details.Mark);
         Assert.Equal("Long Road · part 1", QuestList.Details(Data(), null, States(), "s2")!.Name);
         Assert.Equal("Long Road · part 1", QuestCards.Build(Data(), States(), "s2")!.Name);
@@ -201,7 +202,7 @@ public class QuestStoryTests
 
         var step = answer.Groups.SelectMany(g => g.Rows).Single(r => r.QuestId == "s2");
         Assert.Equal("Long Road · part 1", step.Row.Name);
-        Assert.Equal("Story · No level · Story progress isn't in the game's log", step.Meta);
+        Assert.Equal("Story · No level · Not read yet: open the chapter in the game and take a screenshot.", step.Meta);
         // Its need met, it gets no estimate of whether it could start.
         Assert.Null(step.Gates);
     }

@@ -1,0 +1,352 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Shturmap.Core.Logs;
+using Shturmap.Core.Quests;
+using Shturmap.Data.TarkovDev;
+using Shturmap.Game.Screenshots;
+
+namespace Shturmap.Session;
+
+/// <summary>How far a story chapter's last reading can be trusted (docs/QUESTVIEW.md §19, *Freshness of a chapter*).</summary>
+public enum StoryFreshness
+{
+    /// <summary>No reading: "Not read yet: open the chapter in the game and take a screenshot."</summary>
+    NotRead,
+
+    /// <summary>Since its screenshot no raid ended, no story-related log event came and fewer than 7 days passed.</summary>
+    Fresh,
+
+    /// <summary>Possibly out of date: a raid ended, a story-related log event came, 7 days passed, or the logs show
+    /// progress the reading doesn't (drift).</summary>
+    Stale,
+}
+
+/// <summary>A story chapter's kept reading (§19, *What is kept*): the screenshot file's time (UTC) and each part's state as
+/// read, by its step's id; a part never read has none.</summary>
+public sealed record StoryRecord(DateTime ShotAt, IReadOnlyDictionary<string, StoryPartState> Parts);
+
+/// <summary>A chapter's state as the view shows it: how fresh, its reading, how old it is, the raids ended since and
+/// whether the logs show progress it doesn't.</summary>
+public sealed record StoryChapterState(StoryFreshness Freshness, StoryRecord? Record, TimeSpan Age, int RaidsSince, bool Drift)
+{
+    public static StoryChapterState NotRead { get; } = new(StoryFreshness.NotRead, null, TimeSpan.Zero, 0, false);
+
+    /// <summary>"From your screenshot · 2 h", "From your screenshot · 2 h · 3 raids since", or "Not read yet: …" (§19).</summary>
+    public string Line => Freshness switch
+    {
+        StoryFreshness.NotRead => SessionTexts.StoryNotRead,
+        StoryFreshness.Stale when RaidsSince > 0 => SessionTexts.StoryFromScreenshotRaids(age: StoryProgress.AgeText(Age), count: RaidsSince),
+        _ => SessionTexts.StoryFromScreenshot(age: StoryProgress.AgeText(Age)),
+    };
+}
+
+/// <summary>
+/// What a story chapter or part the logs don't show carries wherever it stands (§19, *What the player sees*): its chapter's
+/// line and freshness, and a part's state word ("Active", "Probably active · last seen 2 h ago"; null where unknown).
+/// </summary>
+/// <param name="Drift">The logs show progress the reading doesn't: the block says so.</param>
+public sealed record StoryNote(StoryFreshness Freshness, string Line, string? Part, bool Drift)
+{
+    /// <summary>Possibly out of date: the line stands in a block with a dotted Amber rule and POSSIBLY OUT OF DATE.</summary>
+    public bool Stale => Freshness == StoryFreshness.Stale;
+
+    /// <summary>The state where one word stands (an answer's meta, a tile, a tooltip): the part's word, else the line, or
+    /// "Possibly out of date" while the line stands in its block.</summary>
+    public string State => Part ?? (Stale ? SessionTexts.StoryStale : Line);
+
+    /// <summary>A tile's state line under its POSSIBLY OUT OF DATE (§19): the part's word, else the chapter's line.</summary>
+    public string Word => Part ?? Line;
+
+    /// <summary>The Muted line under <see cref="State"/> where it is the part's word and the chapter's line isn't in a block.</summary>
+    public string? Under => !Stale && Part is not null ? Line : null;
+
+    /// <summary>The drift's sentence, in the block under the line; null without drift.</summary>
+    public string? DriftLine => Drift ? SessionTexts.StoryDrift : null;
+}
+
+/// <summary>The story chapters' states for the view (§19), from their readings, the logs and the time.</summary>
+public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> chapters)
+{
+    /// <summary>No chapter read.</summary>
+    public static StoryView None { get; } = new(new Dictionary<string, StoryChapterState>());
+
+    public IReadOnlyDictionary<string, StoryChapterState> Chapters { get; } = chapters;
+
+    public StoryChapterState Of(string chapterId) => Chapters.GetValueOrDefault(chapterId) ?? StoryChapterState.NotRead;
+
+    /// <summary>
+    /// What a story quest carries (§19): a chapter its line; a part its chapter's line and its state as read: Done, Active,
+    /// Not started; possibly out of date, Probably active or Probably not started with the reading's age; none where
+    /// unread. Null for any other quest, and for a story quest the logs show (it keeps the logs' state).
+    /// </summary>
+    public StoryNote? Note(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task)
+    {
+        if (task.Story is not { } story)
+            return null;
+        var status = quests.GetValueOrDefault(task.Id);
+        if (status is { State: not QuestState.NotStarted } && status.Source != ObservationSource.StoryScreenshot)
+            return null;
+        if (story.Chapter is null)
+        {
+            var own = Of(task.Id);
+            return new StoryNote(own.Freshness, own.Line, null, own.Drift);
+        }
+        var chapter = QuestFacts.Of(data).ChapterOf.GetValueOrDefault(task.Id) is { } id ? Of(id) : StoryChapterState.NotRead;
+        var stale = chapter.Freshness == StoryFreshness.Stale;
+        var age = StoryProgress.AgeText(chapter.Age);
+        StoryPartState? read = chapter.Record?.Parts.TryGetValue(task.Id, out var r) == true ? r : null;
+        var part = status?.Source == ObservationSource.StoryScreenshot ? SessionTexts.QuestViewDone : read switch
+        {
+            StoryPartState.Done => SessionTexts.QuestViewDone,
+            StoryPartState.Active => stale ? SessionTexts.StoryProbablyActive(age: age) : SessionTexts.QuestActive,
+            StoryPartState.NotStarted => stale ? SessionTexts.StoryProbablyNotStarted(age: age) : SessionTexts.QuestNotStarted,
+            _ => null,
+        };
+        // A part read as done stays done: no block of its own, its chapter's line under the word.
+        var done = status?.Source == ObservationSource.StoryScreenshot || read == StoryPartState.Done;
+        return new StoryNote(done && stale ? StoryFreshness.Fresh : chapter.Freshness, chapter.Line, part, chapter.Drift && !done);
+    }
+
+    /// <summary>"Story · 2 up to date · 1 possibly out of date · 9 not read yet", the Story group's head (§19, *The
+    /// overview*): counts of the data's chapters, a zero left out.</summary>
+    public string Overview(GameData data)
+    {
+        var states = QuestFacts.Of(data).Chapters.Keys.Select(c => Of(c).Freshness).ToList();
+        var parts = new List<string> { SessionTexts.QuestViewStory };
+        if (states.Count(f => f == StoryFreshness.Fresh) is > 0 and var fresh)
+            parts.Add(SessionTexts.StoryOverviewFresh(count: fresh));
+        if (states.Count(f => f == StoryFreshness.Stale) is > 0 and var stale)
+            parts.Add(SessionTexts.StoryOverviewStale(count: stale));
+        if (states.Count(f => f == StoryFreshness.NotRead) is > 0 and var unread)
+            parts.Add(SessionTexts.StoryOverviewUnread(count: unread));
+        return string.Join(" · ", parts);
+    }
+}
+
+/// <summary>What a reading did to its chapter: the record to keep, and its notice's words (§19, *After a reading*).</summary>
+public sealed record StoryTaken(string ChapterId, StoryRecord Record, string Notice);
+
+/// <summary>
+/// Story progress from screenshots (docs/QUESTVIEW.md §19): a reading taken into its chapter's record, the chapters'
+/// freshness, drift and lines. Pure: the session gives it the data, the records, the logs' states and events, the raids'
+/// ends and the time, all times UTC.
+/// </summary>
+public static class StoryProgress
+{
+    /// <summary>A reading is possibly out of date after this long, whatever the logs say (owner, 2026-12-19; N a spec
+    /// ruling): it catches progress the logs don't tell, a long break or play on another PC.</summary>
+    public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(7);
+
+    /// <summary>
+    /// A reading taken into its chapter's record (§19): each part as read, part n the chapter's n-th step; a part read as
+    /// done before stays done, and an unread part (or one the reading lacks) keeps its last state. Null for a reading of no
+    /// chapter the data has, or of none at all: nothing changes.
+    /// </summary>
+    public static StoryTaken? Take(GameData data, StoryChapterReading reading, StoryRecord? before, DateTime shotAt)
+    {
+        if (reading.ChapterId is not { } id || !QuestFacts.Of(data).Chapters.TryGetValue(id, out var steps))
+            return null;
+        var parts = new Dictionary<string, StoryPartState>(StringComparer.Ordinal);
+        List<int> done = [], active = [], unread = [];
+        for (var i = 0; i < steps.Count; i++)
+        {
+            var read = i < reading.Parts.Count ? reading.Parts[i] : StoryPartState.Unread;
+            StoryPartState? had = before?.Parts.TryGetValue(steps[i], out var h) == true ? h : null;
+            var now = had == StoryPartState.Done ? StoryPartState.Done : read == StoryPartState.Unread ? had : read;
+            if (read == StoryPartState.Unread)
+                unread.Add(i + 1);
+            if (now is not { } state || state == StoryPartState.Unread)
+                continue;
+            parts[steps[i]] = state;
+            if (state == StoryPartState.Done && had != StoryPartState.Done)
+                done.Add(i + 1);
+            if (state == StoryPartState.Active && had != StoryPartState.Active)
+                active.Add(i + 1);
+        }
+        var notice = SessionTexts.StoryReadNotice(chapter: QuestList.NameOf(data, id), changes: Changes(done, active));
+        if (unread.Count > 0)
+            notice += "\n" + string.Join(" ", unread.Select(n => SessionTexts.StoryPartUnread(number: n)));
+        return new StoryTaken(id, new StoryRecord(shotAt, parts), notice);
+    }
+
+    /// <summary>"parts 1–4 done, part 6 done, part 7 now active", or "nothing new" (§19): runs of parts newly done, then
+    /// each part newly active, joined by the list formatter.</summary>
+    public static string Changes(IReadOnlyList<int> done, IReadOnlyList<int> active)
+    {
+        var said = new List<string>();
+        for (var i = 0; i < done.Count;)
+        {
+            var j = i;
+            while (j + 1 < done.Count && done[j + 1] == done[j] + 1)
+                j++;
+            said.Add(j > i ? SessionTexts.StoryPartsDone(first: done[i], last: done[j]) : SessionTexts.StoryPartDone(number: done[i]));
+            i = j + 1;
+        }
+        said.AddRange(active.Select(n => SessionTexts.StoryPartActive(number: n)));
+        return said.Count == 0 ? SessionTexts.StoryNothingNew : QuestList.List(said);
+    }
+
+    /// <summary>
+    /// The chapters' states (§19): fresh while, since a chapter's screenshot, no raid ended, no story-related log event came
+    /// (a start, completion or failure of one of its parts, a quest a part needs or a quest that needs a part) and fewer
+    /// than 7 days passed; possibly out of date once any of these happened, or where the logs show a part done that the
+    /// reading has as active or not started (drift).
+    /// </summary>
+    /// <param name="logQuests">The quests' states from the logs alone, completions a later quest implies included.</param>
+    /// <param name="lastLogEvent">Each quest's newest log event, UTC.</param>
+    /// <param name="raidEnds">When the mode's raids ended, UTC.</param>
+    public static StoryView View(GameData data, IReadOnlyDictionary<string, StoryRecord> records, IReadOnlyDictionary<string, QuestStatus> logQuests,
+        IReadOnlyDictionary<string, DateTime> lastLogEvent, IReadOnlyList<DateTime> raidEnds, DateTime now)
+    {
+        var chapters = new Dictionary<string, StoryChapterState>(StringComparer.Ordinal);
+        if (records.Count == 0)
+            return new StoryView(chapters);
+        // The quests that need each quest, for "a quest that needs one of them".
+        var needers = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        foreach (var task in data.Tasks.Values)
+            foreach (var need in task.TaskRequirements ?? [])
+                (needers.TryGetValue(need.Task, out var list) ? list : needers[need.Task] = []).Add(task.Id);
+        foreach (var (id, steps) in QuestFacts.Of(data).Chapters)
+        {
+            if (!records.TryGetValue(id, out var record))
+                continue;
+            var related = new HashSet<string>(steps, StringComparer.Ordinal) { id };
+            foreach (var step in steps)
+            {
+                related.UnionWith((data.Tasks[step].TaskRequirements ?? []).Select(r => r.Task));
+                related.UnionWith(needers.GetValueOrDefault(step) ?? []);
+            }
+            var age = now - record.ShotAt;
+            var raids = raidEnds.Count(e => e > record.ShotAt);
+            var evented = related.Any(q => lastLogEvent.TryGetValue(q, out var at) && at > record.ShotAt);
+            var drift = steps.Any(s => logQuests.GetValueOrDefault(s)?.State == QuestState.Completed
+                                       && record.Parts.TryGetValue(s, out var p) && p is StoryPartState.Active or StoryPartState.NotStarted);
+            var stale = raids > 0 || evented || age >= StaleAfter || drift;
+            chapters[id] = new StoryChapterState(stale ? StoryFreshness.Stale : StoryFreshness.Fresh, record, age < TimeSpan.Zero ? TimeSpan.Zero : age, raids, drift);
+        }
+        return new StoryView(chapters);
+    }
+
+    /// <summary>The parts read as done, as observations for the quests' states (§19, *Answers, goal rows and Plan*): a part
+    /// counts as done only when done, read or implied; one active or not started as read counts as nothing.</summary>
+    public static IEnumerable<QuestObservation> DoneObservations(GameMode mode, IReadOnlyDictionary<string, StoryRecord> records, TimeZoneInfo? zone) =>
+        records.SelectMany(c => c.Value.Parts.Where(p => p.Value == StoryPartState.Done)
+            .Select(p => new QuestObservation(mode, p.Key, QuestState.Completed, ObservationSource.StoryScreenshot,
+                TimeZoneInfo.ConvertTimeFromUtc(c.Value.ShotAt, zone ?? TimeZoneInfo.Local), "story:" + c.Key)));
+
+    /// <summary>"12 s", "4 min", "2 h", as the status bar's last fix says an age; from a day on, "3 days" (build ruling,
+    /// 2026-12-19: a reading stays up to 7 days, where hours would read "150 h").</summary>
+    public static string AgeText(TimeSpan age) =>
+        age.TotalSeconds < 60 ? SessionTexts.StoryAgeSeconds(seconds: Math.Max(0, (int)age.TotalSeconds))
+        : age.TotalMinutes < 60 ? SessionTexts.StoryAgeMinutes(minutes: (int)age.TotalMinutes)
+        : age.TotalHours < 24 ? SessionTexts.StoryAgeHours(hours: (int)age.TotalHours)
+        : SessionTexts.StoryAgeDays(days: (int)age.TotalDays);
+}
+
+/// <summary>
+/// The story chapters' readings, one set per game mode, kept in the settings as <c>story.&lt;mode&gt;</c> (§19, *What is
+/// kept*): per chapter the screenshot's time and each part's state as read, and the record before it for UNDO until the
+/// next reading of that chapter.
+/// </summary>
+/// <param name="read">Reads a setting (null when unset).</param>
+/// <param name="write">Writes a setting.</param>
+public sealed class StoryBook(Func<string, string?> read, Action<string, string> write)
+{
+    private sealed record Kept(StoryRecord Now, StoryRecord? Before);
+
+    private readonly Dictionary<GameMode, Dictionary<string, Kept>> _byMode = [];
+
+    /// <summary>The setting a mode's readings are kept in.</summary>
+    public static string Key(GameMode mode) => $"story.{mode}";
+
+    /// <summary>The mode's chapters' records: a copy.</summary>
+    public IReadOnlyDictionary<string, StoryRecord> Of(GameMode mode) =>
+        Loaded(mode).ToDictionary(k => k.Key, k => k.Value.Now, StringComparer.Ordinal);
+
+    /// <summary>The chapter's record, or null.</summary>
+    public StoryRecord? Get(GameMode mode, string chapterId) => Loaded(mode).GetValueOrDefault(chapterId)?.Now;
+
+    /// <summary>A reading's record kept as the chapter's, the one before it held for UNDO.</summary>
+    public void Take(GameMode mode, string chapterId, StoryRecord record)
+    {
+        var kept = Loaded(mode);
+        kept[chapterId] = new Kept(record, kept.GetValueOrDefault(chapterId)?.Now);
+        Save(mode);
+    }
+
+    /// <summary>UNDO (§19): the chapter's record before the reading of <paramref name="shotAt"/> put back (none, where that
+    /// reading was its first). False when that reading is no longer the chapter's.</summary>
+    public bool Undo(GameMode mode, string chapterId, DateTime shotAt)
+    {
+        var kept = Loaded(mode);
+        if (kept.GetValueOrDefault(chapterId) is not { } held || held.Now.ShotAt != shotAt)
+            return false;
+        if (held.Before is { } before)
+            kept[chapterId] = new Kept(before, null);
+        else
+            kept.Remove(chapterId);
+        Save(mode);
+        return true;
+    }
+
+    /// <summary>Every reading of the mode made older (a developer script's "story age").</summary>
+    public void Age(GameMode mode, TimeSpan by)
+    {
+        var kept = Loaded(mode);
+        foreach (var (id, k) in kept.ToList())
+            kept[id] = new Kept(k.Now with { ShotAt = k.Now.ShotAt - by }, k.Before is { } b ? b with { ShotAt = b.ShotAt - by } : null);
+        Save(mode);
+    }
+
+    private Dictionary<string, Kept> Loaded(GameMode mode)
+    {
+        if (_byMode.TryGetValue(mode, out var kept))
+            return kept;
+        kept = new Dictionary<string, Kept>(StringComparer.Ordinal);
+        try
+        {
+            if (read(Key(mode)) is { Length: > 0 } text && JsonNode.Parse(text) is JsonObject chapters)
+                foreach (var (id, node) in chapters)
+                    if (Record(node) is { } now)
+                        kept[id] = new Kept(now, Record(node?["before"]));
+        }
+        catch (System.Text.Json.JsonException e)
+        {
+            AppLog.Warn("Story progress setting couldn't be read: starting without it", e);
+        }
+        return _byMode[mode] = kept;
+    }
+
+    private static StoryRecord? Record(JsonNode? node)
+    {
+        if (node?["at"]?.GetValue<string>() is not { } at
+            || !DateTime.TryParse(at, CultureInfo.InvariantCulture, DateTimeStyles.AdjustToUniversal | DateTimeStyles.AssumeUniversal, out var shot))
+            return null;
+        var parts = new Dictionary<string, StoryPartState>(StringComparer.Ordinal);
+        foreach (var (step, state) in node["parts"] as JsonObject ?? new JsonObject())
+            if (Enum.TryParse<StoryPartState>(state?.GetValue<string>(), ignoreCase: true, out var s))
+                parts[step] = s;
+        return new StoryRecord(DateTime.SpecifyKind(shot, DateTimeKind.Utc), parts);
+    }
+
+    private static JsonObject Node(StoryRecord record)
+    {
+        var parts = new JsonObject();
+        foreach (var (step, state) in record.Parts)
+            parts[step] = state.ToString();
+        return new JsonObject { ["at"] = record.ShotAt.ToString("o", CultureInfo.InvariantCulture), ["parts"] = parts };
+    }
+
+    private void Save(GameMode mode)
+    {
+        var chapters = new JsonObject();
+        foreach (var (id, k) in Loaded(mode))
+        {
+            var node = Node(k.Now);
+            if (k.Before is { } before)
+                node["before"] = Node(before);
+            chapters[id] = node;
+        }
+        write(Key(mode), chapters.ToJsonString());
+    }
+}

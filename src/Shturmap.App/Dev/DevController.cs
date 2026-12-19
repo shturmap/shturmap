@@ -215,6 +215,12 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
     }
 
     /// <summary>A quest by its id or part of its name (a script's "quest start …").</summary>
+    /// <summary>A story chapter by its id, or the first whose name holds the words; the words themselves where none does
+    /// (a chapter the data doesn't have, as a reading of one is told).</summary>
+    private string ChapterNamed(string idOrName) =>
+        Snapshot?.Data is not { } data || data.Tasks.ContainsKey(idOrName) ? idOrName
+            : data.Tasks.Values.FirstOrDefault(t => t.Story is { Chapter: null } && t.Name.Contains(idOrName, StringComparison.OrdinalIgnoreCase))?.Id ?? idOrName;
+
     public string? QuestNamed(string idOrName) =>
         Snapshot?.Data?.Tasks.ContainsKey(idOrName) == true ? idOrName
             : QuestsMatching(idOrName, 1).Select(q => q.Id).FirstOrDefault();
@@ -751,6 +757,24 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                     Say(desk.Probe ? await window.DevDeskProbedAsync(desk)
                         : desk.Act == DevScript.DeskAct.Clear ? await window.DevDeskClearAsync()
                         : window.DevDesk(desk));
+                break;
+            case "story":
+                // A made-up reading of the game's story chapter screen, handed to the consumer the story reader will feed
+                // (docs/QUESTVIEW.md §19's seam), a story screen that couldn't be read, or the readings made older.
+                if (DevScript.StoryOf(step) is not { } story)
+                    break;
+                if (story.Act == DevStoryAct.Undo)
+                {
+                    Say(await window.DevUndoNoticeAsync());
+                    break;
+                }
+                if (story.Act == DevStoryAct.Fail)
+                    await session.DevFailStoryAsync();
+                else if (story.Act == DevStoryAct.Age)
+                    await session.DevAgeStoryAsync(TimeSpan.FromDays(story.Days));
+                else
+                    await session.DevReadStoryAsync(ChapterNamed(story.Chapter), story.Done, story.Active, story.Unread);
+                Say($"story {story.Act.ToString().ToLowerInvariant()}: {Snapshot?.Story.Chapters.Count ?? 0} chapters read");
                 break;
             case "glance":
                 // The made-up in-raid glance: a raid screenshot of an inventory screen, its reading as the session publishes it

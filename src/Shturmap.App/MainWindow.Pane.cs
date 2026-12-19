@@ -284,7 +284,7 @@ public sealed partial class MainWindow
         FrameworkElement made;
         if (key is CardKey.Quest { Id: var quest })
         {
-            if (Session.QuestList.Details(data, s.Sources, s.Quests, quest, s.Ticks) is not { } details)
+            if (Session.QuestList.Details(data, s.Sources, s.Quests, quest, s.Ticks, s.Story) is not { } details)
             {
                 ClearSlot(slot);
                 return;

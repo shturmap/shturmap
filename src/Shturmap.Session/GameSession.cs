@@ -241,6 +241,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         (_store, _storeNotice) = SettingsFile.Open(paths.Database, DateTime.Now);
         _picks = new QuestPicks(_store.GetSetting, _store.SetSetting);
         _ticks = new ObjectiveTicks(_store.GetSetting, _store.SetSetting);
+        _story = new StoryBook(_store.GetSetting, _store.SetSetting);
         OpenDetailedLog();
         Study.Context = StudyContext;
 #if DEVTOOLS
@@ -1599,6 +1600,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         _lastRaidEnded = ended.At;
         // The desk's next reading starts a new page (owner, 2026-10-26): the raid's times, by its mode.
         DeskRaidOver(ended);
+        // A story chapter read before it is possibly out of date (docs/QUESTVIEW.md §19).
+        StoryRaidOver(ended);
         // The replay of the raid just over, while its positions are still here; only for a raid whose end the log
         // says (its length is known), live.
         _lastReplay = announce && ended.LengthIn(Zone) is { } length && _lastRaidMap is not null && _raidFixes.Count > 0
@@ -1991,8 +1994,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         // Only the game's own log counts (docs/DESIGN.md §8). Rows from earlier Tasks scans, the TarkovEyes import or
         // quest states once set by hand may still be in the database; they are ignored (owner, 2026-10-04: no editing
         // of quests by hand).
-        _quests = QuestProgress.Resolve(
-            _store.Load(_mode).Where(o => o.Source is ObservationSource.Log),
+        // A story part read as done from the player's screenshot counts as done too (docs/QUESTVIEW.md §19).
+        _quests = ResolveQuests(
+            _store.Load(_mode).Where(o => o.Source is ObservationSource.Log).ToList(),
             id => tasks?.GetValueOrDefault(id)?.TaskRequirements?.Select(r => new QuestRequirement(r.Task, r.Status ?? [])) ?? [],
             id => tasks?.GetValueOrDefault(id)?.Name ?? id);
         var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToList();
@@ -2168,10 +2172,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         Cue?.Invoke(cue);
     }
 
-    private void Say(string message, double seconds = 6, bool offersReport = false, DeskUndoOffer? undo = null)
+    private void Say(string message, double seconds = 6, bool offersReport = false, DeskUndoOffer? undo = null, StoryUndoOffer? storyUndo = null)
     {
         Study.Game("notice", ("text", message));
-        Notice?.Invoke(new SessionNotice(message, TimeSpan.FromSeconds(seconds), offersReport) { Undo = undo });
+        Notice?.Invoke(new SessionNotice(message, TimeSpan.FromSeconds(seconds), offersReport) { Undo = undo, StoryUndo = storyUndo });
     }
 
     private void Publish()
@@ -2296,6 +2300,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             Sources = _sources,
             // Repeatable (daily/weekly) tasks have ids no catalog lists; they are kept in the store but not shown.
             Quests = _data is null ? _quests : _quests.Where(q => _data.Tasks.ContainsKey(q.Key)).ToDictionary(),
+            Story = StoryNow(),
             Content = content,
             Objectives = objectives
                 .OrderBy(o => o.HasPlace ? 0 : 1)
