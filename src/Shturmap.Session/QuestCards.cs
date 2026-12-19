@@ -233,7 +233,8 @@ public static partial class QuestCards
     /// <summary>
     /// The words of an objective the data gives no text for (a story step's, from the corrections file's facts): what
     /// to do, with its items, count, quest, trader, skill or level, the map left to the line under it ("Find Gas
-    /// analyzer ×2 in raid", "Complete Falling Skies · part 2", "Reach loyalty level 2 with Prapor"). Never a type word.
+    /// analyzer ×2 in raid", "Hand over 2,000 Dollars", "Complete Falling Skies · part 2", "Reach loyalty level 2 with
+    /// Prapor"). Never a type word; never "Find" for what goes to the trader.
     /// </summary>
     internal static string Words(GameData data, ApiTask task, ApiObjective o)
     {
@@ -245,11 +246,17 @@ public static partial class QuestCards
         var facts = o.ConditionFacts;
         string Quest(string id) => data.Tasks.ContainsKey(id) ? QuestList.NameOf(data, id) : QuestList.MissingName(task, id);
         string Level() => (facts?.Value ?? 0).ToString("0.##", UiLanguage.Culture);
+        // What goes to the trader reads as a hand-over, a find whose hand-over folds into it too; money as its amount.
+        var handover = o.Type == "findItem" ? Handovers.HandoverOf(task, o.Id) : o.Type == "giveItem" ? o : null;
+        var money = (o.Items ?? []) is [var only] && Money.Contains(only)
+            ? SessionTexts.ObjectiveWordsHandOverMoney(amount: count.ToString("N0", UiLanguage.Culture), money: data.ItemName(only)) : null;
         return (o.Type, o.Condition) switch
         {
+            _ when handover is not null && money is not null => money,
+            _ when handover is not null && item is not null => o.FoundInRaid || handover.FoundInRaid
+                ? SessionTexts.ObjectiveWordsHandOverInRaid(item: item) : SessionTexts.ObjectiveWordsHandOver(item: item),
             ("visit", _) => SessionTexts.ObjectiveWordsVisit,
             ("findItem", _) when item is not null => o.FoundInRaid ? SessionTexts.ObjectiveWordsFindInRaid(item: item) : SessionTexts.ObjectiveWordsFind(item: item),
-            ("giveItem", _) when item is not null => o.FoundInRaid ? SessionTexts.ObjectiveWordsHandOverInRaid(item: item) : SessionTexts.ObjectiveWordsHandOver(item: item),
             ("plantItem", _) when item is not null => SessionTexts.ObjectiveWordsPlant(item: item),
             ("useItem", _) => item is not null ? SessionTexts.ObjectiveWordsUse(item: item) : SessionTexts.ObjectiveWordsFlare,
             ("shoot", _) => SessionTexts.ObjectiveWordsShoot(count: count),
@@ -274,6 +281,9 @@ public static partial class QuestCards
             _ => SessionTexts.ObjectiveNoDescription,
         };
     }
+
+    // Roubles, dollars and euros: handed over as an amount.
+    private static readonly HashSet<string> Money = ["5449016a4bdc2d6f028b456f", "5696686a4bdc2da3298b456a", "569668774bdc2da2298b4568"];
 
     [System.Text.RegularExpressions.GeneratedRegex("(?<=[a-z])(?=[A-Z])")]
     private static partial System.Text.RegularExpressions.Regex SkillWords();

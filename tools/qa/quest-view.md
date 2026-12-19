@@ -105,7 +105,8 @@ web's edges may cut tiles where it scrolls.
   its need the data lacks named "an earlier story step", never an id.
 - `story-chapter-details`: Falling Skies chosen again, with the corrections file's own data: under OBJECTIVES its parts
   in order, "Falling Skies · part 1", "part 2" …, each a chip with its type glyph over its objectives' rows, each row a
-  sentence ("Visit the place", "Find … in raid", "Complete Falling Skies · part …", "Reach loyalty level 2 with
+  sentence ("Visit the place", "Find … in raid", "Hand over …" for what goes to the trader with the hand-over mark,
+  money as its amount ("Hand over 2,000 Dollars"), "Complete Falling Skies · part …", "Reach loyalty level 2 with
   Prapor") with its map under it where it has one; never "Trader", "Exploration" or another type word, never an id; a
   part whose conditions the game keeps to itself says "Its conditions are tracked by the game out of sight".
 - `story-step-details`: Falling Skies · part 2 chosen: its objectives as sentences, an item's cell at the right of a

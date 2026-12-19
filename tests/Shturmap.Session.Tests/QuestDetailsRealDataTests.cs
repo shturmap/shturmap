@@ -71,6 +71,11 @@ public partial class QuestDetailsRealDataTests
                 if (string.IsNullOrWhiteSpace(o.Text) || kindWords.Contains(o.Text.Trim()) || GameId().IsMatch(o.Text.Trim())
                     || o.Text.Contains(SessionTexts.ObjectiveNoDescription, StringComparison.Ordinal))
                     problems.Add($"{name}: objective {o.ObjectiveId} reads \"{o.Text}\"");
+            // What goes to the trader reads as a hand-over where the app words it, never as a find.
+            foreach (var o in details.Card.Objectives.Concat(details.Parts.SelectMany(p => p.Objectives)))
+                if (data.Tasks[o.QuestId].Objectives?.FirstOrDefault(x => x.Id == o.ObjectiveId) is { } api && string.IsNullOrWhiteSpace(api.Description)
+                    && (api.Type == "giveItem" || o.HandoverCount > 0) && !o.Text.StartsWith("Hand over", StringComparison.Ordinal))
+                    problems.Add($"{name}: hand-over {o.ObjectiveId} reads \"{o.Text}\"");
             foreach (var link in details.Needs.Concat(details.Opens))
                 if (string.IsNullOrWhiteSpace(link.Text) || GameId().IsMatch(link.Text.Split(':')[0].Trim()))
                     problems.Add($"{name}: a need or unlock reads \"{link.Text}\"");

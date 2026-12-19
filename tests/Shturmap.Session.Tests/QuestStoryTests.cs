@@ -226,6 +226,11 @@ public class QuestStoryTests
                 Bare("o6", "condition", "Skill", facts: new("StressResistance", 10, false, [])),
                 Bare("o7", "condition", "Quest", facts: new("s-gone", null, false, ["started"])),
                 Bare("o8", "extract", count: 3, maps: ["m-harbour"]),
+                // A find whose hand-over folds into it reads as the hand-over; money as its amount.
+                Bare("o10", "findItem", items: ["i-cable"], count: 2, fir: true),
+                Bare("o11", "giveItem", items: ["i-cable"], count: 2, fir: true),
+                Bare("o12", "findItem", items: ["5696686a4bdc2da3298b456a"], count: 2000),
+                Bare("o13", "giveItem", items: ["5696686a4bdc2da3298b456a"], count: 2000),
             ],
         };
         var s2 = Quest("s2", "", Ghost, 0, needs: [new("s1", ["complete"])], story: new ApiStory("ch", null)) with
@@ -237,7 +242,9 @@ public class QuestStoryTests
         var step = QuestList.Details(data, null, States(), "s1")!;
         Assert.Equal(["Find Unknown item ×2 in raid", "Complete Long Road · part 1", "Reach loyalty level 2 with Bosun",
             "Raise your standing with Bosun above 0", "Raise Stress Resistance to level 10", "Start an earlier story step",
-            "Survive and extract 3 times"], step.Card.Objectives.Select(o => o.Text));
+            "Survive and extract 3 times", "Hand over Unknown item ×2, found in raid", "Hand over 2,000 Unknown item"],
+            step.Card.Objectives.Select(o => o.Text));
+        Assert.Equal(2, step.Card.Objectives[^2].HandoverCount);
         Assert.Equal("", step.Unseen);
         // Every condition of the second step is the game's own: one line in place of its rows.
         var hidden = QuestList.Details(data, null, States(), "s2")!;
@@ -250,7 +257,7 @@ public class QuestStoryTests
         Assert.Equal(["s2", "s1"], chapter.Parts.Select(p => p.Link.QuestId));
         Assert.Equal(QuestMark.Active, chapter.Parts[1].Link.Mark);
         Assert.Equal("Its conditions are tracked by the game out of sight", chapter.Parts[0].Unseen);
-        Assert.Equal(7, chapter.Parts[1].Objectives.Count);
+        Assert.Equal(9, chapter.Parts[1].Objectives.Count);
         Assert.Empty(QuestList.Details(data, null, States(), "q1")!.Parts);
     }
 }

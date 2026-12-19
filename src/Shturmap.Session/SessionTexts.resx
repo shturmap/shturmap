@@ -970,11 +970,15 @@
   </data>
   <data name="ObjectiveWordsHandOver" xml:space="preserve">
     <value>Hand over {item}</value>
-    <comment>Quest view and quest card: an objective to give an item to the trader, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Roubles ×2,000'.</comment>
+    <comment>Quest view and quest card: an objective to give an item to the trader, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Machinery key ×2'.</comment>
   </data>
   <data name="ObjectiveWordsHandOverInRaid" xml:space="preserve">
     <value>Hand over {item}, found in raid</value>
     <comment>Quest view and quest card: an objective to give an item found during a raid to the trader, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Gas analyzer ×2'.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverMoney" xml:space="preserve">
+    <value>Hand over {amount} {money}</value>
+    <comment>Quest view and quest card: an objective to give money to the trader, where the game data gives no text for it (a story step's). {amount}: how much, '2,000', grouped as the language writes numbers; {money}: the currency's item name, 'Dollars'.</comment>
   </data>
   <data name="ObjectiveWordsPlant" xml:space="preserve">
     <value>Leave {item} at the place</value>

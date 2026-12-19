@@ -677,7 +677,8 @@ on a quest handoff, not on every distance update *(build ruling)*.
 *(Build ruling, 2026-12-19, story details)*: the data gives a story step's objectives no words: the wiki's lines may
 not reach players (DESIGN.md §3, *Not used*) and SPT's texts are never written. The details word them from the
 corrections file's facts (§13: `Find {item} in raid`, `Hand over {item}`, `Complete {quest}`, `Reach loyalty level
-{level} with {trader}`, …), the map on the line under them as for any objective; the check run exports the facts a
+{level} with {trader}`, …), the map on the line under them as for any objective; what goes to the trader reads as a
+hand-over, a find whose hand-over folds into it too, money as its amount (`Hand over 2,000 Dollars`); the check run exports the facts a
 condition is worded from (a quest and its accepted states, a trader, a skill, a hideout area, a level or standing). A
 condition the game keeps to itself (a game variable) is no row; a step with nothing else says `Its conditions are
 tracked by the game out of sight` in their place. A story chapter's Objectives list its parts in its order, each its
@@ -1107,7 +1108,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | details, a story chapter's trader | Story |
 | a story step's name (`QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
 | a story chapter's steps, a missing story step *(build ruling, 2026-12-19)* | {count, plural, one {# step} other {# steps}} · an earlier story step |
-| a story step's objectives, worded from the data's facts *(build ruling, 2026-12-19; English only while German is paused)* | Visit the place · Find {item} · Find {item} in raid · Hand over {item} · Hand over {item}, found in raid · Leave {item} at the place · Use {item} · Fire a signal flare · {count, plural, one {Eliminate an enemy} other {Eliminate # enemies}} · {count, plural, one {Survive and extract} other {Survive and extract # times}} · Get {item} · Complete {quest} · Start {quest} · Fail {quest} · Complete or fail {quest} · Reach loyalty level {level} with {trader} · Reach standing {standing} with {trader} · Raise your standing with {trader} above {standing} · Raise {skill} to level {level} · Build a hideout module to level {level} · Its conditions are tracked by the game out of sight |
+| a story step's objectives, worded from the data's facts *(build ruling, 2026-12-19; English only while German is paused)* | Visit the place · Find {item} · Find {item} in raid · Hand over {item} · Hand over {item}, found in raid · Hand over {amount} {money} · Leave {item} at the place · Use {item} · Fire a signal flare · {count, plural, one {Eliminate an enemy} other {Eliminate # enemies}} · {count, plural, one {Survive and extract} other {Survive and extract # times}} · Get {item} · Complete {quest} · Start {quest} · Fail {quest} · Complete or fail {quest} · Reach loyalty level {level} with {trader} · Reach standing {standing} with {trader} · Raise your standing with {trader} above {standing} · Raise {skill} to level {level} · Build a hideout module to level {level} · Its conditions are tracked by the game out of sight |
 | details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} · Its needs and gates are in the answer list. |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |
