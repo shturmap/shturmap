@@ -883,6 +883,17 @@ objectives or a larger picture scroll inside the details.
 - **Fetched before a raid** (owner, 2026-12-11; approved 2026-12-12): the pictures of active quests are fetched when a
   quest becomes active and at Shturmap's start, so a raid needs almost no network; one not fetched yet loads in the
   raid like any other. See §11 for what must be counted first.
+- **All of them, once, in the background** (owner, 2026-12-19): behind the active quests' pictures, Shturmap downloads
+  every picture the corrections file lists, once, into the shared cache, so every quest's pictures open from it
+  afterwards. One queue asks for everything, one request at a time: the open quest's pictures first, in objective
+  order (a quest opened later goes ahead of the one before), then the active quests', then the rest. The wiki's API
+  is asked 50 files a request with at least 1.1 s between its requests, the pictures one at a time with at least
+  0.25 s between them, and no request before a Retry-After has passed. While a raid loads or runs the background
+  waits; the open quest's pictures still load. A kept picture is not downloaded again; the weekly check whether a file
+  changed stays 50 files a request. A refusal (403, 429 or a challenge) stops every request of the run, and without a
+  connection the background asks nothing more in that run. Each picture shows as soon as it arrives. The app log has
+  one line at the start of the background download and one at its end, with counts and its duration; there is no
+  setting and no progress display.
 - **States**: loading, the frame with `Loading picture…` in `Muted` and a quiet sweep across it (1.6 s, linear,
   repeating; with effects off a still frame with its words, as §12); failed, the frame with the sign,
   `Picture didn't load.` and `Open on the wiki ↗`;

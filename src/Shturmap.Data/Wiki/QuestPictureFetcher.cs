@@ -25,15 +25,20 @@ public sealed record PictureLoad(PictureOutcome Outcome, string? Path = null);
 
 /// <summary>
 /// The wiki's pictures of the quests' places, fetched at runtime and kept in the shared download cache, never bundled
-/// (owner, 2026-12-11 to 2026-12-18; docs/DESIGN.md §3, docs/QUESTVIEW.md §10, §11). Each picture is asked at the address
+/// (owner, 2026-12-11 to 2026-12-19; docs/DESIGN.md §3, docs/QUESTVIEW.md §10, §11). Each picture is asked at the address
 /// the wiki's API gives for it <see cref="Width"/> px wide (imageinfo's thumbnail, never an address built here), naming
-/// the quest page it is shown on (the Referer) and Shturmap by its User-Agent; one request at a time, <see cref="MinGap"/>
-/// apart, no redirect followed. A file is downloaded once and kept until it changes (its SHA-1), which is asked at most
-/// every <see cref="CheckAge"/>, <see cref="Batch"/> files a request. A picture is tried once per run: a failure is not
-/// tried again until the next start. A refusal (a challenge, 403 or 429) stops every further request of the run.
+/// the quest page it is shown on (the Referer) and Shturmap by its User-Agent; no redirect followed. One queue asks
+/// everything, one request at a time: the API <see cref="MinGap"/> after its last request, <see cref="Batch"/> files a
+/// request, a picture <see cref="PictureGap"/> after the last picture, and nothing before a Retry-After has passed. The
+/// open quest's pictures go first in the order <see cref="Open"/> gives, then those asked for, then the active quests',
+/// then the rest (owner, 2026-12-19); while <see cref="Paused"/> (a raid), only the first two. A file is downloaded once
+/// and kept until it changes (its SHA-1), which is asked at most every <see cref="CheckAge"/>. A picture is tried once per
+/// run: a failure is not tried again until the next start. A refusal (a challenge, 403 or 429) stops every further
+/// request of the run; without a connection the queue's background pictures are given up for the run.
 /// </summary>
 /// <param name="log">Where the refusal is said (the app log).</param>
-public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<string>? log = null)
+/// <param name="time">The clock the gaps are kept by: the system's, a test's own.</param>
+public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<string>? log = null, TimeProvider? time = null)
 {
     public static readonly Uri Api = new("https://escapefromtarkov.fandom.com/api.php");
 
@@ -48,8 +53,11 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
     /// <summary>The API takes up to 50 titles a request.</summary>
     public const int Batch = 50;
 
-    /// <summary>The least time between the end of one request and the start of the next.</summary>
+    /// <summary>The least time between the end of one API request and the start of the next.</summary>
     public static readonly TimeSpan MinGap = TimeSpan.FromSeconds(1.1);
+
+    /// <summary>The least time between the end of one picture's download and the start of the next (owner, 2026-12-19).</summary>
+    public static readonly TimeSpan PictureGap = TimeSpan.FromSeconds(0.25);
 
     /// <summary>How long a kept picture is shown without asking whether its file changed.</summary>
     public static readonly TimeSpan CheckAge = TimeSpan.FromDays(7);
@@ -60,7 +68,36 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
 
     private sealed class RefusedException(string message) : HttpRequestException(message);
 
+    // Where a queued picture stands: the open quest's (by its place in Open's list) before those asked for, before the
+    // active quests', before the rest. The last two wait while paused.
+    private enum Tier { Open, Asked, Active, Rest }
+
+    private sealed class Queued(QuestPicture picture, TaskCompletionSource<PictureLoad> done, Kept? kept, Tier tier, long seq)
+    {
+        public QuestPicture Picture { get; } = picture;
+        public TaskCompletionSource<PictureLoad> Done { get; } = done;
+        public Kept? Kept { get; } = kept;
+        public Tier Tier { get; set; } = tier;
+        public long Seq { get; set; } = seq;
+
+        /// <summary>Its imageinfo has been asked: what it gave, to download.</summary>
+        public bool Checked { get; set; }
+
+        public Info? Info { get; set; }
+    }
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
     private readonly ConcurrentDictionary<string, Task<PictureLoad>> _loads = new(StringComparer.Ordinal);
+    private readonly object _gate = new();
+    private readonly Dictionary<string, Queued> _queue = new(StringComparer.Ordinal);
+    private readonly SemaphoreSlim _wake = new(0);
+    private Dictionary<string, int> _open = new(StringComparer.Ordinal);
+    private long _seq;
+    private bool _paused;
+    private bool _working;
+    private DateTimeOffset _lastApi = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastPicture = DateTimeOffset.MinValue;
+    private DateTimeOffset _notBefore = DateTimeOffset.MinValue;
 
     /// <summary>The last request failed for want of a connection (until one succeeds again).</summary>
     public bool Offline { get; private set; }
@@ -71,7 +108,27 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
     /// <summary>The requests sent.</summary>
     public int Requests => _requests;
 
+    /// <summary>The pictures downloaded in this run, and their bytes on disk.</summary>
+    public int Downloaded => _downloaded;
+
+    public long Bytes => Interlocked.Read(ref _bytes);
+
     private int _requests;
+    private int _downloaded;
+    private long _bytes;
+
+    /// <summary>In a raid: the active quests' and the rest's pictures wait; the open quest's and those asked for still
+    /// load.</summary>
+    public bool Paused
+    {
+        get => _paused;
+        set
+        {
+            lock (_gate)
+                _paused = value;
+            Wake();
+        }
+    }
 
     public static bool IsWikiPicture(Uri? uri) =>
         uri is { IsAbsoluteUri: true } && uri.Scheme == Uri.UriSchemeHttps && uri.IdnHost == ImageHost
@@ -80,14 +137,14 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
     private static bool IsApi(Uri? uri) =>
         uri is { IsAbsoluteUri: true } && uri.Scheme == Uri.UriSchemeHttps && uri.IdnHost == Api.IdnHost && uri.AbsolutePath == Api.AbsolutePath;
 
-    /// <summary>A client that GETs only the wiki's API and its pictures, with Shturmap's User-Agent, one request at a time
-    /// and <paramref name="gap"/> apart: <see cref="MinGap"/> on the network, none on a test's transport unless given.
-    /// Redirects are not followed.</summary>
-    public static HttpClient CreateClient(HttpMessageHandler? transport = null, TimeSpan? gap = null)
+    /// <summary>A client that GETs only the wiki's API and its pictures, with Shturmap's User-Agent. Redirects are not
+    /// followed. The fetcher's queue keeps its requests one at a time and apart.</summary>
+    public static HttpClient CreateClient(HttpMessageHandler? transport = null)
     {
-        var paced = new Paced(transport ?? new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = false },
-            gap ?? (transport is null ? MinGap : TimeSpan.Zero));
-        var client = new HttpClient(new WikiOnly(paced)) { Timeout = TimeSpan.FromSeconds(60) };
+        var client = new HttpClient(new WikiOnly(transport ?? new SocketsHttpHandler { AutomaticDecompression = DecompressionMethods.All, AllowAutoRedirect = false }))
+        {
+            Timeout = TimeSpan.FromSeconds(60),
+        };
         client.DefaultRequestHeaders.UserAgent.ParseAdd(CachedHttp.UserAgent);
         return client;
     }
@@ -100,106 +157,199 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
                 : Task.FromException<HttpResponseMessage>(new HttpRequestException($"Not asked: {request.RequestUri?.Host} is not the wiki's API or picture host"));
     }
 
-    // Sequential, with the gap between one answer's end and the next request's start.
-    private sealed class Paced(HttpMessageHandler transport, TimeSpan gap) : DelegatingHandler(transport)
-    {
-        private readonly SemaphoreSlim _one = new(1, 1);
-        private DateTimeOffset _last = DateTimeOffset.MinValue;
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
-        {
-            await _one.WaitAsync(ct);
-            try
-            {
-                var wait = _last + gap - DateTimeOffset.UtcNow;
-                if (wait > TimeSpan.Zero)
-                    await Task.Delay(wait, ct);
-                var response = await base.SendAsync(request, ct);
-                await response.Content.LoadIntoBufferAsync(ct);
-                return response;
-            }
-            finally
-            {
-                _last = DateTimeOffset.UtcNow;
-                _one.Release();
-            }
-        }
-    }
-
     /// <summary>The kept picture of the file, whatever its age, or null: what can be shown without a connection.</summary>
     public string? Cached(QuestPicture picture) => Read(picture.File) is { } kept ? BodyOf(kept) : null;
 
-    /// <summary>The picture, from the cache or the wiki; asked once per run.</summary>
-    public Task<PictureLoad> GetAsync(QuestPicture picture) => Load([picture])[0];
+    /// <summary>The picture, from the cache or the wiki; asked once per run, ahead of the background.</summary>
+    public Task<PictureLoad> GetAsync(QuestPicture picture) => Load([picture], Tier.Asked)[0];
+
+    /// <summary>The open quest's pictures, in objective order: they go before everything else, a raid's pause included;
+    /// those of the quest open before fall back among the active quests'.</summary>
+    public void Open(IReadOnlyList<QuestPicture> pictures)
+    {
+        var open = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var picture in pictures)
+            open.TryAdd(picture.File, open.Count);
+        lock (_gate)
+        {
+            foreach (var queued in _queue.Values)
+                if (queued.Tier == Tier.Asked && _open.ContainsKey(queued.Picture.File) && !open.ContainsKey(queued.Picture.File))
+                    queued.Tier = Tier.Active;
+            _open = open;
+        }
+        Wake();
+    }
 
     /// <summary>Fetches the pictures not kept yet, in the background: an active quest's, at the start and when it becomes
-    /// active (owner, 2026-12-11).</summary>
-    public void Prefetch(IEnumerable<QuestPicture> pictures) => _ = Load(pictures.DistinctBy(p => p.File).ToList());
+    /// active (owner, 2026-12-11); with <paramref name="rest"/>, behind those, every other (owner, 2026-12-19). Ends
+    /// when each has its load.</summary>
+    public async Task<IReadOnlyList<PictureLoad>> Prefetch(IEnumerable<QuestPicture> pictures, bool rest = false) =>
+        await Task.WhenAll(Load(pictures.DistinctBy(p => p.File).ToList(), rest ? Tier.Rest : Tier.Active));
 
-    private IReadOnlyList<Task<PictureLoad>> Load(IReadOnlyList<QuestPicture> pictures)
+    private IReadOnlyList<Task<PictureLoad>> Load(IReadOnlyList<QuestPicture> pictures, Tier tier)
     {
-        var mine = new List<(QuestPicture Picture, TaskCompletionSource<PictureLoad> Done)>();
-        var loads = pictures.Select(p =>
+        var loads = new List<Task<PictureLoad>>();
+        var start = false;
+        lock (_gate)
         {
-            var done = new TaskCompletionSource<PictureLoad>(TaskCreationOptions.RunContinuationsAsynchronously);
-            var load = _loads.GetOrAdd(p.File, done.Task);
-            if (load == done.Task)
-                mine.Add((p, done));
-            return load;
-        }).ToList();
-        if (mine.Count > 0)
-            _ = Task.Run(() => RunAsync(mine));
+            foreach (var picture in pictures)
+            {
+                if (_loads.TryGetValue(picture.File, out var load))
+                {
+                    if (_queue.TryGetValue(picture.File, out var queued) && tier < queued.Tier)
+                        (queued.Tier, queued.Seq) = (tier, ++_seq);
+                    loads.Add(load);
+                    continue;
+                }
+                var done = new TaskCompletionSource<PictureLoad>(TaskCreationOptions.RunContinuationsAsynchronously);
+                _loads[picture.File] = done.Task;
+                loads.Add(done.Task);
+                var kept = Read(picture.File);
+                if (kept is not null && BodyOf(kept) is { } body && _time.GetUtcNow() - kept.CheckedAt < CheckAge)
+                    done.TrySetResult(new(PictureOutcome.Shown, body));
+                else
+                    _queue[picture.File] = new Queued(picture, done, kept, tier, ++_seq);
+            }
+            if (_queue.Count > 0 && !_working)
+                start = _working = true;
+        }
+        if (start)
+            _ = Task.Run(WorkAsync);
+        else
+            Wake();
         return loads;
     }
 
-    private async Task RunAsync(List<(QuestPicture Picture, TaskCompletionSource<PictureLoad> Done)> work)
+    private void Wake()
     {
-        var check = new List<(QuestPicture Picture, TaskCompletionSource<PictureLoad> Done, Kept? Kept)>();
-        foreach (var (picture, done) in work)
+        if (_wake.CurrentCount == 0)
+            _wake.Release();
+    }
+
+    private (int Tier, long Seq) Rank(Queued queued) =>
+        _open.TryGetValue(queued.Picture.File, out var at) ? ((int)Tier.Open, at) : ((int)queued.Tier, queued.Seq);
+
+    private bool Waits(Queued queued) => _paused && queued.Tier >= Tier.Active && !_open.ContainsKey(queued.Picture.File);
+
+    // The one worker: the first picture by rank, its batch's imageinfo first where it has none yet, then its download.
+    private async Task WorkAsync()
+    {
+        while (true)
         {
-            var kept = Read(picture.File);
-            if (kept is not null && BodyOf(kept) is { } body && DateTimeOffset.UtcNow - kept.CheckedAt < CheckAge)
-                done.TrySetResult(new(PictureOutcome.Shown, body));
-            else
-                check.Add((picture, done, kept));
-        }
-        foreach (var batch in check.Chunk(Batch))
-        {
-            Dictionary<string, Info>? infos = null;
-            var failure = PictureOutcome.Failed;
+            Queued? next;
+            List<Queued>? batch = null;
+            lock (_gate)
+            {
+                if (Refused)
+                    foreach (var queued in _queue.Values.ToList())
+                        Finish(queued, Fallback(queued, PictureOutcome.Failed));
+                var ready = _queue.Values.Where(q => !Waits(q)).OrderBy(Rank).ToList();
+                next = ready.FirstOrDefault();
+                if (next is { Checked: false })
+                {
+                    batch = ready.Where(q => !q.Checked).Take(Batch).ToList();
+                    foreach (var queued in batch)
+                        queued.Checked = true;
+                }
+            }
+            if (next is null)
+            {
+                await _wake.WaitAsync();
+                continue;
+            }
             try
             {
-                if (!Refused)
-                    infos = await ImageInfoAsync(batch.Select(b => b.Picture.File).ToList());
+                if (batch is not null)
+                    await CheckAsync(batch);
+                else
+                    await FetchAsync(next);
             }
-            catch (Exception e) when (Network(e))
+            catch (Exception e)
             {
-                failure = PictureOutcome.Offline;
-            }
-            catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException)
-            {
-            }
-            foreach (var (picture, done, kept) in batch)
-            {
-                var body = kept is null ? null : BodyOf(kept);
-                try
-                {
-                    if (infos is null || !infos.TryGetValue(picture.File, out var info))
-                        done.TrySetResult(body is not null ? new(PictureOutcome.Shown, body) : new(infos is null ? failure : PictureOutcome.Failed));
-                    else if (body is not null && kept!.Sha1 == info.Sha1)
-                    {
-                        Write(kept with { Thumb = info.Thumb.ToString(), CheckedAt = DateTimeOffset.UtcNow });
-                        done.TrySetResult(new(PictureOutcome.Shown, body));
-                    }
-                    else
-                        done.TrySetResult(await DownloadAsync(picture, info, body));
-                }
-                catch (Exception e)
-                {
-                    done.TrySetResult(body is not null ? new(PictureOutcome.Shown, body) : new(Network(e) ? PictureOutcome.Offline : PictureOutcome.Failed));
-                }
+                // Nothing of a picture's own trouble stops the queue.
+                Finish(next, Fallback(next, Network(e) ? PictureOutcome.Offline : PictureOutcome.Failed));
             }
         }
+    }
+
+    private async Task CheckAsync(List<Queued> batch)
+    {
+        Dictionary<string, Info>? infos = null;
+        var failure = PictureOutcome.Failed;
+        try
+        {
+            if (!Refused)
+            {
+                await WaitTurnAsync(_lastApi + MinGap);
+                infos = await ImageInfoAsync(batch.Select(b => b.Picture.File).ToList());
+            }
+        }
+        catch (Exception e) when (Network(e))
+        {
+            failure = PictureOutcome.Offline;
+        }
+        catch (Exception e) when (e is HttpRequestException or JsonException or InvalidOperationException)
+        {
+        }
+        foreach (var queued in batch)
+        {
+            if (infos is null || !infos.TryGetValue(queued.Picture.File, out var info))
+                Finish(queued, Fallback(queued, infos is null ? failure : PictureOutcome.Failed));
+            else if (queued.Kept is { } kept && BodyOf(kept) is { } body && kept.Sha1 == info.Sha1)
+            {
+                Write(kept with { Thumb = info.Thumb.ToString(), CheckedAt = _time.GetUtcNow() });
+                Finish(queued, new(PictureOutcome.Shown, body));
+            }
+            else
+                queued.Info = info;
+        }
+        if (failure == PictureOutcome.Offline)
+            GiveUpBackground();
+    }
+
+    private async Task FetchAsync(Queued queued)
+    {
+        var body = queued.Kept is { } kept ? BodyOf(kept) : null;
+        if (queued.Info is not { } info)
+        {
+            Finish(queued, Fallback(queued, PictureOutcome.Failed));
+            return;
+        }
+        try
+        {
+            await WaitTurnAsync(_lastPicture + PictureGap);
+            Finish(queued, await DownloadAsync(queued.Picture, info, body));
+        }
+        catch (Exception e) when (Network(e))
+        {
+            Finish(queued, Fallback(queued, PictureOutcome.Offline));
+            GiveUpBackground();
+        }
+    }
+
+    // Without a connection the background's pictures are not asked in this run; the open quest's still are.
+    private void GiveUpBackground()
+    {
+        lock (_gate)
+            foreach (var queued in _queue.Values.Where(q => q.Tier >= Tier.Active && !_open.ContainsKey(q.Picture.File)).ToList())
+                Finish(queued, Fallback(queued, PictureOutcome.Offline));
+    }
+
+    private async Task WaitTurnAsync(DateTimeOffset after)
+    {
+        var wait = (after > _notBefore ? after : _notBefore) - _time.GetUtcNow();
+        if (wait > TimeSpan.Zero)
+            await Task.Delay(wait, _time);
+    }
+
+    private PictureLoad Fallback(Queued queued, PictureOutcome failure) =>
+        queued.Kept is { } kept && BodyOf(kept) is { } body ? new(PictureOutcome.Shown, body) : new(failure);
+
+    private void Finish(Queued queued, PictureLoad load)
+    {
+        lock (_gate)
+            _queue.Remove(queued.Picture.File);
+        queued.Done.TrySetResult(load);
     }
 
     private async Task<Dictionary<string, Info>> ImageInfoAsync(IReadOnlyList<string> files)
@@ -279,18 +429,22 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
         {
             CachedHttp.TryDelete(temp);
         }
-        Write(new Kept(picture.File, info.Sha1, info.Thumb.ToString(), key + extension, DateTimeOffset.UtcNow));
+        Write(new Kept(picture.File, info.Sha1, info.Thumb.ToString(), key + extension, _time.GetUtcNow()));
+        Interlocked.Increment(ref _downloaded);
+        Interlocked.Add(ref _bytes, bytes.Length);
         if (body is not null && !string.Equals(body, path, StringComparison.OrdinalIgnoreCase))
             CachedHttp.TryDelete(body);
         return new(PictureOutcome.Shown, path);
     }
 
-    // One request; a refusal stops the run's requests, an answer other than 200 (a redirect included) fails it.
+    // One request; a refusal stops the run's requests, an answer other than 200 (a redirect included) fails it. Its end
+    // starts its host's gap; a Retry-After holds every request until it has passed.
     private async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request)
     {
         if (Refused)
             throw new RefusedException("The wiki refused an earlier request");
         Interlocked.Increment(ref _requests);
+        var api = IsApi(request.RequestUri);
         HttpResponseMessage response;
         try
         {
@@ -302,7 +456,16 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
             Offline = true;
             throw;
         }
+        finally
+        {
+            if (api)
+                _lastApi = _time.GetUtcNow();
+            else
+                _lastPicture = _time.GetUtcNow();
+        }
         Offline = false;
+        if (response.Headers.RetryAfter is { } retry && (retry.Delta ?? retry.Date - _time.GetUtcNow()) is { } hold && hold > TimeSpan.Zero)
+            _notBefore = _time.GetUtcNow() + hold;
         if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests || response.Headers.Contains("cf-mitigated"))
         {
             response.Dispose();

@@ -110,7 +110,7 @@ public sealed class QuestPictureFetcherTests : IDisposable
         var wiki = new FakeWiki();
         var fetcher = Fetcher(wiki);
         QuestPicture[] pictures = [Picture("Made up one.png"), Picture("Made up two.png"), Picture("Made up three.png"), Picture("Made up one.png")];
-        fetcher.Prefetch(pictures);
+        _ = fetcher.Prefetch(pictures);
         var loads = await Task.WhenAll(pictures.Select(fetcher.GetAsync));
         Assert.All(loads, l => Assert.Equal(PictureOutcome.Shown, l.Outcome));
         Assert.Equal((1, 3), (wiki.Infos, wiki.Pictures));
@@ -210,15 +210,176 @@ public sealed class QuestPictureFetcherTests : IDisposable
         Assert.Empty(wiki.Requests);
     }
 
-    [Fact]
-    public async Task Requests_go_one_at_a_time_with_the_gap_between()
+    // A clock that jumps ahead by every wait, so the gaps can be counted without waiting them out.
+    private sealed class FakeClock : TimeProvider
     {
-        var wiki = new FakeWiki();
-        var gap = TimeSpan.FromMilliseconds(150);
-        var fetcher = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(wiki, gap), _folder);
-        var watch = System.Diagnostics.Stopwatch.StartNew();
-        await fetcher.GetAsync(Picture());
-        Assert.True(watch.Elapsed >= gap, $"{watch.Elapsed.TotalMilliseconds} ms");
-        Assert.Equal(TimeSpan.FromSeconds(1.1), QuestPictureFetcher.MinGap);
+        private long _ticks = DateTimeOffset.UtcNow.UtcTicks;
+
+        public override DateTimeOffset GetUtcNow() => new(Interlocked.Read(ref _ticks), TimeSpan.Zero);
+
+        public override ITimer CreateTimer(TimerCallback callback, object? state, TimeSpan dueTime, TimeSpan period)
+        {
+            if (dueTime != Timeout.InfiniteTimeSpan)
+            {
+                Interlocked.Add(ref _ticks, dueTime.Ticks);
+                ThreadPool.QueueUserWorkItem(_ => callback(state));
+            }
+            return new Still();
+        }
+
+        private sealed class Still : ITimer
+        {
+            public bool Change(TimeSpan dueTime, TimeSpan period) => true;
+
+            public void Dispose()
+            {
+            }
+
+            public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+        }
+    }
+
+    // The made-up wiki on the fake clock: when each request started, and how many were under way at once.
+    private sealed class TimedWiki(FakeClock clock) : DelegatingHandler(new FakeWiki())
+    {
+        public FakeWiki Wiki => (FakeWiki)InnerHandler!;
+        public List<(DateTimeOffset At, Uri Uri)> Sent { get; } = [];
+        public Action<HttpRequestMessage>? Before { get; set; }
+        public int Most { get; private set; }
+        private int _now;
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            Most = Math.Max(Most, Interlocked.Increment(ref _now));
+            try
+            {
+                lock (Sent)
+                    Sent.Add((clock.GetUtcNow(), request.RequestUri!));
+                Before?.Invoke(request);
+                await Task.Delay(2, ct);
+                return await base.SendAsync(request, ct);
+            }
+            finally
+            {
+                Interlocked.Decrement(ref _now);
+            }
+        }
+
+        public List<(DateTimeOffset At, Uri Uri)> Api => Sent.Where(s => s.Uri.AbsolutePath == "/api.php").ToList();
+        public List<(DateTimeOffset At, Uri Uri)> Pictures => Sent.Where(s => s.Uri.Host == QuestPictureFetcher.ImageHost).ToList();
+
+        /// <summary>The made-up pictures' names in the order they were downloaded.</summary>
+        public List<string> Order => Pictures.Select(p => Path.GetFileNameWithoutExtension(Uri.UnescapeDataString(p.Uri.AbsolutePath.Split('/')[3]))).ToList();
+    }
+
+    private static QuestPicture[] Named(string prefix, int count) => [.. Enumerable.Range(1, count).Select(i => Picture($"{prefix} {i}.png"))];
+
+    private (QuestPictureFetcher Fetcher, TimedWiki Wiki) Clocked(List<string>? log = null)
+    {
+        var clock = new FakeClock();
+        var wiki = new TimedWiki(clock);
+        return (new QuestPictureFetcher(QuestPictureFetcher.CreateClient(wiki), _folder, log is null ? null : log.Add, clock), wiki);
+    }
+
+    [Fact]
+    public async Task Everything_goes_one_request_at_a_time_the_api_1_1_s_apart_and_pictures_0_25_s_apart()
+    {
+        var (fetcher, wiki) = Clocked();
+        var loads = await fetcher.Prefetch(Named("Made up", 120), rest: true);
+        Assert.All(loads, l => Assert.Equal(PictureOutcome.Shown, l.Outcome));
+        Assert.Equal((3, 120), (wiki.Api.Count, wiki.Pictures.Count));
+        Assert.Equal(1, wiki.Most);
+        Assert.All(wiki.Api.Zip(wiki.Api.Skip(1)), p => Assert.True(p.Second.At - p.First.At >= TimeSpan.FromSeconds(1.1)));
+        Assert.All(wiki.Pictures.Zip(wiki.Pictures.Skip(1)), p => Assert.True(p.Second.At - p.First.At >= TimeSpan.FromSeconds(0.25)));
+        Assert.Equal((TimeSpan.FromSeconds(1.1), TimeSpan.FromSeconds(0.25)), (QuestPictureFetcher.MinGap, QuestPictureFetcher.PictureGap));
+    }
+
+    [Fact]
+    public async Task The_open_quest_goes_first_then_the_active_quests_then_the_rest()
+    {
+        var (fetcher, wiki) = Clocked();
+        var opened = false;
+        var open = Named("Open", 2);
+        Task<PictureLoad>[] openLoads = [];
+        wiki.Before = r =>
+        {
+            // The player opens a quest while the second of the rest's pictures downloads.
+            if (!opened && r.RequestUri!.AbsolutePath.Contains("Rest%202", StringComparison.Ordinal))
+            {
+                opened = true;
+                fetcher.Open(open);
+                openLoads = [.. open.Reverse().Select(fetcher.GetAsync)];
+            }
+        };
+        // Queued together, the active quests' before the rest's.
+        fetcher.Paused = true;
+        var rest = fetcher.Prefetch(Named("Rest", 4), rest: true);
+        var active = fetcher.Prefetch(Named("Active", 2));
+        fetcher.Paused = false;
+        await Task.WhenAll(rest, active);
+        await Task.WhenAll(openLoads);
+        Assert.Equal(["Active 1", "Active 2", "Rest 1", "Rest 2", "Open 1", "Open 2", "Rest 3", "Rest 4"], wiki.Order);
+    }
+
+    [Fact]
+    public async Task In_a_raid_only_the_open_quests_pictures_load_and_the_rest_after_it()
+    {
+        var (fetcher, wiki) = Clocked();
+        fetcher.Paused = true;
+        var background = fetcher.Prefetch(Named("Rest", 3), rest: true);
+        var open = Named("Open", 1);
+        fetcher.Open(open);
+        Assert.Equal(PictureOutcome.Shown, (await fetcher.GetAsync(open[0])).Outcome);
+        await Task.Delay(100, TestContext.Current.CancellationToken);
+        Assert.False(background.IsCompleted);
+        Assert.Equal(["Open 1"], wiki.Order);
+
+        fetcher.Paused = false;
+        Assert.All(await background, l => Assert.Equal(PictureOutcome.Shown, l.Outcome));
+        Assert.Equal(["Open 1", "Rest 1", "Rest 2", "Rest 3"], wiki.Order);
+    }
+
+    [Fact]
+    public async Task A_kept_picture_is_not_fetched_again_and_a_weeks_check_goes_50_files_a_request()
+    {
+        var (first, _) = Clocked();
+        await first.Prefetch(Named("Made up", 120), rest: true);
+        var (again, wiki) = Clocked();
+        Assert.All(await again.Prefetch(Named("Made up", 120), rest: true), l => Assert.Equal(PictureOutcome.Shown, l.Outcome));
+        Assert.Empty(wiki.Sent);
+
+        Age(QuestPictureFetcher.CheckAge);
+        var (checker, checks) = Clocked();
+        Assert.All(await checker.Prefetch(Named("Made up", 120), rest: true), l => Assert.Equal(PictureOutcome.Shown, l.Outcome));
+        Assert.Equal((3, 0), (checks.Api.Count, checks.Pictures.Count));
+    }
+
+    [Fact]
+    public async Task A_refusal_in_the_background_stops_the_rest_of_the_run()
+    {
+        var log = new List<string>();
+        var (fetcher, wiki) = Clocked(log);
+        wiki.Wiki.Picture = _ => new HttpResponseMessage(HttpStatusCode.Forbidden);
+        var loads = await fetcher.Prefetch(Named("Made up", 60), rest: true);
+        Assert.All(loads, l => Assert.Equal(PictureOutcome.Failed, l.Outcome));
+        Assert.Equal((1, 1), (wiki.Api.Count, wiki.Pictures.Count));
+        Assert.Single(log);
+    }
+
+    [Fact]
+    public async Task A_retry_after_holds_the_next_request_until_it_has_passed()
+    {
+        var (fetcher, wiki) = Clocked();
+        var first = true;
+        wiki.Wiki.Picture = _ =>
+        {
+            if (!first)
+                return null;
+            first = false;
+            return new HttpResponseMessage(HttpStatusCode.ServiceUnavailable) { Headers = { RetryAfter = new(TimeSpan.FromSeconds(30)) } };
+        };
+        var loads = await fetcher.Prefetch(Named("Made up", 2), rest: true);
+        Assert.Equal([PictureOutcome.Failed, PictureOutcome.Shown], loads.Select(l => l.Outcome));
+        Assert.True(wiki.Pictures[1].At - wiki.Pictures[0].At >= TimeSpan.FromSeconds(30));
     }
 }

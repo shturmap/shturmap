@@ -33,8 +33,8 @@ public sealed partial class GameSession
 
     /// <summary>
     /// What the details show of these sets (<see cref="QuestPictureShelf.Plan"/>): a picture not had yet is asked of the
-    /// wiki now, once per run (§10, *Fetched before a raid*: one not fetched yet loads like any other), and its end raises
-    /// <see cref="QuestPicturesChanged"/>.
+    /// wiki now, once per run, ahead of every other (§10, *Fetched before a raid*: one not fetched yet loads like any
+    /// other), and its end raises <see cref="QuestPicturesChanged"/>.
     /// </summary>
     public PictureShelf QuestPictureShelfOf(IReadOnlyList<QuestPictureSet> sets, bool inRaid)
     {
@@ -42,6 +42,7 @@ public sealed partial class GameSession
             return QuestPictureShelf.Plan(sets, dev.Load, dev.Offline, inRaid);
         if (QuestPictures is not { } fetcher)
             return QuestPictureShelf.Plan(sets, _ => null, offline: false, inRaid);
+        fetcher.Open(sets.SelectMany(s => s.Pictures).ToList());
         return QuestPictureShelf.Plan(sets, p => LoadOf(fetcher, p), fetcher.Offline, inRaid);
     }
 
@@ -96,10 +97,12 @@ public sealed partial class GameSession
 
     private IReadOnlyList<string> _picturesFor = [];
     private int _picturesPending;
+    private int _picturesAll;
 
     /// <summary>The pictures of the active quests, fetched before a raid needs them: at the start once the data is in,
-    /// and when a quest becomes active (owner, 2026-12-11), once the quests have been calm for <see cref="PicturesCalm"/>.
-    /// Each file once per run; nothing without picture records.</summary>
+    /// and when a quest becomes active (owner, 2026-12-11), once the quests have been calm for <see cref="PicturesCalm"/>;
+    /// behind them, once per run, every other picture of the corrections file (owner, 2026-12-19). Each file once per
+    /// run; nothing without picture records.</summary>
     private void PrefetchQuestPictures(IReadOnlyList<string> active)
     {
         _picturesFor = active;
@@ -123,9 +126,36 @@ public sealed partial class GameSession
             }
             while (!ReferenceEquals(settled, _picturesFor));
             Volatile.Write(ref _picturesPending, 0);
-            if (_data is { } data)
-                fetcher.Prefetch(settled.SelectMany(q => data.PictureSets(q)).SelectMany(s => s.Pictures));
+            if (_data is not { } data)
+                return;
+            _ = fetcher.Prefetch(settled.SelectMany(q => data.PictureSets(q)).SelectMany(s => s.Pictures));
+            if (Interlocked.Exchange(ref _picturesAll, 1) == 0)
+                await PrefetchAllPicturesAsync(fetcher, data);
         });
+    }
+
+    // Every picture of the corrections file, in the background behind the active quests': a line at the start and one at
+    // the end.
+    private static async Task PrefetchAllPicturesAsync(QuestPictureFetcher fetcher, GameData data)
+    {
+        var all = (data.QuestCorrections?.Pictures ?? []).Select(p => p.Quest).Distinct(StringComparer.Ordinal)
+            .SelectMany(q => data.PictureSets(q)).SelectMany(s => s.Pictures).DistinctBy(p => p.File).ToList();
+        var kept = all.Count(p => fetcher.Cached(p) is not null);
+        var (requests, downloaded, bytes) = (fetcher.Requests, fetcher.Downloaded, fetcher.Bytes);
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+        AppLog.Info($"Wiki pictures: all {all.Count} in the background, {kept} kept already");
+        var loads = await fetcher.Prefetch(all, rest: true);
+        var outcomes = string.Join(", ", loads.GroupBy(l => l.Outcome).OrderBy(g => g.Key).Select(g => $"{g.Count()} {g.Key.ToString().ToLowerInvariant()}"));
+        AppLog.Info($"Wiki pictures: all {all.Count} done in {watch.Elapsed.TotalSeconds:0} s ({outcomes}); "
+                    + $"{fetcher.Downloaded - downloaded} downloaded, {(fetcher.Bytes - bytes) / 1e6:0.0} MB, {fetcher.Requests - requests} requests");
+    }
+
+    /// <summary>The background's pictures wait while a raid loads or runs; the open quest's still load (owner,
+    /// 2026-12-19).</summary>
+    private void PausePicturesInRaid()
+    {
+        if (QuestPictures is { } pictures)
+            pictures.Paused = _tracker.State.Phase != Shturmap.Core.Raid.RaidPhase.Menu;
     }
 
     private static void LogQuestCorrections(GameData data)

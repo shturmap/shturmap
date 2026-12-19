@@ -1266,7 +1266,11 @@ quoting it anywhere new.
   Tarkov Wiki · {licence}" linked to the file's page, without " · {licence}" where the record carries none (owner,
   2026-12-18: the wiki names no author; the uploader comes from the file's imageinfo, within the fetch rules here),
   and a larger view; a picture whose file page marks it fair use, or carries
-  another marker of a non-free or unknown licence, is left out, and those of active quests are fetched before a raid (owner, 2026-12-11). A raid
+  another marker of a non-free or unknown licence, is left out, and those of active quests are fetched before a raid (owner, 2026-12-11).
+  Behind them every picture the corrections file lists is downloaded once in the background, the open quest's first,
+  then the active quests', then the rest, paused while a raid loads or runs; the API is asked 50 files a request at
+  least 1.1 s apart, the pictures one at a time at least 0.25 s apart, never in parallel (owner, 2026-12-19;
+  docs/QUESTVIEW.md §10). A raid
   brief of two or three lines per quest, written by a model in the developer check from the quest's wiki page, never
   by the player app, is shown to players with the credit "From the wiki · CC BY-NC-SA" and a source mark per line
   naming the wiki section it came from (owner, 2026-12-12). Both are exceptions to *Not used* above (text from the
@@ -1274,7 +1278,7 @@ quoting it anywhere new.
   gives for them 1,600 px wide (owner, 2026-12-18, in place of the 640 px thumbnails of 2026-12-13), each request naming
   the wiki page the picture belongs to and Shturmap by its own name, once per file until the file changes: about 21
   requests and 5 MB for eight active quests (the check run's 1,600 px pictures averaged 256 KB; owner, 2026-12-13
-  for the rest); never bundled, since
+  for the rest), and every listed picture once in the background (owner, 2026-12-19); never bundled, since
   most are in-game screenshots, and stopped if the wiki's operator objects. The briefs live in
   Shturmap's corrections file, under CC BY-NC-SA 4.0 with the wiki's credit, and reach players with it (owner,
   2026-12-12).

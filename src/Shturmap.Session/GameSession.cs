@@ -1576,6 +1576,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 AnnounceLoading();
                 break;
         }
+        PausePicturesInRaid();
         if (!item.IsReplay)
             Record(transition);
     }
@@ -1693,6 +1694,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             return false;
         var map = _raidMap?.Name ?? "unknown map";
         RaidOver(ended, announce);
+        PausePicturesInRaid();
         AppLog.Info($"{(wasInRaid ? "Raid" : "Raid loading")} on {map} closed: its end isn't in the game's log ({why})");
         // No hint from an end without a time; the hints only forget the raid.
         _hints.Ended(ended, _lastRaidMap?.NameId);
