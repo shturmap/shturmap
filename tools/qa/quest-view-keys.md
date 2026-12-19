@@ -30,8 +30,8 @@ where Esc left it ("Quest view left: focus on the MAP list").
 Every still: QUESTS chosen, Chemical - Part 4 chosen with its details at the right; no layout file reports a problem.
 
 - `picture-open`: its first picture in the details' place: "Chemical - Part 4 · picture 1 of 2" with CLOSE focused.
-- `picture-esc`: Esc: the details back where they stood, the focus ring on the first picture (below the details'
-  fold at 900x560, the details not scrolled to it).
+- `picture-esc`: Esc: the details back, the focus ring on the first picture (at 900x560 the details scrolled to bring
+  it into view).
 - `loading-focus`: the pictures loading ("Loading picture…" in each frame): the focus ring around the
   details' scroller, the details not scrolled (the objectives' pictures where they stood), no control of the details
   focused.

@@ -187,7 +187,11 @@ public sealed partial class QuestDetailsPane : UserControl
         if (!focus)
             return true;
         if (thumb is not null)
+        {
             thumb.Focus(FocusState.Programmatic);
+            // The scroller was collapsed, so the focus alone leaves a thumbnail below the fold out of sight.
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => thumb.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false }));
+        }
         else
             Scroller.Focus(FocusState.Programmatic);
         return true;
