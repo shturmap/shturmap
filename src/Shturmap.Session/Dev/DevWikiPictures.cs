@@ -101,17 +101,20 @@ public sealed class DevWikiPictures
 
     public IReadOnlyList<QuestPictureSet>? Sets(string quest) => _sets.TryGetValue(quest, out var sets) ? sets : null;
 
-    /// <summary>A picture's load in the current state; null while loading.</summary>
+    /// <summary>A picture's load in the current state; null while loading, and for a picture the demo did not draw (a
+    /// real quest's, chosen before the demo began).</summary>
     public PictureLoad? Load(QuestPicture picture)
     {
+        if (!_paths.TryGetValue(picture.File, out var path))
+            return null;
         var index = _sets.Values.SelectMany(s => s).FirstOrDefault(s => s.Pictures.Contains(picture))?.Pictures.ToList().IndexOf(picture) ?? 0;
         return State switch
         {
-            DevPictureState.Shown => new(PictureOutcome.Shown, _paths[picture.File]),
+            DevPictureState.Shown => new(PictureOutcome.Shown, path),
             DevPictureState.Loading => null,
             DevPictureState.Failed => new(PictureOutcome.Failed),
             DevPictureState.Offline => new(PictureOutcome.Offline),
-            _ => index switch { 0 => new(PictureOutcome.Shown, _paths[picture.File]), 1 => new(PictureOutcome.Failed), _ => null },
+            _ => index switch { 0 => new(PictureOutcome.Shown, path), 1 => new(PictureOutcome.Failed), _ => null },
         };
     }
 
