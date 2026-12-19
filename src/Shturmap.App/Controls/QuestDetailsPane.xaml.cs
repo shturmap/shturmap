@@ -10,7 +10,9 @@ using Shturmap.Session;
 namespace Shturmap.App.Controls;
 
 /// <summary>A quest named in the details, as its chip shows it: on an answer's longest remaining chain, its frame Amber.</summary>
-public sealed record QuestChipItem(QuestLink Link, bool OnChain);
+/// <param name="State">A story part's state from the player's screenshot (§19), which its name says in place of the
+/// mark's word; empty for any other chip.</param>
+public sealed record QuestChipItem(QuestLink Link, bool OnChain, string State = "");
 
 /// <summary>A story chapter's part in its details: the step's chip over its objectives' rows, or the line that the game
 /// keeps its conditions to itself.</summary>
@@ -201,7 +203,7 @@ public sealed partial class QuestDetailsPane : UserControl
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
-        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true), p.Objectives, p.Unseen, p.State)).ToList();
+        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true, p.State), p.Objectives, p.Unseen, p.State)).ToList();
     }
 
     /// <summary>The details' scroller: a new quest starts at its top, the same one keeps where it stood.</summary>
@@ -347,6 +349,9 @@ public sealed partial class QuestDetailsPane : UserControl
 
     /// <summary>A chip's name for a screen reader: the quest and its state.</summary>
     public static string ChipName(string text, QuestMark mark) => $"{text}, {QuestList.StateWord(mark)}";
+
+    /// <summary>A chip's name with the state its words say beside it (a story part's, §19), else its mark's.</summary>
+    public static string ChipName(string text, QuestMark mark, string state) => state.Length > 0 ? $"{text}, {state}" : ChipName(text, mark);
 
     /// <summary>A chip's state mark, as the list's rows draw it: active a filled square, done a check, failed the word.</summary>
     public static object? StateMark(QuestMark mark) => mark switch

@@ -275,13 +275,21 @@ public class QuestStoryTests
                 Bare("o3", "findItem", items: four, count: 2),
                 // Three or fewer stay inline, joined with "or".
                 Bare("o4", "findItem", items: ["i-bolt", "i-nut", "i-tape"]),
+                // As many as there are items: all of them, the find folding into its hand-over.
+                Bare("o5", "findItem", items: four, count: 4),
+                Bare("o6", "giveItem", items: four, count: 4),
             ],
         };
         var step = QuestList.Details(Data(true, s1), null, States(), "s1")!;
-        Assert.Equal(["Hand over 5 of these 4 items, found in raid", "Find 2 of these 4 items", "Find Bolts or Nuts or Duct tape"],
-            step.Card.Objectives.Select(o => o.Text));
+        Assert.Equal(["Hand over 5 of these 4 items, found in raid", "Find 2 of these 4 items", "Find Bolts or Nuts or Duct tape",
+            "Hand over these 4 items"], step.Card.Objectives.Select(o => o.Text));
+        var s2 = Quest("s2", "", Bosun, 0, story: new ApiStory("ch", null)) with { Objectives = [Bare("o7", "findItem", items: four, count: 4, fir: true)] };
+        Assert.Equal("Find these 4 items in raid", QuestList.Details(Data(true, s2), null, States(), "s2")!.Card.Objectives.Single().Text);
         Assert.Equal(["Bolts", "Nuts", "Duct tape", "Wires"], step.Card.Objectives[0].Alternatives);
         Assert.Equal(["Bolts", "Nuts", "Duct tape", "Wires"], step.Card.Objectives[1].Alternatives);
         Assert.Empty(step.Card.Objectives[2].Alternatives);
+        // No one item's cell beside a count of several items: only the names behind the list.
+        Assert.All(step.Card.Objectives.Where(o => o.Alternatives.Count > 0), o => Assert.Null(o.ItemId));
+        Assert.Equal("i-bolt", step.Card.Objectives[2].ItemId);
     }
 }

@@ -692,6 +692,8 @@ quests; level, loyalty and standing stand on its rows as facts.
   note give way; the title, the chain's length and the controls stay.
 - *The overflow fallback* (§1, *Content fit*): the rail's fixed part stands whole while it leaves the list at least
   160 DIP (about three rows); where it would leave less, it scrolls in its own bounds, which leave the list that room.
+  It still stands down to the two questions' foot while that leaves the list 80 DIP, so both questions stay in view at
+  the smallest window and the largest text size *(build ruling, 2026-12-19)*.
 
 ## 7. The details (out of a raid)
 
@@ -1378,7 +1380,9 @@ the balanced grid chosen the same day over one row).
   cells; when `0 < s < r` the first picture spans `s + 1` rows of the first column, so no cell stays empty; a `c` with
   `s ≥ r` is skipped; each cell holds a 16 : 9 frame contained in it over its caption block; the `c` that makes the
   smallest frame largest wins, fewer rows on a tie. Cells 14 DIP apart. Where the smallest frame would be under 200 DIP
-  wide, rows take that width and the view scrolls down, never sideways (principle 13).
+  wide, rows take that width and the view scrolls down, never sideways (principle 13). A caption is measured at its
+  frame's own width. In a raid at 900 × 560 two pictures fall under the floor (their credits wrap), so they scroll down:
+  accepted, the floor stays *(build ruling, 2026-12-19)*.
 - **A picture's frame** as §10: a 1 DIP `LineStrong` frame, square corners, the image contained and centred on
   `Raised`, never cropped; under it on `Panel`, padding 10, a 1 DIP `Line` rule on top: `{k} · {caption}` (12.5
   semibold `Ink`), the objective's maps (`NoteText`, `Muted`) and the credit with its file-page link (§10, note

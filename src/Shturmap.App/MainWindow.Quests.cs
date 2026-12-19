@@ -83,16 +83,21 @@ public sealed partial class MainWindow
         QuestSearch.Resources["TextControlBackgroundFocused"] = Resource("CardBrush");
         QuestSearch.Resources["TextControlBackgroundPointerOver"] = Resource("CardBrush");
         QuestSearch.Resources["TextControlBorderBrushPointerOver"] = Resource("LineStrongBrush");
-        // Its placeholder wraps where the field is narrow for it, the field growing, never cut (§1's *Content fit*); the
-        // typed words stay on one line. Its template stands once the field is first laid out.
-        void WrapPlaceholder(object sender, SizeChangedEventArgs e)
+        // Its placeholder, and Plan's field's (§18), wraps where the field is narrow for it, the field growing, never cut
+        // (§1's *Content fit*); the typed words stay on one line. Its template stands once the field is first laid out.
+        static void WrapPlaceholder(TextBox field)
         {
-            if (Descendants(QuestSearch).OfType<TextBlock>().FirstOrDefault(t => t.Name == "PlaceholderTextContentPresenter") is not { } placeholder)
-                return;
-            QuestSearch.SizeChanged -= WrapPlaceholder;
-            placeholder.TextWrapping = TextWrapping.Wrap;
+            void Wrap(object sender, SizeChangedEventArgs e)
+            {
+                if (Descendants(field).OfType<TextBlock>().FirstOrDefault(t => t.Name == "PlaceholderTextContentPresenter") is not { } placeholder)
+                    return;
+                field.SizeChanged -= Wrap;
+                placeholder.TextWrapping = TextWrapping.Wrap;
+            }
+            field.SizeChanged += Wrap;
         }
-        QuestSearch.SizeChanged += WrapPlaceholder;
+        WrapPlaceholder(QuestSearch);
+        WrapPlaceholder(PlanSearch);
         InstallSearch();
     }
 
@@ -517,16 +522,20 @@ public sealed partial class MainWindow
     private const double QuestListLeast = 160;
 
     /// <summary>
-    /// The overflow fallback (docs/QUESTVIEW.md §1, *Content fit*): the rail's fixed part stands whole while it leaves the
+    /// The overflow fallback (docs/QUESTVIEW.md §1, *Content fit*; §6): the rail's fixed part stands whole while it leaves the
     /// list at least <see cref="QuestListLeast"/> DIP; where it would leave less (a short window, a large text size), it
-    /// scrolls in its own bounds, which leave the list that room. Its controls stay reachable by Tab.
+    /// scrolls in its own bounds, which leave the list that room, but stand down to the two questions' foot while the list
+    /// keeps half of it. Its controls stay reachable by Tab.
     /// </summary>
     private void FitQuestRail()
     {
         var room = QuestRailFixedScroll.ActualHeight + QuestListRows.ActualHeight;
         if (room < 1)
             return;
-        var most = Math.Max(QuestListLeast / 2, room - QuestListLeast);
+        var questions = QuestQuestions.ActualHeight > 0
+            ? QuestQuestions.TransformToVisual(QuestRailFixed).TransformPoint(new Windows.Foundation.Point(0, 0)).Y + QuestQuestions.ActualHeight + QuestRailFixed.Margin.Top
+            : 0;
+        var most = Math.Max(QuestListLeast / 2, Math.Max(room - QuestListLeast, Math.Min(questions, room - QuestListLeast / 2)));
         if (Math.Abs(QuestRailFixedScroll.MaxHeight - most) >= 0.5)
             QuestRailFixedScroll.MaxHeight = most;
     }

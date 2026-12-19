@@ -53,7 +53,8 @@ scroller included; the app log has no WARN or ERROR line.
   chapter's row carries the same block under "5 steps", part 2 under it "Probably active · last seen n s ago" with no
   block of its own.
 - `stale`: The Labyrinth chosen: its state line gone, the block alone under "Story"; part 1 Done, part 2 Probably active,
-  parts 3 to 5 with no word (never read).
+  parts 3 to 5 Probably not started (a reading names the parts it saw; the others it read as not started), each with
+  its age.
 - `log-started`: the notice "Tour · part 5: started", the part named by its chapter and number, never ": started"
   with no name.
 - `drift`: Tour chosen after part 5 started in the log: the block says POSSIBLY OUT OF DATE, the line, and "The game shows

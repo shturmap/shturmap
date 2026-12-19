@@ -1114,7 +1114,7 @@
           <controls:WrapRow x:Name="QuestChips" HorizontalSpacing="6" VerticalSpacing="6" />
           <StackPanel x:Name="QuestGoals" Spacing="4" />
           <!-- The questions for the chosen quest (§3, §6): off without one. -->
-          <controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6">
+          <controls:WrapRow x:Name="QuestQuestions" HorizontalSpacing="6" VerticalSpacing="6">
             <Button x:Name="QuestAskNeeds" Click="OnQuestAskNeeds" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,5" FontSize="12.5">
               <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskNeeds}" TextWrapping="Wrap" />
             </Button>

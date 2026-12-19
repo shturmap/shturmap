@@ -27,7 +27,13 @@ public static class PictureGrid
     /// <param name="width">The room's width.</param>
     /// <param name="height">The room's height under the head.</param>
     /// <param name="caption">A caption block's height under each frame.</param>
-    public static PictureGridLayout Of(int n, double width, double height, double caption)
+    public static PictureGridLayout Of(int n, double width, double height, double caption) => Of(n, width, height, _ => caption);
+
+    /// <param name="n">The pictures, at least 1.</param>
+    /// <param name="width">The room's width.</param>
+    /// <param name="height">The room's height under the head.</param>
+    /// <param name="caption">A caption block's height under a frame of the given width: its words wrap where it is narrow.</param>
+    public static PictureGridLayout Of(int n, double width, double height, Func<double, double> caption)
     {
         n = Math.Max(1, n);
         PictureGridLayout? best = null;
@@ -55,7 +61,7 @@ public static class PictureGrid
             columns--;
         var (rows, first) = Shape(n, columns);
         var cell = (width - (columns - 1) * Gap) / columns;
-        return new PictureGridLayout(columns, rows, first, cell, Math.Round(cell * 9 / 16) + caption, true);
+        return new PictureGridLayout(columns, rows, first, cell, Math.Round(cell * 9 / 16) + caption(cell), true);
     }
 
     // Rows and the first picture's span for c columns; a span of -1 where c leaves as many empty cells as rows or more.
@@ -69,4 +75,14 @@ public static class PictureGrid
     /// <summary>The 16 : 9 frame's width contained in a cell over its caption block.</summary>
     public static double FrameWidth(double cellWidth, double cellHeight, double caption) =>
         Math.Max(0, Math.Min(cellWidth, (cellHeight - caption) * 16 / 9));
+
+    /// <summary>The 16 : 9 frame's width contained in a cell over its caption block, the caption's height measured at the
+    /// frame's own width (a narrower frame, a taller caption: a few rounds settle it).</summary>
+    public static double FrameWidth(double cellWidth, double cellHeight, Func<double, double> caption)
+    {
+        var frame = cellWidth;
+        for (var round = 0; round < 4; round++)
+            frame = FrameWidth(cellWidth, cellHeight, caption(frame));
+        return frame;
+    }
 }

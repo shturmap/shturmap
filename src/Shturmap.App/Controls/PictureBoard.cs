@@ -371,44 +371,57 @@ public sealed partial class PictureBoard : Grid
     }
 
     /// <summary>Lays the cells out by <see cref="PictureGrid"/>: the first down <c>FirstSpan</c> rows of the first column,
-    /// the others row by row in the cells left.</summary>
+    /// the others row by row in the cells left; in each cell its 16 : 9 frame over its caption block, contained and
+    /// centred, the caption measured at the frame's width.</summary>
     private sealed partial class GridPanel : Panel
     {
         public double RoomHeight { get; set; } = 600;
 
         private PictureGridLayout? _layout;
+        private readonly List<Rect> _frames = [];
+
+        // A caption block's height under a frame this wide, its 1 DIP frame above and below included.
+        private static double CaptionHeight(PictureCell cell, double width)
+        {
+            cell.Caption.Measure(new Size(Math.Max(0, width - 2), double.PositiveInfinity));
+            return cell.Caption.DesiredSize.Height + 2;
+        }
 
         protected override Size MeasureOverride(Size availableSize)
         {
             var width = double.IsInfinity(availableSize.Width) ? 800 : availableSize.Width;
             if (Children.Count == 0)
                 return new Size(0, 0);
-            // The caption blocks' tallest at a likely cell's width.
-            var guess = Math.Max(120, (width - PictureGrid.Gap) / 2);
-            var caption = 0.0;
-            foreach (var child in Children.OfType<PictureCell>())
-            {
-                child.Caption.Measure(new Size(guess, double.PositiveInfinity));
-                caption = Math.Max(caption, child.Caption.DesiredSize.Height);
-            }
-            var layout = PictureGrid.Of(Children.Count, width, RoomHeight, caption + 2);
+            var cells = Children.OfType<PictureCell>().ToList();
+            // The caption blocks' tallest at the width tried.
+            double Caption(double w) => cells.Count == 0 ? 0 : cells.Max(c => CaptionHeight(c, w));
+            var layout = PictureGrid.Of(Children.Count, width, RoomHeight, Caption);
             _layout = layout;
+            _frames.Clear();
             var i = 0;
             foreach (var child in Children)
             {
                 var rect = Place(layout, i++);
-                child.Measure(new Size(rect.Width, rect.Height));
+                var frame = rect;
+                if (child is PictureCell cell)
+                {
+                    var frameWidth = PictureGrid.FrameWidth(rect.Width, rect.Height, w => CaptionHeight(cell, w));
+                    var height = Math.Min(rect.Height, Math.Round(frameWidth * 9 / 16) + CaptionHeight(cell, frameWidth));
+                    frame = new Rect(rect.X + (rect.Width - frameWidth) / 2, rect.Y + (rect.Height - height) / 2, frameWidth, height);
+                }
+                _frames.Add(frame);
+                child.Measure(new Size(frame.Width, frame.Height));
             }
             return new Size(width, layout.Rows * layout.CellHeight + (layout.Rows - 1) * PictureGrid.Gap);
         }
 
         protected override Size ArrangeOverride(Size finalSize)
         {
-            if (_layout is not { } layout)
+            if (_layout is null)
                 return finalSize;
             var i = 0;
             foreach (var child in Children)
-                child.Arrange(Place(layout, i++));
+                child.Arrange(i < _frames.Count ? _frames[i++] : new Rect(0, 0, 0, 0));
             return finalSize;
         }
 

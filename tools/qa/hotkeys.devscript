@@ -128,8 +128,16 @@ hotkey pictures
 end
 wait 3
 
-# Switched off: every combination given back, no hint left (off).
+# Switched off: every combination given back, no hint left, every row OFF in Settings (off); help's one line under KEYS
+# (off-help).
 hotkey off
+hotkey settings
 wait 1
 snapshot %TEMP%\shturmap-qa\hotkeys\off
+hotkey settings close
+wait 1
+hotkey help
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\off-help
+hotkey help close
 exit

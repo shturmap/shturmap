@@ -61,6 +61,20 @@ public class PictureGridTests
     }
 
     [Fact]
+    public void A_caption_is_measured_at_its_frames_own_width()
+    {
+        // A credit on one line at 300 DIP and more, on two under it.
+        static double Wraps(double width) => width < 300 ? 70 : 54;
+
+        // A frame in a 400 × 177 cell would be 219 wide under a one-line caption; at that width the caption takes two.
+        Assert.Equal((177 - 70) * 16 / 9.0, PictureGrid.FrameWidth(400, 177, Wraps), 3);
+        // Under the floor, the rows are as tall as a frame of the cell's width over its caption at that width.
+        var grid = PictureGrid.Of(12, 856, 180, Wraps);
+        Assert.True(grid.Scrolls);
+        Assert.Equal(Math.Round(grid.CellWidth * 9 / 16) + Wraps(grid.CellWidth), grid.CellHeight);
+    }
+
+    [Fact]
     public void Under_the_floor_the_frames_keep_it_and_the_view_scrolls_down()
     {
         // Twelve pictures in a stacked window's short middle.

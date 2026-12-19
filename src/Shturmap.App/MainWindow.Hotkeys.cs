@@ -535,6 +535,17 @@ public sealed partial class MainWindow
                 else if (!SettingsFlyout.IsOpen && !await OpenSettingsForSnapshotAsync())
                     return "hotkey settings: settings didn't open";
                 break;
+            case "help":
+                // Help, for its list of the combinations under KEYS (help.png), settings closed first.
+                if (args.Count > 0 && args[0] == "close")
+                    HelpFlyout.Hide();
+                else if (!HelpFlyout.IsOpen)
+                {
+                    SettingsFlyout.Hide();
+                    if (!await OpenForSnapshotAsync(HelpFlyout, HelpButton))
+                        return "hotkey help: help didn't open";
+                }
+                break;
             default:
                 if (!Enum.TryParse<HotkeyAction>(act, ignoreCase: true, out var action))
                     return $"hotkey {act}: not known";

@@ -980,6 +980,22 @@
     <value>Hand over {count} of these {choices} items, found in raid</value>
     <comment>Quest view and quest card: as "Hand over {count} of these {choices} items", for items found during a raid. {count}: how many to hand over, 5; {choices}: how many items will do, 38.</comment>
   </data>
+  <data name="ObjectiveWordsHandOverAll" xml:space="preserve">
+    <value>Hand over these {choices} items</value>
+    <comment>Quest view and quest card: an objective to give the trader every one of more than three items, one of each, where the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {choices}: how many items, 4.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverAllInRaid" xml:space="preserve">
+    <value>Hand over these {choices} items, found in raid</value>
+    <comment>Quest view and quest card: as "Hand over these {choices} items", for items found during a raid. {choices}: how many items, 4.</comment>
+  </data>
+  <data name="ObjectiveWordsFindAll" xml:space="preserve">
+    <value>Find these {choices} items</value>
+    <comment>Quest view and quest card: an objective to find every one of more than three items, one of each, where the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {choices}: how many items, 4.</comment>
+  </data>
+  <data name="ObjectiveWordsFindAllInRaid" xml:space="preserve">
+    <value>Find these {choices} items in raid</value>
+    <comment>Quest view and quest card: as "Find these {choices} items", for items found during a raid. {choices}: how many items, 4.</comment>
+  </data>
   <data name="ObjectiveWordsFindSome" xml:space="preserve">
     <value>Find {count} of these {choices} items</value>
     <comment>Quest view and quest card: an objective to find items where any of more than three will do and the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {count}: how many to find, 2; {choices}: how many items will do, 38.</comment>

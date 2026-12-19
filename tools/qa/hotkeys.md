@@ -46,4 +46,5 @@ Every still: no layout file reports a problem, a sideways scroller included; no 
 - `raid-closed`: the details closed; `Quest details` on the map with Ctrl+Alt+D under it.
 - `demo-raid-hints`, `demo-raid-previous`, `demo-raid-pictures`: the same with made-up briefs and pictures; Previous
   pins the quest before the shown one.
-- `off`: unticked: every row `OFF`, no hint left, help's one line under KEYS.
+- `off`: unticked: Settings' every row `OFF` (`settings.png`), no hint left in the window.
+- `off-help`: help's one line under KEYS (`help.png`), no combinations listed.

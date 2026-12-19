@@ -204,7 +204,10 @@ public static partial class QuestCards
             where = "";
         if (Handovers.Optional(task, o))
             text = SessionTexts.ObjectiveOptional(objective: text);
-        var item = ItemOf(o);
+        // More than three items will do: no one item's cell, which with the hand-over's count would read as that many of
+        // it; the names stand behind Show the items.
+        var alternatives = string.IsNullOrWhiteSpace(o.Description) && Alternatives(data, task, o) is { } names ? names : null;
+        var item = alternatives is null ? ItemOf(o) : null;
         var handover = HandoverText(data, task, o.Id);
         var count = HandoverCount(task, o.Id);
         // A ticked objective isn't measured any more: where its distance stood, it says that it is done and why. Its
@@ -224,7 +227,7 @@ public static partial class QuestCards
             Possible = places > 1 && !row.Done ? SessionTexts.QuestPossiblePlaces(count: places) : "",
             With = with,
             PictureId = item is null ? null : ItemSources.PictureOf(sources, item),
-            Alternatives = string.IsNullOrWhiteSpace(o.Description) && Alternatives(data, task, o) is { } names ? names : [],
+            Alternatives = alternatives ?? [],
         };
     }
 
@@ -243,15 +246,24 @@ public static partial class QuestCards
     /// </summary>
     internal static string Words(GameData data, ApiTask task, ApiObjective o)
     {
-        // More than three to choose from: how many of how many, the names behind "Show the items".
+        // More than three to choose from: how many of how many, or all of them, the names behind "Show the items".
         if (Alternatives(data, task, o) is { } many)
         {
+            var all = Math.Max(1, o.Count ?? 1) == many.Count;
             var some = Math.Max(1, o.Count ?? 1).ToString("N0", UiLanguage.Culture);
             var choices = many.Count.ToString("N0", UiLanguage.Culture);
             var inRaid = o.FoundInRaid || Handovers.HandoverOf(task, o.Id)?.FoundInRaid == true;
-            return o.Type == "giveItem" || Handovers.HandoverOf(task, o.Id) is not null
-                ? inRaid ? SessionTexts.ObjectiveWordsHandOverSomeInRaid(count: some, choices: choices) : SessionTexts.ObjectiveWordsHandOverSome(count: some, choices: choices)
-                : inRaid ? SessionTexts.ObjectiveWordsFindSomeInRaid(count: some, choices: choices) : SessionTexts.ObjectiveWordsFindSome(count: some, choices: choices);
+            return (o.Type == "giveItem" || Handovers.HandoverOf(task, o.Id) is not null, inRaid, all) switch
+            {
+                (true, true, true) => SessionTexts.ObjectiveWordsHandOverAllInRaid(choices: choices),
+                (true, false, true) => SessionTexts.ObjectiveWordsHandOverAll(choices: choices),
+                (true, true, false) => SessionTexts.ObjectiveWordsHandOverSomeInRaid(count: some, choices: choices),
+                (true, false, false) => SessionTexts.ObjectiveWordsHandOverSome(count: some, choices: choices),
+                (false, true, true) => SessionTexts.ObjectiveWordsFindAllInRaid(choices: choices),
+                (false, false, true) => SessionTexts.ObjectiveWordsFindAll(choices: choices),
+                (false, true, false) => SessionTexts.ObjectiveWordsFindSomeInRaid(count: some, choices: choices),
+                (false, false, false) => SessionTexts.ObjectiveWordsFindSome(count: some, choices: choices),
+            };
         }
         var items = (o.Items ?? []).Distinct().Select(data.ItemName).ToList();
         var item = items.Count == 0 ? null : Planning.Or(items);

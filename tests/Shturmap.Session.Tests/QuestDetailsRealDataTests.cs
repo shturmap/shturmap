@@ -80,7 +80,7 @@ public partial class QuestDetailsRealDataTests
             foreach (var o in details.Card.Objectives.Concat(details.Parts.SelectMany(p => p.Objectives)))
                 if (data.Tasks[o.QuestId].Objectives?.FirstOrDefault(x => x.Id == o.ObjectiveId) is { Type: "giveItem" or "findItem" } api
                     && string.IsNullOrWhiteSpace(api.Description) && (api.Items ?? []).Distinct().Count() is > 3 and var many
-                    && (o.Alternatives.Count != many || !o.Text.Contains($" of these {many} items", StringComparison.Ordinal)))
+                    && (o.Alternatives.Count != many || o.ItemId is not null || !o.Text.Contains($"these {many} items", StringComparison.Ordinal)))
                     problems.Add($"{name}: {o.ObjectiveId} of {many} items reads \"{o.Text}\" with {o.Alternatives.Count} behind its link");
             foreach (var link in details.Needs.Concat(details.Opens))
                 if (string.IsNullOrWhiteSpace(link.Text) || GameId().IsMatch(link.Text.Split(':')[0].Trim()))
