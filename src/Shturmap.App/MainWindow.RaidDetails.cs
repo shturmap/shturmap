@@ -402,6 +402,7 @@ public sealed partial class MainWindow
             buttons.Add(tag);
         return buttons.ElementAtOrDefault(n - 1);
     }
+#endif
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)
     {
@@ -413,5 +414,4 @@ public sealed partial class MainWindow
                 yield return deeper;
         }
     }
-#endif
 }
