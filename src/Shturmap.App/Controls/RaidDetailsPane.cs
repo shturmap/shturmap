@@ -305,17 +305,24 @@ public sealed partial class RaidDetailsPane : Grid
             var bar = new Rectangle { Width = 3, Fill = Wiki.Brush("InkBrush"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(-12, -4, 0, -4) };
             _band.Children.Add(bar);
         }
-        var mode = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, VerticalAlignment = VerticalAlignment.Center, Background = Wiki.Brush(model.Pinned ? "RaisedBrush" : "RailBrush") };
+        // The key hints take the room left beside the word and wrap in it (a horizontal stack gave them no width to wrap in:
+        // longer key names ran under Pin).
+        var mode = new Grid { ColumnSpacing = 8, VerticalAlignment = VerticalAlignment.Center, Background = Wiki.Brush(model.Pinned ? "RaisedBrush" : "RailBrush") };
+        mode.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        mode.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        mode.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var mark = new FontIcon { Glyph = model.Pinned ? "" : "", FontSize = 15, Foreground = Wiki.Brush("InkBrush") };
         AutomationProperties.SetAccessibilityView(mark, AccessibilityView.Raw);
         mode.Children.Add(mark);
         var word = Wiki.Text(Caps.Of(model.Pinned ? ViewTexts.RaidDetailsPinned : ViewTexts.RaidDetailsNearest), 12, style: "StatusText");
+        Grid.SetColumn(word, 1);
         mode.Children.Add(word);
         if (KeyHints is { } hints && (hints[HotkeyAction.Previous] ?? hints[HotkeyAction.Next]) is not null)
         {
             var keys = Wiki.Text(ViewTexts.RaidDetailsHotkeys(previous: hints[HotkeyAction.Previous] ?? "–", next: hints[HotkeyAction.Next] ?? "–"), 11, "MutedBrush");
             keys.VerticalAlignment = VerticalAlignment.Center;
             keys.TextWrapping = TextWrapping.Wrap;
+            Grid.SetColumn(keys, 2);
             mode.Children.Add(keys);
         }
         ToolTipService.SetToolTip(mode, model.Pinned ? ViewTexts.RaidDetailsPinnedTip : ViewTexts.RaidDetailsNearestTip);
