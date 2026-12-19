@@ -78,6 +78,13 @@ the details, the web (§5), the goal graph (§6) and the raid's quest strip (§8
 columns narrow, steps and tabs wrap into rows, far columns go. A scroller wider than its viewport is a defect; every
 state is checked at 1600 × 900 and 1920 × 1080, and the stacked form below 1100 DIP keeps the rule.
 
+**Quest details everywhere** (owner, 2026-12-19, from the quest details mock-up v2, after two rounds that day): one
+quest-details element in three sizes, the preview card on hover, a pane at the right of Plan and Quests that a click on
+a quest pins, and the raid's rail; Quests' middle only where it adds something; a quest's pictures all at once in the
+middle; optional global hotkeys. §15 to §17 bind, and where they and §§1–12 differ they win; each replaced place is
+marked **Replaced by §15** (or §16, §17). **Search with suggestions and story progress from screenshots** (owner,
+2026-12-19, specified without a mock-up): §18 and §19. Their texts are in §20.
+
 ## 1. What it is, and why
 
 - **An exception beside §1's three questions** (owner, 2026-12-11; approved 2026-12-12): players plan by quest lines,
@@ -93,8 +100,9 @@ state is checked at 1600 × 900 and 1920 × 1080, and the stacked form below 110
   a click (principle 1); a pin is optional.
 - **Quest states come from the logs alone** (principle 7). A quest whose state the logs cannot carry says so and gets
   no guessed state (§3, *Honest states*). A quest the logs have never shown is `Not seen yet` (owner, 2026-12-18): the
-  logs never prove that a quest was not started. The view shows ticks and never sets them: the quest card stays the
-  one place to tick an objective (DESIGN.md "Quest cards", *Ticks*). An ordinary quest with no observation is not
+  logs never prove that a quest was not started. The view never sets a tick by itself; the player ticks on the quest
+  details element in any size, as on today's card (DESIGN.md "Quest cards", *Ticks*; **Replaced by §15**, *Ticks and
+  notes*). Story chapters take their state from the player's screenshots of the game's story screen (§19). An ordinary quest with no observation is not
   evidence of availability or a lock: a quest begun before the oldest log is unknown (DESIGN.md §8, *Quest progress*).
   Completion inferred from a later quest remains identified as inferred, rather than a dated log event (§7).
 
@@ -123,8 +131,8 @@ state is checked at 1600 × 900 and 1920 × 1080, and the stacked form below 110
 - **View memory** *(build ruling)*: keep selection, search, chips, trader/Story filter, map, answer (with its
   shown later quests and shown done quests) and scroll positions in memory while this window stays in the same game
   mode, across Plan/Desk/Quests, screenshots and raids. Choosing QUESTS again changes none of them. A restart or mode
-  change starts with the empty filters/search already specified, no answer, scroll at the start, and the first quest
-  in catalogue order selected; with no catalogue yet, leave web and details empty until it arrives. Reconcile retained
+  change starts with the empty filters/search already specified, no answer, scroll at the start, and no quest pinned
+  (**Replaced by §15**, *One pin for Plan and Quests*, in place of the first quest in catalogue order); with no catalogue yet, leave web and details empty until it arrives. Reconcile retained
   ids against accepted data, keeping surviving ids; if the selected quest disappears, use the first remaining quest. A
   card link chooses its explicit target, clears ordinary filters/search only if they would hide it, and reveals its
   ordinary group row; choosing it otherwise follows §6 and keeps a shown answer. Opening by that link focuses the row;
@@ -237,8 +245,8 @@ The rail keeps its 384 DIP width. From the top:
   names, its maps follow (`… · after {needed quest} · {map}`). Only where even the maps are equal
   does the next level of what it follows come in, `{quest} · after {needed quest} after {quest before it}` (today the
   two `The Price of Independence` of BTR Driver, both after a `Battery Change`) *(build ruling, 2026-12-18)*.
-- **Choosing**: a click, Enter or Space on a row chooses the quest: the web and the details follow. The list holds no
-  hover card; the details are the quest's card here *(as the mock-up)*.
+- **Choosing**: a click, Enter or Space on a row chooses the quest: the details follow. **Replaced by §15**: the click
+  pins the quest into the pane and on the pinned quest unpins it, and the list's rows open the preview card on hover.
   Each displayed row is a Tab stop, in displayed order; Shift+Tab goes back. This does not restore the removed
   arrow-key rail navigation (DESIGN.md, "Keyboard").
   Rows expose a button's Invoke action; their accessible names include the full quest name, trader, level, state
@@ -286,6 +294,8 @@ The rail keeps its 384 DIP width. From the top:
   the enclosing control already names its action/state. Quest-failure marks remain undecided, separately.
 
 ## 4. Search
+
+§18 adds suggestions while typing, filters by a chosen item, map, quest or trader, and the same search from Plan.
 
 - **One field** at the top of the map's place: 32 DIP high, at most 520 DIP wide, a 1 DIP `LineStrong` frame on
   `Panel`, square corners, the search glyph in `Muted`, placeholder `Search quests, objectives, items, unlocks, maps`
@@ -336,6 +346,10 @@ The rail keeps its 384 DIP width. From the top:
   leaves Quests while this TextBox has focus. All other editing keys stay native *(build ruling)*.
 
 ## 5. The web
+
+**Replaced by §15**, *The middle in Quests* (owner, 2026-12-19): the web around one quest no longer stands in the middle;
+the details widen there instead. The rules below stay for reference until the owner confirms its code may go (the build
+plan keeps it unused, not deleted).
 
 The map's place, under the search, holds the web and the details: side by side, the details a column 440 DIP wide
 at its right (a 1 DIP `Line` rule between); in a window narrower than 1100 DIP, stacked: the web the upper 44 %,
@@ -512,7 +526,8 @@ quests; level, loyalty and standing stand on its rows as facts.
   one other, the answer is one straight line and the list shows it all: no graph; the middle says `A straight line:
   the list shows it all` (`One quest: the list shows it all` for one quest), `Each quest needs only the one before it.
   All {count} are in order in the list. Below: the small web around {quest}.`, and shows §5's web around the chosen
-  quest. Otherwise the graph.
+  quest. Otherwise the graph. **Replaced by §15**, *The middle in Quests*: a straight line draws no graph and no small
+  web; the details widen into the middle, and the middle's words go.
 - **Head**: `THE GOAL GRAPH` (`EyebrowText`; `NO GRAPH NEEDED` over a straight line), the title (`TitleText`: `The way
   to your goal`, `To Kappa`, `To Lightkeeper`, `To unlock {item}`, `Direct and later follow-ups`); `Longest remaining
   quest chain · {count} quests` (`Amber`, the status words' size) and its line (`NoteText`); then `{n} done, hidden ·
@@ -620,7 +635,8 @@ quests; level, loyalty and standing stand on its rows as facts.
 
 ## 7. The details (out of a raid)
 
-The chosen quest, in the details column, padding 12 × 16, scrolling inside. In order:
+The chosen quest, in the details column, padding 12 × 16, scrolling inside. In order (**Replaced by §15** for where it
+stands, the pinned pane, the order with Notes last and the steps a chip opens in the pane):
 
 1. **Head**: the trader portrait (40 DIP; the book glyph for a story chapter), type glyph and name (Bahnschrift
    semi-condensed semibold 17, `TitleText`), `{trader} · from level {n} · loyalty {n}`, then ` · needed for Kappa`
@@ -667,7 +683,7 @@ resolve is a chip named by its id that chooses nothing. The quests it opens are 
 order (the quest card lists five). A need accepting other states than completion reads `{quest}: Started or
 Completed`.
 
-A larger picture (§10) takes the details' place while open. Choosing a different quest starts its details at the top,
+A larger picture (§10) takes the details' place while open (**Replaced by §16**: pictures open in the middle). Choosing a different quest starts its details at the top,
 with Done objectives folded in a raid; an enlarged picture of the previous quest closes on that change.
 If the focused picture/control disappears in that change, focus the stable details scroller; otherwise retain
 focus. Explicit picture closing returns focus to its thumbnail when it still exists, otherwise that scroller.
@@ -898,7 +914,7 @@ objectives or a larger picture scroll inside the details.
   names no author, so the credit names the file's uploader, from its imageinfo). A picture whose file page marks it
   fair use, or carries another marker of a non-free or unknown licence, is left out; pictures are fetched only at
   runtime, never shipped. In a raid as §8 says.
-- **A larger view**: a click or Enter on a picture (tooltip `Show larger (Enter)`) shows it in the details' place: head
+- **A larger view** (**Replaced by §16**: all of a quest's pictures open in the middle): a click or Enter on a picture (tooltip `Show larger (Enter)`) shows it in the details' place: head
   `{quest} · picture {k} of {n}` (`k` and `n` within that objective/place's picture set, not the whole quest) with
   `Close` (which takes the focus), the picture at 16 : 9 across the width, its
   caption and credit with `Open on the wiki ↗`, and `{objective} · {map} · {place}`. Esc, `Close` or a click outside
@@ -986,7 +1002,8 @@ with it (owner, 2026-12-12): the one place in the repository that holds wiki-der
   distances.
 - The raid strip wraps to a second row when its tabs don't fit; nothing scrolls sideways (owner, 2026-12-18, in
   place of 2026-12-13's one row scrolling sideways; §8).
-- Notes and ticks stay on the quest card: the details' quest name opens the card.
+- Notes and ticks stay on the quest card: the details' quest name opens the card. (**Replaced by §15**, *Ticks and
+  notes*: they are the details element's, in every size.)
 - A raid's details show every open objective, labelled: this map's with distance and direction, `Anywhere`, another
   map by its name, and hand-overs `After the raid`.
 - Where the app's language has no reviewed raid brief, the English brief shows, with its credit.
@@ -1009,7 +1026,7 @@ newest state, which takes the pointer and the keyboard at once. **With Windows' 
 | **Another quest is chosen** | a row, tile, chip, search or goal | tiles that stay travel to their new places; new tiles fade in from 6 DIP below; tiles that go fade where they were; the lines wait, hidden, and fade in once the tiles have landed; the details' new contents fade in from 6 DIP below, the old fade where they were | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out; lines hidden 280 ms, then fade 120 ms out |
 | **An answer comes, unfolds or goes** | a question, `What's left?`, `Show {n} later quests`, `{n} done, hidden · Show` / `Fold`, `Clear answer` | the list's rows as *The list re-orders*; the middle's tiles as *Another quest is chosen*, every tile of the old and new graph or web; the answer's header fades in from 6 DIP below and out where it stands | as above; the header in 180 ms out after 60 ms, out 150 ms out |
 | **The list re-orders** | filters, search, the strip's filter, a state from the log, new data | surviving row instances travel from their drawn places to the new ones, neighbouring rows making room or closing gaps; new rows and heads fade in from 6 DIP below; departing rows fade where they stand. The pointer rule below and §3 apply | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out |
-| **A larger picture opens** | a click or Enter on a picture | fades in over the details' place; closing is instant | 180 ms out |
+| **A larger picture opens** (**Replaced by §16**) | a click or Enter on a picture | the pictures fade in over the middle; closing is instant | 180 ms out |
 | **The raid details open** (layout A) | by themselves, `Quest details`, a quest book | the details slide in from the rail's left edge over the lists | 300 ms in-out |
 | **The raid details close** | `Close details`, Esc | they slide out to the rail's left edge, uncovering the lists | 300 ms out |
 | **The quest in a raid changes** | Nearest decides another quest, a pin, Unpin | the new contents rise in from 6 DIP below and fade in; a copy of the old contents fades over them; strip tabs travel to their new places | 220 ms in-out; the old contents 132 ms out; tabs 280 ms in-out |
@@ -1188,3 +1205,313 @@ The quests mock-up v4 (2026-12-18), approved for §§3–6, used the local PvE c
 levels, traders, factions, maps, loyalty numbers) and a made-up player; it fakes the map (a drawn placeholder),
 objective progress (none), menus for trader and map (the app keeps the strip), and a level field for review (the app
 has none). Its visual contract lists where the view follows this text instead of its pictures.
+
+The quest details mock-up v2 (2026-12-19), approved for §15 to §17, used the local PvE cache's quest names, links,
+traders and maps and a made-up level-28 player; it fakes objective texts, briefs, positions and distances, the map (a
+drawn schematic), the pictures (drawn placeholders with made-up credits), the raid (Customs, two quests, a fixed nearest
+order), Windows' registration and refusal of hotkeys (no system call), Plan's rail (a simplified one), a settings
+dialog of its own and its review switches. Its visual contract lists where the app follows this text instead of its
+pictures. §18 and §19 had no mock-up.
+
+## 15. One quest's details, everywhere
+
+**What binds** (owner, 2026-12-19, concept A of the quest details mock-up v1, made the only concept in v2 and approved
+the same day): a quest's details are one element, with the same content in the same order wherever they stand, in
+three sizes: the preview card on hover, the pane at the right of Plan and of Quests once a quest is pinned, and the
+raid's rail (§8, layout A, as built). The mock-up v2 kept by the owner and its visual contract are the
+look's reference; where they and this text differ, this text wins. Where §§2–12 say otherwise, this section and §16 to
+§19 win; the places they replace are marked **Replaced** there.
+
+- **Its content, in order** (owner, 2026-12-19, from the mock-up v2): §7's head (portrait, glyph, name, trader line,
+  state line) with the questions under it (out of a raid); the raid brief (§9); Needs; Objectives, each with its tick
+  box and its pictures' thumbnails; Bring; Unlocks; `Where this comes from` with `Wiki page ↗` and, outside Quests,
+  `In the quest web →`; Notes. In a raid the rail keeps §8's content and order as built (open objectives with
+  distance, Bring, Landmarks, Done objectives folded), the questions, Needs and Unlocks left out *(build ruling)*.
+  **Departs from DESIGN.md**, "Quest cards" (the card's content: the brief, Needs and the pictures join it; still no
+  rewards and no guides).
+- **Ticks and notes are the element's** (owner, 2026-12-19, from the mock-up v2): an active quest's objectives carry
+  today's tick box in every size, as on today's card (DESIGN.md, "Quest cards", *Ticks*); NOTES lists the notes in
+  every size and holds the field where today's held card does and in the pane *(build ruling)*; the raid's rail lists
+  them without the field. The view still never sets a tick by itself. **Replaces** §1's "the view shows ticks and never
+  sets them" and §11's "Notes and ticks stay on the quest card".
+- **Hover: the preview card** (owner, 2026-12-19): today's card behaviour stays whole (DESIGN.md, "Quest cards", items
+  1 to 3: the rests, `CardAim`, nested cards, a click on a card holding it, `CardReach`, where a card opens). It opens
+  where today's cards open and also on Quests' list rows (**Replaces** §3's "The list holds no hover card"). The quest
+  that is pinned opens no preview: the pane shows it. *Prototype differs*: the mock-up's band on a preview card
+  (`QUEST PREVIEW`, `Read quest →`, ×) is not built; the card keeps today's frame. F2, Alt+Right and right-click as
+  preview keys are not built: Enter pins (below), which reaches the same details by keyboard *(build ruling)*.
+- **A click pins** (owner, 2026-12-19): out of a raid, a click, Enter or Space on a quest (a row in Plan's rail, a
+  quest's marker on the map, a row in Quests' list, a goal-graph tile) pins it into the pane; on the pinned quest it
+  unpins; on another quest it replaces the pin. A preview card open from that quest closes. `Unpin` at the pane's head
+  does the same for the keyboard. Esc never unpins. **Departs from DESIGN.md**, "Quest cards", item 2 (a click on the
+  quest holds its card): out of a raid the click on the quest pins; a click on a card itself still holds it, and in a
+  raid a click on a quest's name or marker still holds its card (§2, §8). The pen's click picks, as today.
+- **One pin for Plan and Quests** *(build ruling)*: the pinned quest is Quests' chosen quest (§3, *Choosing*): the
+  list marks it, the questions ask about it, the graph marks it. With none pinned nothing is chosen and the questions
+  are off (§3). The pin is part of the view memory (§2) and kept across Plan, Desk, Quests and raids; a restart or a
+  mode change starts with none. **Replaces** §2's "the first quest in catalogue order selected" at a restart.
+- **The pane** (owner, 2026-12-19): at the right of the middle, from under the search header to the status bar,
+  on `Ground` with a 1 DIP `Line` rule at its left, scrolling inside. Its band, 42 DIP high on `Rail`, padding 9 × 14:
+  the pin glyph (`Pin` U+E718) and `PINNED QUEST` (`EyebrowText`) at the left, `Unpin` (today's button) at the right.
+  The content's padding is §7's (12 × 16). In Plan the map narrows as the pane opens and widens as it goes, at once,
+  keeping its zoom and the point at its centre; following the player's position goes on as before *(build ruling)*.
+- **The splitter** (owner, 2026-12-19): 6 DIP wide between the middle and the pane, `Rail`, with a 1 DIP `Line` rule at
+  its left and a 2 × 44 DIP `LineStrong` grip at its middle (`Amber` under the pointer and while dragged), Windows'
+  left-right size pointer. Dragging sets the pane's width; the splitter is a Tab stop (accessible name `Quest details
+  width`), Left and Right change the width by 16 DIP, Home and End to the least and the most, a double-click back to
+  440. **Width** *(spec ruling, 2026-12-19)*: 440 DIP at first (the details' and the raid rail's width), at least 360,
+  at most `min(720, room − 400)` with `room` the width right of the rail, so the map or graph keeps 400 DIP; kept in
+  `details.width` in shturmap.db, one width for Plan and Quests, applied at once and clamped to each window's room
+  without being rewritten. The mock-up's 330 to 700 DIP were a review range, not a decision.
+- **A narrow window** *(build ruling, from §5's stacked form)*: below 1100 DIP of width the pane stands under the
+  middle, the middle the upper 44 %, the pane the lower 56 %, with a 1 DIP `Line` rule between and no splitter; the
+  remembered width is left as it is. The smallest window must not break; it is not designed for (DESIGN.md §4,
+  *Text size*).
+- **Steps inside the pane** (owner, 2026-12-19): a click on a quest chip (Needs, Unlocks), a key or an item (Bring,
+  an item cell) in the pane opens that quest's or item's element in the pane as a step. Under the band a breadcrumb,
+  `{pinned quest} › {step} › {step}` (`NoteText`, earlier parts `Amber` links, the last `Ink`), and `← Back` in the band
+  before `Unpin`. Back, Alt+Left or Esc goes one step back, a breadcrumb part to its step; pinning or unpinning clears
+  the steps. Steps change neither the pin nor the chosen quest *(build ruling)*. A question asked in a step's head
+  pins that step's quest (§6: asking chooses the quest it is about). Resting on a chip, key or item in the pane opens
+  its card at the pane's left, as nested cards open beside a card. **Replaces** §7's "A chip chooses its quest" in the
+  pane.
+- **The middle in Quests** (owner, 2026-12-19): it shows something only where it adds something, the first that
+  holds: pictures open (§16); an answer that branches or joins, its goal graph (§6); a map chosen (§3), that map;
+  nothing pinned, one line at its top left, 18 DIP in and 14 down, `Choose a quest in the list, or search above, to see
+  its details here.` (`NoteText`, `Muted`) *(build ruling; the mock-up's examples are not built)*. Otherwise the details
+  widen into the middle: the pane takes the middle's room and its own, without the splitter, its band across the
+  whole width, its content in one column at most 900 DIP wide, centred *(spec ruling, from the mock-up's 908)*, picture
+  thumbnails in rows of up to three. So §5's web around one quest and §6's small web under a straight line no longer
+  show (**Replaces** §5's place in the middle and §6 *When*'s "shows §5's web around the chosen quest"). The middle
+  changes at once between these.
+- **Motion** *(spec ruling, 2026-12-19)*: the pane opens and closes at once, the map's or graph's width with it; its
+  contents enter as §12's *Another quest is chosen* has the details' (from 6 DIP below, 180 ms out after 60 ms). A
+  step in the pane enters the same way. With effects off and in snapshots, at once.
+- **Accessibility** *(build ruling)*: the pane is a landmark named `Quest details`; pinning moves no focus; unpinning
+  with the focus inside the pane puts it on the quest's row, marker's map or tile it came from, else on the list. The
+  pinned quest's row exposes `Pinned` as its item status, in place of `Chosen`.
+
+## 16. Pictures in the middle
+
+**Replaces** §10's larger view in the details' place and its motion in §12 (owner, 2026-12-19, from the mock-up v2;
+the balanced grid chosen the same day over one row).
+
+- **Opening**: a click or Enter on any picture thumbnail (the pane, a preview card, the widened details, the raid's
+  Landmarks; tooltip `Show the pictures (Enter)`), or the pictures hotkey (§17). Out of a raid a thumbnail outside the
+  pane pins its quest first *(build ruling, from the mock-up)*. The pictures stand over the middle: Plan's map, Quests'
+  middle (graph or map; widened details step back into the pane at its width while pictures show), in a raid the map's
+  room right of the rail. The pane and the rail stay. The thumbnail clicked is the one large picture's start.
+- **Head**, 22 DIP in: the quest's name (`EyebrowText`), the title (`TitleText`) `All {n} pictures` or `Picture {k} of
+  {n}`; at the right a button back to what it covers, `← Back to map`, `← Back to the goal graph` or `← Back to the
+  details`, with `Esc` after it in `Muted`. Under it the two views, `All pictures | One large`, in today's switch
+  (chosen: `Raised`, `Amber` word and 1 DIP `Amber` frame), and at the right `Choose a picture to see it large` or
+  `Left and right arrows: previous and next` (`NoteText`, `Muted`).
+- **All pictures** (the owner's choice: balanced): every picture of the quest at once, in objective order and each
+  set's order, a file once, sized to fit the room below the head without scrolling. Layout *(build ruling, from the
+  mock-up's three)*: for each count of columns `c` from 1 to `n`, `r = ceil(n / c)` rows and `s = c × r − n` empty
+  cells; when `0 < s < r` the first picture spans `s + 1` rows of the first column, so no cell stays empty; a `c` with
+  `s ≥ r` is skipped; each cell holds a 16 : 9 frame contained in it over its caption block; the `c` that makes the
+  smallest frame largest wins, fewer rows on a tie. Cells 14 DIP apart. Where the smallest frame would be under 200 DIP
+  wide, rows take that width and the view scrolls down, never sideways (principle 13).
+- **A picture's frame** as §10: a 1 DIP `LineStrong` frame, square corners, the image contained and centred on
+  `Raised`, never cropped; under it on `Panel`, padding 10, a 1 DIP `Line` rule on top: `{k} · {caption}` (12.5
+  semibold `Ink`), the objective's maps (`NoteText`, `Muted`) and the credit with its file-page link (§10, note
+  style). A click or Enter on a picture opens it in One large. Accessible name `Picture {k} of {n}: {caption}`.
+- **One large**: the picture in its frame with its caption block (caption, maps, credit and `Open on the wiki ↗`),
+  taking the room above a centred row of today's buttons `← Previous` and `Next →` with `{k} / {n}` between them (no
+  wrap round; disabled at the ends). Left and Right step; `All pictures` goes back to the grid.
+- **Closing**: the back button, Esc (from either view, once) or the pictures hotkey; the middle comes back as it was,
+  with the map's zoom and place or the graph's scroll, and the focus goes back to the thumbnail it came from, else to
+  the pane's scroller. They close by themselves when the pinned quest changes or is unpinned, when the view changes
+  (Plan, Desk, Quests), when a raid starts to load or ends, in a raid when the rail's quest changes (Nearest, a pin,
+  Unpin, a hotkey) and on screenshot taps, which ask for the map (DESIGN.md §4, *Screenshot taps*) *(build ruling)*.
+  Opening puts the focus on the back button.
+- **In a raid** (owner, 2026-12-19): the same view in the map's room, the rail at its 440 DIP; `← Back to map` stays
+  at the head's right at every size; the map goes on under it and is back as it stands now. Pictures are opened on
+  purpose only; nothing opens them by itself (principle 1).
+- **States** as §10's (loading sweep, failed frame with its wiki link, offline line once in place of the grid);
+  captions and credits come from the accepted metadata.
+- **Motion**: the view fades in over the middle in 180 ms (out); closing, a change of view and a step to the next
+  picture are instant; with effects off and in snapshots at once.
+
+## 17. Global hotkeys, optional
+
+(owner, 2026-12-19; DESIGN.md §2, *Optional global hotkeys*.)
+
+- **What**: seven key combinations Shturmap asks Windows for with `RegisterHotKey`, for actions that change only
+  Shturmap's own view. Never a keyboard hook, never reading other keys, never sending a key or input anywhere, no other
+  fallback. **Off by default**: nothing is registered until the player switches them on in Settings; switched off, or
+  as Shturmap exits, every combination is unregistered.
+- **The actions and their defaults** (owner, 2026-12-19; free in the owner's game bindings):
+
+  | action | default | in a raid | out of a raid |
+  | --- | --- | --- | --- |
+  | Previous quest | Ctrl+Alt+K | the rail's quest before the shown one in nearest order, pinned (§8's Pinned), the details opened if closed | nothing |
+  | Next quest | Ctrl+Alt+J | the one after it, likewise | nothing |
+  | Pin or unpin | Ctrl+Alt+P | `Pin` the shown quest, or `Unpin` (§8) | pins the quest whose preview card is open, else unpins the pinned quest |
+  | Pictures | Ctrl+Alt+O | opens the shown quest's pictures (§16), or closes them | the pinned quest's, or closes them |
+  | Details | Ctrl+Alt+D | `Close details` or `Quest details` (§8) | unpins, and again pins the quest last unpinned |
+  | Zoom in | Ctrl+Alt+= | the map's + (DESIGN.md, *Keyboard*) | the same where a map shows |
+  | Zoom out | Ctrl+Alt+− | the map's − | the same where a map shows |
+
+  *Nearest order* *(build ruling)*: the raid's quests that the strip offers (§8), each by its nearest open placed
+  objective's distance from the last fix, as Nearest measures it; quests without one after them in the strip's order;
+  before a first fix the strip's order alone; it wraps round at the ends. Where an action has nothing to act on it does
+  nothing, without a sound or notice.
+- **Settings** (owner, 2026-12-19): a section `GLOBAL HOTKEYS` in Settings' PREFERENCES, before `Close-up`:
+  - a tick `Shortcuts that work while the game has the focus` (off unless ticked, `hotkeys.on` in shturmap.db,
+    applying at once), with the note `Shturmap asks Windows for these key combinations only: it never sees your other
+    keys and never presses keys in the game. The game may still react to a combination as well.`;
+  - one row per action: its name, its combination in a box and `Reset` (to the default); a click or Enter on the box,
+    then a combination pressed in Shturmap's window (Ctrl, Alt or both, Shift if wanted, and one other key) sets it; Esc
+    cancels. Kept as `hotkeys.<action>`. A combination another action has is refused in place: `Already used for
+    {action}.`; at the row's right its state in status words: `Off`, `Registered` or `Windows refused it`;
+  - **a clash with the game** (owner, 2026-12-19): from `Control.ini`, read-only as today, under a row whose
+    combination the game binds, with the same modifiers or its key alone: `The game uses {key} too ({gameKeys}). Check
+    your game's controls.` (`NoteText`, a dotted 2 DIP `Amber` rule at its left, as §6's state need);
+  - **a character the combination types** *(build ruling)*: where the current keyboard layout types a character with
+    that combination (Ctrl+Alt stands for AltGr on many layouts), under the row: `On your keyboard this combination
+    types {character}. While it's registered, {character} can't be typed in any program.`;
+  - **a refusal** (owner, 2026-12-19): where `RegisterHotKey` fails, the row says `Windows refused it`, under it `Another
+    program uses this combination. Choose another; the other shortcuts still work.`; at a start with hotkeys on, a
+    refused combination brings one notice (DESIGN.md §4, the notices) `Windows refused {combination} for {action}.
+    Choose another in Settings.`
+  *Prototype differs*: the mock-up's dialog of its own, its menu of two combinations, `Try again` and the line naming
+  RegisterHotKey are not built; Settings holds the section, the box records any combination, and the README names the
+  mechanism.
+- **Key hints** (owner, 2026-12-19: only while hotkeys are on): the action's combination under its control's word,
+  11 `Muted` *(spec ruling: the mock-up's 9 px is below the type roles)*: the pane's `Unpin`; the raid's `Pin` / `Unpin`
+  and `Close details` / `Quest details`; the pictures' back button; the map's + and − buttons; in the raid's mode band
+  after the mode's word `{previous} / {next}`. Off, there are none.
+- **Help** lists them while they are on, under a heading of their own after KEYS, `GLOBAL HOTKEYS · WHILE THE GAME HAS
+  THE FOCUS`, each with its combination; off, one line under KEYS: `Global hotkeys are off; Settings can switch them
+  on.`
+- **What is kept and told**: the diagnostics carry on/off and each combination with its state; the app log a line per
+  registration and refusal. No key press is logged or counted.
+- **Where in the code** *(build ruling)*: `RegisterHotKey` and `UnregisterHotKey` in one file,
+  `src/Shturmap.App/GlobalHotkeys.cs`, which takes `WM_HOTKEY` through a subclass of the main window
+  (`SetWindowSubclass`); no `PostMessage`, `SendMessage` or hook. `SafetyTests` allows `RegisterHotKey` in that file
+  alone and keeps forbidding it everywhere else, with every hook and input-sending API everywhere.
+- **The README** says it with the build (it describes what Shturmap does; until then it says no global hotkeys),
+  in "It never": `sends keystrokes or mouse input, or watches your keyboard (no keyboard hook). Its shortcuts work only
+  in its own window, unless you switch on global hotkeys in settings (off unless you do): then it asks Windows for
+  those seven key combinations alone (RegisterHotKey), which change only Shturmap's own view;`, in `Control.ini`'s line
+  `your screenshot key, the game language, and, with global hotkeys on, the game's key bindings to warn of a clash`,
+  and in "Check it yourself": `hooking, registering hotkeys outside the one file that registers the optional global
+  hotkeys`.
+
+## 18. Search with suggestions
+
+(owner, 2026-12-19, specified without a mock-up.) It builds on §4, which holds where this is silent.
+
+- **Suggestions while typing**: from the first character, a list under the field, as wide as the field and at least
+  360 DIP, on `Panel` with a 1 DIP `LineStrong` frame, square corners, at most 60 % of the window's height, scrolling
+  down. Groups in this order, each under its head (`EyebrowText`), empty groups left out:
+  1. `ITEMS`: items the quests name (objective items, Bring's keys and gear, unlock offers' items), at most five: the
+     item's cell (today's, 28 DIP), its name, and in `NoteText` `Muted` its category in the data's language;
+  2. `MAPS`, at most three: the name and `{n} quests`;
+  3. `QUESTS`, at most five: the trader's portrait letter or the book glyph for a story quest, the name (§3's names
+     for two quests with one name), and `{trader} · {state}` or the honest words;
+  4. `TRADERS`, at most three: the portrait letter, the name and `{n} quests`;
+  5. `Search all text for "{text}"`, always last.
+  A suggestion matches when each word of the text is in its name, ignoring case; names that start with the text come
+  first, then catalogue order *(build ruling)*. Rows 28 DIP high, padding 4 × 10; under the pointer or the keyboard's
+  highlight the linked fill.
+- **Keys**: Down and Up move the highlight through the rows (the focus stays in the field, the highlight announced as
+  the list's selection); Enter chooses the highlighted row, and with none highlighted searches all text; Esc clears
+  the field and closes the list (§4); Tab or a click elsewhere closes the list and keeps the text.
+- **Choosing** (owner, 2026-12-19):
+  - **an item** filters by it: the field shows it as a token (its cell, its name and ×) and the list holds two groups,
+    `Need {item}`: every quest an objective of which hands it over, finds it or places it, or whose Bring names it,
+    and `Unlock {item}`: §4's unlock rows for its offers, each with `What do I still need?`; the trader, map and chips
+    apply as to any search;
+  - **a map** sets the map menu (§3) to it and clears the text *(build ruling: one map filter, not two)*;
+  - **a quest** pins it (§15), clears the text and brings its row into view, lifting filters that would hide it as a
+    card's link does (§2);
+  - **a trader** sets the trader filter (§3) to that trader and clears the text;
+  - **all text** searches as §4, and also the raid briefs in the language shown (§9), Bring's keys and gear, and place
+    names where the corrections file gives them; the data has no quest flavour texts. Each matching row says under
+    its name what matched, in `NoteText` `Muted`: `Objective · {text}`, `Raid brief · {text}`, `Item · {item}`, `Map ·
+    {map}`, `Unlock · {kind}` (the first that matches in that order; the matched words' context trimmed to one line).
+  The token goes with its ×, Backspace at the field's start, Esc or `Clear search`.
+- **From Plan** (owner, 2026-12-19, the mock-up v2's proposal): Plan gets §4's search header above its map (the field,
+  without the catalogue's count). The first character typed there opens Quests with the text and its suggestions, the
+  focus in the field and the caret at its end; Plan's map, picks and pin stay as they were. **Departs from DESIGN.md**,
+  "Screen anatomy", *Map* (the map's room starts under this header). A raid has no search.
+- **While an answer shows**, as §4: the answer stays; a token or text lights the graph's tiles it matches.
+- **Accessibility** *(build ruling)*: the field is a combo box with the list as its popup; each row's accessible name
+  is its group, name and info (`Item: {item}, {category}`).
+
+## 19. Story progress from screenshots
+
+(owner, 2026-12-19, specified without a mock-up; the picture reading approved 2026-12-12, its reader waiting for the
+owner's sample screenshots: DESIGN.md §2, *The story chapter screen*.) The logs don't carry story progress. The player
+opens a chapter in the game's story screen and takes a screenshot with the game's own key; Shturmap reads the file
+the game wrote and updates that chapter. It never shows a story state as certain that it can't vouch for.
+
+- **What is kept** *(build ruling)*: per game mode, `story.<mode>` in shturmap.db: per chapter the screenshot file's
+  time and each part's state as read: `done`, `active`, `not started` or `unread` (a part the reading couldn't make
+  out). The previous record is kept for Undo until the next reading of that chapter.
+- **A part's state, in this order**: done when the logs imply it (a quest that needs the part strictly done is active
+  or done, §6's *Done because a later quest shows it*), shown `Done (a later quest shows it)`; else as read; else
+  unknown. A part read as done stays done.
+- **Freshness of a chapter** (owner, 2026-12-19; N *spec ruling*): `fresh` while, since its screenshot, no raid has
+  ended, no story-related log event came (a quest start, completion or failure of a quest that one of the chapter's
+  parts needs, or that needs one of them) and fewer than 7 days passed; `possibly out of date` once any of these
+  happened; `not read yet` without a reading. 7 days: story parts move with play, which the raid and log rules catch;
+  the days catch progress made where the logs say nothing, such as a long break or play on another PC.
+- **What the player sees, wherever a chapter or part stands** (its list row, the details' head, an answer's row, a
+  tile): instead of today's honest words `Story progress isn't in the game's log`:
+  - fresh: `From your screenshot · {age}` (`Muted`), each part's state word as read (`Done`, `Active`, `Not started`);
+  - possibly out of date: `From your screenshot · {age} · {raids} raids since`, in a block with a dotted 2 DIP `Amber`
+    rule at its left and `POSSIBLY OUT OF DATE` (`StatusText`, `Amber`) as §6's state need; a part read as active or
+    not started then says `Probably active · last seen {age} ago` or `Probably not started · last seen {age} ago`; done
+    parts stay `Done`;
+  - not read yet: `Not read yet: open the chapter in the game and take a screenshot.` (`Muted`), no state mark.
+  A part's row and tile carry its chapter's line once; the chapter row folded carries it under its name.
+- **Drift** (owner, 2026-12-19): where the logs imply a part done that the reading has as active or not started, the
+  chapter is possibly out of date and its block says `The game shows progress your last screenshot doesn't: take a new
+  one.`; the implied parts show `Done (a later quest shows it)`.
+- **After a reading** (owner, 2026-12-19): a notice (DESIGN.md §4, the notices) with `UNDO` for 8 s, as CLEAR THE
+  DESK's: `{chapter}: {changes}`, the changes as `parts {first}–{last} done`, `part {n} done`, `part {n} now active`,
+  joined by the list formatter, or `nothing new`; where parts couldn't be read, `Part {n} couldn't be read; it keeps its
+  last state.` on a second line. Undo puts back the chapter's previous record. A chapter screen that couldn't be read at
+  all: `Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.`, and
+  nothing changes. A reading of an unknown chapter changes nothing and is told the same way.
+- **The overview** (owner, 2026-12-19): the Story group's head in Quests says `Story · {fresh} up to date · {stale}
+  possibly out of date · {unread} not read yet` (counts of chapters, zero parts left out), and under it, `NoteText`
+  `Muted`: `To update a chapter, open it in the game's story screen and take a screenshot.`; a chapter's details list
+  its parts with their states (§7, *story details*).
+- **Answers, goal rows and Plan** (owner, 2026-12-19): a story part counts as met or done only when done (read or
+  implied); a part possibly out of date or unknown is never counted done, and its row or tile carries its line above.
+  The Kappa and Lightkeeper counts follow.
+- **The reader's seam** *(build ruling, until the owner's samples)*: the menu screenshot pipeline (DESIGN.md §2) hands
+  a picture to a story reader (`StoryChapterReader`, beside `TasksReader`) that returns the chapter it shows and each
+  part's state, or nothing. Until samples define the screen, no reader is registered; a developer script's `story read
+  <chapter> done <n>… [active <n>] [unread <n>]` and `story fail` hand a made-up reading to the same consumer, so the
+  state, freshness, notices, Undo and answers are built and replayed before the reader exists. Matching a chapter's
+  name and its parts to the corrections file's chapters and steps is the reader's, with its picture.
+- Story parts keep their names and numbering as §3 has them.
+
+## 20. Texts of §15 to §19
+
+New English texts for the player, under §13's rules (English only while German is paused). Texts named as today's
+are reused.
+
+| where | text |
+| --- | --- |
+| the pane | PINNED QUEST · Unpin · ← Back · accessible name: Quest details · splitter: Quest details width · a row's item status: Pinned |
+| Quests, nothing pinned | Choose a quest in the list, or search above, to see its details here. |
+| a thumbnail | tooltip: Show the pictures (Enter) |
+| pictures | All {count, plural, one {# picture} other {# pictures}} · Picture {k} of {n} · ← Back to map · ← Back to the goal graph · ← Back to the details · Esc · All pictures · One large · Choose a picture to see it large · Left and right arrows: previous and next · ← Previous · {k} / {n} · Next → · {k} · {caption} · accessible name: Picture {k} of {n}: {caption} |
+| Settings, hotkeys | GLOBAL HOTKEYS · Shortcuts that work while the game has the focus · Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well. · Reset · Off · Registered · Windows refused it · Already used for {action}. · Press a combination with Ctrl or Alt (box, while recording) |
+| hotkey actions | Previous quest · Next quest · Pin or unpin · Pictures · Details · Zoom in · Zoom out |
+| hotkey warnings | The game uses {key} too ({gameKeys}). Check your game's controls. · On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program. · Another program uses this combination. Choose another; the other shortcuts still work. · notice: Windows refused {combination} for {action}. Choose another in Settings. |
+| help | GLOBAL HOTKEYS · WHILE THE GAME HAS THE FOCUS · Global hotkeys are off; Settings can switch them on. |
+| search suggestions | ITEMS · MAPS · QUESTS · TRADERS · Search all text for "{text}" · {count, plural, one {# quest} other {# quests}} · Need {item} · Unlock {item} · Objective · {text} · Raid brief · {text} · Item · {item} · Map · {map} · Unlock · {kind} · accessible name: {group}: {name}, {info} |
+| story, a chapter's line | From your screenshot · {age} · From your screenshot · {age} · {count, plural, one {# raid since} other {# raids since}} · POSSIBLY OUT OF DATE · Not read yet: open the chapter in the game and take a screenshot. · The game shows progress your last screenshot doesn't: take a new one. |
+| story, a part | Done · Active · Not started · Probably active · last seen {age} ago · Probably not started · last seen {age} ago · Done (a later quest shows it) (today's) |
+| story, after a reading | {chapter}: {changes} · parts {first}–{last} done · part {number} done · part {number} now active · nothing new · Part {number} couldn't be read; it keeps its last state. · Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view. · UNDO (today's) |
+| story, overview | Story · {fresh} up to date · {stale} possibly out of date · {unread} not read yet · To update a chapter, open it in the game's story screen and take a screenshot. |
+
+`{age}` as the status bar's last fix says it; `{key}` and `{gameKeys}` as the game names keys today (`GameKey.Name`).

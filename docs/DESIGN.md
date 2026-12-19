@@ -78,10 +78,20 @@ Shturmap reads only files the game writes for the player, plus public community 
 - `Control.ini` and `Game.ini`, read-only.
 
 Its own code never opens a handle to `EscapeFromTarkov.exe`, reads or writes its memory, injects, hooks, sends input,
-registers global hotkeys, captures the screen, draws over the game, edits game files (including
+captures the screen, draws over the game, edits game files (including
 `Logging.config`), or reads `backend_000.log` or launcher credentials (only `gamesRootDir` is read from the
 launcher settings). `SafetyTests` fails the test run if forbidden APIs appear in `src/`. Keyboard shortcuts work
-only while Shturmap's own window has focus.
+only while Shturmap's own window has focus, but for the optional global hotkeys below.
+
+**Optional global hotkeys** (owner, 2026-12-19, in place of this section's earlier rule that Shturmap registers no
+global hotkey and of §9's decline of 2026-10-07): off unless the player switches them on in settings, Shturmap asks
+Windows for seven key combinations with `RegisterHotKey` and nothing else: previous and next quest in the raid's
+details, pin or unpin, pictures, details, zoom in and out, each changing only Shturmap's own view (docs/QUESTVIEW.md
+§17 binds the actions, defaults, settings and texts). Never a keyboard hook, never reading other keys, never sending a
+key or any input, to the game or anywhere; no other way of taking keys stands behind it. Switched off, or as Shturmap
+exits, every combination is unregistered. `RegisterHotKey` stands in one file, `src/Shturmap.App/GlobalHotkeys.cs`;
+`SafetyTests` allows it there alone and forbids it, every hook and every input-sending API everywhere else. The
+README's list of what Shturmap never does says what it does here, in the same change that builds it.
 
 **The installer is the one exception, and the texts say so** (review of 2026-10-04; owner the same day: say it
 precisely rather than change how updates work, for now). Velopack's `Update.exe`, which installs, updates and
@@ -912,8 +922,27 @@ been permitted. The owner accepted that residual risk. Do not widen the boundary
 extract list's corner of a screenshot (above, 2026-10-05), the item grids of a menu screenshot (2026-10-11), the
 operational tasks' table (2026-10-19), those grids against the whole catalogue for the stash desk (2026-10-19; its
 reading and view built, step B) and the item grids of an in-raid screenshot that shows an inventory screen, for the
-in-raid glance (2026-10-19; its reading and its plate built the same day), and the developer CLI's reading of the
-game's scene files (2026-12-11).
+in-raid glance (2026-10-19; its reading and its plate built the same day), the developer CLI's reading of the
+game's scene files (2026-12-11) and the story chapter screen (2026-12-12; below, its reader pending samples).
+
+**The story chapter screen in a menu screenshot, for story progress** (owner, 2026-12-12 for the reading; its state,
+freshness and workflow 2026-12-19, docs/QUESTVIEW.md §19). **Reader pending samples**: this entry is a draft until the
+owner's sample screenshots of the game's story screen settle what the picture shows; its limits are fixed now. The logs
+don't carry story progress, so the player opens a chapter in the game's story screen and takes a screenshot with the
+game's own key.
+
+- **Which pictures:** a menu screenshot the watcher reported as new, while the log shows the menus, that the menu
+  pipeline (`MenuScreenshotReader`) recognises as the story chapter screen; never a raid screenshot, never one already
+  in the folder. How it is recognised comes with the samples.
+- **How much of it:** the chapter's title and the list of its parts with their marks; nothing else of the picture.
+- **What is kept:** the chapter it names, each part's state as read (done, active, not started, or unread) and the
+  file's time, per game mode (`story.<mode>`); no pixel and no other word is kept, logged or sent. The study log notes
+  counts only.
+- **How:** as the other menu readings: opened for reading, shared, once written to its end; Windows' own text
+  recognition, on the PC, nothing sent. Bundled PaddleOCR is not used for it unless the owner decides so.
+- **The player's say** (a proposal, settled with the samples): the menu screenshots' setting ("Read your stash, gear and tasks from menu screenshots, and loot
+  in a raid") covers it, its words gaining the story screen when the reader is built; the README, PRIVACY.md, help and
+  the website say it then.
 
 What players accept and what they don't (web research of 2026-10-03: a dozen screenshot-position tools, BSG's
 pages and licence, about a dozen Reddit threads). BSG documents the coordinates in screenshot names itself (support
@@ -4109,7 +4138,7 @@ through the same timer and player, at its real volume.
   size* above), "Grid on the map" (the squad grid: a tick, on unless unticked, `map.grid` in shturmap.db, applying at
   once, with the note "100 m squares to tell your squad where you are, as D5-8; help says how to read one. Nothing is
   sent: teammates see the same grid in their own Shturmap."; owner, 2026-10-26: one setting, on by default; "Map
-  drawing", *The grid*), "Close-up" (CLOSE · CLOSER · CLOSEST, how close two screenshot taps bring the map, CLOSEST
+  drawing", *The grid*), "Global hotkeys" (off unless ticked, each action's combination; docs/QUESTVIEW.md §17), "Close-up" (CLOSE · CLOSER · CLOSEST, how close two screenshot taps bring the map, CLOSEST
   by default, screenshotTaps.closeUp in shturmap.db, the next code taking it, with a note under it; owner,
   2026-11-04; *Screenshot taps*, "The close-up"), "Delete
   screenshots after reading" (a tick, off unless ticked, with what goes and what stays; §2), "Read the extract list from
@@ -5045,6 +5074,13 @@ isn't read, and its rewards are never read (owner, 2026-10-19; "Screen anatomy",
 **Quest view** (owner, 2026-12-11; approved 2026-12-12): the card's foot adds "In the quest web →" after the wiki link,
 opening the quest view at that quest; the card itself stays as above. The quest view's details (not the card) also
 show a quest's trader unlocks and its raid brief. docs/QUESTVIEW.md §2 and §7 bind until built.
+**One quest's details everywhere** (owner, 2026-12-19, from the quest details mock-up v2): the card becomes one size of
+the quest details element, with the details' content and order (the brief, Needs and the pictures join it; ticks and
+notes stay), shown on hover as today; out of a raid a click on a quest (a rail row, a map marker, a row or tile in the
+quest view) pins it into a pane at the right of Plan and of the quest view instead of holding its card, a click on the
+pinned quest unpins it, and a click on a card still holds the card; in a raid the raid's rail is the element and a
+click still holds a card (item 2 below). A quest's pictures open all at once over the map's place. docs/QUESTVIEW.md
+§15 and §16 bind until built.
 The state line is in the accent while the quest is active ("on") and muted for every other state. It was green,
 which on the map and in the rail is a PMC extract (one colour, one meaning; the review of 2026-10-04, B2).
 An objective says where it is once (the review, C2): the line of map names under its text is left out when the
@@ -5355,7 +5391,8 @@ Cards behave like the nested tooltips in Crusader Kings III:
    the card, the card was still there 0.2 s later and the other quest's 0.6 s after that; not heading, it had
    swapped within 0.2 s; left into a gap and still heading, it was there after 0.45 s, where a resting pointer
    had lost it.
-2. **Held**: a click holds it: on the quest (row or marker), or anywhere on the card. A held card has an amber border
+2. **Held**: a click holds it: on the quest (row or marker), or anywhere on the card. Out of a raid the click on the
+   quest pins it into the details pane instead (owner, 2026-12-19; docs/QUESTVIEW.md §15). A held card has an amber border
    (until 2026-11-01 it was also the one card that was solid) and stays while the pointer is near it. It closes on a
    click on nothing in particular (bare rail or map), Esc, another click on its quest, a full rest on something else that opens a card in its place (0.65 s
    from the rail or the map, 0.4 s on a card), or the pointer moving more than 240 px away from both the card and
@@ -5666,7 +5703,7 @@ expects the same. Items' English names are kept the same way when the data is in
 them whatever the app's language (QA, 2026-10-19). `sniper` counts as a word of the internal name, between
 underscores, not anywhere in it: Customs' "Sniper Roadblock" is an ordinary exit and was told to fire a flare.
 
-### Keyboard (window focused only)
+### Keyboard (window focused only, but for the optional global hotkeys)
 
 | key | action |
 | --- | --- |
@@ -5704,7 +5741,7 @@ Mouse: drag to pan (following stays on: the next position brings the view back),
 (following with the view on the player, about the player), double-click to
 zoom in, point at anything to see what belongs to
 it (with the grid, the square under the pointer lights and the readout at the map's top left says it: "Map drawing",
-*The grid*, *Under the pointer*), click a quest (in the list or on the map) to keep its card open, click its pen to pick it for the coming raid,
+*The grid*, *Under the pointer*), click a quest (in the list or on the map) to pin it into the details pane (out of a raid; docs/QUESTVIEW.md §15), click its pen to pick it for the coming raid,
 click the edge badge to show your position.
 
 **Screenshot taps** (owner, 2026-11-04, decision page: D2 A): the one way to change the map's view without the window's
@@ -5713,6 +5750,10 @@ focus is the game's own screenshot key, pressed two or three times in quick succ
 a heading of its own after KEYS, "IN A RAID · THE GAME'S SCREENSHOT KEY" (2 TAPS, 3 TAPS; not under "KEYS · WHEN THIS
 WINDOW HAS FOCUS", UI QA pass of 2026-11-04), and the whole-map button's tooltip names it. How close two taps come is
 settings' Close-up (*Screenshot taps*, "The close-up").
+
+**Global hotkeys, optional** (owner, 2026-12-19; §2): off unless switched on in settings, seven combinations work
+while the game has the focus (Ctrl+Alt+K and J for the previous and next quest in the raid's details, P pin or unpin,
+O pictures, D details, = and − zoom); docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
 
 ## 5. Quest taxonomy
 
@@ -6480,7 +6521,7 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   go through them on purpose. The map draws only when something on it changes and only while the card is shown. Its two
   hooks outside the Dev folders are developer builds' alone (`#if DEVTOOLS`) and do nothing unless the review sets them:
   `MapView.DevDraggable`/`DevDragged`/`DevFrame` and `MapScene.DevMoves`. Keys while the window has the focus
-  (no global hotkeys, §2; *Keyboard*): 1 tarkov.dev is right, 2 the wiki is right, → the claim's proposal where it has
+  (the window's own keys, §2; *Keyboard*): 1 tarkov.dev is right, 2 the wiki is right, → the claim's proposal where it has
   one (none of today's claims carries one: it says so), ← fix (type the right value: both wrong; Enter saves, Esc
   cancels), ↓ skip (for now: it comes back at the next opening), Shift+↑/↓ another row, G the next answer for the whole
   group, Z undo (a group's decision as a whole), N next quest, P the pictures large (←/→ and 1 to 9 among them, Esc
@@ -7296,7 +7337,8 @@ every issue goes through it, and the app's report is offered beside it.
   opening with the game or with Windows, a text size setting. Declined (owner, 2026-10-07): shortcuts for zooming and
   panning that work while the game has the focus. They would need a global hotkey (§2), and in a week of the study log
   only about a fifth of the times Shturmap took the focus during a raid were for the view alone; over half were for
-  quest rows and cards.
+  quest rows and cards. Replaced (owner, 2026-12-19): zooming, and the raid's quest details, among the optional global
+  hotkeys (§2; docs/QUESTVIEW.md §17); panning still has none.
 - The tour at a first start, with first-time lines for the first raid and position (2026-10-09; §4, "Screen anatomy",
   *The tour*).
 - What's New, a card in Plan's rail with each line previewed on the map, and the raid replay in the RAID OVER cue with
