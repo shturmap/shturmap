@@ -342,7 +342,7 @@ public class StoryProgressTests
             }
             """, DateTime.Now);
         await rig.Until(s => s.Quests.ContainsKey(part), "the part started");
-        Assert.Contains("Long Road · part 2: started", rig.Notices);
+        await rig.Until(() => rig.Notices.Contains("Long Road · part 2: started"), "the part's notice");
         // The part it needs is done because a later quest shows it, said by the part's name.
         Assert.Equal("Done · because Long Road · part 2 needs it", QuestList.StateLine(rig.Snapshot.Quests["p1"]));
     }
