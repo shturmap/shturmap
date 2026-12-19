@@ -149,7 +149,8 @@ web's edges may cut tiles where it scrolls.
   LIST SHOWS IT ALL over the small web around Collector.
 - `unlock-answer`: "lancer" typed, its unlock's WHAT DO I STILL NEED? clicked: "To unlock {item}", its quest chosen.
 - `answer-search`: "flare" typed meanwhile: the answer and the chosen quest unchanged.
-- `answer-cleared`: Esc: the list back with the search's line and groups; no header, no middle head.
+- `answer-cleared`: Clear answer clicked: the list back with the search's line and groups ("flare" still typed); no
+  header, no middle head.
 - `desk-over`: the made-up desk's reading over the quest view: the desk in the map's place, DESK chosen.
 - `desk-back`: Esc on that desk: the quest view again, as it was.
 - `detail-brief`: Chemical - Part 4's details: under the questions, RAID BRIEF on Panel with its LineStrong bar, three
@@ -169,8 +170,9 @@ web's edges may cut tiles where it scrolls.
 - `pictures-mixed`: each set's first picture drawn, its second failed, nothing empty.
 - `raid`: a raid loading took the window: the rail 440 DIP wide, the raid card; no switch.
 - `raid-waiting`: the raid started, no position yet: the head alone at the rail's top (CUSTOMS, PMC, the minutes and MIN
-  LEFT at its right, no MIN IN and no rule; no MAP list or THIS RAID), NEXT and EXIT, a LineStrong rule, NEAREST with Pin
-  (off) and Close details, and "Waiting for your position"; no Quest details on the map.
+  LEFT at its right, no MIN IN and no rule; no MAP list or THIS RAID), no NEXT or EXIT yet (as on today's raid card,
+  both wait for a position to measure from), a LineStrong rule, NEAREST with Pin (off) and Close details, and "Waiting
+  for your position"; no Quest details on the map.
 - `raid-nearest`: a position: the strip's tabs (the shown first, its 3 DIP Ink foot line, After, the picks), the shown
   quest's head with its portrait, "{trader} · Active · from the game log", its brief, OPEN OBJECTIVES with "Fix n s ago",
   each placed objective's distance in Amber 22 over its direction, BRING, LANDMARKS two to a row at 64 DIP. The head a

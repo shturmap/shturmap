@@ -288,6 +288,24 @@ public class QuestAnswersTests
         Assert.Equal(246, narrow.TileWidth);
         Assert.True(narrow.Width <= 300);
     }
+
+    [Fact]
+    public void A_line_past_a_step_runs_in_a_gap_between_columns_never_behind_a_tile()
+    {
+        // Goal needs First and Third; Third needs Second, Second needs First: First's line to the goal passes steps 1 and 2.
+        var data = Data(
+            Quest("s3", "Goal", needs: [Need("s0"), Need("s2")]),
+            Quest("s2", "Third", needs: Need("s1")), Quest("s1", "Second", needs: Need("s0")), Quest("s0", "First"));
+        var layout = QuestAnswers.Lay(QuestAnswers.Build(data, States(), QuestAsk.Needs("s3"))!.Graph, 774, 56);
+
+        // Lines between neighbouring steps bend halfway as before.
+        Assert.Null(layout.Lines.Single(l => l.From == "s0" && l.To == "s1").Via);
+        // The long one turns under its tile into the gap at the tiles' left, 9 DIP in, clear of every tile, and back above
+        // the goal.
+        var past = layout.Lines.Single(l => l.From == "s0" && l.To == "s3");
+        Assert.Equal(QuestAnswers.InsetLeft / 2, past.Via);
+        Assert.All(layout.Tiles, t => Assert.False(t.X < past.Via && past.Via < t.X + layout.TileWidth));
+    }
     [Fact]
     public void A_route_the_log_has_closed_is_no_unmet_need_of_the_join()
     {

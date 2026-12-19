@@ -119,7 +119,9 @@ public sealed partial class MainWindow
                 }
                 break;
             case "answer":
-                ClearAnswer("dev");
+                // Clear answer clicked: the link takes the focus from the search, as a click does, then its click's code.
+                QuestClearAnswer.Focus(FocusState.Pointer);
+                OnQuestClearAnswer(QuestClearAnswer, new RoutedEventArgs());
                 break;
             case "later":
                 ToggleLater();

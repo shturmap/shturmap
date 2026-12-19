@@ -19,8 +19,15 @@ public class QuestPictureShelfTests
     [Fact]
     public void The_credit_names_the_uploader_and_the_licence_where_the_record_carries_one()
     {
-        Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki · Test licence", QuestPictureShelf.Credit(A));
+        Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki · Test licence", QuestPictureShelf.Credit(A));
         Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki", QuestPictureShelf.Credit(A with { Licence = "" }));
+    }
+
+    [Fact]
+    public void The_licence_in_a_credit_never_breaks_inside_its_name()
+    {
+        // No-break spaces, and a word joiner after the hyphen: the line breaks before "CC" or not at all.
+        Assert.EndsWith(" · CC BY-⁠SA 3.0", QuestPictureShelf.Credit(A with { Licence = "CC BY-SA 3.0" }), StringComparison.Ordinal);
     }
 
     [Fact]

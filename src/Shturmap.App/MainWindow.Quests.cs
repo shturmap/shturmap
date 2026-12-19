@@ -80,6 +80,16 @@ public sealed partial class MainWindow
         QuestSearch.Resources["TextControlBackgroundFocused"] = Resource("CardBrush");
         QuestSearch.Resources["TextControlBackgroundPointerOver"] = Resource("CardBrush");
         QuestSearch.Resources["TextControlBorderBrushPointerOver"] = Resource("LineStrongBrush");
+        // Its placeholder wraps where the field is narrow for it, the field growing, never cut (§1's *Content fit*); the
+        // typed words stay on one line. Its template stands once the field is first laid out.
+        void WrapPlaceholder(object sender, SizeChangedEventArgs e)
+        {
+            if (Descendants(QuestSearch).OfType<TextBlock>().FirstOrDefault(t => t.Name == "PlaceholderTextContentPresenter") is not { } placeholder)
+                return;
+            QuestSearch.SizeChanged -= WrapPlaceholder;
+            placeholder.TextWrapping = TextWrapping.Wrap;
+        }
+        QuestSearch.SizeChanged += WrapPlaceholder;
     }
 
     /// <summary>Shows the quest view or leaves it (to Plan, or the desk over it: SetDesk takes it from there).</summary>
@@ -284,7 +294,9 @@ public sealed partial class MainWindow
             return;
         _cards.CloseAll();
         _questChosen = questId;
-        var revealed = Session.QuestList.Reveal(_questFilter, questId, data, s.Sources, s.Quests);
+        // A shown answer stays until cleared, the filters under it as they are (§2, *View memory*, build ruling 2026-12-19).
+        var answer = _questAsk is not null;
+        var revealed = answer ? _questFilter : Session.QuestList.Reveal(_questFilter, questId, data, s.Sources, s.Quests);
         if (!revealed.Equals(_questFilter))
             SetQuestFilter(revealed);
         if (_questsChosen)
@@ -292,10 +304,26 @@ public sealed partial class MainWindow
         else
             SetQuests(true, how);
         var group = data.Tasks[questId].Trader is { } trader ? Session.QuestList.TraderGroup(trader) : null;
-        if (QuestListRows.RowOf(questId, group) is { } row)
+        // Its row: the ordinary group's, or the answer's where the quest stands in it; without one, the details' scroller.
+        if (QuestListRows.RowOf(questId, answer ? null : group) is { } row)
         {
             row.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false });
             row.Focus(FocusState.Keyboard);
+            AppLog.Info($"Quest view: {questId} opened by its card's link, focus on its row{(answer ? " in the answer" : "")}");
+        }
+        else if (answer && _questDetails is { } details)
+        {
+            // New details are put up in this turn: focused once they stand.
+            if (!details.Scroll.Focus(FocusState.Keyboard))
+            {
+                void Stood(object sender, RoutedEventArgs e)
+                {
+                    details.Scroll.Loaded -= Stood;
+                    details.Scroll.Focus(FocusState.Keyboard);
+                }
+                details.Scroll.Loaded += Stood;
+            }
+            AppLog.Info($"Quest view: {questId} opened by its card's link, not in the answer, focus on the details");
         }
     }
 

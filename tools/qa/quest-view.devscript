@@ -228,7 +228,7 @@ wait 9
 snapshot %TEMP%\shturmap-qa\quest-view\kappa
 
 # An unlock's What do I still need? (unlock-answer); a search typed meanwhile changes neither answer nor choice
-# (answer-search); Esc clears the answer, the search and filters back (answer-cleared).
+# (answer-search); Clear answer clears it, the search and filters back (answer-cleared).
 quests search lancer
 wait 1
 quests ask unlock 1
@@ -238,7 +238,7 @@ quests search flare
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\answer-search
 quests choose 5936da9e86f7742d65037edf
-quests esc
+quests answer clear
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\answer-cleared
 quests search

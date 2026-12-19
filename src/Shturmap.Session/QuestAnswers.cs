@@ -158,11 +158,23 @@ public static class QuestAnswers
         {
             if (!where.TryGetValue(edge.From, out var from) || !where.TryGetValue(edge.To, out var to))
                 continue;
-            lines.Add(new QuestGraphLine(edge.From, edge.To, from.X + tileWidth / 2, from.Y + tileHeight, to.X + tileWidth / 2, to.Y, edge.OnChain, edge.Dashed));
+            var (x1, y1, x2, y2) = (from.X + tileWidth / 2, from.Y + tileHeight, to.X + tileWidth / 2, to.Y);
+            // A line whose course would pass behind a tile between its ends runs in the nearest gap between columns
+            // instead (build ruling, 2026-12-19): no line reads as passing through a quest it doesn't need.
+            var crosses = placed.Any(p => p != from && p != to && p.Y < y2 && p.Y + tileHeight > y1
+                && p.X < Math.Max(x1, x2) && p.X + tileWidth > Math.Min(x1, x2));
+            lines.Add(new QuestGraphLine(edge.From, edge.To, x1, y1, x2, y2, edge.OnChain, edge.Dashed,
+                crosses ? Gutter(x1, x2, perRow, tileWidth) : null));
         }
         return new QuestGraphLayout(Math.Min(width, InsetLeft + perRow * tileWidth + (perRow - 1) * Across + InsetRight), height, tileWidth, tileHeight,
             perRow, heads, placed, lines);
     }
+
+    // The gap between columns nearest both ends of a line: at the tiles' left, between two columns, or at their right.
+    private static double Gutter(double x1, double x2, int perRow, double tileWidth) =>
+        Enumerable.Range(0, perRow + 1)
+            .Select(k => k == 0 ? InsetLeft / 2 : InsetLeft + k * (tileWidth + Across) - Across / 2)
+            .MinBy(g => Math.Abs(g - x1) + Math.Abs(g - x2));
 
     // ---- the walk ----
 
@@ -615,8 +627,10 @@ public sealed record QuestGraphPlaced(QuestGraphTile Tile, double X, double Y)
     public string QuestId => Tile.QuestId;
 }
 
-/// <summary>A line from a needed quest's foot centre to the needing one's top centre, bending halfway.</summary>
-public sealed record QuestGraphLine(string From, string To, double X1, double Y1, double X2, double Y2, bool OnChain, bool Dashed);
+/// <summary>A line from a needed quest's foot centre to the needing one's top centre, bending halfway; or, where tiles
+/// stand between, turning half a row gap under its start into the gap between columns at <paramref name="Via"/>, down
+/// it, and back half a row gap above its end.</summary>
+public sealed record QuestGraphLine(string From, string To, double X1, double Y1, double X2, double Y2, bool OnChain, bool Dashed, double? Via = null);
 
 /// <summary>The goal graph laid out: never wider than its place.</summary>
 public sealed record QuestGraphLayout(double Width, double Height, double TileWidth, double TileHeight, int PerRow, IReadOnlyList<QuestGraphHead> Heads,

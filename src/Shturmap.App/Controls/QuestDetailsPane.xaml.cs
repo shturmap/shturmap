@@ -1,6 +1,7 @@
 using System.Collections;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Shturmap.Data.Wiki;
@@ -72,6 +73,13 @@ public sealed partial class QuestDetailsPane : UserControl
 
     private void TakeWiki(RaidBrief? brief, PictureShelf shelf)
     {
+        // The focus on a picture or the brief, made again here: onto the stable scroller first, so it never falls to the
+        // next control and scrolls the details to it; back on the same picture where it still is one (§7, §10).
+        var focused = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as DependencyObject : null;
+        var focusedFrame = focused is null ? null : _slots.SelectMany(slot => Descendants<PictureFrameView>(slot)).FirstOrDefault(v => Within(focused, v));
+        var focusState = (focused as Control)?.FocusState ?? FocusState.Programmatic;
+        if (focused is not null && (focusedFrame is not null || _slots.Any(slot => Within(focused, slot)) || Within(focused, BriefHost)))
+            Scroller.Focus(FocusState.Programmatic);
         _brief = brief;
         _shelf = shelf;
         BriefHost.Child = brief is null ? null : new BriefView(brief, inRaid: false, compact: false);
@@ -92,6 +100,24 @@ public sealed partial class QuestDetailsPane : UserControl
         // A larger picture whose frame is gone, or no longer shown, closes (§7).
         if (_largerFrame is { } open && !shelf.Sets.SelectMany(set => set.Frames).Any(f => f.Picture == open.Picture && f.State == PictureFrameState.Picture))
             CloseLarger();
+        if (focusedFrame is not null && _slots.SelectMany(slot => Descendants<PictureFrameView>(slot))
+                .FirstOrDefault(v => v.Frame.Picture == focusedFrame.Frame.Picture)?.Thumb is { } thumb)
+        {
+            void Back(object sender, RoutedEventArgs e)
+            {
+                thumb.Loaded -= Back;
+                thumb.Focus(focusState);
+            }
+            thumb.Loaded += Back;
+        }
+    }
+
+    private static bool Within(DependencyObject element, DependencyObject part)
+    {
+        for (var at = element; at is not null; at = VisualTreeHelper.GetParent(at))
+            if (at == part)
+                return true;
+        return false;
     }
 
     private void OnPicturesSlotLoaded(object sender, RoutedEventArgs e)

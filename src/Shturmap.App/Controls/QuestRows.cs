@@ -358,7 +358,8 @@ internal sealed partial class QuestRows : Grid
             {
                 if (group.Sub)
                     subs.Add("head:" + group.Id);
-                Set("head:" + group.Id, e => ((TextBlock)e).Text = group.Sub ? group.Head : Caps.Of(group.Head));
+                // A route's sub-head too is in status words, upper case (§6, *As built, the view of slice 3*).
+                Set("head:" + group.Id, e => ((TextBlock)e).Text = Caps.Of(group.Head));
                 foreach (var row in group.Rows)
                     Set(RowKey(group.Id, row.QuestId), e => ((QuestRowButton)e).Fill(row.Row, row.QuestId == chosen, false, row));
             }

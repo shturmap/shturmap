@@ -495,7 +495,15 @@ internal sealed partial class QuestWebView : Grid
         {
             var middle = (line.Y1 + line.Y2) / 2;
             var figure = new PathFigure { StartPoint = new Point(line.X1, line.Y1) };
-            figure.Segments.Add(new BezierSegment { Point1 = new Point(line.X1, middle), Point2 = new Point(line.X2, middle), Point3 = new Point(line.X2, line.Y2) });
+            if (line.Via is { } via)
+            {
+                // Past tiles: under its start into the gap between columns, down it, and over to its end (build ruling).
+                var (down, up) = (line.Y1 + QuestAnswers.RowGap / 2, line.Y2 - QuestAnswers.RowGap / 2);
+                foreach (var point in new[] { new Point(line.X1, down), new Point(via, down), new Point(via, up), new Point(line.X2, up), new Point(line.X2, line.Y2) })
+                    figure.Segments.Add(new LineSegment { Point = point });
+            }
+            else
+                figure.Segments.Add(new BezierSegment { Point1 = new Point(line.X1, middle), Point2 = new Point(line.X2, middle), Point3 = new Point(line.X2, line.Y2) });
             var geometry = new PathGeometry();
             geometry.Figures.Add(figure);
             var thickness = line.OnChain ? 2.5 : 1.5;

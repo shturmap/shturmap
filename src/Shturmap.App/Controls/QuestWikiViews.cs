@@ -144,6 +144,10 @@ public sealed partial class AspectBox : Panel
     /// <summary>A fixed height in DIP (a raid's 64 DIP thumbnails); NaN for 16 : 9 of the width.</summary>
     public double FixedHeight { get; init; } = double.NaN;
 
+    /// <summary>Taller than its height where its words need it (a frame without its picture; §1's *Content fit*); a picture
+    /// keeps the frame's height.</summary>
+    public bool Grows { get; init; }
+
     private double HeightFor(double width) => double.IsNaN(FixedHeight) ? Math.Round(width * 9 / 16) : FixedHeight;
 
     protected override Size MeasureOverride(Size availableSize)
@@ -151,13 +155,17 @@ public sealed partial class AspectBox : Panel
         var width = double.IsInfinity(availableSize.Width) ? 320 : availableSize.Width;
         var size = new Size(width, HeightFor(width));
         foreach (var child in Children)
-            child.Measure(size);
+        {
+            child.Measure(Grows ? new Size(width, double.PositiveInfinity) : size);
+            if (Grows)
+                size.Height = Math.Max(size.Height, Math.Ceiling(child.DesiredSize.Height));
+        }
         return size;
     }
 
     protected override Size ArrangeOverride(Size finalSize)
     {
-        var size = new Size(finalSize.Width, HeightFor(finalSize.Width));
+        var size = new Size(finalSize.Width, Grows ? Math.Max(HeightFor(finalSize.Width), finalSize.Height) : HeightFor(finalSize.Width));
         foreach (var child in Children)
             child.Arrange(new Rect(new Point(0, 0), size));
         return size;
@@ -184,7 +192,7 @@ public sealed partial class PictureFrameView : StackPanel
     {
         Frame = frame;
         Spacing = 3;
-        var box = new AspectBox { FixedHeight = inRaid ? 64 : double.NaN };
+        var box = new AspectBox { FixedHeight = inRaid ? 64 : double.NaN, Grows = frame.State != PictureFrameState.Picture };
         var ground = new Grid { Background = Wiki.Brush("RaisedBrush"), BorderBrush = Wiki.Brush("LineStrongBrush"), BorderThickness = new Thickness(1) };
         box.Children.Add(ground);
         var picture = frame.Picture;
@@ -199,11 +207,16 @@ public sealed partial class PictureFrameView : StackPanel
                 break;
             default:
                 var failed = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 2, 6, 2) };
-                var sign = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, HorizontalAlignment = HorizontalAlignment.Center };
+                // The sign and its words, which wrap beside it where the frame is narrow.
+                var sign = new Grid { ColumnSpacing = 5, HorizontalAlignment = HorizontalAlignment.Center };
+                sign.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                sign.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 var glyph = new FontIcon { Glyph = "", FontSize = inRaid ? 11 : 13, Foreground = Wiki.Brush("MutedBrush") };
                 AutomationProperties.SetAccessibilityView(glyph, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
                 sign.Children.Add(glyph);
-                sign.Children.Add(Wiki.Text(SessionTexts.QuestViewPictureFailed, inRaid ? 11 : 12, "MutedBrush"));
+                var words = Wiki.Text(SessionTexts.QuestViewPictureFailed, inRaid ? 11 : 12, "MutedBrush");
+                Grid.SetColumn(words, 1);
+                sign.Children.Add(words);
                 failed.Children.Add(sign);
                 var open = Wiki.Link(SessionTexts.QuestViewPictureOpenOnWiki, picture.FilePage, inRaid ? 11 : 12, "AmberBrush");
                 open.HorizontalAlignment = HorizontalAlignment.Center;

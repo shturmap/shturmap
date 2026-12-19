@@ -130,6 +130,9 @@ state is checked at 1600 × 900 and 1920 × 1080, and the stacked form below 110
   ordinary group row; choosing it otherwise follows §6 and keeps a shown answer. Opening by that link focuses the row;
   opening by QUESTS keeps focus on QUESTS. A language change reformats the retained view after its data arrives,
   without saving new preferences.
+- **A card link while an answer shows** *(build ruling, 2026-12-19)*: the answer stays, as it does until cleared (§6),
+  and the filters under it stay as they are. Where the quest stands as a row in the answer, that row is brought into
+  view and focused; otherwise the details' scroller takes the focus.
 
 ## 3. The list (the rail)
 
@@ -552,6 +555,11 @@ quests; level, loyalty and standing stand on its rows as facts.
   list's own rows keep the log's state.
 - *A closed route and the join*: where the log has decided the deciding quest, the closed route's quests count as met
   for the quests that need them, so the joining quest's row no longer names them.
+- *A line past other tiles* *(build ruling, 2026-12-19)*: a line whose bend would pass behind a tile between its ends
+  (one that skips a step, or crosses a row of its own step) turns square instead: down 7 DIP under its tile, across to
+  the nearest gap between columns (at the tiles' left, between two columns, or at their right), down that gap, and
+  across 7 DIP above the tile it leads to, with the colour, width and dashes of §6's *Lines*. No line reads as passing
+  through a quest it doesn't need.
 
 **As built, the view of slice 3** *(build ruling, 2026-12-18)*: where §3 to §7 and §13 are silent:
 - *The rail's fixed part*, from the top: the trader strip; the map menu (`MAP` as a section label at the left of
