@@ -548,6 +548,10 @@ internal sealed partial class QuestRows : Grid
         public void Fill(QuestRow row, bool chosen, bool showTrader, QuestAnswerRow? answer)
         {
             QuestId = row.QuestId;
+            // Resting on a row opens its quest's preview card, as Plan's rows do (docs/QUESTVIEW.md §15, *Hover*); the
+            // pinned quest's opens none. Its click pins (the window's Chosen), never holds the card.
+            if (Linked.GetQuest(this) != row.QuestId)
+                Linked.SetQuest(this, row.QuestId);
             _row = row;
             // An open chapter's steps stand 16 DIP further in (build ruling, 2026-12-19).
             var inset = row.Chapter is null ? 10 : 26;
@@ -588,7 +592,7 @@ internal sealed partial class QuestRows : Grid
                 _trader.Title = row.TraderName;
             }
             AutomationProperties.SetName(this, SpokenName(row));
-            AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsChosen : "");
+            AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsPinned : "");
         }
 
         private static void SetMark(Border mark, bool shown, string letter, string meaning)

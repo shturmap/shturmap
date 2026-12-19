@@ -297,19 +297,19 @@ public sealed partial class PictureFrameView : StackPanel
 /// <summary>A set's frames, two to a row, 8 DIP apart (§8, §10).</summary>
 public sealed partial class PictureRows : Grid
 {
-    public PictureRows(IEnumerable<PictureFrameView> frames)
+    public PictureRows(IEnumerable<PictureFrameView> frames, int columns = 2)
     {
         ColumnSpacing = 8;
         RowSpacing = 8;
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var c = 0; c < columns; c++)
+            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var i = 0;
         foreach (var frame in frames)
         {
-            if (i % 2 == 0)
+            if (i % columns == 0)
                 RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            SetRow(frame, i / 2);
-            SetColumn(frame, i % 2);
+            SetRow(frame, i / columns);
+            SetColumn(frame, i % columns);
             Children.Add(frame);
             i++;
         }

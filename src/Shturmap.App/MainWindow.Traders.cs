@@ -113,7 +113,10 @@ public sealed partial class MainWindow
         if (closeCards)
             _cards.CloseAll();
         // A picture shown larger closes first (docs/QUESTVIEW.md §10); in a raid then the quest details (§8).
-        else if (_questsChosen && _questDetails?.CloseLarger() == true)
+        else if (!ViewModel.InRaid && _questDetails?.CloseLarger() == true)
+            return;
+        // A step inside the pinned quest's pane goes back one; Esc never unpins (docs/QUESTVIEW.md §15).
+        else if (!ViewModel.InRaid && !_deskChosen && StepBack("esc"))
             return;
         else if (ViewModel.InRaid && EscapeRaidDetails())
             return;

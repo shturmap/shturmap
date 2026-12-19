@@ -38,8 +38,6 @@ public sealed partial class MainWindow
     // What the list and the details were last made of, so a snapshot that changed none of it changes nothing.
     private (GameData? Data, ItemSources? Sources, IReadOnlyDictionary<string, QuestStatus>? Quests, QuestFilter Filter, string Language, string Open)? _questsMadeOf;
     private QuestListView? _questsList;
-    private QuestDetailsPane? _questDetails;
-    private object? _questDetailsOf;
 
     // What the web was last made of, and the quest it was centred on (another quest centres it again).
     private object? _questWebOf;
@@ -59,7 +57,8 @@ public sealed partial class MainWindow
         QuestListRows.ChapterToggled += (chapter, open) => SetChapterOpen(chapter, open, "key");
         QuestListRows.UnlockAsked += unlock => Ask(QuestAsk.For(unlock), "unlock");
         QuestListRows.LaterToggled += ToggleLater;
-        QuestWebPane.Chosen += quest => ChooseQuest(quest, "tile");
+        // A tile clicked pins its quest, or unpins it where it is pinned (§15).
+        QuestWebPane.Chosen += quest => PinQuest(quest, "tile");
         QuestPanel.SizeChanged += (_, _) => ArrangeQuestBody();
         QuestRailFixed.SizeChanged += (_, _) => FitQuestRail();
         QuestListRows.SizeChanged += (_, _) => FitQuestRail();
@@ -122,6 +121,8 @@ public sealed partial class MainWindow
         PlaceInsideGrid();
         PlaceQuestNotes();
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
+        if (_snapshot is { } shown)
+            ShowPlanPane(shown);
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
         SlideQuests(_questsChosen, motion ?? QuestsMotion);
@@ -221,6 +222,7 @@ public sealed partial class MainWindow
         {
             _questsMode = s.Mode;
             _questChosen = null;
+            _paneSteps.Clear();
             _questFilter = QuestFilter.None;
             _questOpenChapters.Clear();
             QuestSearch.Text = "";
@@ -234,13 +236,17 @@ public sealed partial class MainWindow
         }
         if (s.Data is not { } data)
             return;
+        var pinned = _questChosen;
         _questChosen = Session.QuestList.Reconcile(_questChosen, data);
+        if (_questChosen != pinned)
+            _paneSteps.Clear();
         _questFilter = Session.QuestList.ReconcileFilter(_questFilter, data);
         // A story step chosen from anywhere opens its chapter (§3's build ruling, 2026-12-19).
         if (_questChosen is { } chosen && Session.QuestList.ChapterOf(data, chosen) is { } chapter)
             _questOpenChapters.Add(chapter);
         if (_questAsk is { } ask && !data.Tasks.ContainsKey(ask.QuestId))
             _questAsk = null;
+        ShowPlanPane(s);
         if (!_questsChosen)
             return;
         ShowQuestStrip(s);
@@ -262,8 +268,14 @@ public sealed partial class MainWindow
         QuestListRows.MotionOnLeave = QuestsMotion;
         QuestListRows.Show(_questsList, _questAnswer, _questChosen, fromPlayer, QuestsMotion);
         ShowAnswerHeader(fromPlayer && QuestsMotion);
+        var middle = QuestMiddleNow(data);
+        if (middle != _questMiddle || (_questChosen is null) != (QuestDetailsFrame.Visibility == Visibility.Collapsed))
+        {
+            _questMiddle = middle;
+            ArrangeQuestBody();
+        }
         ShowQuestWeb(s, motion: fromPlayer && QuestsMotion);
-        ShowQuestDetails(s, motion: fromPlayer && QuestsMotion);
+        ShowDetails(_questSlot, s, fromPlayer && QuestsMotion, quests: true);
         ShowQuestMap(s);
     }
 
@@ -274,7 +286,8 @@ public sealed partial class MainWindow
     private void RetellQuests()
     {
         _questsMadeOf = null;
-        _questDetailsOf = null;
+        _questSlot.Of = null;
+        _planSlot.Of = null;
         _questWebOf = null;
         _questAnswerOf = null;
         _questMapsOf = null;
@@ -291,14 +304,16 @@ public sealed partial class MainWindow
         if (_snapshot?.Data is not { } data || !data.Tasks.ContainsKey(questId))
             return;
         Study.Ui("quests.choose", ("quest", questId), ("how", how));
+        if (_questChosen != questId)
+            _paneSteps.Clear();
         _questChosen = questId;
         if (_snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
     }
 
     /// <summary>
-    /// A row clicked, Enter or Space (§3): its quest chosen. A story chapter's row also opens it; on the chosen chapter's
-    /// open row it closes it again (build ruling, 2026-12-19).
+    /// A row clicked, Enter or Space (§3): its quest pinned, or unpinned where it is pinned (§15). A story chapter's row
+    /// also opens it; on the chosen chapter's open row it closes it again (build ruling, 2026-12-19).
     /// </summary>
     private void OnQuestRowChosen(string questId)
     {
@@ -309,7 +324,7 @@ public sealed partial class MainWindow
             else if (_questChosen == questId)
                 _questOpenChapters.Remove(questId);
         }
-        ChooseQuest(questId, "row");
+        PinQuest(questId, "row");
     }
 
     /// <summary>
@@ -343,6 +358,8 @@ public sealed partial class MainWindow
         if (ViewModel.InRaid || _snapshot is not { Data: { } data } s || !data.Tasks.ContainsKey(questId))
             return;
         _cards.CloseAll();
+        if (_questChosen != questId)
+            _paneSteps.Clear();
         _questChosen = questId;
         // A shown answer stays until cleared, the filters under it as they are (§2, *View memory*, build ruling 2026-12-19).
         var answer = _questAsk is not null;
@@ -377,69 +394,22 @@ public sealed partial class MainWindow
         }
     }
 
-    // The details of the chosen quest: made again when the quest, the data or what it says changed; another quest's come
-    // in from 6 DIP below while the last one's fade where they stood (§12).
-    private void ShowQuestDetails(SessionSnapshot s, bool motion)
-    {
-        if (s.Data is not { } data || _questChosen is not { } quest || Session.QuestList.Details(data, s.Sources, s.Quests, quest, s.Ticks) is not { } details)
-        {
-            QuestDetailsHost.Children.Clear();
-            _questDetails = null;
-            _questDetailsOf = null;
-            return;
-        }
-        details = details with { Card = BuildCard(quest) ?? details.Card };
-        // While the quest stands as a row of the shown answer its needs and gates are said there, once (§7).
-        var inAnswer = _questAnswer?.Quests.Contains(quest) == true;
-        var chain = _questAnswer?.Chain ?? (IReadOnlySet<string>)new HashSet<string>();
-        var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code, inAnswer, string.Join(' ', chain.Order()));
-        // Its raid brief and the wiki's pictures of its places (§9, §10).
-        var brief = _session.QuestBrief(data, quest);
-        var shelf = _session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), inRaid: false);
-        if (_questDetails is { } shown && shown.Details.Card.QuestId == quest)
-        {
-            if (!Equals(_questDetailsOf, madeOf))
-                shown.Show(details, inAnswer, chain);
-            shown.ShowWiki(brief, shelf);
-            shown.ShowSources(_session.QuestSourcesOf(data, quest), _session.QuestSourcesNamed(data));
-            _questDetailsOf = madeOf;
-            return;
-        }
-        _questDetailsOf = madeOf;
-        var old = _questDetails;
-        var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf, _session.QuestSourcesOf(data, quest),
-            _session.QuestSourcesNamed(data)) { Motion = QuestsMotion };
-        pane.Chosen += q => ChooseQuest(q, "details");
-        pane.CardAsked += (anchor, q) => _cards.Click(anchor, new CardKey.Quest(q));
-        pane.Asked += (question, q) => Ask(question == QuestQuestion.Opens ? QuestAsk.Opens(q) : QuestAsk.Needs(q), "details");
-        _questDetails = pane;
-        // Keyboard focus in the old details goes to the new ones' scroller; none is taken from another pane (§7).
-        var focusInside = old is not null && FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && IsInside(focused, old);
-        // Another quest closes the last one's larger picture with it (§7).
-        old?.CloseLarger(focus: false);
-        QuestDetailsHost.Children.Add(pane);
-        if (old is not null)
-        {
-            old.IsHitTestVisible = false;
-            if (motion)
-                QuestMotion.Run(old, null, null, 0, 150, QuestMotion.Out, done: () => QuestDetailsHost.Children.Remove(old));
-            else
-                QuestDetailsHost.Children.Remove(old);
-        }
-        if (motion)
-        {
-            pane.Opacity = 0;
-            QuestMotion.Shift(pane).Y = 6;
-            QuestMotion.Run(pane, null, 0, 1, 180, QuestMotion.Out, delay: 60);
-        }
-        if (focusInside)
-            pane.Scroll.Focus(FocusState.Programmatic);
-    }
-
     // The web around the chosen quest (§5): made again when the quest, the data, its states, the search's matches or the
     // language changed. Another quest scrolls it to the middle where it must; its tiles travel as the player chose.
     private void ShowQuestWeb(SessionSnapshot s, bool motion)
     {
+        // Nothing pinned: the one line at the middle's top left; a quest with no links widens its details instead (§15).
+        QuestNothingPinned.Visibility = _questMiddle == Session.QuestMiddle.Empty ? Visibility.Visible : Visibility.Collapsed;
+        if (_questMiddle is Session.QuestMiddle.Empty or Session.QuestMiddle.Widened)
+        {
+            QuestMiddleHead.Children.Clear();
+            QuestMiddleHead.Visibility = Visibility.Collapsed;
+            _questMiddleOf = null;
+            QuestWebPane.Show(null, null, motion: false, centre: false);
+            _questWebOf = null;
+            _questWebChosen = null;
+            return;
+        }
         ShowMiddleHead();
         if (s.Data is not { } data || _questChosen is not { } quest)
         {
@@ -471,8 +441,10 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// The web and the details side by side, the details a column 440 DIP wide at the right behind a 1 DIP Line rule; in
-    /// a window narrower than 1100 DIP stacked, the web the upper 44 % and the details the lower 56 % (§5).
+    /// The middle and the pinned quest's pane (§15): side by side, the splitter and the pane at the right as wide as kept
+    /// and clamped to the room; in a window narrower than 1100 DIP stacked, the middle the upper 44 % and the pane the
+    /// lower 56 % behind a Line rule, without the splitter; widened across the middle's room for a quest with no quest
+    /// links; with nothing pinned, the middle alone.
     /// </summary>
     private void ArrangeQuestBody()
     {
@@ -483,30 +455,53 @@ public sealed partial class MainWindow
             _questMiddleOf = null;
             DispatcherQueue.TryEnqueue(ShowMiddleHead);
         }
-        var stacked = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
+        var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
         // Below 1100 DIP the header wraps: the catalogue's count takes a row of its own under the search (§4).
         Grid.SetRow(QuestCatalogue, stacked ? 1 : 0);
         Grid.SetColumn(QuestCatalogue, stacked ? 0 : 3);
         Grid.SetColumnSpan(QuestCatalogue, stacked ? 4 : 1);
         QuestCatalogue.HorizontalAlignment = stacked ? HorizontalAlignment.Left : HorizontalAlignment.Right;
         QuestCatalogue.TextAlignment = stacked ? TextAlignment.Left : TextAlignment.Right;
-        if (stacked)
+        var pinned = _questChosen is not null;
+        var widened = pinned && _questMiddle == Session.QuestMiddle.Widened;
+        QuestDetailsFrame.Visibility = pinned ? Visibility.Visible : Visibility.Collapsed;
+        QuestMiddle.Visibility = widened ? Visibility.Collapsed : Visibility.Visible;
+        QuestSplitter.Visibility = pinned && !widened && !stacked ? Visibility.Visible : Visibility.Collapsed;
+        Grid.SetColumnSpan(QuestDetailsFrame, widened ? 2 : 1);
+        Grid.SetRowSpan(QuestDetailsFrame, widened ? 2 : 1);
+        if (widened)
+        {
+            QuestDetailsColumn.Width = new GridLength(0);
+            QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
+            QuestDetailsRow.Height = new GridLength(0);
+            Grid.SetColumn(QuestDetailsFrame, 0);
+            Grid.SetRow(QuestDetailsFrame, 0);
+            QuestDetailsFrame.BorderThickness = new Thickness(0);
+        }
+        else if (!pinned)
+        {
+            QuestDetailsColumn.Width = new GridLength(0);
+            QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
+            QuestDetailsRow.Height = new GridLength(0);
+        }
+        else if (stacked)
         {
             QuestDetailsColumn.Width = new GridLength(0);
             QuestWebRow.Height = new GridLength(44, GridUnitType.Star);
             QuestDetailsRow.Height = new GridLength(56, GridUnitType.Star);
             Grid.SetColumn(QuestDetailsFrame, 0);
             Grid.SetRow(QuestDetailsFrame, 1);
+            QuestDetailsFrame.BorderBrush = Resource("LineBrush");
             QuestDetailsFrame.BorderThickness = new Thickness(0, 1, 0, 0);
         }
         else
         {
-            QuestDetailsColumn.Width = new GridLength(441);
+            QuestDetailsColumn.Width = new GridLength(PaneWidth.In(_paneWidth, MapPanel.ActualWidth) + QuestSplitter.Width);
             QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
             QuestDetailsRow.Height = new GridLength(0);
             Grid.SetColumn(QuestDetailsFrame, 1);
             Grid.SetRow(QuestDetailsFrame, 0);
-            QuestDetailsFrame.BorderThickness = new Thickness(1, 0, 0, 0);
+            QuestDetailsFrame.BorderThickness = new Thickness(0);
         }
     }
 

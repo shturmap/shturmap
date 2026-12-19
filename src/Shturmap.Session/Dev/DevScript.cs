@@ -92,7 +92,7 @@ public static class DevScript
             + "| trader [<trader's name or id>] | map <map's name>|all | filters clear "
             + "| scroll top|end|<dip> | details top|end|<dip> | tile <quest id or name> | focus <quest id or name> | web left|right|top|end|<x> <y> | esc "
             + "| pointer on|off | ask needs|opens [<quest id or name>] | ask kappa | ask unlock [<n>] | answer clear | later | done | graph first|goal "
-            + "| picture <n>|close: "
+            + "| picture <n>|close | pin <quest id or name> | unpin: "
             + "the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
             + "a quest chosen as a click on its row does; card, a quest card's IN THE QUEST WEB → clicked (the filters that would hide it cleared, its row focused); "
             + "search, the words typed into its field (alone, the field emptied); chip, a filter clicked; trader, a portrait clicked (alone, the trader filter lifted); "
@@ -103,7 +103,12 @@ public static class DevScript
             + "map, the map menu's choice (all, All maps); filters clear, Clear filters clicked; ask, a question asked: What do I still need? or What does "
             + "it open? for the quest (alone, the chosen one), Kappa's What's left?, an unlock row's What do I still need? (the n-th, from 1); answer clear, "
             + "Clear answer clicked; later, Show or Hide later quests clicked; done, the goal graph's done quests shown or folded; graph, First steps or Go to "
-            + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture shown larger, or the larger one closed (§10)",
+            + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture shown larger, or the larger one closed (§10); "
+            + "pin, a click on the quest as a row's, a marker's or a tile's pins it (on the pinned one, unpins it; §15); unpin, the pane's Unpin",
+        ["pane"] = "width <dip> | step <quest or item, id or name> | back | crumb <n> | unpin: the pinned quest's pane (docs/QUESTVIEW.md §15) "
+            + "in Plan or Quests: width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
+            + "or an item in the pane clicked, its element opened as a step; back, ← Back; crumb, the breadcrumb's n-th part clicked (0, the pinned "
+            + "quest); unpin, Unpin",
         ["raid"] = "pin|book <quest id or name> | tab <n> | unpin | close | esc | open | done | picture <n>|close: the raid's quest details "
             + "(docs/QUESTVIEW.md §8) as the player drives them: Pin (or a strip tab, the n-th from 1, or the raid card's book) pins that quest and "
             + "opens them; unpin, Unpin; close, Close details; esc, Esc as the window takes it; open, Quest details on the map; done, the done "
@@ -157,7 +162,8 @@ public static class DevScript
         "show" or "plan" or "esc" => step.Args.Count <= 1,
         "choose" or "card" or "tile" or "focus" or "open" or "close" => step.Args.Count >= 2,
         "search" or "trader" => true,
-        "story" => step.Args.Count == 1,
+        "story" or "unpin" => step.Args.Count == 1,
+        "pin" => step.Args.Count >= 2,
         "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "couldstart" or "done" or "kappa",
         "map" => step.Args.Count >= 2,
         "filters" or "answer" => step.Args.Count == 2 && step.Arg(1).Equals("clear", StringComparison.OrdinalIgnoreCase),
@@ -177,6 +183,16 @@ public static class DevScript
             || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k >= 1),
         "web" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "left" or "right" or "top" or "end"
             || step.Args.Count == 3 && step.Args.Skip(1).All(a => double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
+        _ => false,
+    };
+
+    /// <summary>Whether a <c>pane</c> step reads: a known act with what it takes.</summary>
+    public static bool PaneReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "width" => step.Args.Count == 2 && double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var w) && w > 0,
+        "crumb" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out _),
+        "step" => step.Args.Count >= 2,
+        "back" or "unpin" => step.Args.Count == 1,
         _ => false,
     };
 
@@ -566,7 +582,13 @@ public static class DevScript
             {
                 errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, open|close <chapter>, "
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
-                    + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal or picture <n>|close");
+                    + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal, picture <n>|close, "
+                    + "pin <quest> or unpin");
+                continue;
+            }
+            if (verb == "pane" && !PaneReads(step))
+            {
+                errors.Add($"line {i + 1}: 'pane' takes width <dip>, step <quest or item>, back, crumb <n> or unpin");
                 continue;
             }
             if (verb == "raid" && !RaidReads(step))

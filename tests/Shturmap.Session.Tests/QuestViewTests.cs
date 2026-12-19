@@ -208,11 +208,70 @@ public class QuestViewTests
         var data = Data();
 
         Assert.Equal("q5", QuestList.Reconcile("q5", data));
-        Assert.Equal("q1", QuestList.Reconcile("q-gone", data));
-        Assert.Equal("q1", QuestList.Reconcile(null, data));
+        // Nothing is pinned for the player (§15): a quest the data lost, or none, leaves none chosen.
+        Assert.Null(QuestList.Reconcile("q-gone", data));
+        Assert.Null(QuestList.Reconcile(null, data));
         Assert.Null(QuestList.Reconcile("q5", null));
         Assert.Null(QuestList.ReconcileFilter(new QuestFilter(new HashSet<QuestChip>(), "t-gone", ""), data).Trader);
         Assert.Equal(Vera, QuestList.ReconcileFilter(new QuestFilter(new HashSet<QuestChip>(), Vera, ""), data).Trader);
+    }
+
+    [Fact]
+    public void A_click_pins_the_quest_unpins_it_again_and_another_replaces_it()
+    {
+        // One pin for Plan and Quests (§15): the same value whichever view the click came from.
+        string? pinned = null;
+
+        pinned = QuestPin.Click(pinned, "q1");
+        Assert.Equal("q1", pinned);
+        pinned = QuestPin.Click(pinned, "q4");
+        Assert.Equal("q4", pinned);
+        pinned = QuestPin.Click(pinned, "q4");
+        Assert.Null(pinned);
+    }
+
+    [Fact]
+    public void A_quest_has_links_where_it_needs_a_known_quest_or_one_needs_it()
+    {
+        var data = Data();
+
+        // Cold Storage needs nothing and opens Dry Archive and Open Tide; Night Shift needs Iron Lung and opens nothing.
+        Assert.True(QuestPin.HasLinks(data, "q1"));
+        Assert.True(QuestPin.HasLinks(data, "q5"));
+        // Paper Ground stands alone.
+        Assert.False(QuestPin.HasLinks(data, "q7"));
+        Assert.False(QuestPin.HasLinks(data, "q-gone"));
+        // A need the data lacks is no link: it has no tile in the web.
+        var lone = new GameData
+        {
+            Mode = data.Mode, Language = data.Language, Maps = data.Maps, Traders = data.Traders, ItemNames = data.ItemNames,
+            MapDefinitions = [], CheckedAt = data.CheckedAt,
+            Tasks = new Dictionary<string, ApiTask> { ["q8"] = Quest("q8", "Salt Road", Vera, 3, needs: [new("q-missing", ["complete"])]) },
+        };
+        Assert.False(QuestPin.HasLinks(lone, "q8"));
+    }
+
+    [Theory]
+    // pinned, pictures open, a branching answer, a map chosen, links → the middle (§15, the first that holds).
+    [InlineData("q1", true, true, true, true, QuestMiddle.Pictures)]
+    [InlineData("q1", false, true, true, true, QuestMiddle.Graph)]
+    [InlineData(null, false, true, false, false, QuestMiddle.Graph)]
+    [InlineData("q1", false, false, true, true, QuestMiddle.Map)]
+    [InlineData(null, false, false, true, false, QuestMiddle.Map)]
+    [InlineData(null, false, false, false, false, QuestMiddle.Empty)]
+    [InlineData("q1", false, false, false, true, QuestMiddle.Web)]
+    [InlineData("q7", false, false, false, false, QuestMiddle.Widened)]
+    public void The_middle_shows_the_first_that_holds(string? pinned, bool pictures, bool branches, bool map, bool links, QuestMiddle middle) =>
+        Assert.Equal(middle, QuestPin.Middle(pinned, pictures, branches, map, links));
+
+    [Fact]
+    public void A_straight_answer_keeps_the_web_with_links_and_widens_the_details_without()
+    {
+        var data = Data();
+
+        // A straight answer is no branching graph: the quest's links decide (§15).
+        Assert.Equal(QuestMiddle.Web, QuestPin.Middle("q5", false, false, false, QuestPin.HasLinks(data, "q5")));
+        Assert.Equal(QuestMiddle.Widened, QuestPin.Middle("q7", false, false, false, QuestPin.HasLinks(data, "q7")));
     }
 
     [Fact]

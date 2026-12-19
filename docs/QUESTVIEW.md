@@ -85,6 +85,18 @@ middle; optional global hotkeys. §15 to §17 bind, and where they and §§1–1
 marked **Replaced by §15** (or §16, §17). **Search with suggestions and story progress from screenshots** (owner,
 2026-12-19, specified without a mock-up): §18 and §19. Their texts are in §20.
 
+**Built: one quest's details everywhere, slice A** *(build ruling, 2026-12-19)*: §15's pane in Plan and Quests with its
+band, Unpin, splitter and `details.width`, the stacked form below 1100 DIP, click to pin, unpin and replace, the steps
+with their breadcrumb, ← Back, Alt+Left and Esc, one pin for Plan and Quests, Quests' middle (the line with nothing
+pinned, the web around a linked quest, the widened details), ticks and notes in the pane, `In the quest web →` in Plan's
+pane, preview cards on Quests' rows, the pinned row's `Pinned`. Rulings made in building: Plan's rail rows take no
+keyboard focus today, so there a click pins (Enter and Space pin on Quests' rows and tiles); a click on any tile, the
+web's included, pins or unpins as the goal graph's do; Left on the splitter widens the pane (the splitter moves left),
+Right narrows it; an item opened as a step shows its item card in the pane; a question asked in Plan's pane opens Quests
+with its answer; in Plan's stacked form the map keeps the room its buttons and floors take, the pane giving way. Not yet
+built: the preview card with the element's content (the brief, Needs and the pictures; §15, *Its content*): the card
+keeps today's content.
+
 ## 1. What it is, and why
 
 - **An exception beside §1's three questions** (owner, 2026-12-11; approved 2026-12-12): players plan by quest lines,

@@ -120,6 +120,10 @@ public sealed class CardStack
             stack.Exit(source);
     }
 
+    /// <summary>Whether resting on something outside the cards that shows this key opens no card (the pinned quest out
+    /// of a raid: its pane shows it).</summary>
+    public Func<CardKey, bool>? Suppress { get; set; }
+
     /// <summary>A card was created (the website demo puts its drawn pointer back on top).</summary>
     public event Action<FrameworkElement>? CardOpened;
 
@@ -138,6 +142,9 @@ public sealed class CardStack
     /// <summary>The pointer rests on something outside the cards, e.g. a map marker, at <paramref name="anchor"/>.</summary>
     public void Enter(object source, CardKey? key, Rect anchor, int level = -1)
     {
+        // A key the window shows elsewhere opens no card from outside the cards (the pinned quest, docs/QUESTVIEW.md §15).
+        if (level < 0 && key is not null && Suppress?.Invoke(key) == true)
+            key = null;
         _source = source;
         _sourceKey = key;
         _sourceLevel = level;

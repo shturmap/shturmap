@@ -1816,6 +1816,17 @@
 
       <!-- The map. -->
       <Grid x:Name="MapPanel" Grid.Column="1">
+        <!-- The pinned quest's pane at the right of Plan (docs/QUESTVIEW.md §15): column 1 (the splitter and the pane) or,
+             in a window narrower than 1100 DIP, row 1 under the map; both empty while nothing is pinned or Plan isn't up
+             (MainWindow.Pane, ArrangePlanPane). Everything else stands in the map's cell. -->
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" />
+          <RowDefinition x:Name="PlanPaneRow" Height="Auto" />
+        </Grid.RowDefinitions>
         <controls:MapView x:Name="Map" />
 
         <!-- The stash desk, in the map's place out of a raid (docs/DESIGN.md §4, *The stash desk*; Controls.DeskBoard). The
@@ -1864,8 +1875,8 @@
                44 %, the details the lower 56 % (docs/QUESTVIEW.md §5; MainWindow.Quests, ArrangeQuestBody). -->
           <Grid x:Name="QuestBody" Grid.Row="1">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition x:Name="QuestDetailsColumn" Width="441" />
+              <ColumnDefinition x:Name="QuestMiddleColumn" Width="*" />
+              <ColumnDefinition x:Name="QuestDetailsColumn" Width="446" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
               <RowDefinition x:Name="QuestWebRow" Height="*" />
@@ -1880,10 +1891,20 @@
               </Grid.RowDefinitions>
               <StackPanel x:Name="QuestMiddleHead" Padding="18,14,18,6" Spacing="4" Visibility="Collapsed" />
               <controls:QuestWebView x:Name="QuestWebPane" Grid.Row="1" />
+              <!-- Nothing pinned (docs/QUESTVIEW.md §15, *The middle in Quests*): one line at the middle's top left. -->
+              <TextBlock x:Name="QuestNothingPinned" Grid.RowSpan="2" Text="{x:Bind local:ViewTexts.QuestsNothingPinned}" Style="{StaticResource NoteText}"
+                         Margin="18,14,18,0" TextWrapping="Wrap" VerticalAlignment="Top" Visibility="Collapsed" />
             </Grid>
-            <Border x:Name="QuestDetailsFrame" Grid.Column="1" Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
-              <Grid x:Name="QuestDetailsHost" />
-            </Border>
+            <!-- The splitter and the pinned quest's pane (§15): side by side at the right; under the middle below 1100 DIP,
+                 without the splitter; across the middle and its own room, widened, for a quest with no quest links. -->
+            <Grid x:Name="QuestDetailsFrame" Grid.Column="1">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <controls:PaneSplitter x:Name="QuestSplitter" />
+              <controls:PinnedPane x:Name="QuestPinPane" Grid.Column="1" />
+            </Grid>
           </Grid>
         </Grid>
 
@@ -2209,6 +2230,17 @@
           </HyperlinkButton>
           <TextBlock Text="{x:Bind ViewModel.Attribution, Mode=OneWay}" Style="{StaticResource NoteText}" FontSize="11" />
         </StackPanel>
+
+        <!-- Plan's pinned quest (docs/QUESTVIEW.md §15): the splitter and the pane at the map's right, the map narrowing to
+             make room; under the map below 1100 DIP (MainWindow.Pane). -->
+        <Grid x:Name="PlanPaneFrame" Grid.Column="1" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition x:Name="PlanPaneColumn" Width="440" />
+          </Grid.ColumnDefinitions>
+          <controls:PaneSplitter x:Name="PlanSplitter" />
+          <controls:PinnedPane x:Name="PlanPinPane" Grid.Column="1" />
+        </Grid>
       </Grid>
     </Grid>
 

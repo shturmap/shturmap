@@ -29,6 +29,9 @@ public sealed partial class QuestDetailsPane : UserControl
     {
         Take(details, inAnswer, chain);
         InitializeComponent();
+        // No longer than the session keeps: it would cut the rest (QuestNotes).
+        NoteField.MaxLength = QuestNotes.MaxLength;
+        ShowNotes();
         _differences = differences ?? [];
         SourcesSection.Visibility = sourcesLine ? Visibility.Visible : Visibility.Collapsed;
         TakeWiki(brief, shelf ?? PictureShelf.None);
@@ -149,7 +152,7 @@ public sealed partial class QuestDetailsPane : UserControl
                 view.Opened += OpenLarger;
                 return view;
             });
-            slot.Children.Add(new PictureRows(frames));
+            slot.Children.Add(new PictureRows(frames, _widened ? 3 : 2));
         }
         slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
     }
@@ -261,6 +264,93 @@ public sealed partial class QuestDetailsPane : UserControl
     {
         Take(details, inAnswer, chain);
         Bindings.Update();
+        ShowNotes();
+    }
+
+    private bool _widened;
+
+    /// <summary>
+    /// Widened into Quests' middle for a quest with no quest links (docs/QUESTVIEW.md §15, *The middle in Quests*): one
+    /// column at most 900 DIP wide, centred, picture thumbnails in rows of up to three; else at most 720 from the left,
+    /// two to a row.
+    /// </summary>
+    public bool Widened
+    {
+        get => _widened;
+        set
+        {
+            if (_widened == value)
+                return;
+            _widened = value;
+            Body.MaxWidth = value ? 900 : 720;
+            Body.HorizontalAlignment = value ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            _slots.RemoveAll(slot => !slot.IsLoaded);
+            foreach (var slot in _slots)
+                Fill(slot);
+        }
+    }
+
+    /// <summary>Whether its foot offers In the quest web → (outside Quests, §15).</summary>
+    public bool OffersWeb
+    {
+        get => WebLink.Visibility == Visibility.Visible;
+        set => WebLink.Visibility = value ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    /// <summary>In the quest web → clicked: its quest.</summary>
+    public event Action<string>? WebAsked;
+
+    /// <summary>A note written in the field: the quest and the words, for the session to add.</summary>
+    public event Action<string, string>? NoteAdded;
+
+    /// <summary>A note's × clicked: its id, for the session to delete.</summary>
+    public event Action<string>? NoteDeleted;
+
+    private void OnWebClick(object sender, RoutedEventArgs e)
+    {
+        Study.Ui("card.questview", ("quest", Details.Card.QuestId), ("from", "pane"));
+        WebAsked?.Invoke(Details.Card.QuestId);
+    }
+
+    private IReadOnlyList<QuestNote>? _shownNotes;
+
+    // NOTES as on a held quest card (DESIGN.md, "Quest cards", *Notes*): the rows made again only when the notes changed;
+    // the field never made again, so what is typed in it and its focus stay while the details follow the session.
+    private void ShowNotes()
+    {
+        var notes = Details.Card.Notes;
+        if (_shownNotes is not null && (ReferenceEquals(notes, _shownNotes) || notes.Count + _shownNotes.Count == 0))
+            return;
+        var added = _shownNotes is not null && notes.Count > _shownNotes.Count;
+        _shownNotes = notes;
+        NoteRows.ItemsSource = notes.Select(n => new NoteRow(n.Id, QuestCards.NoteStamp(n.At), n.Text, Visibility.Visible)).ToList();
+        if (added && NoteField.FocusState != FocusState.Unfocused)
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => NoteField.StartBringIntoView());
+    }
+
+    // Enter adds the note and empties the field, Shift+Enter breaks the line, Esc clears the field (as on the card).
+    private void OnNoteKeyDown(object sender, KeyRoutedEventArgs e)
+    {
+        if (e.Key == Windows.System.VirtualKey.Escape)
+        {
+            NoteField.Text = "";
+            e.Handled = true;
+        }
+        else if (e.Key == Windows.System.VirtualKey.Enter
+                 && !Microsoft.UI.Input.InputKeyboardSource.GetKeyStateForCurrentThread(Windows.System.VirtualKey.Shift).HasFlag(Windows.UI.Core.CoreVirtualKeyStates.Down))
+        {
+            e.Handled = true;
+            if (string.IsNullOrWhiteSpace(NoteField.Text))
+                return;
+            NoteAdded?.Invoke(Details.Card.QuestId, NoteField.Text);
+            NoteField.Text = "";
+        }
+    }
+
+    private void OnNoteDeleteClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: NoteRow row })
+            NoteDeleted?.Invoke(row.Id);
     }
 
     private void OnAskNeeds(object sender, RoutedEventArgs e) => Asked?.Invoke(QuestQuestion.Needs, Details.Card.QuestId);

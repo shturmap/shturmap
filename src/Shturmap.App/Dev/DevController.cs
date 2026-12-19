@@ -505,9 +505,14 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 // The quest view (docs/QUESTVIEW.md): shown, a quest chosen, a card's link, the search, a filter, a scroll, a
                 // tile in the web clicked or focused, the web scrolled.
                 var questsArg = step.Args.Count > 1 ? string.Join(' ', step.Args.Skip(1)) : "";
-                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" or "open" or "close" ? QuestNamed(questsArg)
+                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" or "open" or "close" or "pin" ? QuestNamed(questsArg)
                     : step.Arg(0).Equals("ask", StringComparison.OrdinalIgnoreCase) && step.Args.Count > 2 ? QuestNamed(string.Join(' ', step.Args.Skip(2))) : null;
                 Say(window.DevQuests(step.Arg(0, "show").ToLowerInvariant(), questsArg, questsQuest));
+                break;
+            case "pane":
+                // The pinned quest's pane (docs/QUESTVIEW.md §15): its width, a step, Back, a breadcrumb's part, Unpin.
+                var paneArg = string.Join(' ', step.Args.Skip(1));
+                Say(window.DevPane(step.Arg(0).ToLowerInvariant(), paneArg, QuestNamed(paneArg)));
                 break;
             case "raid":
                 // The raid's quest details (docs/QUESTVIEW.md §8): pinned, a tab, Unpin, Close details, Esc, Quest details,

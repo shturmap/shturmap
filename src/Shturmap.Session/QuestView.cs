@@ -338,11 +338,11 @@ public static class QuestList
         : view.FirstMatch ?? chosen;
 
     /// <summary>
-    /// The quest chosen when the data changed (§2, *View memory*): the one chosen while the data still has it, else the
-    /// first quest in the catalogue's order; none without a catalogue.
+    /// The quest chosen when the data changed (§2, *View memory*): the one chosen (pinned, §15) while the data still has
+    /// it, else none; none without a catalogue. **Replaced by §15**: no longer the catalogue's first quest.
     /// </summary>
     public static string? Reconcile(string? chosen, GameData? data) =>
-        data is null ? null : chosen is not null && data.Tasks.ContainsKey(chosen) ? chosen : data.Tasks.Keys.FirstOrDefault();
+        data is not null && chosen is not null && data.Tasks.ContainsKey(chosen) ? chosen : null;
 
     /// <summary>A trader filter whose trader the data no longer has lets go, and so does a map it no longer has (§2,
     /// *View memory*).</summary>
@@ -799,4 +799,54 @@ public static class QuestList
         parts.AddRange(unlockNames);
         return string.Join('\n', parts);
     }
+}
+
+/// <summary>What Quests' middle shows (docs/QUESTVIEW.md §15, *The middle in Quests*): the first that holds.</summary>
+public enum QuestMiddle
+{
+    /// <summary>A quest's pictures, open over the middle (§16).</summary>
+    Pictures,
+
+    /// <summary>An answer that branches or joins: its goal graph (§6).</summary>
+    Graph,
+
+    /// <summary>A map chosen in the map menu (§3): that map.</summary>
+    Map,
+
+    /// <summary>Nothing pinned: one line at its top left.</summary>
+    Empty,
+
+    /// <summary>A pinned quest with quest links: the web around it (§5), under §6's words where a straight answer shows.</summary>
+    Web,
+
+    /// <summary>A pinned quest with no quest links: the details widen into the middle.</summary>
+    Widened,
+}
+
+/// <summary>
+/// The pinned quest (docs/QUESTVIEW.md §15, owner, 2026-12-19): out of a raid a click on a quest pins it into the pane at
+/// the right of Plan and of Quests, a click on the pinned quest unpins it, another quest replaces it. One pin for Plan and
+/// Quests, kept in the view's memory; a restart or a mode change starts with none. It is Quests' chosen quest.
+/// </summary>
+public static class QuestPin
+{
+    /// <summary>The pin after a click on <paramref name="quest"/>: none where it was pinned, else that quest.</summary>
+    public static string? Click(string? pinned, string quest) => pinned == quest ? null : quest;
+
+    /// <summary>Whether a quest has quest links: it needs a quest the data has, or a quest needs it (§15; the web's
+    /// tiles, a need the data lacks being no tile).</summary>
+    public static bool HasLinks(GameData data, string questId) =>
+        data.Tasks.TryGetValue(questId, out var task)
+        && ((task.TaskRequirements ?? []).Any(r => r.Task != questId && data.Tasks.ContainsKey(r.Task))
+            || data.Tasks.Values.Any(t => t.Id != questId && (t.TaskRequirements ?? []).Any(r => r.Task == questId)));
+
+    /// <summary>Quests' middle (§15): pictures open, a branching answer's graph, a chosen map, the line with nothing
+    /// pinned, the web around a pinned quest with links, else the widened details.</summary>
+    public static QuestMiddle Middle(string? pinned, bool pictures, bool branches, bool map, bool links) =>
+        pictures ? QuestMiddle.Pictures
+        : branches ? QuestMiddle.Graph
+        : map ? QuestMiddle.Map
+        : pinned is null ? QuestMiddle.Empty
+        : links ? QuestMiddle.Web
+        : QuestMiddle.Widened;
 }

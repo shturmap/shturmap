@@ -147,6 +147,14 @@ public sealed partial class MainWindow
                 else if (_questDetails is null || !_questDetails.OpenPicture(int.Parse(arg, CultureInfo.InvariantCulture)))
                     return $"quests picture {arg}: no such picture in the details";
                 break;
+            case "pin":
+                if (quest is null)
+                    return $"quests pin {arg}: no such quest";
+                PinQuest(quest, "dev");
+                break;
+            case "unpin":
+                Unpin("dev");
+                break;
             case "graph":
                 if (_questAnswer is not { Graph: { Straight: false } graph })
                     return $"quests graph {arg}: no goal graph";
@@ -159,6 +167,42 @@ public sealed partial class MainWindow
         var line = $"quests {act} {arg}".TrimEnd() + $": {State}, chosen {_questChosen ?? "none"}, "
             + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} search \"{_questFilter.Search}\", "
             + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, {DevAnswer()}, web {DevWeb()}";
+        AppLog.Info("Developer view: " + line);
+        return line;
+    }
+
+    /// <summary>One "pane" step (docs/QUESTVIEW.md §15): what was done, for the developer view's lines and the app log.</summary>
+    internal string DevPane(string act, string arg, string? quest)
+    {
+        if (_snapshot?.Data is not { } data)
+            return "pane: no game data yet";
+        switch (act)
+        {
+            case "width":
+                SetPaneWidth(Rules.PaneWidth.In(double.Parse(arg, NumberStyles.Float, CultureInfo.InvariantCulture), MapPanel.ActualWidth), final: true);
+                break;
+            case "step":
+                var item = quest is null
+                    ? data.ItemNames.FirstOrDefault(n => n.Key == arg || n.Value.Equals(arg, StringComparison.OrdinalIgnoreCase)).Key
+                      ?? data.ItemNames.FirstOrDefault(n => n.Value.Contains(arg, StringComparison.OrdinalIgnoreCase)).Key
+                    : null;
+                if (quest is null && item is null)
+                    return $"pane step {arg}: no such quest or item";
+                Step(quest is not null ? new Controls.CardKey.Quest(quest) : new Controls.CardKey.Item(item!), "dev");
+                break;
+            case "back":
+                StepBack("dev");
+                break;
+            case "crumb":
+                StepBack("dev", int.Parse(arg, CultureInfo.InvariantCulture));
+                break;
+            case "unpin":
+                Unpin("dev");
+                break;
+        }
+        var plan = PlanPaneShown ? PlanPinPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
+        var line = $"pane {act} {arg}".TrimEnd() + $": {State}, pinned {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
+            + $"width {Rules.PaneWidth.Format(_paneWidth)} kept, Plan's {plan}, Quests' middle {_questMiddle}";
         AppLog.Info("Developer view: " + line);
         return line;
     }
