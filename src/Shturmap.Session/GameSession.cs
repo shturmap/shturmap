@@ -1480,12 +1480,12 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 if (!item.IsReplay)
                 {
                     var task = _data?.Tasks.GetValueOrDefault(quest.QuestId);
-                    var name = task?.Name;
+                    var name = task is not null && _data is { } named ? QuestList.Named(named, task) : null;
                     Study.Game("quest", ("id", quest.QuestId), ("name", name), ("state", quest.Status));
                     // A completion gets the QUEST COMPLETE cue (owner, 2026-10-07: "For completed quests, also make a
                     // nice animation"); a start or a failure the one-line notice.
                     if (quest.Status == QuestLogStatus.Completed && task is not null && _data is { } data)
-                        Announce(new ViewCue(CueKind.QuestComplete, task.Name, Completed: Completion(data, task)));
+                        Announce(new ViewCue(CueKind.QuestComplete, QuestList.Named(data, task), Completed: Completion(data, task)));
                     else if (name is not null)
                         Say(quest.Status switch { QuestLogStatus.Started => SessionTexts.QuestStarted(quest: name), QuestLogStatus.Completed => SessionTexts.QuestCompleted(quest: name), _ => SessionTexts.QuestFailed(quest: name) });
                 }
@@ -1998,7 +1998,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         _quests = ResolveQuests(
             _store.Load(_mode).Where(o => o.Source is ObservationSource.Log).ToList(),
             id => tasks?.GetValueOrDefault(id)?.TaskRequirements?.Select(r => new QuestRequirement(r.Task, r.Status ?? [])) ?? [],
-            id => tasks?.GetValueOrDefault(id)?.Name ?? id);
+            id => _data is { } named ? QuestList.Named(named, id) : id);
         var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToList();
         PrefetchQuestPictures(active);
         // A picked quest the log reports completed or failed has nothing left to do: it leaves the picks by itself.

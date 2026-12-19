@@ -10,7 +10,7 @@ namespace Shturmap.Session;
 /// <summary>How far a story chapter's last reading can be trusted (docs/QUESTVIEW.md §19, *Freshness of a chapter*).</summary>
 public enum StoryFreshness
 {
-    /// <summary>No reading: "Not read yet: open the chapter in the game and take a screenshot."</summary>
+    /// <summary>No reading: "Not read yet"</summary>
     NotRead,
 
     /// <summary>Since its screenshot no raid ended, no story-related log event came and fewer than 7 days passed.</summary>
@@ -31,7 +31,7 @@ public sealed record StoryChapterState(StoryFreshness Freshness, StoryRecord? Re
 {
     public static StoryChapterState NotRead { get; } = new(StoryFreshness.NotRead, null, TimeSpan.Zero, 0, false);
 
-    /// <summary>"From your screenshot · 2 h", "From your screenshot · 2 h · 3 raids since", or "Not read yet: …" (§19).</summary>
+    /// <summary>"From your screenshot · 2 h", "From your screenshot · 2 h · 3 raids since", or "Not read yet" (§19).</summary>
     public string Line => Freshness switch
     {
         StoryFreshness.NotRead => SessionTexts.StoryNotRead,

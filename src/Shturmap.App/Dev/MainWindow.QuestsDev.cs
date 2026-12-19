@@ -284,6 +284,13 @@ public sealed partial class MainWindow
             case "unpin":
                 Unpin("dev");
                 break;
+            case "items":
+                var lists = (_questDetails?.ItemChoices() ?? []).ToList();
+                var nth = arg.Length == 0 ? 1 : int.Parse(arg, CultureInfo.InvariantCulture);
+                if (nth > lists.Count)
+                    return $"pane items {arg}: the details have {lists.Count} Show the items links";
+                lists[nth - 1].Toggle();
+                break;
         }
         var plan = PlanPaneShown ? PlanPinPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
         var line = $"pane {act} {arg}".TrimEnd() + $": {State}, pinned {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "

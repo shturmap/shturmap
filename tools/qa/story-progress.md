@@ -36,9 +36,9 @@ Every still: QUESTS up with the Story button held, STORY alone in the list; no l
 scroller included; the app log has no WARN or ERROR line.
 
 - `never-read`: the head "STORY · 10 NOT READ YET" (the corrections file's chapters), under it in Muted "To update a
-  chapter, open it in the game's story screen and take a screenshot."; each chapter's row "n steps" and "Not read yet:
-  open the chapter in the game and take a screenshot." under its name, no state mark.
-- `chapter-not-read`: The Labyrinth chosen; its details' state line NOT READ YET: …, its parts' chips with no word under
+  chapter, open it in the game's story screen and take a screenshot."; each chapter's row "n steps" and "Not read yet"
+  under its name, no state mark.
+- `chapter-not-read`: The Labyrinth chosen; its details' state line "Not read yet", its parts' chips with no word under
   them.
 - `reading`: the notice "The Labyrinth: part 4 done, part 1 now active" and on its second line "Part 5 couldn't be read;
   it keeps its last state.", with UNDO; the head "STORY · 1 UP TO DATE · 9 NOT READ YET"; the chapter's row and details
@@ -54,9 +54,16 @@ scroller included; the app log has no WARN or ERROR line.
   block of its own.
 - `stale`: The Labyrinth chosen: its state line gone, the block alone under "Story"; part 1 Done, part 2 Probably active,
   parts 3 to 5 with no word (never read).
+- `log-started`: the notice "Tour · part 5: started", the part named by its chapter and number, never ": started"
+  with no name.
 - `drift`: Tour chosen after part 5 started in the log: the block says POSSIBLY OUT OF DATE, the line, and "The game shows
   progress your last screenshot doesn't: take a new one."; part 4 Done with the check ("Done (a later quest shows it)"
   under its chip), part 5 Active with the amber square (the log's).
+- `many-items`: Tour · part 4 pinned: its objective "Hand over 5 of these 38 items, found in raid", under it the amber
+  link SHOW THE ITEMS, no item names in the line; part 5's "Hand over 2 of these 172 items, found in raid" likewise
+  in the chapter's parts. An objective of three items or fewer names them, joined with "or".
+- `many-items-open`: the link reads HIDE THE ITEMS and the 38 item names stand under it, one to a line, wrapping inside
+  the pane; no sideways scroller.
 - `failed`, `unknown`: the notice "Couldn't read the story chapter in your screenshot. Take it again with the whole list of
   parts in view.", without UNDO; nothing else changed.
 - `overview`: the head "STORY · 1 UP TO DATE · 1 POSSIBLY OUT OF DATE · 8 NOT READ YET".

@@ -109,10 +109,10 @@ public static class DevScript
             + "plansearch, Plan shown and the words typed into the search field at the top of its rail (alone, the field emptied); suggestion, the n-th "
             + "row of the search's suggestions clicked (from 1, heads not counted) or the first item's, map's, quest's or trader's, or Down, Up, Enter, Tab or Esc pressed in the field they stand under "
             + "(§18); token clear, the item token's × clicked",
-        ["pane"] = "width <dip> | step <quest or item, id or name> | back | crumb <n> | unpin: the pinned quest's pane (docs/QUESTVIEW.md §15) "
+        ["pane"] = "width <dip> | step <quest or item, id or name> | back | crumb <n> | unpin | items [<n>]: the pinned quest's pane (docs/QUESTVIEW.md §15) "
             + "in Plan or Quests: width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
             + "or an item in the pane clicked, its element opened as a step; back, ← Back; crumb, the breadcrumb's n-th part clicked (0, the pinned "
-            + "quest); unpin, Unpin",
+            + "quest); unpin, Unpin; items, the n-th Show the items link in the shown details clicked (from 1, 1 without one)",
         ["hotkey"] = "on | off | <action> | refuse <action> | start | record <action> [<combination>] | reset <action> | game [<key> ...] "
             + "| settings [close]: the optional global hotkeys (docs/QUESTVIEW.md §17), never asked of Windows in a script: every "
             + "combination counts as registered but those refused here. on and off, settings' tick; <action> (previous, next, pin, "
@@ -225,6 +225,7 @@ public static class DevScript
         "crumb" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out _),
         "step" => step.Args.Count >= 2,
         "back" or "unpin" => step.Args.Count == 1,
+        "items" => step.Args.Count == 1 || step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0,
         _ => false,
     };
 
@@ -666,7 +667,7 @@ public static class DevScript
             }
             if (verb == "pane" && !PaneReads(step))
             {
-                errors.Add($"line {i + 1}: 'pane' takes width <dip>, step <quest or item>, back, crumb <n> or unpin");
+                errors.Add($"line {i + 1}: 'pane' takes width <dip>, step <quest or item>, back, crumb <n>, unpin or items [<n>]");
                 continue;
             }
             if (verb == "raid" && !RaidReads(step))

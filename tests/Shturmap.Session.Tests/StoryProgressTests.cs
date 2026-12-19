@@ -154,7 +154,7 @@ public class StoryProgressTests
         // Not read: the line alone, no part word.
         var unread = View(null, Shot).Note(Data(), none, Data().Tasks["p2"])!;
         Assert.Null(unread.Part);
-        Assert.Equal("Not read yet: open the chapter in the game and take a screenshot.", unread.State);
+        Assert.Equal("Not read yet", unread.State);
         // A part the logs show keeps the logs' state: no story note.
         Assert.Null(fresh.Note(Data(), new Dictionary<string, QuestStatus> { ["p2"] = new("p2", QuestState.Active, ObservationSource.Log, Shot) }, Data().Tasks["p2"]));
     }
@@ -308,5 +308,42 @@ public class StoryProgressTests
         Assert.Equal("Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.", rig.Said[^1].Text);
         Assert.Null(rig.Said[^1].StoryUndo);
         Assert.Equal(StoryFreshness.NotRead, rig.Snapshot.Story.Of("ch").Freshness);
+    }
+    [Fact]
+    public async Task A_notice_names_a_story_step_without_a_name_by_its_chapter_and_part()
+    {
+        // The second part under a game-shaped id, as the game's messages name quests.
+        const string part = "aaaaaaaaaaaaaaaaaaaaaa02";
+        var data = Data();
+        var tasks = data.Tasks.Values.Where(q => q.Id != "p2").Select(q => q.Id switch
+        {
+            "ch" => q with { Story = new ApiStory(null, ["p1", part, "p3"]) },
+            "p3" => q with { TaskRequirements = [new(part, ["complete"])] },
+            _ => q,
+        }).Append(Quest(part, "", null, needs: [new("p1", ["complete"])], story: new ApiStory("ch", null))).ToDictionary(q => q.Id);
+        await using var rig = new SessionRig(configure: (paths, locations) => new GameSession(paths, locations)
+        {
+            GivenData = _ => new GameData
+            {
+                Mode = data.Mode, Language = data.Language, Maps = data.Maps, Traders = data.Traders, ItemNames = data.ItemNames,
+                MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt, Tasks = tasks,
+            },
+        });
+        rig.Log("Session mode: Pve");
+        await rig.StartAsync();
+        await rig.Until(s => s.Data is not null && s.Mode == GameMode.Pve, "the data");
+
+        rig.Notification("ChatMessageReceived", $$"""
+            {
+              "type": "new_message",
+              "eventId": "test-event-{{part}}",
+              "dialogId": "54cb50c76803fa8b248b4571",
+              "message": { "_id": "test-message-{{part}}", "type": 10, "dt": {{DateTimeOffset.Now.ToUnixTimeSeconds()}}, "text": "quest", "templateId": "{{part}} description" }
+            }
+            """, DateTime.Now);
+        await rig.Until(s => s.Quests.ContainsKey(part), "the part started");
+        Assert.Contains("Long Road · part 2: started", rig.Notices);
+        // The part it needs is done because a later quest shows it, said by the part's name.
+        Assert.Equal("Done · because Long Road · part 2 needs it", QuestList.StateLine(rig.Snapshot.Quests["p1"]));
     }
 }

@@ -1248,6 +1248,14 @@
     <value>Quest details width</value>
     <comment>Quest details pane, for a screen reader: the name of the bar between the map (or the web) and the pane, which is dragged or moved with the arrow keys to change the pane's width.</comment>
   </data>
+  <data name="QuestsDetailsShowItems" xml:space="preserve">
+    <value>Show the items</value>
+    <comment>Quest details: the link under an objective whose items are too many to name in its line ("Hand over 5 of these 38 items"); it lists them under it.</comment>
+  </data>
+  <data name="QuestsDetailsHideItems" xml:space="preserve">
+    <value>Hide the items</value>
+    <comment>Quest details: the same link while the objective's items are listed; it folds the list again.</comment>
+  </data>
   <data name="QuestsPinned" xml:space="preserve">
     <value>Pinned</value>
     <comment>Quest view, for a screen reader: the status of the row of the quest pinned into the details pane.</comment>

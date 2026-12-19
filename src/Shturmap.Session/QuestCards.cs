@@ -36,6 +36,10 @@ public sealed record CardObjective(string QuestId, string ObjectiveId, Objective
     /// <summary>The quest item it stashes and where that is got, as the raid card says it: "With: Lab journal, found on
     /// Factory" (<see cref="Planning.QuestItemFrom"/>); empty for any other objective, or one that is done.</summary>
     public string With { get; init; } = "";
+
+    /// <summary>The items of a worded hand-over or find of more than three, any of which will do, behind "Show the
+    /// items" ("Hand over 5 of these 38 items"); empty where its words name them (docs/QUESTVIEW.md §7).</summary>
+    public IReadOnlyList<string> Alternatives { get; init; } = [];
 }
 
 /// <summary>A key or an item to take into the raid for this quest.</summary>
@@ -220,6 +224,7 @@ public static partial class QuestCards
             Possible = places > 1 && !row.Done ? SessionTexts.QuestPossiblePlaces(count: places) : "",
             With = with,
             PictureId = item is null ? null : ItemSources.PictureOf(sources, item),
+            Alternatives = string.IsNullOrWhiteSpace(o.Description) && Alternatives(data, task, o) is { } names ? names : [],
         };
     }
 
@@ -238,6 +243,16 @@ public static partial class QuestCards
     /// </summary>
     internal static string Words(GameData data, ApiTask task, ApiObjective o)
     {
+        // More than three to choose from: how many of how many, the names behind "Show the items".
+        if (Alternatives(data, task, o) is { } many)
+        {
+            var some = Math.Max(1, o.Count ?? 1).ToString("N0", UiLanguage.Culture);
+            var choices = many.Count.ToString("N0", UiLanguage.Culture);
+            var inRaid = o.FoundInRaid || Handovers.HandoverOf(task, o.Id)?.FoundInRaid == true;
+            return o.Type == "giveItem" || Handovers.HandoverOf(task, o.Id) is not null
+                ? inRaid ? SessionTexts.ObjectiveWordsHandOverSomeInRaid(count: some, choices: choices) : SessionTexts.ObjectiveWordsHandOverSome(count: some, choices: choices)
+                : inRaid ? SessionTexts.ObjectiveWordsFindSomeInRaid(count: some, choices: choices) : SessionTexts.ObjectiveWordsFindSome(count: some, choices: choices);
+        }
         var items = (o.Items ?? []).Distinct().Select(data.ItemName).ToList();
         var item = items.Count == 0 ? null : Planning.Or(items);
         if (item is not null && o.Count is > 1 and var n)
@@ -281,6 +296,12 @@ public static partial class QuestCards
             _ => SessionTexts.ObjectiveNoDescription,
         };
     }
+
+    /// <summary>The names of a hand-over's or a find's items where more than three will do, in the data's order; null
+    /// where its words name them, joined with "or" (build ruling, 2026-12-19).</summary>
+    private static List<string>? Alternatives(GameData data, ApiTask task, ApiObjective o) =>
+        o.Type is "giveItem" or "findItem" && (o.Items ?? []).Distinct().ToList() is { Count: > 3 } ids
+            ? ids.Select(data.ItemName).ToList() : null;
 
     // Roubles, dollars and euros: handed over as an amount.
     private static readonly HashSet<string> Money = ["5449016a4bdc2d6f028b456f", "5696686a4bdc2da3298b456a", "569668774bdc2da2298b4568"];

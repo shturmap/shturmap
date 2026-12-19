@@ -376,7 +376,7 @@ public sealed partial class MainWindow
         return new DeskCardContext(view.FactsOf, view.Flea, _deskRule,
             id => data?.ItemName(id) is { Length: > 0 } name ? name : id,
             id => data?.TraderName(id) is { Length: > 0 } name ? name : id,
-            id => data?.Tasks.GetValueOrDefault(id)?.Name ?? id,
+            id => data is null ? id : Session.QuestList.Named(data, id),
             id => sources?.Stations.GetValueOrDefault(id) ?? id,
             view.PricesAt, DateTimeOffset.Now,
             // The item's own page (a gun's, not its preset's, whose picture the cell shows); the card offers it only where it

@@ -263,6 +263,9 @@ The rail keeps its 384 DIP width. From the top:
   4. `Story`: story chapters, which belong to no trader (owner, 2026-12-12; approved from the mock-up);
      **A story step's name** (owner, 2026-12-18): `{chapter} · part {number}`, the chapter's name and the step's
      1-based place in the chapter's list of steps, wherever a step shows: SPT's texts name 2 of the 189 steps.
+     A notice or a row outside the view (a quest started or done in the log, a stash mark, BRING's `for`, an item's
+     source `after`, an unlock's quest, the Scav raid's loot) names a step so too, never by its empty name in the data
+     *(build ruling, 2026-12-19)*.
      *(Build ruling, 2026-12-19)*: each chapter in catalogue order, its steps after it in its own order; a step no
      chapter in the data lists comes last, by its own name. Its rows and the Active shortcut show `Story` in the
      trader's place, the book glyph for the portrait. Chapters are folded: one row per chapter with `{n} steps` and
@@ -375,11 +378,10 @@ The rail keeps its 384 DIP width. From the top:
   Sale/barter is the offer kind; ammunition is an item type, not a third offer kind *(build ruling)*.
 - **What it does**: matching quests fill the list (with the filters) and light in the web (the linked fill); matching
   unlocks get the `Unlocks` group, one row each: the item's cell, its name, `{trader} · loyalty {n} · after {quest}`
-  and `What do I still need?`, which shows the answer `To unlock {item}` (§6) and replaces any answer. When exactly one
-  unlock matches and the text holds a word of three characters or more, its quest is chosen; no answer comes by
-  itself.
-  Otherwise, if the chosen quest doesn't match, the first quest match is chosen; with no quest match the selection
-  stays. While an answer shows, the search keeps its text and count and changes neither the answer nor the list
+  and `What do I still need?`, which shows the answer `To unlock {item}` (§6) and replaces any answer; no answer
+  comes by itself. Typing never pins or chooses a quest: the pin changes only on a click, or on Enter or a click on a
+  suggestion or a result row (§15, §18; *build ruling*, 2026-12-19, **replaces** the choice after a search: one unlock's
+  quest, else the first match). While an answer shows, the search keeps its text and count and changes neither the answer nor the list
   under it; the answer's header says so (§6).
   Unlock rows come from the existing trader sale offers and barters with a known task unlock. Their displayed
   identity is `(mode, item id, sale/barter, trader id, loyalty level, unlock quest id)`; collapse duplicates of that
@@ -752,7 +754,11 @@ on a quest handoff, not on every distance update *(build ruling)*.
 not reach players (DESIGN.md §3, *Not used*) and SPT's texts are never written. The details word them from the
 corrections file's facts (§13: `Find {item} in raid`, `Hand over {item}`, `Complete {quest}`, `Reach loyalty level
 {level} with {trader}`, …), the map on the line under them as for any objective; what goes to the trader reads as a
-hand-over, a find whose hand-over folds into it too, money as its amount (`Hand over 2,000 Dollars`); the check run exports the facts a
+hand-over, a find whose hand-over folds into it too, money as its amount (`Hand over 2,000 Dollars`); up to three items
+that will do are named joined with `or`, more read as their count, `Hand over {count} of these {choices} items` (or
+`Find …`, with `, found in raid` or `in raid` as above), and their names stand behind `Show the items` under the line,
+one to a line, `Hide the items` folding them again (*build ruling*, 2026-12-19: a step's 38 or 172 names made one line
+of a screen's height); the check run exports the facts a
 condition is worded from (a quest and its accepted states, a trader, a skill, a hideout area, a level or standing). A
 condition the game keeps to itself (a game variable) is no row; a step with nothing else says `Its conditions are
 tracked by the game out of sight` in their place. A story chapter's Objectives list its parts in its order, each its
@@ -1183,7 +1189,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | details, a story chapter's trader | Story |
 | a story step's name (`QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
 | a story chapter's steps, a missing story step *(build ruling, 2026-12-19)* | {count, plural, one {# step} other {# steps}} · an earlier story step |
-| a story step's objectives, worded from the data's facts *(build ruling, 2026-12-19; English only while German is paused)* | Visit the place · Find {item} · Find {item} in raid · Hand over {item} · Hand over {item}, found in raid · Hand over {amount} {money} · Leave {item} at the place · Use {item} · Fire a signal flare · {count, plural, one {Eliminate an enemy} other {Eliminate # enemies}} · {count, plural, one {Survive and extract} other {Survive and extract # times}} · Get {item} · Complete {quest} · Start {quest} · Fail {quest} · Complete or fail {quest} · Reach loyalty level {level} with {trader} · Reach standing {standing} with {trader} · Raise your standing with {trader} above {standing} · Raise {skill} to level {level} · Build a hideout module to level {level} · Its conditions are tracked by the game out of sight |
+| a story step's objectives, worded from the data's facts *(build ruling, 2026-12-19; English only while German is paused)* | Visit the place · Find {item} · Find {item} in raid · Hand over {item} · Hand over {item}, found in raid · Hand over {amount} {money} · Hand over {count} of these {choices} items · Hand over {count} of these {choices} items, found in raid · Find {count} of these {choices} items · Find {count} of these {choices} items in raid · Show the items · Hide the items · Leave {item} at the place · Use {item} · Fire a signal flare · {count, plural, one {Eliminate an enemy} other {Eliminate # enemies}} · {count, plural, one {Survive and extract} other {Survive and extract # times}} · Get {item} · Complete {quest} · Start {quest} · Fail {quest} · Complete or fail {quest} · Reach loyalty level {level} with {trader} · Reach standing {standing} with {trader} · Raise your standing with {trader} above {standing} · Raise {skill} to level {level} · Build a hideout module to level {level} · Its conditions are tracked by the game out of sight |
 | details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} · Its needs and gates are in the answer list. |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |
@@ -1430,12 +1436,12 @@ the balanced grid chosen the same day over one row).
     then a combination pressed in Shturmap's window (Ctrl, Alt or both, Shift if wanted, and one other key) sets it; Esc
     cancels. Kept as `hotkeys.<action>`. A combination another action has is refused in place: `Already used for
     {action}.`; at the row's right its state in status words: `Off`, `Registered` or `Windows refused it`;
-  - **a clash with the game** (owner, 2026-12-19; narrowed the same day): from `Control.ini`, read-only as today,
-    under a row whose exact combination the game binds (the same key with the same modifiers, either side's): `The game
-    uses {combination} too. Check your game's controls.` (`NoteText`, a dotted 2 DIP `Amber` rule at its left, as §6's
-    state need). The game's binding of the key alone, or with other modifiers, is no clash: Windows takes the whole
-    registered combination before the game sees its key;
-  - **the modifiers** (2026-12-19): a second note under the tick's: `The game still sees Ctrl and Alt being pressed. In
+  - **a clash with the game** (owner, 2026-12-19; narrowed to the exact combination by a *build ruling*): from
+    `Control.ini`, read-only as today, under a row whose exact combination the game binds (the same key with the same
+    modifiers, either side's): `The game uses {combination} too. Check your game's controls.` (`NoteText`, a dotted
+    2 DIP `Amber` rule at its left, as §6's state need). The game's binding of the key alone, or with other modifiers,
+    is no clash: Windows takes the whole registered combination before the game sees its key;
+  - **the modifiers** *(build ruling)*: a second note under the tick's: `The game still sees Ctrl and Alt being pressed. In
     its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath.` Windows keeps only the
     combination's last key from the game; the game's default controls bind Alt alone to Hold breath (and Alt with the
     wheel to the scope's zoom), Ctrl alone to nothing;
@@ -1540,7 +1546,8 @@ the game wrote and updates that chapter. It never shows a story state as certain
     rule at its left and `POSSIBLY OUT OF DATE` (`StatusText`, `Amber`) as §6's state need; a part read as active or
     not started then says `Probably active · last seen {age} ago` or `Probably not started · last seen {age} ago`; done
     parts stay `Done`;
-  - not read yet: `Not read yet: open the chapter in the game and take a screenshot.` (`Muted`), no state mark.
+  - not read yet: `Not read yet` (`Muted`), no state mark; how to take a screenshot is said once, in the Story group's
+    head (*The overview*) *(build ruling, 2026-12-19, in place of the how-to sentence on every row)*.
   A part's row and tile carry its chapter's line once; the chapter row folded carries it under its name.
 - **Drift** (owner, 2026-12-19): where the logs imply a part done that the reading has as active or not started, the
   chapter is possibly out of date and its block says `The game shows progress your last screenshot doesn't: take a new
@@ -1607,7 +1614,7 @@ are reused.
 | hotkey warnings | The game uses {combination} too. Check your game's controls. · On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program. · Another program uses this combination. Choose another; the other shortcuts still work. · notice: Windows refused {combination} for {action}. Choose another in Settings. |
 | help | GLOBAL HOTKEYS · WHILE THE GAME HAS THE FOCUS · Global hotkeys are off; Settings can switch them on. |
 | search suggestions | ITEMS · MAPS · QUESTS · TRADERS · Search all text for "{text}" · {count, plural, one {# quest} other {# quests}} · Need {item} · Unlock {item} · Objective · {text} · Raid brief · {text} · Item · {item} · Map · {map} · Unlock · {kind} · accessible name: {group}: {name}, {info} |
-| story, a chapter's line | From your screenshot · {age} · From your screenshot · {age} · {count, plural, one {# raid since} other {# raids since}} · POSSIBLY OUT OF DATE · Not read yet: open the chapter in the game and take a screenshot. · The game shows progress your last screenshot doesn't: take a new one. |
+| story, a chapter's line | From your screenshot · {age} · From your screenshot · {age} · {count, plural, one {# raid since} other {# raids since}} · POSSIBLY OUT OF DATE · Not read yet · The game shows progress your last screenshot doesn't: take a new one. |
 | story, a part | Done · Active · Not started · Probably active · last seen {age} ago · Probably not started · last seen {age} ago · Done (a later quest shows it) (today's) |
 | story, after a reading | {chapter}: {changes} · parts {first}–{last} done · part {number} done · part {number} now active · nothing new · Part {number} couldn't be read; it keeps its last state. · Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view. · UNDO (today's) |
 | story, overview | Story · {fresh} up to date · {stale} possibly out of date · {unread} not read yet · To update a chapter, open it in the game's story screen and take a screenshot. |

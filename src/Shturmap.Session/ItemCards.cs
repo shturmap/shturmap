@@ -256,7 +256,7 @@ public static class ItemCards
         var locked = new List<ItemSource>();
         bool Open(string? quest) => quest is null || quests?.GetValueOrDefault(quest)?.State == QuestState.Completed;
         string After(string? quest) => Open(quest) ? ""
-            : " · " + (data.Tasks.GetValueOrDefault(quest!)?.Name is { } name ? SessionTexts.ItemSourceAfter(quest: name) : SessionTexts.ItemSourceAfterAQuest);
+            : " · " + (data.Tasks.ContainsKey(quest!) ? SessionTexts.ItemSourceAfter(quest: QuestList.Named(data, quest!)) : SessionTexts.ItemSourceAfterAQuest);
         if (sources is not null)
         {
             var item = sources.Items.GetValueOrDefault(itemId);

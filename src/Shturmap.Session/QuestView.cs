@@ -167,22 +167,17 @@ public sealed record QuestGoal(int Done, int All)
 /// <param name="Groups">Active first, then Story, then one per trader in the strip's order; none empty.</param>
 /// <param name="Unlocks">While a search is typed, the unlocks it matches, in the catalogue's order.</param>
 /// <param name="Matching">The quests the filters and the search leave, once each.</param>
-/// <param name="FirstMatch">The first of them in catalogue order, or null.</param>
 /// <param name="SearchLine">"3 quests and 1 unlock match "flare"" while a search is typed, else null.</param>
 /// <param name="Kappa">Kappa's count, or null where the data marks no quest for it.</param>
 /// <param name="Lightkeeper">Lightkeeper's count, or null where the data marks no quest for him (tarkov.dev marks none).</param>
-/// <param name="SingleUnlock">The one unlock the search matches, where it holds a word of three characters or more:
-/// its quest is chosen (§4).</param>
 /// <param name="KappaGoal">The quest whose reward is the Kappa container (§6), or null: What's left? asks for it.</param>
 public sealed record QuestListView(
     IReadOnlyList<QuestGroup> Groups,
     IReadOnlyList<QuestUnlock> Unlocks,
     IReadOnlySet<string> Matching,
-    string? FirstMatch,
     string? SearchLine,
     QuestGoal? Kappa,
     QuestGoal? Lightkeeper,
-    QuestUnlock? SingleUnlock,
     string? KappaGoal = null)
 {
     /// <summary>While a map is chosen and no search typed: "3 quests active or could start with objectives on Reserve".</summary>
@@ -331,9 +326,9 @@ public static class QuestList
                 groups.Add(new QuestGroup(NeedGroup, SessionTexts.QuestViewNeedItem(item: itemName), need));
             var offers = unlocks.Where(u => u.ItemId == item && (pieces.Count == 0 || Matches(pieces, $"{u.ItemName}\n{u.TraderName}\n{KindWord(u)}"))).ToList();
             var itemLine = pieces.Count == 0 ? null : SessionTexts.QuestViewSearchCount(quests: shown.Count, unlocks: offers.Count, text: filter.Query);
-            return new QuestListView(groups, offers, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal), need.FirstOrDefault()?.QuestId,
+            return new QuestListView(groups, offers, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal),
                 itemLine, Goal(rows.Where(r => r.Kappa && r.Mark != QuestMark.Story), Done), Goal(rows.Where(r => r.Lightkeeper && r.Mark != QuestMark.Story), Done),
-                null, QuestFacts.Of(data).KappaGoal)
+                QuestFacts.Of(data).KappaGoal)
             {
                 MapLine = map is null || itemLine is not null ? null : SessionTexts.QuestViewMapCount(count: shown.Count, map: map.Name),
                 MapNote = map is not null && shown.Count > 0,
@@ -367,10 +362,9 @@ public static class QuestList
 
         var matchedUnlocks = pieces.Count == 0 ? [] : unlocks.Where(u => Matches(pieces, $"{u.ItemName}\n{u.TraderName}\n{KindWord(u)}")).ToList();
         var line = pieces.Count == 0 ? null : SessionTexts.QuestViewSearchCount(quests: shown.Count, unlocks: matchedUnlocks.Count, text: filter.Query);
-        var single = matchedUnlocks.Count == 1 && pieces.Any(p => p.Length >= 3) ? matchedUnlocks[0] : null;
-        return new QuestListView(groups, matchedUnlocks, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal), shown.FirstOrDefault()?.QuestId,
+        return new QuestListView(groups, matchedUnlocks, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal),
             line, Goal(rows.Where(r => r.Kappa && r.Mark != QuestMark.Story), Done), Goal(rows.Where(r => r.Lightkeeper && r.Mark != QuestMark.Story), Done),
-            single, QuestFacts.Of(data).KappaGoal)
+            QuestFacts.Of(data).KappaGoal)
         {
             MapLine = map is null || line is not null ? null : SessionTexts.QuestViewMapCount(count: shown.Count, map: map.Name),
             MapNote = map is not null && shown.Count > 0,
@@ -386,15 +380,6 @@ public static class QuestList
     /// and steps included; the traders of the quests outside Story, so a trader only story steps name is none (§3).</summary>
     public static string Catalogue(GameData data) =>
         SessionTexts.QuestViewCatalogue(quests: data.Tasks.Count, traders: data.Tasks.Values.Where(t => t.Story is null).Select(t => t.Trader ?? "").Distinct().Count());
-
-    /// <summary>
-    /// The quest chosen after the search changed (§4): the one unlock's quest where one qualifies; else the chosen one
-    /// while it matches, the first match where it doesn't, and the chosen one where nothing matches.
-    /// </summary>
-    public static string? ChooseAfterSearch(QuestListView view, string? chosen) =>
-        view.SingleUnlock is { } unlock ? unlock.QuestId
-        : chosen is not null && view.Matching.Contains(chosen) ? chosen
-        : view.FirstMatch ?? chosen;
 
     /// <summary>
     /// The quest chosen when the data changed (§2, *View memory*): the one chosen (pinned, §15) while the data still has
@@ -572,7 +557,7 @@ public static class QuestList
             if (questId is null || !data.Tasks.TryGetValue(questId, out var task) || !seen.Add((itemId, barter, trader, loyalty, questId)))
                 return;
             list.Add(new QuestUnlock(itemId, data.ItemName(itemId), barter, trader, data.TraderName(trader) is { Length: > 0 } name ? name : trader, loyalty,
-                questId, task.Name) { PictureId = sources.PictureId(itemId) });
+                questId, Named(data, task)) { PictureId = sources.PictureId(itemId) });
         }
         foreach (var item in sources.Items.Values)
             foreach (var offer in item.BuyFromTrader ?? [])
@@ -705,6 +690,14 @@ public static class QuestList
     /// <summary>A quest's name as the view shows it, told apart from another of the same name (§3); its id where the data
     /// lacks it.</summary>
     public static string NameOf(GameData data, string questId) => data.Tasks.TryGetValue(questId, out var task) ? Label(data, task) : questId;
+
+    /// <summary>A quest's name where a notice or a row outside the quest view names it: its own, a story step's
+    /// "{chapter} · part {number}" (§3; build ruling, 2026-12-19: a step has no name in the data); the id where the data
+    /// lacks the quest.</summary>
+    public static string Named(GameData data, string questId) => data.Tasks.TryGetValue(questId, out var task) ? Named(data, task) : questId;
+
+    /// <inheritdoc cref="Named(GameData, string)"/>
+    public static string Named(GameData data, ApiTask task) => task.Story is not null ? Label(data, task) : task.Name;
 
     /// <summary>A quest's name as the view shows it: told apart from another of the same name (§3).</summary>
     internal static string Label(GameData data, ApiTask task) => QuestFacts.Of(data).Labels.GetValueOrDefault(task.Id) ?? task.Name;

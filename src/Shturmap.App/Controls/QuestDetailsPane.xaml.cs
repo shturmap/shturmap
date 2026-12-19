@@ -155,6 +155,9 @@ public sealed partial class QuestDetailsPane : UserControl
     public Button? ThumbOf(QuestPicture picture) =>
         _slots.Where(slot => slot.IsLoaded).SelectMany(slot => Descendants<PictureFrameView>(slot)).FirstOrDefault(v => v.Frame.Picture == picture)?.Thumb;
 
+    /// <summary>The objectives' Show the items links as they stand, top to bottom (a developer script's step).</summary>
+    internal IEnumerable<ItemChoices> ItemChoices() => Descendants<ItemChoices>(this).Where(c => c.Visibility == Visibility.Visible);
+
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
         for (var i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)

@@ -50,7 +50,7 @@ public static class StashMarks
                     text = SessionTexts.MarkNotSince(mark: text, date: UiLanguage.DayMonth(since.LocalDateTime));
                 break;
             default:
-                var quest = mark.QuestId is { } questId ? data.Tasks.GetValueOrDefault(questId)?.Name ?? questId : "";
+                var quest = mark.QuestId is { } questId ? QuestList.Named(data, questId) : "";
                 var part = seen < needed;
                 // "The quest" when the row is that quest's alone; named when the row serves several.
                 var own = row.QuestIds.Count == 1 && row.QuestIds[0] == mark.QuestId;
@@ -72,7 +72,7 @@ public static class StashMarks
     {
         var date = UiLanguage.DayMonthTime(mark.SeenAt.LocalDateTime);
         var count = Number(mark.Count);
-        var quest = mark.QuestId is { } questId ? data.Tasks.GetValueOrDefault(questId)?.Name ?? questId : "";
+        var quest = mark.QuestId is { } questId ? QuestList.Named(data, questId) : "";
         var text = mark.Source switch
         {
             MarkSource.Screenshot when mark.Count > 1 => mark.FoundInRaid >= mark.Count ? SessionTexts.MarkSeenCountFir(count: count, date: date) : SessionTexts.MarkSeenCount(count: count, date: date),

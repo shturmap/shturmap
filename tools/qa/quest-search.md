@@ -33,6 +33,8 @@ layer over what it covers); no WARN or ERROR in the app log. The list: under the
   M80` with each offer's `{trader} · loyalty {n} · after {quest}` and `What do I still need?`.
 - `shor-typed`: `Shor`; MAPS with `Shoreline` and its quest count; QUESTS and ITEMS that hold the word.
 - `shor-chosen`: the map menu on Shoreline; the field empty; the middle shows Shoreline.
+- `typed-keeps-pin`: `boiler roof` typed with Debut pinned: the suggestions open, the list narrowed to Background
+  Check, and Debut still pinned in the pane, though it doesn't match: typing never pins or chooses a quest.
 - `text-brief`: `boiler roof` in the field, the list closed; each row of the rail's list with a muted line under its
   name, `Raid brief · …` where a brief holds the words (or `Objective · …`, `Item · …`, `Map · …`, `Unlock · …`).
 - `plan-typed`: Plan with its search field at the top of the rail under `PLAN | DESK | QUESTS`, the map list under it

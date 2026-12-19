@@ -972,6 +972,22 @@
     <value>Hand over {item}, found in raid</value>
     <comment>Quest view and quest card: an objective to give an item found during a raid to the trader, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Gas analyzer ×2'.</comment>
   </data>
+  <data name="ObjectiveWordsHandOverSome" xml:space="preserve">
+    <value>Hand over {count} of these {choices} items</value>
+    <comment>Quest view and quest card: an objective to give the trader items where any of more than three will do and the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {count}: how many to hand over, 5; {choices}: how many items will do, 38.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverSomeInRaid" xml:space="preserve">
+    <value>Hand over {count} of these {choices} items, found in raid</value>
+    <comment>Quest view and quest card: as "Hand over {count} of these {choices} items", for items found during a raid. {count}: how many to hand over, 5; {choices}: how many items will do, 38.</comment>
+  </data>
+  <data name="ObjectiveWordsFindSome" xml:space="preserve">
+    <value>Find {count} of these {choices} items</value>
+    <comment>Quest view and quest card: an objective to find items where any of more than three will do and the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {count}: how many to find, 2; {choices}: how many items will do, 38.</comment>
+  </data>
+  <data name="ObjectiveWordsFindSomeInRaid" xml:space="preserve">
+    <value>Find {count} of these {choices} items in raid</value>
+    <comment>Quest view and quest card: as "Find {count} of these {choices} items", for items found during a raid. {count}: how many to find, 2; {choices}: how many items will do, 38.</comment>
+  </data>
   <data name="ObjectiveWordsHandOverMoney" xml:space="preserve">
     <value>Hand over {amount} {money}</value>
     <comment>Quest view and quest card: an objective to give money to the trader, where the game data gives no text for it (a story step's). {amount}: how much, '2,000', grouped as the language writes numbers; {money}: the currency's item name, 'Dollars'.</comment>
@@ -1437,8 +1453,8 @@
     <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in a sale or barter the quest unlocks at a trader. {item}: the unlocked item's name.</comment>
   </data>
   <data name="StoryNotRead" xml:space="preserve">
-    <value>Not read yet: open the chapter in the game and take a screenshot.</value>
-    <comment>Quest view, a story chapter's line where no screenshot of it was read yet (in the list under its name, the details' head, an answer's row, a tile). The game's logs don't carry story progress: Shturmap reads it from the player's screenshot of the chapter in the game's story screen.</comment>
+    <value>Not read yet</value>
+    <comment>Quest view, a story chapter's line where no screenshot of it was read yet (in the list under its name, the details' head, an answer's row, a tile, a search suggestion). The game's logs don't carry story progress: Shturmap reads it from the player's screenshot of the chapter in the game's story screen. How to take one is said once, in the Story group's head (StoryHowTo).</comment>
   </data>
   <data name="StoryFromScreenshot" xml:space="preserve">
     <value>From your screenshot · {age}</value>

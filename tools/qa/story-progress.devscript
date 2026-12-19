@@ -54,16 +54,28 @@ quests choose 68e3a35002661eb2d30ce387
 wait 1
 snapshot %TEMP%\shturmap-qa\story-progress\stale
 
-# Tour read again fresh, part 4 active; then part 5 starts in the log, which shows part 4 done: drift. The Labyrinth read
-# again fresh, for the overview's mix later.
+# Tour read again fresh, part 4 active; then part 5 starts in the log, its notice naming it by chapter and part
+# (log-started), which shows part 4 done: drift. The Labyrinth read again fresh, for the overview's mix later.
 story read 68cbd33676fe74b1e80bfd91 done 1-3 active 4
 story read 68e3a35002661eb2d30ce387 done 1 active 2 3
 wait 9
 quest start 6895bf42a3de8e8f1d0426a8
-wait 3
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\log-started
+wait 2
 quests choose 68cbd33676fe74b1e80bfd91
 wait 1
 snapshot %TEMP%\shturmap-qa\story-progress\drift
+
+# Tour's part 4: five of 38 items to hand over, the count in its line and the items behind Show the items (many-items),
+# the list opened (many-items-open).
+quests choose 6895bf1ecfb48128340d5a89
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\many-items
+pane items
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\many-items-open
+wait 6
 
 # A story screen that couldn't be read, and a reading of a chapter the data lacks: the same notice, nothing changes.
 story fail

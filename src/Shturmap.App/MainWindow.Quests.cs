@@ -735,7 +735,6 @@ public sealed partial class MainWindow
     /// <summary>The player's own filter or search: the list moves at once, even under the pointer (§3).</summary>
     private void SetQuestFilter(QuestFilter filter)
     {
-        var searchChanged = filter.Query != _questFilter.Query;
         _questFilter = filter;
         if (QuestSearch.Text != filter.Search)
         {
@@ -745,14 +744,10 @@ public sealed partial class MainWindow
         }
         ShowQuestChips();
         ShowQuestToken();
-        if (_snapshot is not { Data: { } data } s)
+        // Typing changes neither the pin nor the answer: the pin moves only on a click, or Enter on a row or a
+        // suggestion (§4's build ruling, 2026-12-19).
+        if (_snapshot is not { } s)
             return;
-        // While an answer shows, the search keeps its text but changes neither the answer nor the chosen quest (§4).
-        if (searchChanged && _questAsk is null)
-        {
-            var list = Session.QuestList.Build(data, s.Sources, s.Quests, filter);
-            _questChosen = Session.QuestList.ChooseAfterSearch(list, _questChosen);
-        }
         if (_questsChosen)
             UpdateQuests(s, fromPlayer: true);
     }

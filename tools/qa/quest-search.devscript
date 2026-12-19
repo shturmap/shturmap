@@ -41,9 +41,13 @@ snapshot %TEMP%\shturmap-qa\quest-search\shor-chosen
 quests map all
 wait 1
 
-# Free text from a raid brief, Enter with nothing highlighted: the list closed, each row saying what matched (text-brief).
+# Debut pinned; typing words it doesn't hold changes the list, not the pin (typed-keeps-pin). Free text from a raid brief, Enter
+# with nothing highlighted: the list closed, each row saying what matched (text-brief).
+quests pin 5936d90786f7742b1420ba5b
+wait 1
 quests search boiler roof
 wait 1
+snapshot %TEMP%\shturmap-qa\quest-search\typed-keeps-pin
 quests suggestion enter
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-search\text-brief

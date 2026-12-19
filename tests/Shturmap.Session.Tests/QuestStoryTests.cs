@@ -34,7 +34,7 @@ public class QuestStoryTests
             Quest("s3", "Loose End", null, 0, story: new ApiStory("ch-gone", null)),
         }.Where(t => story || t.Story is null).Select(t => replace.FirstOrDefault(r => r.Id == t.Id) ?? t).ToDictionary(t => t.Id),
         Traders = new Dictionary<string, ApiTrader> { [Bosun] = new(Bosun, "Bosun", null, null), [Vera] = new(Vera, "Vera", null, null) },
-        ItemNames = new Dictionary<string, string>(),
+        ItemNames = new Dictionary<string, string> { ["i-bolt"] = "Bolts", ["i-nut"] = "Nuts", ["i-tape"] = "Duct tape", ["i-wire"] = "Wires" },
         MapDefinitions = [],
         CheckedAt = DateTimeOffset.Now,
     };
@@ -71,7 +71,7 @@ public class QuestStoryTests
         Assert.Equal(["ch", "s3"], folded.Select(r => r.QuestId));
         Assert.Equal(2, folded[0].Steps);
         Assert.False(folded[0].Open);
-        Assert.Equal(["2 steps", "Not read yet: open the chapter in the game and take a screenshot."], folded[0].Notes);
+        Assert.Equal(["2 steps", "Not read yet"], folded[0].Notes);
 
         // Open: its steps under it without the words again.
         var open = List(null, "ch").Groups[1].Rows.ToDictionary(r => r.QuestId);
@@ -120,10 +120,10 @@ public class QuestStoryTests
 
         Assert.Equal(QuestMark.Story, rows["ch"].Mark);
         Assert.Equal(QuestMark.Story, rows["s2"].Mark);
-        Assert.Equal(["Not read yet: open the chapter in the game and take a screenshot."], rows["s3"].Notes);
+        Assert.Equal(["Not read yet"], rows["s3"].Notes);
         Assert.Equal(QuestMark.Active, rows["s1"].Mark);
         Assert.Empty(rows["s1"].Notes);
-        Assert.Equal("Not read yet: open the chapter in the game and take a screenshot.", QuestList.StateWord(QuestMark.Story));
+        Assert.Equal("Not read yet", QuestList.StateWord(QuestMark.Story));
         // In no state chip.
         Assert.Empty(List(QuestFilter.None.WithChip(QuestChip.CouldStart)).Matching);
     }
@@ -187,7 +187,7 @@ public class QuestStoryTests
 
         Assert.True(details.Story);
         Assert.Equal("Story", details.Facts);
-        Assert.Equal("Not read yet: open the chapter in the game and take a screenshot.", details.State);
+        Assert.Equal("Not read yet", details.State);
         Assert.Equal(QuestMark.Story, details.Mark);
         Assert.Equal("Long Road · part 1", QuestList.Details(Data(), null, States(), "s2")!.Name);
         Assert.Equal("Long Road · part 1", QuestCards.Build(Data(), States(), "s2")!.Name);
@@ -202,7 +202,7 @@ public class QuestStoryTests
 
         var step = answer.Groups.SelectMany(g => g.Rows).Single(r => r.QuestId == "s2");
         Assert.Equal("Long Road · part 1", step.Row.Name);
-        Assert.Equal("Story · No level · Not read yet: open the chapter in the game and take a screenshot.", step.Meta);
+        Assert.Equal("Story · No level · Not read yet", step.Meta);
         // Its need met, it gets no estimate of whether it could start.
         Assert.Null(step.Gates);
     }
@@ -260,5 +260,28 @@ public class QuestStoryTests
         Assert.Equal("Its conditions are tracked by the game out of sight", chapter.Parts[0].Unseen);
         Assert.Equal(9, chapter.Parts[1].Objectives.Count);
         Assert.Empty(QuestList.Details(data, null, States(), "q1")!.Parts);
+    }
+    [Fact]
+    public void A_hand_over_or_find_of_more_than_three_alternatives_reads_its_count_and_keeps_the_items_behind_a_list()
+    {
+        List<string> four = ["i-bolt", "i-nut", "i-tape", "i-wire"];
+        var s1 = Quest("s1", "", Bosun, 0, story: new ApiStory("ch", null)) with
+        {
+            Objectives =
+            [
+                // A find whose hand-over folds into it, of four items: one row, the count and the list.
+                Bare("o1", "findItem", items: four, count: 5, fir: true),
+                Bare("o2", "giveItem", items: four, count: 5, fir: true),
+                Bare("o3", "findItem", items: four, count: 2),
+                // Three or fewer stay inline, joined with "or".
+                Bare("o4", "findItem", items: ["i-bolt", "i-nut", "i-tape"]),
+            ],
+        };
+        var step = QuestList.Details(Data(true, s1), null, States(), "s1")!;
+        Assert.Equal(["Hand over 5 of these 4 items, found in raid", "Find 2 of these 4 items", "Find Bolts or Nuts or Duct tape"],
+            step.Card.Objectives.Select(o => o.Text));
+        Assert.Equal(["Bolts", "Nuts", "Duct tape", "Wires"], step.Card.Objectives[0].Alternatives);
+        Assert.Equal(["Bolts", "Nuts", "Duct tape", "Wires"], step.Card.Objectives[1].Alternatives);
+        Assert.Empty(step.Card.Objectives[2].Alternatives);
     }
 }

@@ -157,34 +157,11 @@ public class QuestViewTests
             view.Unlocks.Select(u => $"{u.ItemName}:{u.Loyalty}:{u.Barter}"));
         Assert.Equal("Vera · loyalty 3 · after Iron Lung", view.Unlocks[0].Line);
         Assert.Equal("2 quests and 3 unlocks match \"ar-3\"", view.SearchLine);
-        Assert.Null(view.SingleUnlock);
 
         Assert.Equal("0 quests and 1 unlock match \"barter\"", List(QuestFilter.None with { Search = "barter" }).SearchLine);
         Assert.Equal("0 quests and 0 unlocks match \"zzzz\"", List(QuestFilter.None with { Search = "zzzz" }).SearchLine);
         Assert.Null(List().SearchLine);
         Assert.Empty(List().Unlocks);
-    }
-
-    [Fact]
-    public void One_unlock_with_a_word_of_three_characters_chooses_its_quest()
-    {
-        var one = List(QuestFilter.None with { Search = "hp rounds" });
-        Assert.Equal("q1", one.SingleUnlock?.QuestId);
-        Assert.Equal("q1", QuestList.ChooseAfterSearch(one, "q7"));
-
-        // No word of three characters: nothing is chosen for the unlock.
-        Assert.Null(List(QuestFilter.None with { Search = "hp" }).SingleUnlock);
-    }
-
-    [Fact]
-    public void The_search_keeps_a_chosen_quest_that_matches_else_takes_the_first_match_else_keeps_it()
-    {
-        var archive = List(QuestFilter.None with { Search = "archive" });
-        Assert.Equal("q3", QuestList.ChooseAfterSearch(archive, "q3"));
-        Assert.Equal("q2", QuestList.ChooseAfterSearch(archive, "q7"));
-
-        var none = List(QuestFilter.None with { Search = "zzzz" });
-        Assert.Equal("q7", QuestList.ChooseAfterSearch(none, "q7"));
     }
 
     [Fact]

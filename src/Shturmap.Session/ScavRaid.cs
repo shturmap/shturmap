@@ -49,11 +49,11 @@ public static class ScavRaid
                 var count = n.Quests.Values.Sum();
                 if (count > 1)
                     text = SessionTexts.ItemTimes(count: count, item: text);
-                var questIds = n.Quests.Keys.OrderBy(id => data.Tasks[id].Name, StringComparer.Create(UiLanguage.Culture, ignoreCase: false)).ToList();
+                var questIds = n.Quests.Keys.OrderBy(id => QuestList.Named(data, id), StringComparer.Create(UiLanguage.Culture, ignoreCase: false)).ToList();
                 return new LootView(
                     spots.MaxBy(s => s.Spots).Item,
                     text,
-                    string.Join(", ", questIds.Select(id => data.Tasks[id].Name)),
+                    string.Join(", ", questIds.Select(id => QuestList.Named(data, id))),
                     questIds,
                     spots.Sum(s => s.Spots));
             })

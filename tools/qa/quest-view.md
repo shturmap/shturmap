@@ -92,7 +92,7 @@ web's edges may cut tiles where it scrolls.
 - `trader`: KAPPA alone with Prapor held: no quest, so no group at all.
 - `story-button`: the strip's portraits, then the Story button, a cell as wide as a portrait's with the book glyph,
   not held; STORY under ACTIVE: one row per chapter (Falling Skies, Tour, …), each with a chevron pointing right, "n
-  steps" and "Not read yet: open the chapter in the game and take a screenshot." under its name, no state mark (the
+  steps" and "Not read yet" under its name, no state mark (the
   head "STORY · n NOT READ YET" and the how-to line under it, docs/QUESTVIEW.md §19); no trader group holds a story
   step, and the strip has no portrait for a trader only story steps name.
 - `story`: the Story button held (framed in amber), CLEAR FILTERS after the chips: STORY alone, folded, no ACTIVE and no
