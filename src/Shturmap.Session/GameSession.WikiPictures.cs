@@ -89,7 +89,34 @@ public sealed partial class GameSession
 #endif
 
     private void OpenQuestPictures() =>
-        QuestPictures = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(), paths.WikiPictureCache, message => AppLog.Warn(message));
+        QuestPictures = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(), paths.WikiPictureCache, message => AppLog.Warn(message),
+            showsWebP: ShowsWebPAsync);
+
+    /// <summary>Whether Windows decodes WebP here (its WebP codec, which the window's pictures decode through): a small
+    /// WebP made here is decoded once.</summary>
+    private static async Task<bool> ShowsWebPAsync()
+    {
+        try
+        {
+            using var bitmap = new SkiaSharp.SKBitmap(2, 2);
+            bitmap.Erase(SkiaSharp.SKColors.Gray);
+            using var image = SkiaSharp.SKImage.FromBitmap(bitmap);
+            using var webp = image.Encode(SkiaSharp.SKEncodedImageFormat.Webp, 90);
+            using var stream = new Windows.Storage.Streams.InMemoryRandomAccessStream();
+            await stream.WriteAsync(System.Runtime.InteropServices.WindowsRuntime.WindowsRuntimeBufferExtensions.AsBuffer(webp.ToArray()));
+            stream.Seek(0);
+            var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+            using var decoded = await decoder.GetSoftwareBitmapAsync();
+            var shows = decoded.PixelWidth == 2;
+            AppLog.Info(shows ? "Wiki pictures: WebP kept as served" : "Wiki pictures: WebP kept as JPEG, as Windows decodes it wrongly here");
+            return shows;
+        }
+        catch (Exception e)
+        {
+            AppLog.Info($"Wiki pictures: WebP kept as JPEG, as Windows decodes no WebP here ({e.GetType().Name})");
+            return false;
+        }
+    }
 
     /// <summary>How long the active quests must stay as they are before their pictures are fetched: the log's replay at
     /// the start passes through quests that are done a moment later.</summary>

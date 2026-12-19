@@ -38,7 +38,10 @@ public sealed record PictureLoad(PictureOutcome Outcome, string? Path = null);
 /// </summary>
 /// <param name="log">Where the refusal is said (the app log).</param>
 /// <param name="time">The clock the gaps are kept by: the system's, a test's own.</param>
-public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<string>? log = null, TimeProvider? time = null)
+/// <param name="showsWebP">Whether this PC's picture controls show WebP (Windows' WebP codec), asked once at the first
+/// WebP: kept as served where they do, as JPEG where they don't or nothing says.</param>
+public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<string>? log = null, TimeProvider? time = null,
+    Func<Task<bool>>? showsWebP = null)
 {
     public static readonly Uri Api = new("https://escapefromtarkov.fandom.com/api.php");
 
@@ -49,6 +52,9 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
 
     /// <summary>The width asked for (owner, 2026-12-18, in place of 640 px).</summary>
     public const int Width = 1600;
+
+    /// <summary>The quality a picture this PC can't show as served is kept at, as JPEG.</summary>
+    public const int JpegQuality = 90;
 
     /// <summary>The API takes up to 50 titles a request.</summary>
     public const int Batch = 50;
@@ -87,6 +93,7 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
     }
 
     private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly Lazy<Task<bool>> _showsWebP = new(() => showsWebP is null ? Task.FromResult(false) : showsWebP());
     private readonly ConcurrentDictionary<string, Task<PictureLoad>> _loads = new(StringComparer.Ordinal);
     private readonly object _gate = new();
     private readonly Dictionary<string, Queued> _queue = new(StringComparer.Ordinal);
@@ -402,19 +409,29 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
         request.Headers.Referrer = QuestWiki.PageUrl(picture.Page);
         using var response = await SendAsync(request);
         var bytes = await response.Content.ReadAsByteArrayAsync();
-        var mime = response.Content.Headers.ContentType?.MediaType;
+        SKEncodedImageFormat format;
         using (var codec = SKCodec.Create(new SKMemoryStream(bytes)))
+        {
             if (codec is null)
                 return body is not null ? new(PictureOutcome.Shown, body) : new(PictureOutcome.Failed);
-        // PNG and JPEG are kept as they came; anything else (WebP) as PNG, which every image control shows.
-        var extension = mime switch { "image/png" => ".png", "image/jpeg" => ".jpg", _ => null };
+            format = codec.EncodedFormat;
+        }
+        // Kept as served: PNG, JPEG, and WebP where this PC shows it; anything else as JPEG, which every image control
+        // shows (a PNG copy of a 1600 px WebP is ten times its size).
+        var extension = format switch
+        {
+            SKEncodedImageFormat.Png => ".png",
+            SKEncodedImageFormat.Jpeg => ".jpg",
+            SKEncodedImageFormat.Webp when await _showsWebP.Value => ".webp",
+            _ => null,
+        };
         if (extension is null)
         {
             using var bitmap = SKBitmap.Decode(bytes);
             using var image = SKImage.FromBitmap(bitmap);
-            using var png = image.Encode(SKEncodedImageFormat.Png, 100);
-            bytes = png.ToArray();
-            extension = ".png";
+            using var jpeg = image.Encode(SKEncodedImageFormat.Jpeg, JpegQuality);
+            bytes = jpeg.ToArray();
+            extension = ".jpg";
         }
         Directory.CreateDirectory(folder);
         var key = KeyOf(picture.File);

@@ -134,6 +134,95 @@ public sealed class QuestPictureFetcherTests : IDisposable
         Assert.Equal((3, 2), (wiki.Infos, wiki.Pictures));
     }
 
+    private static byte[] Encoded(SKEncodedImageFormat format)
+    {
+        using var bitmap = new SKBitmap(16, 9);
+        bitmap.Erase(SKColors.Teal);
+        using var image = SKImage.FromBitmap(bitmap);
+        return image.Encode(format, 80).ToArray();
+    }
+
+    private static Func<HttpRequestMessage, HttpResponseMessage?> Serves(byte[] bytes, string mime) => _ =>
+    {
+        var content = new ByteArrayContent(bytes);
+        content.Headers.ContentType = new(mime);
+        return new HttpResponseMessage(HttpStatusCode.OK) { Content = content };
+    };
+
+    private static SKEncodedImageFormat FormatOf(string path)
+    {
+        using var codec = SKCodec.Create(path)!;
+        return codec.EncodedFormat;
+    }
+
+    [Fact]
+    public async Task A_webp_is_kept_as_served_where_windows_shows_webp_asked_once()
+    {
+        var webp = Encoded(SKEncodedImageFormat.Webp);
+        var wiki = new FakeWiki { Picture = Serves(webp, "image/webp") };
+        var asked = 0;
+        var fetcher = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(wiki), _folder, showsWebP: () => { asked++; return Task.FromResult(true); });
+        var one = await fetcher.GetAsync(Picture("Made up one.png"));
+        var two = await fetcher.GetAsync(Picture("Made up two.png"));
+        Assert.Equal(".webp", Path.GetExtension(one.Path));
+        Assert.Equal(webp, File.ReadAllBytes(one.Path!));
+        Assert.Equal(webp, File.ReadAllBytes(two.Path!));
+        Assert.Equal(1, asked);
+        Assert.Equal(2L * webp.Length, fetcher.Bytes);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(null)]
+    public async Task A_webp_is_kept_as_jpeg_where_windows_shows_no_webp(bool? shows)
+    {
+        var wiki = new FakeWiki { Picture = Serves(Encoded(SKEncodedImageFormat.Webp), "image/webp") };
+        var fetcher = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(wiki), _folder,
+            showsWebP: shows is { } s ? () => Task.FromResult(s) : null);
+        var load = await fetcher.GetAsync(Picture());
+        Assert.Equal(".jpg", Path.GetExtension(load.Path));
+        Assert.Equal(SKEncodedImageFormat.Jpeg, FormatOf(load.Path!));
+    }
+
+    [Fact]
+    public async Task Jpeg_and_png_are_kept_as_served_whatever_the_answers_type()
+    {
+        var jpeg = Encoded(SKEncodedImageFormat.Jpeg);
+        var wiki = new FakeWiki { Picture = Serves(jpeg, "application/octet-stream") };
+        var load = await Fetcher(wiki).GetAsync(Picture("Made up one.png"));
+        Assert.Equal(".jpg", Path.GetExtension(load.Path));
+        Assert.Equal(jpeg, File.ReadAllBytes(load.Path!));
+
+        var png = Encoded(SKEncodedImageFormat.Png);
+        wiki.Picture = Serves(png, "image/png");
+        load = await Fetcher(wiki).GetAsync(Picture("Made up two.png"));
+        Assert.Equal(".png", Path.GetExtension(load.Path));
+        Assert.Equal(png, File.ReadAllBytes(load.Path!));
+    }
+
+    [Fact]
+    public async Task A_png_kept_from_a_webp_stays_until_its_file_changes_then_the_webp_takes_its_place()
+    {
+        // An earlier build's PNG copy of a WebP: shown, its file's SHA-1 asked as before, nothing downloaded.
+        var wiki = new FakeWiki();
+        var old = (await Fetcher(wiki).GetAsync(Picture())).Path!;
+        Assert.Equal(".png", Path.GetExtension(old));
+        var webp = Encoded(SKEncodedImageFormat.Webp);
+        wiki.Picture = Serves(webp, "image/webp");
+        QuestPictureFetcher Shows() => new(QuestPictureFetcher.CreateClient(wiki), _folder, showsWebP: () => Task.FromResult(true));
+        Age(QuestPictureFetcher.CheckAge);
+        Assert.Equal(old, (await Shows().GetAsync(Picture())).Path);
+        Assert.Equal((2, 1), (wiki.Infos, wiki.Pictures));
+
+        Age(QuestPictureFetcher.CheckAge);
+        wiki.Sha1["File:Made up one.png"] = "sha1-two";
+        var load = await Shows().GetAsync(Picture());
+        Assert.Equal(".webp", Path.GetExtension(load.Path));
+        Assert.Equal(webp, File.ReadAllBytes(load.Path!));
+        Assert.False(File.Exists(old));
+        Assert.Equal(load.Path, Shows().Cached(Picture()));
+    }
+
     [Fact]
     public async Task A_refusal_stops_every_further_request_of_the_run()
     {
