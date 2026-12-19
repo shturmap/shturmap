@@ -679,7 +679,9 @@ internal sealed partial class QuestWebView : Grid
 
         public void Fill(QuestWebTile tile, bool chosen, bool match)
         {
-            _stateLine.Visibility = Visibility.Collapsed;
+            // A story quest's honest words in the state's place, on a line of their own (§3, §5).
+            _stateLine.Text = QuestList.StateWord(tile.Row.Mark);
+            _stateLine.Visibility = tile.Row.Mark == QuestMark.Story ? Visibility.Visible : Visibility.Collapsed;
             _chainWord.Visibility = Visibility.Collapsed;
             Fill(tile.Row, tile.Needs, tile.LeadsTo, chosen, match, onChain: false);
             _line.Text = tile.Row.Level > 0 ? ViewTexts.QuestsWebTileLine(trader: tile.Row.TraderName, level: tile.Row.Level) : tile.Row.TraderName;

@@ -185,6 +185,14 @@ public static class QuestCorrections
                 done.Add(new(entry, "no longer needed"));
                 continue;
             }
+            // An empty prerequisite list is the wiki's silence, never evidence that a quest needs none (the check run's own
+            // rule, QuestRunFacts.ConflictingPages): it clears no loaded needs. Applied, it emptied Kappa's quest's needs
+            // and with them Kappa's 1.0 set (docs/QUESTVIEW.md §6).
+            if (!mark && kind == "unlockedBy" && value is JsonArray { Count: 0 })
+            {
+                done.Add(new(entry, "skipped"));
+                continue;
+            }
             if (mark)
             {
                 done.Add(new(entry, "mark only", true, value?.DeepClone()));

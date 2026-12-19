@@ -54,6 +54,9 @@ internal sealed partial class QuestRows : Grid
     /// <summary>A row was chosen (a click, Enter or Space): its quest.</summary>
     public event Action<string>? Chosen;
 
+    /// <summary>A story chapter opened (Right on its row) or closed (Left on its row or a step's): the chapter.</summary>
+    public event Action<string, bool>? ChapterToggled;
+
     /// <summary>An unlock's What do I still need? (§4, §6).</summary>
     public event Action<QuestUnlock>? UnlockAsked;
 
@@ -334,6 +337,7 @@ internal sealed partial class QuestRows : Grid
             return unlock;
         }
         var row = new QuestRowButton(key);
+        row.Toggled += (chapter, open) => ChapterToggled?.Invoke(chapter, open);
         row.Click += (_, _) =>
         {
             if (row.QuestId is { } quest)
@@ -427,6 +431,8 @@ internal sealed partial class QuestRows : Grid
             said.Add(SessionTexts.QuestForKappa);
         if (row.Lightkeeper)
             said.Add(SessionTexts.QuestForLightkeeper);
+        if (row.Steps > 0)
+            said.Add(SessionTexts.QuestViewStorySteps(count: row.Steps));
         return string.Join(", ", said);
     }
 
@@ -453,6 +459,12 @@ internal sealed partial class QuestRows : Grid
         private readonly TextBlock _level = new() { FontSize = 12, Foreground = Brush("MutedBrush"), MinWidth = 16, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
         private readonly Grid _state = new() { MinWidth = 12, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 0, 0) };
         private readonly Picture _trader = new() { Size = 16, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
+
+        // A story chapter's fold: a chevron, right while folded, down while open (decorative: the row's keys and click
+        // open and close it).
+        private readonly FontIcon _chevron = new() { FontSize = 10, Foreground = Brush("MutedBrush"), VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 0, 0) };
+        private readonly Grid _line = new() { Padding = new Thickness(10, 3, 10, 3), ColumnSpacing = 8 };
+        private QuestRow? _row;
         private QuestMark? _mark;
         private string? _language;
 
@@ -460,7 +472,8 @@ internal sealed partial class QuestRows : Grid
         {
             Tag = key;
             Style = (Style)Application.Current.Resources["BareRowButton"];
-            var line = new Grid { Padding = new Thickness(10, 3, 10, 3), ColumnSpacing = 8 };
+            var line = _line;
+            AutomationProperties.SetAccessibilityView(_chevron, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
             foreach (var width in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto })
                 line.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
             line.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -473,6 +486,7 @@ internal sealed partial class QuestRows : Grid
             Add(line, _level, 4);
             Add(line, _state, 5);
             Add(line, _trader, 6);
+            Add(line, _chevron, 6);
             Grid.SetRow(_lines, 1);
             Grid.SetColumn(_lines, 1);
             Grid.SetColumnSpan(_lines, 6);
@@ -484,6 +498,27 @@ internal sealed partial class QuestRows : Grid
             PointerEntered += (_, _) => _tint.Opacity = 1;
             PointerExited += (_, _) => _tint.Opacity = 0;
             PointerCanceled += (_, _) => _tint.Opacity = 0;
+            KeyDown += OnKey;
+        }
+
+        /// <summary>Right opens a folded chapter, Left closes an open one, and on a step its chapter.</summary>
+        public event Action<string, bool>? Toggled;
+
+        private void OnKey(object sender, KeyRoutedEventArgs e)
+        {
+            if (_row is not { } row)
+                return;
+            var (chapter, open) = (e.Key, row) switch
+            {
+                (Windows.System.VirtualKey.Right, { Steps: > 0, Open: false }) => (row.QuestId, true),
+                (Windows.System.VirtualKey.Left, { Steps: > 0, Open: true }) => (row.QuestId, false),
+                (Windows.System.VirtualKey.Left, { Chapter: { } of }) => (of, false),
+                _ => ((string?)null, false),
+            };
+            if (chapter is null)
+                return;
+            e.Handled = true;
+            Toggled?.Invoke(chapter, open);
         }
 
         public string? QuestId { get; private set; }
@@ -513,6 +548,13 @@ internal sealed partial class QuestRows : Grid
         public void Fill(QuestRow row, bool chosen, bool showTrader, QuestAnswerRow? answer)
         {
             QuestId = row.QuestId;
+            _row = row;
+            // An open chapter's steps stand 16 DIP further in (build ruling, 2026-12-19).
+            var inset = row.Chapter is null ? 10 : 26;
+            if (_line.Padding.Left != inset)
+                _line.Padding = new Thickness(inset, 3, 10, 3);
+            _chevron.Visibility = row.Steps > 0 ? Visibility.Visible : Visibility.Collapsed;
+            _chevron.Glyph = row.Open ? "\uE70D" : "\uE76C";
             _chain.Visibility = answer?.OnChain == true ? Visibility.Visible : Visibility.Collapsed;
             FillLines(row, answer);
             var quiet = row.Mark is QuestMark.Done;
@@ -540,7 +582,9 @@ internal sealed partial class QuestRows : Grid
             _trader.Visibility = showTrader ? Visibility.Visible : Visibility.Collapsed;
             if (showTrader)
             {
+                // A story step's is the Story book, as its details' head has it (§7).
                 _trader.TraderId = row.TraderId;
+                _trader.Glyph = row.Story ? "\uE736" : null;
                 _trader.Title = row.TraderName;
             }
             AutomationProperties.SetName(this, SpokenName(row));

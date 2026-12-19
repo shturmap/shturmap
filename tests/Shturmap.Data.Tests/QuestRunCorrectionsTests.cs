@@ -33,7 +33,7 @@ public sealed class QuestRunCorrectionsTests
         var facts = new[]
         {
             Fact(WikiCompare.MinLevel, JsonValue.Create(7)),
-            Fact(WikiCompare.UnlockedBy, new JsonArray()),
+            Fact(WikiCompare.UnlockedBy, new JsonArray(new JsonArray(QuestCorrectionsTests.Map, "completed"))),
             Fact(WikiCompare.Keys, new JsonArray(QuestCorrectionsTests.Previous)),
             Fact(WikiCompare.HandOverCount, JsonValue.Create(3), QuestCorrectionsTests.Objective),
             Fact(WikiCompare.HandOverFir, JsonValue.Create(true), QuestCorrectionsTests.Objective),
@@ -65,6 +65,14 @@ public sealed class QuestRunCorrectionsTests
         Assert.Null(mark["was"]);
         Assert.All(entries.Where(e => e != mark), e => Assert.NotNull(e["was"]));
         Assert.Equal(entries.Count, entries.Select(Identity).Distinct().Count());
+    }
+
+    [Fact]
+    public void An_empty_wiki_prerequisite_list_is_silence_and_not_shipped()
+    {
+        var draft = QuestRunCorrections.Build(1, [Fact(WikiCompare.UnlockedBy, new JsonArray())], Loaded());
+        Assert.Empty(QuestCorrections.Parse(draft.Json).Facts);
+        Assert.Contains("an empty wiki list is silence, not shipped", draft.Diff);
     }
 
     [Fact]

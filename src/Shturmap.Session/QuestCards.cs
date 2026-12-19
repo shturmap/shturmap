@@ -129,7 +129,7 @@ public static class QuestCards
 
         return new QuestCardView(
             task.Id,
-            task.Name,
+            NameOf(data, task),
             KindOf(task),
             task.Trader,
             string.Join(" · ", facts.Where(f => f.Length > 0)),
@@ -147,7 +147,10 @@ public static class QuestCards
         };
     }
 
-    internal static CardQuest Reference(GameData data, ApiTask task) => new(task.Id, task.Name, KindOf(task), task.Trader);
+    internal static CardQuest Reference(GameData data, ApiTask task) => new(task.Id, NameOf(data, task), KindOf(task), task.Trader);
+
+    // A story step by the name it shows wherever it shows, "{chapter} · part {number}" (docs/QUESTVIEW.md §3).
+    private static string NameOf(GameData data, ApiTask task) => task.Story is not null ? QuestList.NameOf(data, task.Id) : task.Name;
 
     internal static ObjectiveKind KindOf(ApiTask task) =>
         QuestTaxonomy.QuestKind((task.Objectives ?? []).Select(o => QuestTaxonomy.Classify(o.Type)));

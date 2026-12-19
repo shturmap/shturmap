@@ -1028,6 +1028,9 @@
         <ScrollViewer x:Name="QuestRailFixedScroll" Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}">
         <StackPanel x:Name="QuestRailFixed" Margin="16,8,16,0" Spacing="10">
+          <!-- The portraits, then the Story button where the data holds story chapters (§3): it shows only the Story group,
+               in the same single slot as a portrait. MainWindow.Quests, ShowQuestStrip, sizes it as a portrait's cell. -->
+          <StackPanel x:Name="QuestStrip" Orientation="Horizontal">
           <ItemsControl x:Name="QuestTraderPortraits" IsTabStop="False" ItemsSource="{x:Bind ViewModel.QuestTraders, Mode=OneWay}"
                         Visibility="{x:Bind ShownIfAny(ViewModel.QuestTraders), Mode=OneWay}">
             <ItemsControl.ItemsPanel>
@@ -1055,6 +1058,13 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <Button x:Name="QuestStoryButton" Height="28" Padding="0" Style="{StaticResource StripButton}" Click="OnQuestStoryClick"
+                  Visibility="Collapsed">
+            <StackPanel Orientation="Horizontal" Padding="2" VerticalAlignment="Center">
+              <controls:Picture x:Name="QuestStoryGlyph" Glyph="&#xE736;" HorizontalAlignment="Left" />
+            </StackPanel>
+          </Button>
+          </StackPanel>
           <!-- The map menu for planning a raid (docs/QUESTVIEW.md §3): All maps and every map an objective names. -->
           <Grid ColumnSpacing="10">
             <Grid.ColumnDefinitions>

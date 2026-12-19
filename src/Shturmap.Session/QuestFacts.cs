@@ -26,7 +26,16 @@ internal sealed class QuestFacts
         LeadsTo = data.Tasks.Values
             .SelectMany(t => (t.TaskRequirements ?? []).Select(r => r.Task).Distinct(StringComparer.Ordinal).Select(need => (need, t.Id)))
             .ToLookup(x => x.need, x => x.Id, StringComparer.Ordinal);
-        Labels = TwinLabels(data);
+        Chapters = data.Tasks.Values.Where(t => t.Story is { Chapter: null })
+            .ToDictionary(c => c.Id, c => (IReadOnlyList<string>)(c.Story!.Steps ?? [])
+                .Where(s => data.Tasks.GetValueOrDefault(s)?.Story?.Chapter == c.Id).Distinct(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        ChapterOf = Chapters.SelectMany(c => c.Value.Select(step => (step, c.Key))).DistinctBy(x => x.step)
+            .ToDictionary(x => x.step, x => x.Key, StringComparer.Ordinal);
+        Story = StoryList(data, Chapters);
+        var labels = TwinLabels(data);
+        foreach (var (id, label) in StepLabels(data))
+            labels[id] = label;
+        Labels = labels;
         Maps = MapGroups(data);
     }
 
@@ -41,10 +50,20 @@ internal sealed class QuestFacts
     /// <summary>For each quest, the quests that need it, in catalogue order.</summary>
     public ILookup<string, string> LeadsTo { get; }
 
-    /// <summary>The names of quests that share theirs with another, as the view shows them (§3).</summary>
+    /// <summary>The names of quests that share theirs with another, and of story steps, as the view shows them (§3).</summary>
     public IReadOnlyDictionary<string, string> Labels { get; }
 
     public IReadOnlyList<MapGroup> Maps { get; }
+
+    /// <summary>The Story group's quests in order (§3): each chapter in catalogue order with its steps after it in the
+    /// chapter's order, then any story quest no chapter lists, in catalogue order.</summary>
+    public IReadOnlyList<string> Story { get; }
+
+    /// <summary>Each story chapter's steps in the data, in the chapter's order.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Chapters { get; }
+
+    /// <summary>The chapter that lists a story step.</summary>
+    public IReadOnlyDictionary<string, string> ChapterOf { get; }
 
     /// <summary>The facts of a catalogue in the language in use.</summary>
     public static QuestFacts Of(GameData data)
@@ -54,6 +73,35 @@ internal sealed class QuestFacts
         facts = new QuestFacts(data);
         Cache.AddOrUpdate(data, facts);
         return facts;
+    }
+
+    private static List<string> StoryList(GameData data, IReadOnlyDictionary<string, IReadOnlyList<string>> chapters)
+    {
+        var order = new List<string>();
+        var placed = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var (chapter, steps) in chapters)
+        {
+            if (placed.Add(chapter))
+                order.Add(chapter);
+            order.AddRange(steps.Where(placed.Add));
+        }
+        order.AddRange(data.Tasks.Values.Where(t => t.Story is not null && placed.Add(t.Id)).Select(t => t.Id));
+        return order;
+    }
+
+    // A story step's name (owner, 2026-12-18; §3): "{chapter} · part {number}", its 1-based place in its chapter's list of
+    // steps, wherever it shows; a step no chapter in the data lists keeps its own name.
+    private static IEnumerable<(string Id, string Label)> StepLabels(GameData data)
+    {
+        foreach (var chapter in data.Tasks.Values.Where(t => t.Story is { Chapter: null }))
+        {
+            var steps = chapter.Story!.Steps ?? [];
+            for (var i = 0; i < steps.Count; i++)
+            {
+                if (data.Tasks.TryGetValue(steps[i], out var step) && step.Story?.Chapter == chapter.Id)
+                    yield return (step.Id, SessionTexts.QuestViewStoryPart(chapter: chapter.Name, number: i + 1));
+            }
+        }
     }
 
     // A quest and everything it needs, followed through all its needs, each quest once (so a cycle ends); a need the data
@@ -94,7 +142,8 @@ internal sealed class QuestFacts
     private static Dictionary<string, string> TwinLabels(GameData data)
     {
         var labels = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var group in data.Tasks.Values.GroupBy(t => t.Name, StringComparer.Ordinal).Where(g => g.Count() > 1))
+        // Story steps are named by their chapter (StepLabels), and chapters stand in a group of their own.
+        foreach (var group in data.Tasks.Values.Where(t => t.Story is null).GroupBy(t => t.Name, StringComparer.Ordinal).Where(g => g.Count() > 1))
         {
             var twins = group.ToList();
             var after = new Dictionary<string, (ApiTask Need, string Label)>(StringComparer.Ordinal);

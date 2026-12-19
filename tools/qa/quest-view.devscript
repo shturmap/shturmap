@@ -2,7 +2,7 @@
 # slices 1 to 3): QUESTS at the rail's head, the list's groups and states from the logs alone, the chips and the
 # trader filter, the search with its unlocks, the details of quests in each state, the web around a quest (a tile chosen,
 # a column too long for the place, a deep line scrolled, a tile focused, the search lighting tiles), the map filter,
-# Could start, two quests of one name, the answers and the goal graph (slice 3), a layout from the
+# Could start, two quests of one name, the Story button and group, the answers and the goal graph (slice 3), a layout from the
 # logs waiting for the pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's desk over
 # the view, and a raid taking the window. The quests are tarkov.dev's, by their ids so every language finds them; their states are made
 # up through the fake game's log. A developer build plays it with --dev-view --dev-script; how to run it, and what each
@@ -111,6 +111,29 @@ quests chip kappa
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\trader
 quests trader
+quests scroll top
+
+# Story (docs/QUESTVIEW.md §3, §7): the Story button after the portraits and the Story group under Active, its chapters
+# folded (story-button); the button held, only the Story group (story); Falling Skies opened, its steps under it
+# (story-open); Falling Skies chosen, a chapter's details (story-chapter); its first step chosen, named by its chapter
+# (story-step). The chapter closed, the button again lifts the filter, and Chemical - Part 4 is chosen again.
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\story-button
+quests story
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\story
+quests open 68cbcdc4c964ab83cc0c928e
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\story-open
+quests choose 68cbcdc4c964ab83cc0c928e
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\story-chapter
+quests choose 68dfa85efdedf14d640a6ee0
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\story-step
+quests close 68cbcdc4c964ab83cc0c928e
+quests story
+quests choose 597a0f5686f774273b74f676
 quests scroll top
 
 # The search: quests, one unlock (its quest chosen), several unlocks, nothing, a short word; Esc in the field clears it.

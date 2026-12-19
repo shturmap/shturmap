@@ -497,7 +497,7 @@ public static class QuestAnswers
             {
                 if (!data.Tasks.ContainsKey(r.Task))
                 {
-                    unmet.Add(SessionTexts.QuestViewGateQuest(quest: r.Task, statuses: QuestList.Statuses(r.Status)));
+                    unmet.Add(SessionTexts.QuestViewGateQuest(quest: QuestList.MissingName(task, r.Task), statuses: QuestList.Statuses(r.Status)));
                     continue;
                 }
                 if (Met(r))
@@ -517,7 +517,8 @@ public static class QuestAnswers
             var gates = QuestList.PlayerGates(data, task);
             if (unmet.Count > 0 || (stateNeed || afterThis) && gates.Count > 0)
                 return SessionTexts.QuestViewGates(list: QuestList.List(unmet.Concat(gates)));
-            if (stateNeed)
+            // A story quest the logs can't follow gets no estimate of whether it could start (§3, *Honest states*).
+            if (stateNeed || mark == QuestMark.Story)
                 return null;
             if (afterThis)
                 return SessionTexts.QuestViewCouldStartAfter;
@@ -607,7 +608,7 @@ public static class QuestAnswers
                 if (routes is not null && (routes.A.Contains(n) || routes.B.Contains(n)))
                     state = SessionTexts.QuestViewTileRoute(state: state, route: routes.A.Contains(n) ? routes.AHead : routes.BHead);
                 return new QuestGraphTile(Row(n), steps[n], state, chain.Contains(n) && !nothing,
-                    (data.Tasks[n].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r)).ToList(),
+                    (data.Tasks[n].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r, data.Tasks[n])).ToList(),
                     leads[n].Distinct().Select(l => new QuestLink(l, Name(l), Row(l).Kind, Mark(l))).ToList());
             }).ToList();
             var graphEdges = lines.Select(e => new QuestGraphEdge(e.Needed, e.Needer, !nothing && chain.Contains(e.Needer) && chain.Contains(e.Needed),

@@ -277,6 +277,11 @@ public sealed partial class QuestDetailsPane : UserControl
     /// <summary>The state line: amber while the quest is active, muted otherwise, as on the quest card.</summary>
     public Brush StateBrush(QuestMark mark) => Res(mark == QuestMark.Active ? "AmberBrush" : "MutedBrush");
 
+    /// <summary>The head's portrait: the trader's; none for a story chapter or step, whose book glyph stands there (§7).</summary>
+    public string? PortraitTrader(QuestDetails details) => details.Story ? null : details.Card.TraderId;
+
+    public string? PortraitGlyph(QuestDetails details) => details.Story ? "\uE736" : null;
+
     public static Brush GlyphBrush(QuestMark mark) => Res(mark == QuestMark.Done ? "MutedBrush" : "AmberBrush");
 
     /// <summary>A chip's frame: Amber on the longest remaining chain, LineStrong otherwise.</summary>

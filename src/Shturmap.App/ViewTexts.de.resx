@@ -116,10 +116,6 @@
     <value>Quests kommen nur aus den Logs des Spiels: Eine vor deinem ältesten Log gestartete Quest wird nicht gezeigt.</value>
     <comment>en: Quests come from the game's logs only: one started before your oldest log isn't shown.</comment>
   </data>
-  <data name="HelpStoryChapters" xml:space="preserve">
-    <value>Story-Kapitel (Falling Skies, Batya, …) fehlen noch: tarkov.dev veröffentlicht sie nicht.</value>
-    <comment>en: Story chapters (Falling Skies, Batya, …) aren't shown yet: tarkov.dev doesn't publish them.</comment>
-  </data>
   <data name="HelpKeysHeading" xml:space="preserve">
     <value>TASTEN · WENN DIESES FENSTER DEN FOKUS HAT</value>
     <comment>en: KEYS · WHEN THIS WINDOW HAS FOCUS</comment>

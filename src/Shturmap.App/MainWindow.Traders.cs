@@ -24,13 +24,16 @@ public sealed partial class MainWindow
     /// on the portrait does (by the trader's name in the data's language or tarkov.dev's normalized name, "ragman").</summary>
     public string? TraderFocusOnStart { get; set; }
 
-    // Each active quest and the trader who gave it, as the data names them.
+    // Each active quest and the trader who gave it, as the data names them; a story chapter or step counts for no trader
+    // (docs/QUESTVIEW.md §3's build ruling, 2026-12-19).
     private static IEnumerable<(string QuestId, string? TraderId)> ActiveByTrader(SessionSnapshot s) =>
         s.Data is not { } data ? []
-            : s.Quests.Values.Where(q => q.State == QuestState.Active).Select(q => (q.QuestId, data.Tasks.GetValueOrDefault(q.QuestId)?.Trader));
+            : s.Quests.Values.Where(q => q.State == QuestState.Active && data.Tasks.GetValueOrDefault(q.QuestId)?.Story is null)
+                .Select(q => (q.QuestId, data.Tasks.GetValueOrDefault(q.QuestId)?.Trader));
 
-    // The trader who gave a quest, or null.
-    private static string? TraderOf(SessionSnapshot s, string questId) => s.Data?.Tasks.GetValueOrDefault(questId)?.Trader;
+    // The trader who gave a quest, or null; none for a story chapter or step.
+    private static string? TraderOf(SessionSnapshot s, string questId) =>
+        s.Data?.Tasks.GetValueOrDefault(questId) is { Story: null } task ? task.Trader : null;
 
     // The held trader's name, for the maps' counts ("Ragman 2"); null without a focus.
     private string? HeldTraderName(SessionSnapshot s) =>

@@ -64,7 +64,7 @@ In the raid: the time left, the next objective, the nearest extract and the near
 
 ## know · FeedbackButton, HelpButton, SettingsButton
 HELP AND FEEDBACK
-Story chapters (Falling Skies, Batya, …) aren't shown yet: tarkov.dev doesn't publish them.
+Story chapters (Falling Skies, Batya, …) are in Quests, under Story.
 Anything else missing? The speech bubble. F1: help, the legend and this tour again.
 - FeedbackButton · A PROBLEM OR AN IDEA
 - HelpButton · HELP · F1

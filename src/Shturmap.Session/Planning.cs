@@ -563,9 +563,12 @@ public static class Planning
 
     // The quest's type is that of the whole quest, also when some of its objectives are ticked as done: the glyph a
     // player knows it by must not change as the quest goes on.
+    // A story chapter or step is no trader's, so no trader's count or focus takes it, and a step shows by its chapter's
+    // name (docs/QUESTVIEW.md §3).
     private static PlanQuestView QuestView(GameData data, PlanQuest q) =>
         data.Tasks.GetValueOrDefault(q.Id) is { } task
-            ? new(q.Id, q.Name, QuestCards.KindOf(task), task.Trader)
+            ? task.Story is not null ? new(q.Id, QuestList.NameOf(data, q.Id), QuestCards.KindOf(task), null)
+            : new(q.Id, q.Name, QuestCards.KindOf(task), task.Trader)
             : new(q.Id, q.Name, QuestTaxonomy.QuestKind(q.Objectives.Select(o => o.Kind)), null);
 
     /// <param name="sources">The item categories, to name a weapon class (<see cref="WeaponText"/>); may be null.</param>

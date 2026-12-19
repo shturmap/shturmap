@@ -45,14 +45,14 @@
                 AutomationProperties.Name="{x:Bind Details.Card.Name}">
     <StackPanel x:Name="Body" Padding="16,12,16,24" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
 
-      <!-- The head: the trader's portrait, the type glyph and the name (it opens the quest card, where ticks and notes are),
+      <!-- The head: the trader's portrait (a story chapter's or step's the book glyph, §7), the type glyph and the name (it opens the quest card, where ticks and notes are),
            the facts, and the state with where it came from, in the quest card's state style. -->
       <Grid ColumnSpacing="12">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
-        <controls:Picture TraderId="{x:Bind Details.Card.TraderId}" Size="40" VerticalAlignment="Top" />
+        <controls:Picture TraderId="{x:Bind PortraitTrader(Details)}" Glyph="{x:Bind PortraitGlyph(Details)}" Size="40" VerticalAlignment="Top" />
         <StackPanel Grid.Column="1" Spacing="2">
           <Button x:Name="NameButton" Style="{StaticResource BareButton}" Click="OnNameClick"
                   ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestsDetailsCardTip}"

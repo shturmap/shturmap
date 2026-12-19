@@ -8,8 +8,9 @@ adds the map menu, Could start and Not seen yet, two quests of one name told apa
 search header's count and Clear search (§4), the web's fit without sideways scrolling (§5), the answers and the goal
 graph (§6) and the details' questions (§7). Layout A adds the raid's details (§8), the raid briefs (§9) and the wiki's
 pictures (§10), in the details out of a raid and in the raid's rail; the briefs and pictures here are made up and drawn by
-the app (`wiki demo`), never the wiki's or the game's. Lightkeeper's goal row, story chapters and quests known only to
-the wiki need the corrections file's routes and quests: no still shows them.
+the app (`wiki demo`), never the wiki's or the game's. The Story button and group, a story chapter's and a step's
+details come with the corrections file's story chapters (§3, §7). Lightkeeper's goal row and quests known only to the
+wiki need the file's routes and quests: no still shows them.
 
 `quest-view.devscript` replays it on the fake game: the quests are tarkov.dev's, named by their ids so every language
 finds them, and their states are made up through the fake game's log (two done, four active, one failed, one started
@@ -39,7 +40,7 @@ may end with exit code -1073740286 before the first still; run it on the logged-
 Every still: the switch's three words in one frame, QUESTS on Raised with its amber bar and amber word while the view
 is up; the rail's fixed part (the trader strip, MAP with its menu, the chips ACTIVE · COULD START · DONE · KAPPA, Kappa's
 count on Panel by the 1.0 set with What's left? at its right; no Lightkeeper row; the two questions) over the list; the
-search at the top of the map's place, at most 520 DIP wide, "502 quests · 11 traders" (or the catalogue's count) at the
+search at the top of the map's place, at most 520 DIP wide, "701 quests · 11 traders" (or the catalogue's count) at the
 header's right, under the search at 900x560; no layout file reports a problem, a sideways scroller included;
 the web around the chosen quest under it, and its details: at 1600x900 a column 440 DIP wide at the right behind a
 Line rule, at 900x560 under the web, the web the upper 44 % and the details the lower 56 %. No map buttons, map foot or
@@ -49,7 +50,8 @@ web's edges may cut tiles where it scrolls.
 - `entering`: taken right after QUESTS; with animation effects on, the view part-way in from the map column's right
   edge, or already in place where the still came late (a still's time varies; §12's 300 ms).
 - `list`: Active first (Shootout Picnic, The Tarkov Shooter - Part 2 with its K mark, Chemical - Part 4, Worst Job in
-  the World, by level, each with its trader's portrait at the right), then a group per trader in the strip's order, each
+  the World, by level, each with its trader's portrait at the right), then STORY (below), then a group per trader in
+  the strip's order, each
   head "{TRADER} · n OF m DONE"; Debut and Background Check muted with a check, the active rows with the amber square,
   quests never seen without a mark, those that could start saying "Could start" under their name ("· needs level n,
   {trader} loyalty n" where they name them); First in Line (the catalogue's first) chosen in the details, COULD START ·
@@ -88,6 +90,19 @@ web's edges may cut tiles where it scrolls.
   only done, only Kappa quests; a group with nothing left shows no head.
 - `filter-or`: ACTIVE and KAPPA with Prapor's portrait held (framed in amber): Prapor's active quests alone.
 - `trader`: KAPPA alone with Prapor held: no quest, so no group at all.
+- `story-button`: the strip's portraits, then the Story button, a cell as wide as a portrait's with the book glyph,
+  not held; STORY under ACTIVE: one row per chapter (Falling Skies, Tour, …), each with a chevron pointing right, "n
+  steps" and "Story progress isn't in the game's log" under its name, no state mark; no trader group holds a story
+  step, and the strip has no portrait for a trader only story steps name.
+- `story`: the Story button held (framed in amber), CLEAR FILTERS after the chips: STORY alone, folded, no ACTIVE and no
+  trader group; the details as they were.
+- `story-open`: Falling Skies opened, its chevron pointing down: "Falling Skies · part 1" … "part 15" under it, 16 DIP
+  further in, without the honest words again; the other chapters folded.
+- `story-chapter`: Falling Skies chosen: the details' head with the book glyph in the portrait's place, "Story" in the
+  trader's, STORY PROGRESS ISN'T IN THE GAME'S LOG as its state; its row Raised; its web tile "Story" with the honest
+  words on a line of their own, the tile as tall as they need.
+- `story-step`: Falling Skies · part 1 chosen: named so in the head, the row and the tile, "Story" in the trader's place;
+  its need the data lacks named "an earlier story step", never an id.
 - `search`: "flare" typed, the caret at its end, the field's focus ring; "n quests and 0 unlocks match "flare"" over the
   matching groups; the first match chosen where the chosen quest doesn't match.
 - `search-unlock`: "lancer": one unlock; UNLOCKS lists it ("{trader} · loyalty n · after {quest}") and its quest is
