@@ -940,10 +940,6 @@
     <value>Story</value>
     <comment>Quest view: the game's story chapters and their steps, which belong to no trader. The list's group heading (a section label, shown in capitals), the Story button's screen reader name, and the word in a trader's place in a story quest's details, answer rows and web tiles.</comment>
   </data>
-  <data name="QuestViewStoryHonest" xml:space="preserve">
-    <value>Story progress isn't in the game's log</value>
-    <comment>Quest view: stands in place of a state for a story chapter or step the game's logs haven't shown, under its name in the list, in its details and tiles: Shturmap can't follow the story from the logs.</comment>
-  </data>
   <data name="QuestViewStoryPart" xml:space="preserve">
     <value>{chapter} · part {number}</value>
     <comment>Quest view: a story step's name wherever it shows. {chapter}: the story chapter's name, from the game data. {number}: the step's place in the chapter, from 1.</comment>
@@ -975,6 +971,38 @@
   <data name="ObjectiveWordsHandOverInRaid" xml:space="preserve">
     <value>Hand over {item}, found in raid</value>
     <comment>Quest view and quest card: an objective to give an item found during a raid to the trader, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Gas analyzer ×2'.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverSome" xml:space="preserve">
+    <value>Hand over {count} of these {choices} items</value>
+    <comment>Quest view and quest card: an objective to give the trader items where any of more than three will do and the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {count}: how many to hand over, 5; {choices}: how many items will do, 38.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverSomeInRaid" xml:space="preserve">
+    <value>Hand over {count} of these {choices} items, found in raid</value>
+    <comment>Quest view and quest card: as "Hand over {count} of these {choices} items", for items found during a raid. {count}: how many to hand over, 5; {choices}: how many items will do, 38.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverAll" xml:space="preserve">
+    <value>Hand over these {choices} items</value>
+    <comment>Quest view and quest card: an objective to give the trader every one of more than three items, one of each, where the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {choices}: how many items, 4.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverAllInRaid" xml:space="preserve">
+    <value>Hand over these {choices} items, found in raid</value>
+    <comment>Quest view and quest card: as "Hand over these {choices} items", for items found during a raid. {choices}: how many items, 4.</comment>
+  </data>
+  <data name="ObjectiveWordsFindAll" xml:space="preserve">
+    <value>Find these {choices} items</value>
+    <comment>Quest view and quest card: an objective to find every one of more than three items, one of each, where the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {choices}: how many items, 4.</comment>
+  </data>
+  <data name="ObjectiveWordsFindAllInRaid" xml:space="preserve">
+    <value>Find these {choices} items in raid</value>
+    <comment>Quest view and quest card: as "Find these {choices} items", for items found during a raid. {choices}: how many items, 4.</comment>
+  </data>
+  <data name="ObjectiveWordsFindSome" xml:space="preserve">
+    <value>Find {count} of these {choices} items</value>
+    <comment>Quest view and quest card: an objective to find items where any of more than three will do and the game data gives no text for it (a story step's); the items are listed under it behind "Show the items". {count}: how many to find, 2; {choices}: how many items will do, 38.</comment>
+  </data>
+  <data name="ObjectiveWordsFindSomeInRaid" xml:space="preserve">
+    <value>Find {count} of these {choices} items in raid</value>
+    <comment>Quest view and quest card: as "Find {count} of these {choices} items", for items found during a raid. {count}: how many to find, 2; {choices}: how many items will do, 38.</comment>
   </data>
   <data name="ObjectiveWordsHandOverMoney" xml:space="preserve">
     <value>Hand over {amount} {money}</value>
@@ -1324,10 +1352,6 @@
     <value>Picture: {uploader}, Escape from Tarkov Wiki</value>
     <comment>Quest view, the credit under a picture of an objective's place where the wiki names no licence for it, a link to the picture's page on the wiki. {uploader}: the wiki user who uploaded the picture. 'Escape from Tarkov Wiki' is the wiki's name, not translated.</comment>
   </data>
-  <data name="QuestViewPictureShowLarger" xml:space="preserve">
-    <value>Show larger (Enter)</value>
-    <comment>Quest view, the tooltip of a picture of an objective's place: a click or Enter shows it larger in the details' place.</comment>
-  </data>
   <data name="QuestViewPictureLoading" xml:space="preserve">
     <value>Loading picture…</value>
     <comment>Quest view, in a picture's frame while the picture is still being downloaded from the wiki.</comment>
@@ -1347,14 +1371,6 @@
   <data name="QuestViewPicturesOfflineInRaid" xml:space="preserve">
     <value>No pictures: they were fetched before the raid only where there was a connection.</value>
     <comment>Quest view in a raid: one line in place of the pictures of the quest's places when there is no connection and none of them was downloaded before the raid. Shturmap downloads the pictures of active quests at its start and when a quest becomes active.</comment>
-  </data>
-  <data name="QuestViewPictureLargerHead" xml:space="preserve">
-    <value>{quest} · picture {k} of {n}</value>
-    <comment>Quest view, the head of a picture shown larger in the details' place. {quest}: the quest's name. {k}: which picture it is among the pictures of that objective's place, 2. {n}: how many there are, 3.</comment>
-  </data>
-  <data name="QuestViewPictureClose" xml:space="preserve">
-    <value>Close</value>
-    <comment>Quest view, the button at the head of a picture shown larger: closes it and returns to the details.</comment>
   </data>
   <data name="QuestViewPictureName" xml:space="preserve">
     <value>Picture: {caption}</value>
@@ -1415,5 +1431,129 @@
   <data name="SourcesDifferNone" xml:space="preserve">
     <value>none</value>
     <comment>Quest view, the details' Sources differ line: a source names nothing for the fact.</comment>
+  </data>
+  <data name="QuestSuggestQuests" xml:space="preserve">
+    <value>{count, plural, one {# quest} other {# quests}}</value>
+    <comment>Quest view, a suggestion under the search field: beside a map or a trader, how many quests it has. {count}: the number of quests.</comment>
+  </data>
+  <data name="QuestSuggestAllText" xml:space="preserve">
+    <value>Search all text for "{text}"</value>
+    <comment>Quest view, the last suggestion under the search field: search the quests' names, objectives, raid briefs, items and places for the typed words. {text}: the words typed.</comment>
+  </data>
+  <data name="QuestViewNeedItem" xml:space="preserve">
+    <value>Need {item}</value>
+    <comment>Quest view, the heading of the list's group while an item is chosen in the search: the quests that hand it over, find it, place it or have the player bring it. Shown in capitals. {item}: the item's name.</comment>
+  </data>
+  <data name="QuestViewUnlockItem" xml:space="preserve">
+    <value>Unlock {item}</value>
+    <comment>Quest view, the heading of the list's group while an item is chosen in the search: the trader sales and barters of it that a quest unlocks. Shown in capitals. {item}: the item's name.</comment>
+  </data>
+  <data name="QuestMatchObjective" xml:space="preserve">
+    <value>Objective · {text}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in this objective (or the place it names). {text}: the objective's text.</comment>
+  </data>
+  <data name="QuestMatchBrief" xml:space="preserve">
+    <value>Raid brief · {text}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in this line of the quest's raid brief. {text}: the line.</comment>
+  </data>
+  <data name="QuestMatchItem" xml:space="preserve">
+    <value>Item · {item}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in an item the quest needs. {item}: the item's name.</comment>
+  </data>
+  <data name="QuestMatchMap" xml:space="preserve">
+    <value>Map · {map}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in a map the quest's objectives are on. {map}: the map's name.</comment>
+  </data>
+  <data name="QuestMatchUnlock" xml:space="preserve">
+    <value>Unlock · {item}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in a sale or barter the quest unlocks at a trader. {item}: the unlocked item's name.</comment>
+  </data>
+  <data name="StoryNotRead" xml:space="preserve">
+    <value>Not read yet</value>
+    <comment>Quest view, a story chapter's line where no screenshot of it was read yet (in the list under its name, the details' head, an answer's row, a tile, a search suggestion). The game's logs don't carry story progress: Shturmap reads it from the player's screenshot of the chapter in the game's story screen. How to take one is said once, in the Story group's head (StoryHowTo).</comment>
+  </data>
+  <data name="StoryFromScreenshot" xml:space="preserve">
+    <value>From your screenshot · {age}</value>
+    <comment>Quest view, a story chapter's line: its progress as Shturmap read it from the player's screenshot of the chapter in the game's story screen. {age}: how old the screenshot is (StoryAgeSeconds, StoryAgeMinutes, StoryAgeHours, StoryAgeDays).</comment>
+  </data>
+  <data name="StoryFromScreenshotRaids" xml:space="preserve">
+    <value>From your screenshot · {age} · {count, plural, one {# raid since} other {# raids since}}</value>
+    <comment>Quest view, a story chapter's line once it is possibly out of date: as StoryFromScreenshot, and how many raids ended since the screenshot. {age}: how old the screenshot is. {count}: the raids.</comment>
+  </data>
+  <data name="StoryStale" xml:space="preserve">
+    <value>Possibly out of date</value>
+    <comment>Quest view: the status words over a story chapter's line, shown in capitals, once raids or quests happened since the player's screenshot of the chapter, or 7 days passed; also a story part's state where the screenshot couldn't read the part.</comment>
+  </data>
+  <data name="StoryDrift" xml:space="preserve">
+    <value>The game shows progress your last screenshot doesn't: take a new one.</value>
+    <comment>Quest view, under a story chapter's line when the game's logs show a part done that the player's last screenshot of the chapter showed active or not started.</comment>
+  </data>
+  <data name="StoryProbablyActive" xml:space="preserve">
+    <value>Probably active · last seen {age} ago</value>
+    <comment>Quest view: a story part the player's screenshot showed active, once the screenshot is possibly out of date. {age}: how old the screenshot is (StoryAgeMinutes and the like).</comment>
+  </data>
+  <data name="StoryProbablyNotStarted" xml:space="preserve">
+    <value>Probably not started · last seen {age} ago</value>
+    <comment>Quest view: a story part the player's screenshot showed not started, once the screenshot is possibly out of date. {age}: how old the screenshot is.</comment>
+  </data>
+  <data name="StoryOverviewFresh" xml:space="preserve">
+    <value>{count} up to date</value>
+    <comment>Quest view, the Story group's head after "Story · ": how many story chapters the player's screenshots show up to date. {count}: the chapters, never 0 (a zero is left out).</comment>
+  </data>
+  <data name="StoryOverviewStale" xml:space="preserve">
+    <value>{count} possibly out of date</value>
+    <comment>Quest view, the Story group's head: how many story chapters' screenshots are possibly out of date. {count}: the chapters, never 0.</comment>
+  </data>
+  <data name="StoryOverviewUnread" xml:space="preserve">
+    <value>{count} not read yet</value>
+    <comment>Quest view, the Story group's head: how many story chapters no screenshot was read of yet. {count}: the chapters, never 0.</comment>
+  </data>
+  <data name="StoryHowTo" xml:space="preserve">
+    <value>To update a chapter, open it in the game's story screen and take a screenshot.</value>
+    <comment>Quest view, under the Story group's head: how the player tells Shturmap their story progress, with the game's own screenshot key.</comment>
+  </data>
+  <data name="StoryReadNotice" xml:space="preserve">
+    <value>{chapter}: {changes}</value>
+    <comment>Notice after a screenshot of a story chapter was read, with UNDO. {chapter}: the chapter's name, from the game data. {changes}: what changed, StoryPartsDone, StoryPartDone and StoryPartActive joined by the list separator, or StoryNothingNew.</comment>
+  </data>
+  <data name="StoryPartsDone" xml:space="preserve">
+    <value>parts {first}–{last} done</value>
+    <comment>In StoryReadNotice's {changes}: a run of story parts the screenshot shows newly done. {first}, {last}: the parts' numbers in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryPartDone" xml:space="preserve">
+    <value>part {number} done</value>
+    <comment>In StoryReadNotice's {changes}: one story part the screenshot shows newly done. {number}: its number in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryPartActive" xml:space="preserve">
+    <value>part {number} now active</value>
+    <comment>In StoryReadNotice's {changes}: a story part the screenshot shows newly active. {number}: its number in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryNothingNew" xml:space="preserve">
+    <value>nothing new</value>
+    <comment>StoryReadNotice's {changes} when the screenshot shows no part newly done or active.</comment>
+  </data>
+  <data name="StoryPartUnread" xml:space="preserve">
+    <value>Part {number} couldn't be read; it keeps its last state.</value>
+    <comment>Notice after a story chapter's screenshot was read, on a second line: a part the reading couldn't make out. {number}: its number in the chapter, from 1.</comment>
+  </data>
+  <data name="StoryReadFailed" xml:space="preserve">
+    <value>Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.</value>
+    <comment>Notice when a screenshot of the game's story screen couldn't be read, or showed a chapter Shturmap doesn't know; nothing changed.</comment>
+  </data>
+  <data name="StoryAgeSeconds" xml:space="preserve">
+    <value>{seconds} s</value>
+    <comment>A story screenshot's age under a minute, as the status bar's fix says it: 12 s. {seconds}: whole seconds.</comment>
+  </data>
+  <data name="StoryAgeMinutes" xml:space="preserve">
+    <value>{minutes} min</value>
+    <comment>A story screenshot's age under an hour: 4 min. {minutes}: whole minutes.</comment>
+  </data>
+  <data name="StoryAgeHours" xml:space="preserve">
+    <value>{hours} h</value>
+    <comment>A story screenshot's age under a day: 2 h. {hours}: whole hours.</comment>
+  </data>
+  <data name="StoryAgeDays" xml:space="preserve">
+    <value>{days, plural, one {# day} other {# days}}</value>
+    <comment>A story screenshot's age from a day on: 3 days. {days}: whole days.</comment>
   </data>
 </root>

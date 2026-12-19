@@ -100,11 +100,14 @@ public static class QuestAnswers
     /// <summary>The answer to a question, or null where the data has no such quest.</summary>
     /// <param name="laterShown">What a quest opens: its later quests unfolded.</param>
     /// <param name="doneShown">The graph draws the answer's done quests in place.</param>
-    public static QuestAnswer? Build(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, QuestAsk ask, bool laterShown = false, bool doneShown = false)
+    /// <param name="story">The story chapters' progress from the player's screenshots (§19): a story need's row and tile
+    /// carry its line; null as with none read.</param>
+    public static QuestAnswer? Build(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, QuestAsk ask, bool laterShown = false, bool doneShown = false,
+        StoryView? story = null)
     {
         if (!data.Tasks.ContainsKey(ask.QuestId))
             return null;
-        return ask.Question == QuestQuestion.Opens ? new Walk(data, quests, ask).Opens(laterShown, doneShown) : new Walk(data, quests, ask).Needs(doneShown);
+        return ask.Question == QuestQuestion.Opens ? new Walk(data, quests, ask, story).Opens(laterShown, doneShown) : new Walk(data, quests, ask, story).Needs(doneShown);
     }
 
     // ---- the goal graph laid out ----
@@ -180,7 +183,7 @@ public static class QuestAnswers
 
     private sealed record Edge(string Needer, string Needed, IReadOnlyList<string> Statuses, bool Met, bool StateNeed);
 
-    private sealed class Walk(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, QuestAsk ask)
+    private sealed class Walk(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, QuestAsk ask, StoryView? story)
     {
         private readonly QuestFacts _facts = QuestFacts.Of(data);
         private readonly Dictionary<string, QuestRow> _rows = new(StringComparer.Ordinal);
@@ -196,7 +199,7 @@ public static class QuestAnswers
         {
             if (_rows.TryGetValue(id, out var row))
                 return row;
-            row = QuestList.Row(data, quests, data.Tasks[id]);
+            row = QuestList.Row(data, quests, data.Tasks[id], story);
             if (_later.Contains(id))
                 row = row with { Mark = QuestMark.Done, DoneByLater = true };
             _rows[id] = row;
@@ -455,8 +458,9 @@ public static class QuestAnswers
             return new QuestAnswerRow(row, step, meta, onChain, Gates(task, row.Mark, chosen), stateNeeds);
         }
 
-        // A row's state word: "Done (a later quest shows it)" where the answer counts it done for a later quest.
-        private static string StateOf(QuestRow row) => row.DoneByLater ? SessionTexts.QuestViewDoneByLater : QuestList.StateWord(row.Mark);
+        // A row's state word: "Done (a later quest shows it)" where the answer counts it done for a later quest; a story
+        // quest's progress (§19).
+        private static string StateOf(QuestRow row) => row.DoneByLater ? SessionTexts.QuestViewDoneByLater : QuestList.StateWord(row);
 
         private static string StateNeedOn(string quest, string statuses, QuestMark mark) => StateWord(mark) is { } state
             ? SessionTexts.QuestViewStateNeedOn(quest: quest, statuses: statuses, state: state)

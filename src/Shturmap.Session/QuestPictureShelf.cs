@@ -27,6 +27,13 @@ public sealed record PictureShelf(IReadOnlyList<PictureShelfSet> Sets, string? O
     public static PictureShelf None { get; } = new([], null);
 }
 
+/// <summary>A quest's pictures in the middle (docs/QUESTVIEW.md §16): every frame numbered across the quest, 1 to n, or
+/// one line in their place.</summary>
+public sealed record PictureBoardFrames(IReadOnlyList<PictureFrame> Frames, string? OfflineLine)
+{
+    public static PictureBoardFrames None { get; } = new([], null);
+}
+
 /// <summary>
 /// Which pictures the details show, and how (docs/QUESTVIEW.md §10, *States*, *Rendering and availability*). A kept
 /// picture shows, offline too. Online, a pending one is Loading and a failed one the failed frame. Offline, what isn't
@@ -59,6 +66,22 @@ public static class QuestPictureShelf
         if (shelf.Count == 0 && offline)
             return new([], inRaid ? SessionTexts.QuestViewPicturesOfflineInRaid : SessionTexts.QuestViewPicturesOffline);
         return new(shelf, null);
+    }
+
+    /// <summary>
+    /// All of a quest's pictures for the middle (§16, *All pictures*): in objective order (a set whose objective isn't in
+    /// <paramref name="objectives"/> after the rest) and each set's order, a file once, numbered 1 to n across the quest.
+    /// </summary>
+    public static PictureBoardFrames Board(PictureShelf shelf, IReadOnlyList<string> objectives)
+    {
+        var order = objectives.Select((o, i) => (o, i)).GroupBy(p => p.o, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First().i, StringComparer.Ordinal);
+        var frames = shelf.Sets
+            .Select((set, i) => (set, i))
+            .OrderBy(p => order.GetValueOrDefault(p.set.Set.Objective, int.MaxValue)).ThenBy(p => p.i)
+            .SelectMany(p => p.set.Frames)
+            .DistinctBy(f => f.Picture.File, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        return new(frames.Select((f, i) => f with { Number = i + 1, Of = frames.Count }).ToList(), shelf.OfflineLine);
     }
 
     /// <summary>

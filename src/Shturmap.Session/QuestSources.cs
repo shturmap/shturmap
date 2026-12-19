@@ -76,7 +76,7 @@ public static class QuestSources
                     : SessionTexts.SourcesDifferHandover(count: count);
             case "unlockedBy":
                 var quests = (value as JsonArray ?? []).Select(p => p is JsonArray { Count: > 0 } pair ? pair[0]!.GetValue<string>() : null).OfType<string>()
-                    .Distinct().Select(q => data.Tasks.GetValueOrDefault(q)?.Name ?? q).ToList();
+                    .Distinct().Select(q => QuestList.Named(data, q)).ToList();
                 return quests.Count == 0 ? none : alternatives ? string.Join(SessionTexts.QuestViewOr, quests) : Join(quests);
             case "maps":
                 var maps = Ids(value).Select(m => data.Maps.GetValueOrDefault(m)?.Name ?? m).Distinct().ToList();

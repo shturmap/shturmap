@@ -215,6 +215,12 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
     }
 
     /// <summary>A quest by its id or part of its name (a script's "quest start …").</summary>
+    /// <summary>A story chapter by its id, or the first whose name holds the words; the words themselves where none does
+    /// (a chapter the data doesn't have, as a reading of one is told).</summary>
+    private string ChapterNamed(string idOrName) =>
+        Snapshot?.Data is not { } data || data.Tasks.ContainsKey(idOrName) ? idOrName
+            : data.Tasks.Values.FirstOrDefault(t => t.Story is { Chapter: null } && t.Name.Contains(idOrName, StringComparison.OrdinalIgnoreCase))?.Id ?? idOrName;
+
     public string? QuestNamed(string idOrName) =>
         Snapshot?.Data?.Tasks.ContainsKey(idOrName) == true ? idOrName
             : QuestsMatching(idOrName, 1).Select(q => q.Id).FirstOrDefault();
@@ -505,9 +511,28 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 // The quest view (docs/QUESTVIEW.md): shown, a quest chosen, a card's link, the search, a filter, a scroll, a
                 // tile in the web clicked or focused, the web scrolled.
                 var questsArg = step.Args.Count > 1 ? string.Join(' ', step.Args.Skip(1)) : "";
-                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" or "open" or "close" ? QuestNamed(questsArg)
+                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" or "open" or "close" or "pin" ? QuestNamed(questsArg)
                     : step.Arg(0).Equals("ask", StringComparison.OrdinalIgnoreCase) && step.Args.Count > 2 ? QuestNamed(string.Join(' ', step.Args.Skip(2))) : null;
                 Say(window.DevQuests(step.Arg(0, "show").ToLowerInvariant(), questsArg, questsQuest));
+                break;
+            case "pane":
+                // The pinned quest's pane (docs/QUESTVIEW.md §15): its width, a step, Back, a breadcrumb's part, Unpin.
+                var paneArg = string.Join(' ', step.Args.Skip(1));
+                Say(window.DevPane(step.Arg(0).ToLowerInvariant(), paneArg, QuestNamed(paneArg)));
+                break;
+            case "pictures":
+                // A quest's pictures over the middle (docs/QUESTVIEW.md §16): opened from a thumbnail, its views, closed.
+                var picturesArgs = step.Args.Skip(1).ToList();
+                var picturesK = picturesArgs.Count > 1 && int.TryParse(picturesArgs[^1], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var picturesNumber) ? picturesNumber : (int?)null;
+                var picturesQuest = step.Arg(0).Equals("open", StringComparison.OrdinalIgnoreCase)
+                    ? QuestNamed(string.Join(' ', picturesK is null ? picturesArgs : picturesArgs.SkipLast(1))) : null;
+                Say(window.DevPictures(step.Arg(0).ToLowerInvariant(), string.Join(' ', picturesArgs), picturesQuest, picturesK));
+                break;
+            case "hotkey":
+                // The optional global hotkeys (docs/QUESTVIEW.md §17), never asking Windows: settings' rows, a refusal, and
+                // each action run as a press runs it.
+                Say(await window.DevHotkey(step.Arg(0).ToLowerInvariant(), step.Args.Skip(1).ToList()));
                 break;
             case "raid":
                 // The raid's quest details (docs/QUESTVIEW.md §8): pinned, a tab, Unpin, Close details, Esc, Quest details,
@@ -732,6 +757,24 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                     Say(desk.Probe ? await window.DevDeskProbedAsync(desk)
                         : desk.Act == DevScript.DeskAct.Clear ? await window.DevDeskClearAsync()
                         : window.DevDesk(desk));
+                break;
+            case "story":
+                // A made-up reading of the game's story chapter screen, handed to the consumer the story reader will feed
+                // (docs/QUESTVIEW.md §19's seam), a story screen that couldn't be read, or the readings made older.
+                if (DevScript.StoryOf(step) is not { } story)
+                    break;
+                if (story.Act == DevStoryAct.Undo)
+                {
+                    Say(await window.DevUndoNoticeAsync());
+                    break;
+                }
+                if (story.Act == DevStoryAct.Fail)
+                    await session.DevFailStoryAsync();
+                else if (story.Act == DevStoryAct.Age)
+                    await session.DevAgeStoryAsync(TimeSpan.FromDays(story.Days));
+                else
+                    await session.DevReadStoryAsync(ChapterNamed(story.Chapter), story.Done, story.Active, story.Unread);
+                Say($"story {story.Act.ToString().ToLowerInvariant()}: {Snapshot?.Story.Chapters.Count ?? 0} chapters read");
                 break;
             case "glance":
                 // The made-up in-raid glance: a raid screenshot of an inventory screen, its reading as the session publishes it

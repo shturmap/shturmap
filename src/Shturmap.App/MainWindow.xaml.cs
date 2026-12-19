@@ -86,8 +86,10 @@ public sealed partial class MainWindow : Window
         Linked.Hovered += (element, key) => CardStack.For(element.XamlRoot)?.Enter(element, key);
         // A row unloaded under the pointer can't say which window it was in: every stack hears it, its own takes it.
         Linked.Left += CardStack.Leave;
-        // A click on a quest keeps its card open; the pen beside it (rows, cards) picks it for the coming raid.
-        Linked.Clicked += (element, key) => CardStack.For(element.XamlRoot)?.Click(element, key);
+        // A click on a quest keeps its card open, or out of a raid pins it (MainWindow.Pane, OnLinkedClicked); the pen
+        // beside it (rows, cards) picks it for the coming raid.
+        InstallPane();
+        InstallPictures();
         Linked.KeepRequested += quest => _ = _session.TogglePickAsync(quest, "pen");
         // The tick at the end of an objective's row on a quest card: done, the player says (the logs never do).
         TickBox.Requested += objective => _ = _session.ToggleTickAsync(objective, "card");
@@ -207,7 +209,8 @@ public sealed partial class MainWindow : Window
         {
             if (!_stopped)
                 ShowNotice(notice.Text, notice.Duration, notice.OffersReport,
-                    notice.Undo is { } offer ? new NoticeUndoAct(offer.Reading, () => _session.UndoDeskAsync(offer.Id)) : null);
+                    notice.Undo is { } offer ? new NoticeUndoAct(offer.Reading, () => _session.UndoDeskAsync(offer.Id))
+                    : notice.StoryUndo is { } story ? new NoticeUndoAct(null, () => _session.UndoStoryAsync(story.Id)) : null);
         });
         session.Cue += cue => DispatcherQueue.TryEnqueue(() =>
         {
@@ -234,6 +237,8 @@ public sealed partial class MainWindow : Window
     public void StopForExit()
     {
         _stopped = true;
+        // Every global hotkey given back to Windows as Shturmap exits (docs/QUESTVIEW.md §17).
+        EndHotkeys();
         _clock.Stop();
         _noticeTimer.Stop();
         Linked.Stop();
@@ -513,7 +518,7 @@ public sealed partial class MainWindow : Window
     private string DiagnosticsText() =>
         Diagnostics.Build(Volatile.Read(ref _snapshot) ?? new SessionSnapshot(), GameSession.Version, Diagnostics.WindowsVersion(), App.BuildKind,
             AppLog.Tail(Diagnostics.LogLines), DateTime.Now, Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
-            AppPaths.Default.KindText);
+            AppPaths.Default.KindText, HotkeysDiagnostics());
 
 #if DEVTOOLS
     // "Keep a study log" in settings: developer builds only (owner, 2026-10-03: "The study log should only be part of the
@@ -722,9 +727,11 @@ public sealed partial class MainWindow : Window
         LoadFollowOnce();
         LoadGridOnce();
         LoadCloseUpOnce();
+        LoadHotkeysOnce();
         UpdateMap(s);
         LookAtHalloween();
         _cards.Refresh(UpdateCard);
+        CheckPictures("snapshot");
         ShowTourWhenDue(s);
         ShowHelpOnFirstRun(s);
         ShowWhatsNewOnce(s);
@@ -1625,12 +1632,24 @@ public sealed partial class MainWindow : Window
         };
     }
 
+    // What a quest card shows of the details (docs/QUESTVIEW.md §15, *Its content*): NEEDS and the trader unlocks, the raid
+    // brief, the pictures, whether the sources are named, and the questions out of a raid.
+    private QuestCardDetails? BuildCardDetails(string questId)
+    {
+        if (_snapshot is not { Data: { } data } s)
+            return null;
+        var inRaid = ViewModel.InRaid;
+        return new QuestCardDetails(Session.QuestList.Details(data, s.Sources, s.Quests, questId, s.Ticks, s.Story), _session.QuestBrief(data, questId),
+            _session.QuestPictureShelfOf(_session.QuestPictureSets(data, questId), inRaid), _session.QuestSourcesNamed(data), Questions: !inRaid);
+    }
+
     private FrameworkElement? CreateCard(CardKey key)
     {
         switch (key)
         {
             case CardKey.Quest q when BuildCard(q.Id) is { } view:
                 var questCard = new QuestCard(view);
+                questCard.ShowDetails(BuildCardDetails(q.Id));
                 // A note written on the card, or deleted from it (owner, 2026-10-15): the card follows the session's
                 // next snapshot, which comes after the notes file is written.
                 questCard.NoteAdded += (quest, text) => _ = _session.AddQuestNoteAsync(quest, text);
@@ -1665,6 +1684,7 @@ public sealed partial class MainWindow : Window
         {
             case QuestCard quest when BuildCard(quest.View.QuestId) is { } view:
                 quest.Show(view);
+                quest.ShowDetails(BuildCardDetails(view.QuestId));
                 return true;
             case ItemCard item when _snapshot is { Data: not null } s:
                 item.Show(BuildItemCard(s, item.View.ItemId));
@@ -1854,11 +1874,17 @@ public sealed partial class MainWindow : Window
         _railHome = null;
     }
 
-    // Clicking a quest marker holds its card, like clicking the quest in the list; the card's pen picks the quest.
+    // Clicking a quest marker holds its card, like clicking the quest in the list; the card's pen picks the quest. Out of
+    // a raid, in Plan and on Quests' map, it pins the quest instead (docs/QUESTVIEW.md §15).
     private void OnMarkerClicked(MapMarker marker)
     {
         if (marker is not { Group: { } quest, Objective: not null })
             return;
+        if (!ViewModel.InRaid && !_deskChosen)
+        {
+            PinQuest(quest, "marker");
+            return;
+        }
         var at = Map.TransformToVisual(Content).TransformPoint(_markerAt);
         _cards.Click(new CardKey.Quest(quest), new Windows.Foundation.Rect(at.X - 8, at.Y - 8, 16, 16));
     }
@@ -2873,6 +2899,12 @@ public sealed partial class MainWindow : Window
                     e.Handled = TourKey(key);
                     return;
                 }
+                // While a quest's pictures stand over the map it takes no keys (docs/QUESTVIEW.md §16).
+                if (_pictures is { Place: not PicturesPlace.Quests } && DeskSwitch.MapKey((int)key))
+                {
+                    e.Handled = true;
+                    return;
+                }
                 // While the stash desk is up the map, out of sight, takes no keys; PgUp and PgDn scroll the desk's page.
                 if (_deskChosen && DeskSwitch.MapKey((int)key))
                 {
@@ -2949,6 +2981,15 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
         };
         root.KeyboardAccelerators.Add(followKey);
+        // Alt+Left goes one step back inside the pinned quest's pane (docs/QUESTVIEW.md §15).
+        var backKey = new KeyboardAccelerator { Key = Windows.System.VirtualKey.Left, Modifiers = Windows.System.VirtualKeyModifiers.Menu };
+        backKey.Invoked += (_, e) =>
+        {
+            if (ReportOpen || TourOpen || TypingText || ViewModel.InRaid || _deskChosen)
+                return;
+            e.Handled = StepBack("alt-left");
+        };
+        root.KeyboardAccelerators.Add(backKey);
 #if DEVTOOLS
         AddDevShortcuts(Add);
 #endif
@@ -3159,6 +3200,9 @@ public sealed partial class MainWindow : Window
                 await RenderToPngAsync(settings, Path.Combine(folder, "settings.png"), popup: true);
                 SettingsFlyout.Hide();
             }
+            // Settings a developer script opened (`hotkey settings`): its picture too, left open.
+            else if (!SnapshotMode && SettingsFlyout.IsOpen && SettingsFlyout.Content is UIElement open)
+                await RenderToPngAsync(open, Path.Combine(folder, "settings.png"), popup: true);
             var cards = _cards.Cards;
             for (var i = 0; i < cards.Count; i++)
             {

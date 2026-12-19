@@ -583,7 +583,7 @@ public static class Planning
         };
         if (r.Count > 1)
             text = SessionTexts.ItemTimes(count: r.Count.ToString("N0", UiLanguage.Culture), item: text);
-        var quests = string.Join(", ", r.ForQuests.Select(id => data.Tasks.GetValueOrDefault(id)?.Name ?? id));
+        var quests = string.Join(", ", r.ForQuests.Select(id => QuestList.Named(data, id)));
         // Says why it is on the list (the study log: gear cards were opened over and over to find out).
         var why = r.Kind == RequirementKind.Key ? SessionTexts.RequirementKeyFor(quests: quests)
             : r.ForQuests.Count == 0 ? Purpose(data, r) : SessionTexts.RequirementFor(purpose: Purpose(data, r), quests: quests);
@@ -662,7 +662,7 @@ public static class Planning
             return maps.Count > 0 ? SessionTexts.QuestItemFoundOn(item: name, maps: Or(maps)) : SessionTexts.QuestItemFoundFirst(item: name);
         }
         return data.Tasks.Values.FirstOrDefault(t => t.Id != task.Id && (t.Objectives ?? []).Any(o => o.Type == "findQuestItem" && o.QuestItem == item)) is { } earlier
-            ? SessionTexts.QuestItemFrom(item: name, quest: earlier.Name)
+            ? SessionTexts.QuestItemFrom(item: name, quest: QuestList.Named(data, earlier))
             : name;
     }
 

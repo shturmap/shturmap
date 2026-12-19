@@ -486,6 +486,9 @@ public sealed partial class MainWindow
 
     internal Task<bool> DevRenderAsync(UIElement element, string path) => RenderToPngAsync(element, path);
 
+    /// <summary>The standing notice's UNDO clicked, through the code the click calls (a script's "story undo"). What was done.</summary>
+    internal Task<string> DevUndoNoticeAsync() => UndoNoticeAsync("dev");
+
     /// <summary>What's New of the newest version, as help's link shows it, or of the version named (its card alone; owner,
     /// 2026-10-15, D10: 0.4.0's extracts preview); with a line (counted from 1), the pointer on it: its preview starts at
     /// once.</summary>

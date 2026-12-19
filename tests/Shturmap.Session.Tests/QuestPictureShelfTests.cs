@@ -96,4 +96,37 @@ public class QuestPictureShelfTests
         Assert.Equal("Find the folder · Test Map", QuestPictureShelf.Context("Find the folder", "Test Map", null));
         Assert.Equal("Find the folder on Test Map", QuestPictureShelf.Context("Find the folder on Test Map", "", null));
     }
+
+    [Fact]
+    public void The_middle_shows_every_picture_in_objective_order_a_file_once_numbered_across_the_quest()
+    {
+        // o2 comes first in the quest; o1's two sets keep their order; o3 shows a.png again, which stands once.
+        var d = Picture("d.png") with { Objective = "o2" };
+        var sets = new List<QuestPictureSet>
+        {
+            new("q1", "o1", "zone_a", [A, B]), new("q1", "o1", "zone_b", [C]), new("q1", "o2", "zone_a", [d]),
+            new("q1", "o3", null, [A with { Objective = "o3" }]),
+        };
+        var shelf = QuestPictureShelf.Plan(sets, Loads((B, new(PictureOutcome.Failed))), offline: false, inRaid: false);
+
+        var board = QuestPictureShelf.Board(shelf, ["o2", "o1", "o3"]);
+
+        Assert.Equal(["d.png", "a.png", "b.png", "c.png"], board.Frames.Select(f => f.Picture.File["File:".Length..]));
+        Assert.Equal([1, 2, 3, 4], board.Frames.Select(f => f.Number));
+        Assert.All(board.Frames, f => Assert.Equal(4, f.Of));
+        Assert.Equal(PictureFrameState.Failed, board.Frames[2].State);
+        Assert.Null(board.OfflineLine);
+    }
+
+    [Fact]
+    public void Offline_with_nothing_kept_the_middle_shows_the_line_once()
+    {
+        var shelf = QuestPictureShelf.Plan(Sets(), Loads(), offline: true, inRaid: true);
+
+        var board = QuestPictureShelf.Board(shelf, ["o1"]);
+
+        Assert.Empty(board.Frames);
+        Assert.Equal(SessionTexts.QuestViewPicturesOfflineInRaid, board.OfflineLine);
+    }
+
 }

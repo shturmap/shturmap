@@ -38,6 +38,46 @@ public sealed partial class MainWindow
                 QuestSearch.Focus(FocusState.Keyboard);
                 QuestSearch.Text = arg;
                 break;
+            case "plansearch":
+                // Plan's field at the top of its rail, typed into as the player types (§18).
+                PickView(Rules.WindowState.Plan, "dev");
+                PlanSearch.UpdateLayout();
+                PlanSearch.Focus(FocusState.Keyboard);
+                PlanSearch.Text = arg;
+                break;
+            case "suggestion":
+                var field = SearchSuggest.Field ?? (_questsChosen ? QuestSearch : PlanSearch);
+                switch (arg.ToLowerInvariant())
+                {
+                    case "down" or "up":
+                        if (!SearchSuggest.IsOpen)
+                            return $"quests suggestion {arg}: no suggestions open";
+                        SearchSuggest.Move(arg.Equals("down", StringComparison.OrdinalIgnoreCase) ? 1 : -1);
+                        break;
+                    case "enter":
+                        SuggestionEnter(field, "dev");
+                        break;
+                    case "tab":
+                        SearchSuggest.Hide();
+                        break;
+                    case "esc":
+                        if (field == PlanSearch)
+                            ClearPlanSearch("dev");
+                        else
+                            ClearQuestSearch();
+                        break;
+                    default:
+                        var kind = Enum.TryParse<QuestSuggestionKind>(arg, ignoreCase: true, out var k) && !int.TryParse(arg, out _) ? k : (QuestSuggestionKind?)null;
+                        if (!SearchSuggest.IsOpen || (kind is { } of ? SearchSuggest.Choices.FirstOrDefault(c => c.Kind == of)
+                                : SearchSuggest.Choices.ElementAtOrDefault(int.Parse(arg, CultureInfo.InvariantCulture) - 1)) is not { } row)
+                            return $"quests suggestion {arg}: no such row";
+                        ChooseSuggestion(row, field == PlanSearch, "dev");
+                        break;
+                }
+                break;
+            case "token":
+                RemoveQuestToken("dev");
+                break;
             case "chip":
                 var chip = Enum.Parse<QuestChip>(arg, ignoreCase: true);
                 SetQuestFilter(_questFilter.WithChip(chip));
@@ -143,9 +183,17 @@ public sealed partial class MainWindow
                 break;
             case "picture":
                 if (arg == "close")
-                    _questDetails?.CloseLarger();
+                    ClosePictures("dev", focus: true);
                 else if (_questDetails is null || !_questDetails.OpenPicture(int.Parse(arg, CultureInfo.InvariantCulture)))
                     return $"quests picture {arg}: no such picture in the details";
+                break;
+            case "pin":
+                if (quest is null)
+                    return $"quests pin {arg}: no such quest";
+                PinQuest(quest, "dev");
+                break;
+            case "unpin":
+                Unpin("dev");
                 break;
             case "graph":
                 if (_questAnswer is not { Graph: { Straight: false } graph })
@@ -157,8 +205,96 @@ public sealed partial class MainWindow
                 break;
         }
         var line = $"quests {act} {arg}".TrimEnd() + $": {State}, chosen {_questChosen ?? "none"}, "
-            + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} search \"{_questFilter.Search}\", "
+            + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} item {_questFilter.Item ?? "none"} search \"{_questFilter.Search}\", "
+            + (SearchSuggest.IsOpen ? $"suggestions [{string.Join(" | ", SearchSuggest.Choices.Select(c => $"{c.Kind} {c.Name}"))}] highlight {SearchSuggest.Highlighted?.Name ?? "none"}, " : "")
+            + $"focus {(Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Content.XamlRoot) is FrameworkElement { Name: { Length: > 0 } focused } ? focused : "elsewhere")}, "
             + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, {DevAnswer()}, web {DevWeb()}";
+        AppLog.Info("Developer view: " + line);
+        return line;
+    }
+
+    /// <summary>One "pictures" step (docs/QUESTVIEW.md §16): what was done, for the developer view's lines and the app log.</summary>
+    internal string DevPictures(string act, string arg, string? quest, int? k)
+    {
+        var board = _pictures is { } open ? PicturesBoard(open.Place) : null;
+        switch (act)
+        {
+            case "open":
+                if (quest is null || _snapshot is not { Data: { } data })
+                    return $"pictures open {arg}: no such quest";
+                var frames = QuestPictureShelf.Board(_session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), ViewModel.InRaid),
+                    data.Tasks[quest].Objectives?.Select(o => o.Id).ToList() ?? []);
+                if (frames.Frames.ElementAtOrDefault((k ?? 1) - 1) is not { } frame)
+                    return $"pictures open {arg}: the quest has no picture {k ?? 1}";
+                // As a thumbnail outside the pane: the pane's own where it shows the quest.
+                var from = !ViewModel.InRaid && _questChosen == quest ? "pane" : ViewModel.InRaid ? "raid" : "card";
+                AskPictures(quest, frame.Picture, null, from);
+                break;
+            case "grid" when board is not null:
+                board.ShowGrid("dev");
+                break;
+            case "large" when board is not null:
+                board.ShowLarge(int.Parse(arg, CultureInfo.InvariantCulture), "dev");
+                break;
+            case "next" when board is not null:
+                board.Step(1, "dev");
+                break;
+            case "previous" when board is not null:
+                board.Step(-1, "dev");
+                break;
+            case "close":
+                ClosePictures("dev", focus: true);
+                break;
+            default:
+                return $"pictures {act}: no pictures open";
+        }
+        var shown = _pictures is { } now ? PicturesBoard(now.Place) : null;
+        var line = $"pictures {act} {arg}".TrimEnd() + (shown is null ? ": closed" : $": {_pictures!.Quest} over the {_pictures.Place}, "
+            + $"{(shown.Large ? $"one large {shown.Current} of {shown.Frames.Frames.Count}" : $"all {shown.Frames.Frames.Count}")}"
+            + $"{(shown.Frames.OfflineLine is null ? "" : ", offline")}, Quests' middle {_questMiddle}");
+        AppLog.Info("Developer view: " + line);
+        return line;
+    }
+
+    /// <summary>One "pane" step (docs/QUESTVIEW.md §15): what was done, for the developer view's lines and the app log.</summary>
+    internal string DevPane(string act, string arg, string? quest)
+    {
+        if (_snapshot?.Data is not { } data)
+            return "pane: no game data yet";
+        switch (act)
+        {
+            case "width":
+                SetPaneWidth(Rules.PaneWidth.In(double.Parse(arg, NumberStyles.Float, CultureInfo.InvariantCulture), MapPanel.ActualWidth), final: true);
+                break;
+            case "step":
+                var item = quest is null
+                    ? data.ItemNames.FirstOrDefault(n => n.Key == arg || n.Value.Equals(arg, StringComparison.OrdinalIgnoreCase)).Key
+                      ?? data.ItemNames.FirstOrDefault(n => n.Value.Contains(arg, StringComparison.OrdinalIgnoreCase)).Key
+                    : null;
+                if (quest is null && item is null)
+                    return $"pane step {arg}: no such quest or item";
+                Step(quest is not null ? new Controls.CardKey.Quest(quest) : new Controls.CardKey.Item(item!), "dev");
+                break;
+            case "back":
+                StepBack("dev");
+                break;
+            case "crumb":
+                StepBack("dev", int.Parse(arg, CultureInfo.InvariantCulture));
+                break;
+            case "unpin":
+                Unpin("dev");
+                break;
+            case "items":
+                var lists = (_questDetails?.ItemChoices() ?? []).ToList();
+                var nth = arg.Length == 0 ? 1 : int.Parse(arg, CultureInfo.InvariantCulture);
+                if (nth > lists.Count)
+                    return $"pane items {arg}: the details have {lists.Count} Show the items links";
+                lists[nth - 1].Toggle();
+                break;
+        }
+        var plan = PlanPaneShown ? PlanPinPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
+        var line = $"pane {act} {arg}".TrimEnd() + $": {State}, pinned {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
+            + $"width {Rules.PaneWidth.Format(_paneWidth)} kept, Plan's {plan}, Quests' middle {_questMiddle}";
         AppLog.Info("Developer view: " + line);
         return line;
     }

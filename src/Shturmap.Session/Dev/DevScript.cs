@@ -92,7 +92,7 @@ public static class DevScript
             + "| trader [<trader's name or id>] | map <map's name>|all | filters clear "
             + "| scroll top|end|<dip> | details top|end|<dip> | tile <quest id or name> | focus <quest id or name> | web left|right|top|end|<x> <y> | esc "
             + "| pointer on|off | ask needs|opens [<quest id or name>] | ask kappa | ask unlock [<n>] | answer clear | later | done | graph first|goal "
-            + "| picture <n>|close: "
+            + "| picture <n>|close | pin <quest id or name> | unpin | plansearch [<text>] | suggestion <n>|item|map|quest|trader|down|up|enter|tab|esc | token clear: "
             + "the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
             + "a quest chosen as a click on its row does; card, a quest card's IN THE QUEST WEB → clicked (the filters that would hide it cleared, its row focused); "
             + "search, the words typed into its field (alone, the field emptied); chip, a filter clicked; trader, a portrait clicked (alone, the trader filter lifted); "
@@ -103,15 +103,40 @@ public static class DevScript
             + "map, the map menu's choice (all, All maps); filters clear, Clear filters clicked; ask, a question asked: What do I still need? or What does "
             + "it open? for the quest (alone, the chosen one), Kappa's What's left?, an unlock row's What do I still need? (the n-th, from 1); answer clear, "
             + "Clear answer clicked; later, Show or Hide later quests clicked; done, the goal graph's done quests shown or folded; graph, First steps or Go to "
-            + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture shown larger, or the larger one closed (§10)",
+            + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture thumbnail clicked (the quest's pictures over the middle, §16), "
+            + "or the pictures closed; "
+            + "pin, a click on the quest as a row's, a marker's or a tile's pins it (on the pinned one, unpins it; §15); unpin, the pane's Unpin; "
+            + "plansearch, Plan shown and the words typed into the search field at the top of its rail (alone, the field emptied); suggestion, the n-th "
+            + "row of the search's suggestions clicked (from 1, heads not counted) or the first item's, map's, quest's or trader's, or Down, Up, Enter, Tab or Esc pressed in the field they stand under "
+            + "(§18); token clear, the item token's × clicked",
+        ["pane"] = "width <dip> | step <quest or item, id or name> | back | crumb <n> | unpin | items [<n>]: the pinned quest's pane (docs/QUESTVIEW.md §15) "
+            + "in Plan or Quests: width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
+            + "or an item in the pane clicked, its element opened as a step; back, ← Back; crumb, the breadcrumb's n-th part clicked (0, the pinned "
+            + "quest); unpin, Unpin; items, the n-th Show the items link in the shown details clicked (from 1, 1 without one)",
+        ["hotkey"] = "on | off | <action> | refuse <action> | start | record <action> [<combination>] | reset <action> | game [<key> ...] "
+            + "| settings [close]: the optional global hotkeys (docs/QUESTVIEW.md §17), never asked of Windows in a script: every "
+            + "combination counts as registered but those refused here. on and off, settings' tick; <action> (previous, next, pin, "
+            + "pictures, details, zoomIn, zoomOut), its action run as a press of its combination runs it; refuse, Windows refusing that "
+            + "action's combination from now on; start, every combination asked again as at a start (a refusal's notice); record, the "
+            + "row's box clicked (waiting for a combination) or, with a combination as the game writes keys (LeftControl+LeftAlt+Q), "
+            + "that combination pressed in it; reset, its Reset; game, the game's bound keys made up (LeftControl+K K) in place of "
+            + "Control.ini's; settings, settings opened for the next snapshot's settings.png, or closed",
         ["raid"] = "pin|book <quest id or name> | tab <n> | unpin | close | esc | open | done | picture <n>|close: the raid's quest details "
             + "(docs/QUESTVIEW.md §8) as the player drives them: Pin (or a strip tab, the n-th from 1, or the raid card's book) pins that quest and "
             + "opens them; unpin, Unpin; close, Close details; esc, Esc as the window takes it; open, Quest details on the map; done, the done "
-            + "objectives' row clicked; picture, the n-th landmark shown larger, or the larger one closed",
+            + "objectives' row clicked; picture, the n-th landmark clicked (the quest's pictures over the map's room, §16), or the pictures closed",
+        ["pictures"] = "open <quest id or name> [<k>] | grid | large <k> | next | previous | close: a quest's pictures over the middle "
+            + "(docs/QUESTVIEW.md §16): open, its k-th picture's thumbnail clicked (the first without one; out of a raid it pins the quest first); grid, "
+            + "All pictures; large, the k-th picture clicked in All pictures; next and previous, Right and Left in One large; close, ← Back",
         ["wiki"] = "demo <quest id or name> | active [...] | pictures shown|loading|failed|offline|mixed | off: made-up raid briefs and "
             + "wiki pictures (drawn here, never the game's) for those quests (active: every quest the log shows active) in place of the corrections file's (docs/QUESTVIEW.md §9, §10), "
             + "their pictures shown, loading, failed, offline with none kept, or mixed (each set's first shown, its second failed, the rest "
             + "loading); off, the corrections file's again",
+        ["story"] = "read <chapter id or name> [done <n>...] [active <n>...] [unread <n>...] | fail | age <days> | undo: a made-up reading of the game's story chapter screen, "
+            + "as a screenshot taken now would give it, handed to the consumer the story reader will feed (docs/QUESTVIEW.md §19): the parts named done, active "
+            + "or unread (numbers from 1, or ranges 1-4), the others not started; a chapter the data doesn't have is told as one that couldn't be read; "
+            + "fail, a story chapter screen that couldn't be read at all; age, every story reading of the mode that many days older; "
+            + "undo, the standing notice's UNDO clicked, through the code the click calls",
         ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
             + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
         ["tasks"] = "[<n>] [ended]: the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, n made-up tasks (3; at most 9: "
@@ -156,8 +181,12 @@ public static class DevScript
     {
         "show" or "plan" or "esc" => step.Args.Count <= 1,
         "choose" or "card" or "tile" or "focus" or "open" or "close" => step.Args.Count >= 2,
-        "search" or "trader" => true,
-        "story" => step.Args.Count == 1,
+        "search" or "trader" or "plansearch" => true,
+        "suggestion" => step.Args.Count == 2 && (step.Arg(1).ToLowerInvariant() is "down" or "up" or "enter" or "tab" or "esc" or "item" or "map" or "quest" or "trader"
+            || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var row) && row >= 1),
+        "token" => step.Args.Count == 2 && step.Arg(1).Equals("clear", StringComparison.OrdinalIgnoreCase),
+        "story" or "unpin" => step.Args.Count == 1,
+        "pin" => step.Args.Count >= 2,
         "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "couldstart" or "done" or "kappa",
         "map" => step.Args.Count >= 2,
         "filters" or "answer" => step.Args.Count == 2 && step.Arg(1).Equals("clear", StringComparison.OrdinalIgnoreCase),
@@ -177,6 +206,26 @@ public static class DevScript
             || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k >= 1),
         "web" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "left" or "right" or "top" or "end"
             || step.Args.Count == 3 && step.Args.Skip(1).All(a => double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
+        _ => false,
+    };
+
+    /// <summary>Whether a <c>pictures</c> step reads: a known act with what it takes.</summary>
+    public static bool PicturesReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "open" => step.Args.Count >= 2,
+        "large" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k > 0,
+        "grid" or "next" or "previous" or "close" => step.Args.Count == 1,
+        _ => false,
+    };
+
+    /// <summary>Whether a <c>pane</c> step reads: a known act with what it takes.</summary>
+    public static bool PaneReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "width" => step.Args.Count == 2 && double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var w) && w > 0,
+        "crumb" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out _),
+        "step" => step.Args.Count >= 2,
+        "back" or "unpin" => step.Args.Count == 1,
+        "items" => step.Args.Count == 1 || step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n > 0,
         _ => false,
     };
 
@@ -251,6 +300,47 @@ public static class DevScript
     /// cue's last place can say "+N": QA pass of 2026-10-19, F3; the ninth the rail's "0%": UI QA re-check of 94591a5, F3) and whether one more runs out at once ("ended"). Null for
     /// any other word.
     /// </summary>
+    /// <summary>A "story" step (docs/QUESTVIEW.md §19): read with its chapter and the parts named done, active and unread;
+    /// fail; or age with its days. Null for anything else.</summary>
+    public static DevStory? StoryOf(DevStep step)
+    {
+        switch (step.Arg(0).ToLowerInvariant())
+        {
+            case "fail" when step.Args.Count == 1:
+                return new DevStory(DevStoryAct.Fail, "", [], [], [], 0);
+            case "undo" when step.Args.Count == 1:
+                return new DevStory(DevStoryAct.Undo, "", [], [], [], 0);
+            case "age" when step.Args.Count == 2 && double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var days) && days >= 0:
+                return new DevStory(DevStoryAct.Age, "", [], [], [], days);
+            case "read" when step.Args.Count >= 2:
+                var lists = new Dictionary<string, List<int>> { ["done"] = [], ["active"] = [], ["unread"] = [] };
+                List<int>? into = null;
+                foreach (var arg in step.Args.Skip(2))
+                {
+                    if (lists.TryGetValue(arg.ToLowerInvariant(), out var list))
+                        into = list;
+                    else if (into is null || Parts(arg) is not { } parts)
+                        return null;
+                    else
+                        into.AddRange(parts);
+                }
+                return new DevStory(DevStoryAct.Read, step.Arg(1), lists["done"], lists["active"], lists["unread"], 0);
+            default:
+                return null;
+        }
+
+        // "4", or a range "1-4" (an en dash too).
+        static IEnumerable<int>? Parts(string arg)
+        {
+            var ends = arg.Split('-', '–');
+            if (ends.Length is < 1 or > 2 || !ends.All(e => int.TryParse(e, NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1))
+                return null;
+            var first = int.Parse(ends[0], CultureInfo.InvariantCulture);
+            var last = int.Parse(ends[^1], CultureInfo.InvariantCulture);
+            return last < first ? null : Enumerable.Range(first, last - first + 1);
+        }
+    }
+
     public static (int Count, bool Ended)? TasksOf(DevStep step)
     {
         var count = 3;
@@ -566,7 +656,18 @@ public static class DevScript
             {
                 errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, open|close <chapter>, "
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
-                    + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal or picture <n>|close");
+                    + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal, picture <n>|close, "
+                    + "pin <quest>, unpin, plansearch [<text>], suggestion <n>|item|map|quest|trader|down|up|enter|tab|esc or token clear");
+                continue;
+            }
+            if (verb == "pictures" && !PicturesReads(step))
+            {
+                errors.Add($"line {i + 1}: 'pictures' takes open <quest> [<k>], grid, large <k>, next, previous or close");
+                continue;
+            }
+            if (verb == "pane" && !PaneReads(step))
+            {
+                errors.Add($"line {i + 1}: 'pane' takes width <dip>, step <quest or item>, back, crumb <n>, unpin or items [<n>]");
                 continue;
             }
             if (verb == "raid" && !RaidReads(step))
@@ -577,6 +678,11 @@ public static class DevScript
             if (verb == "wiki" && !WikiReads(step))
             {
                 errors.Add($"line {i + 1}: 'wiki' takes demo <quest> [<quest> ...], pictures shown|loading|failed|offline|mixed or off");
+                continue;
+            }
+            if (verb == "story" && StoryOf(step) is null)
+            {
+                errors.Add($"line {i + 1}: 'story' takes read <chapter> [done <n>...] [active <n>...] [unread <n>...], fail, age <days> or undo");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)
@@ -656,4 +762,16 @@ public static class DevScript
         return words;
     }
 }
+/// <summary>What a "story" step does (docs/QUESTVIEW.md §19).</summary>
+public enum DevStoryAct
+{
+    Read,
+    Fail,
+    Age,
+    Undo,
+}
+
+/// <summary>A "story" step: a made-up reading of a chapter (its parts done, active, unread by number from 1), a failed one,
+/// or the readings aged by days.</summary>
+public sealed record DevStory(DevStoryAct Act, string Chapter, IReadOnlyList<int> Done, IReadOnlyList<int> Active, IReadOnlyList<int> Unread, double Days);
 #endif

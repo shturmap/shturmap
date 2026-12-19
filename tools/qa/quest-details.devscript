@@ -1,0 +1,104 @@
+# QA replay of one quest's details everywhere (owner, 2026-12-19; docs/QUESTVIEW.md §15): Plan at rest, a preview card on
+# hover, a click pinning the quest into the pane at the map's right, the same click unpinning it, another quest replacing
+# it, the splitter's width, a step inside the pane and Back, Quests with nothing pinned, a quest with no quest links
+# widened, a linked quest's web beside the pane, a branching answer with the pane, and Quests' rows' preview card. The
+# quests are tarkov.dev's, by their ids; their states are made up through the fake game's log. The first half shows the
+# corrections file's real briefs and wiki pictures; the second the same states with made-up ones (wiki demo). A
+# developer build plays it with --dev-view --dev-script; how to run it, and what each still must show: quest-details.md
+# beside this file. Times are in seconds.
+
+tour end
+map customs
+wait 7
+
+# Debut done; Background Check (the corrections file's brief and two wiki pictures) and Shootout Picnic active.
+quest complete 5936d90786f7742b1420ba5b
+quest start 5936da9e86f7742d65037edf
+quest start 59674cd986f7744ab26e32f2
+wait 7
+
+# Plan at rest, nothing pinned (plan-rest); the pointer resting on Background Check's row: its preview card (plan-hover).
+snapshot %TEMP%\shturmap-qa\quest-details\plan-rest
+hover 5936da9e86f7742d65037edf
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\plan-hover
+hover
+
+# A click pins it into the pane, the map narrowing (plan-pinned); the same click unpins (plan-unpinned); pinned again and
+# Shootout Picnic clicked: it replaces the pin (plan-replaced).
+quests pin 5936da9e86f7742d65037edf
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-pinned
+quests pin 5936da9e86f7742d65037edf
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-unpinned
+quests pin 5936da9e86f7742d65037edf
+quests pin 59674cd986f7744ab26e32f2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-replaced
+
+# The splitter dragged to 560 (plan-resized, the width kept in details.width); Background Check pinned again, Debut opened
+# as a step from its Needs (plan-step, the breadcrumb and ← Back), then an item as a second step (plan-step-item), Back
+# twice to the pinned quest (plan-back).
+pane width 560
+quests pin 5936da9e86f7742d65037edf
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-resized
+pane step 5936d90786f7742b1420ba5b
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-step
+pane step Salewa first aid kit
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-step-item
+pane back
+pane back
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-back
+pane width 440
+
+# QUESTS: the pin goes with it; Background Check has no quest links, so its details widen (quests-pinned). Postman Pat -
+# Part 1 (the corrections file's brief and two pictures) leads to Part 2: its web beside the pane (quests-web). Unpinned:
+# the middle's one line (quests-empty). First in Line, with no quest links either: widened (quests-widened).
+quests show
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\quests-pinned
+quests pin 59675ea386f77414b32bded2
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\quests-web
+quests unpin
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\quests-empty
+quests pin 657315ddab5a49b71f098853
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\quests-widened
+
+# A Helping Hand done, then the second The Price of Independence's needs: a branching answer, its goal graph in the
+# middle and the pane beside it (quests-branch). The answer cleared; Debut's row hovered: its preview card (quests-hover).
+quest complete 6752f6d83038f7df520c83e8
+wait 9
+quests ask needs 6745cbee909d2013670a4a55
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\quests-branch
+quests answer clear
+quests pin 5936da9e86f7742d65037edf
+wait 1
+hover 5936d90786f7742b1420ba5b
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\quests-hover
+hover
+
+# The same states with made-up briefs and pictures drawn by the app (wiki demo; never the wiki's or the game's).
+wiki demo 5936da9e86f7742d65037edf 657315ddab5a49b71f098853 59675ea386f77414b32bded2
+quests pin 59675ea386f77414b32bded2
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\demo-quests-web
+quests pin 657315ddab5a49b71f098853
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\demo-quests-widened
+quests plan
+quests pin 5936da9e86f7742d65037edf
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\demo-plan-pinned
+wiki off
+wait 1
+exit

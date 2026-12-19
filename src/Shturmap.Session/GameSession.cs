@@ -241,6 +241,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         (_store, _storeNotice) = SettingsFile.Open(paths.Database, DateTime.Now);
         _picks = new QuestPicks(_store.GetSetting, _store.SetSetting);
         _ticks = new ObjectiveTicks(_store.GetSetting, _store.SetSetting);
+        _story = new StoryBook(_store.GetSetting, _store.SetSetting);
         OpenDetailedLog();
         Study.Context = StudyContext;
 #if DEVTOOLS
@@ -1479,12 +1480,12 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 if (!item.IsReplay)
                 {
                     var task = _data?.Tasks.GetValueOrDefault(quest.QuestId);
-                    var name = task?.Name;
+                    var name = task is not null && _data is { } named ? QuestList.Named(named, task) : null;
                     Study.Game("quest", ("id", quest.QuestId), ("name", name), ("state", quest.Status));
                     // A completion gets the QUEST COMPLETE cue (owner, 2026-10-07: "For completed quests, also make a
                     // nice animation"); a start or a failure the one-line notice.
                     if (quest.Status == QuestLogStatus.Completed && task is not null && _data is { } data)
-                        Announce(new ViewCue(CueKind.QuestComplete, task.Name, Completed: Completion(data, task)));
+                        Announce(new ViewCue(CueKind.QuestComplete, QuestList.Named(data, task), Completed: Completion(data, task)));
                     else if (name is not null)
                         Say(quest.Status switch { QuestLogStatus.Started => SessionTexts.QuestStarted(quest: name), QuestLogStatus.Completed => SessionTexts.QuestCompleted(quest: name), _ => SessionTexts.QuestFailed(quest: name) });
                 }
@@ -1599,6 +1600,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         _lastRaidEnded = ended.At;
         // The desk's next reading starts a new page (owner, 2026-10-26): the raid's times, by its mode.
         DeskRaidOver(ended);
+        // A story chapter read before it is possibly out of date (docs/QUESTVIEW.md §19).
+        StoryRaidOver(ended);
         // The replay of the raid just over, while its positions are still here; only for a raid whose end the log
         // says (its length is known), live.
         _lastReplay = announce && ended.LengthIn(Zone) is { } length && _lastRaidMap is not null && _raidFixes.Count > 0
@@ -1991,10 +1994,11 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         // Only the game's own log counts (docs/DESIGN.md §8). Rows from earlier Tasks scans, the TarkovEyes import or
         // quest states once set by hand may still be in the database; they are ignored (owner, 2026-10-04: no editing
         // of quests by hand).
-        _quests = QuestProgress.Resolve(
-            _store.Load(_mode).Where(o => o.Source is ObservationSource.Log),
+        // A story part read as done from the player's screenshot counts as done too (docs/QUESTVIEW.md §19).
+        _quests = ResolveQuests(
+            _store.Load(_mode).Where(o => o.Source is ObservationSource.Log).ToList(),
             id => tasks?.GetValueOrDefault(id)?.TaskRequirements?.Select(r => new QuestRequirement(r.Task, r.Status ?? [])) ?? [],
-            id => tasks?.GetValueOrDefault(id)?.Name ?? id);
+            id => _data is { } named ? QuestList.Named(named, id) : id);
         var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToList();
         PrefetchQuestPictures(active);
         // A picked quest the log reports completed or failed has nothing left to do: it leaves the picks by itself.
@@ -2168,10 +2172,10 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         Cue?.Invoke(cue);
     }
 
-    private void Say(string message, double seconds = 6, bool offersReport = false, DeskUndoOffer? undo = null)
+    private void Say(string message, double seconds = 6, bool offersReport = false, DeskUndoOffer? undo = null, StoryUndoOffer? storyUndo = null)
     {
         Study.Game("notice", ("text", message));
-        Notice?.Invoke(new SessionNotice(message, TimeSpan.FromSeconds(seconds), offersReport) { Undo = undo });
+        Notice?.Invoke(new SessionNotice(message, TimeSpan.FromSeconds(seconds), offersReport) { Undo = undo, StoryUndo = storyUndo });
     }
 
     private void Publish()
@@ -2296,6 +2300,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             Sources = _sources,
             // Repeatable (daily/weekly) tasks have ids no catalog lists; they are kept in the store but not shown.
             Quests = _data is null ? _quests : _quests.Where(q => _data.Tasks.ContainsKey(q.Key)).ToDictionary(),
+            Story = StoryNow(),
             Content = content,
             Objectives = objectives
                 .OrderBy(o => o.HasPlace ? 0 : 1)
@@ -2340,6 +2345,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             DetailedLog = _detailedLog,
             DeleteScreenshots = _deleteScreenshots,
             ScreenshotKeys = _settings.ScreenshotKeys,
+            GameBoundKeys = _settings.BoundKeys,
             Plan = _plan,
             Picks = Picks,
             PickSlots = PickMap is { } pickMap && _picks is not null ? _picks.Slots(_mode, pickMap) : new Dictionary<string, int>(),

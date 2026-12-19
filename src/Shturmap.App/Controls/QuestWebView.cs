@@ -152,8 +152,14 @@ internal sealed partial class QuestWebView : Grid
 
     // ---- the layout ----
 
+    // Each layout pass, so that one begun inside another (the size changing as the window's layout catches up) stops the
+    // outer one.
+    private readonly LayPasses _passes = new();
+    private int _pass;
+
     private void Lay(bool motion, bool centre)
     {
+        _pass = _passes.Begin();
         var (width, height) = (ActualWidth, ActualHeight);
         if (_goal is not null)
         {
@@ -300,6 +306,7 @@ internal sealed partial class QuestWebView : Grid
     private void Finish(List<string> order, HashSet<string> made, Dictionary<string, Point> before, Control? focused, FocusState focusState,
         double newX, double newY, bool motion)
     {
+        var pass = _pass;
         // What isn't shown any more leaves, fading where it stood (§12).
         var wanted = order.ToHashSet(StringComparer.Ordinal);
         foreach (var key in _shown.Keys.Where(k => !wanted.Contains(k)).ToList())
@@ -319,6 +326,9 @@ internal sealed partial class QuestWebView : Grid
 
         // The chosen quest scrolled into the middle where it must; a live update keeps where the web stood.
         _scroll.UpdateLayout();
+        // The web's size changed in that layout and it was laid out again at its new size: that pass did it all.
+        if (!_passes.Current(pass))
+            return;
         _scroll.ChangeView(newX, newY, null, disableAnimation: true);
         ShowFades(newX, newY);
 
@@ -603,6 +613,10 @@ internal sealed partial class QuestWebView : Grid
         private readonly TextBlock _name = new() { FontSize = 12.5, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
         private readonly TextBlock _line = new() { FontSize = 11, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.Wrap };
         private readonly TextBlock _stateLine = new() { FontSize = 11, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
+
+        // A story quest's progress possibly out of date (§19): POSSIBLY OUT OF DATE behind a dotted 2 DIP Amber rule, over
+        // its state line.
+        private readonly Grid _stale = StaleMark();
         private readonly TextBlock _chainWord = new() { FontSize = 11, Foreground = Res("AmberBrush"), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed, Margin = new Thickness(0, 2, 0, 0) };
         private readonly Border _kappa = Mark();
         private readonly Border _lightkeeper = Mark();
@@ -619,23 +633,35 @@ internal sealed partial class QuestWebView : Grid
             var face = new Grid { Padding = new Thickness(8, 4, 8, 4), ColumnSpacing = 8 };
             face.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             face.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            face.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            // The name and trader line beside the marks; the state lines under both, the marks' width theirs too, so a
+            // narrow tile at a large text size keeps their words whole.
+            var body = new Grid { VerticalAlignment = VerticalAlignment.Center, ColumnSpacing = 8, RowSpacing = 1 };
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            body.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            body.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 1 };
             words.Children.Add(_name);
             words.Children.Add(_line);
-            words.Children.Add(_stateLine);
-            words.Children.Add(_chainWord);
+            var lower = new StackPanel { Spacing = 1 };
+            lower.Children.Add(_stale);
+            lower.Children.Add(_stateLine);
+            lower.Children.Add(_chainWord);
             var marks = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 3, HorizontalAlignment = HorizontalAlignment.Right };
             marks.Children.Add(_kappa);
             marks.Children.Add(_lightkeeper);
             var side = new StackPanel { Spacing = 4, VerticalAlignment = VerticalAlignment.Center };
             side.Children.Add(marks);
             side.Children.Add(_state);
-            Grid.SetColumn(words, 1);
-            Grid.SetColumn(side, 2);
+            Grid.SetColumn(side, 1);
+            Grid.SetRow(lower, 1);
+            Grid.SetColumnSpan(lower, 2);
+            body.Children.Add(words);
+            body.Children.Add(side);
+            body.Children.Add(lower);
+            Grid.SetColumn(body, 1);
             face.Children.Add(_glyph);
-            face.Children.Add(words);
-            face.Children.Add(side);
+            face.Children.Add(body);
             var ground = new Grid();
             ground.Children.Add(_tint);
             ground.Children.Add(face);
@@ -663,6 +689,22 @@ internal sealed partial class QuestWebView : Grid
             _tint.Opacity = _match || _over ? 1 : 0;
         }
 
+        private static Grid StaleMark()
+        {
+            var mark = new Grid { Margin = new Thickness(0, 2, 0, 1), Visibility = Visibility.Collapsed };
+            mark.Children.Add(new Microsoft.UI.Xaml.Shapes.Line
+            {
+                X1 = 1, Y1 = 0, X2 = 1, Y2 = 1, Stretch = Microsoft.UI.Xaml.Media.Stretch.Fill, Stroke = Res("AmberBrush"), StrokeThickness = 2,
+                StrokeDashArray = new Microsoft.UI.Xaml.Media.DoubleCollection { 1, 1 }, HorizontalAlignment = HorizontalAlignment.Left,
+            });
+            mark.Children.Add(new TextBlock
+            {
+                Text = Caps.Of(SessionTexts.StoryStale), Style = (Style)Application.Current.Resources["StatusText"], Foreground = Res("AmberBrush"),
+                Margin = new Thickness(8, 0, 0, 0), TextWrapping = TextWrapping.Wrap,
+            });
+            return mark;
+        }
+
         // K or L, as on a row: 9.5 bold in a 1 DIP LineStrong frame, its tooltip what it means.
         private static Border Mark()
         {
@@ -679,9 +721,10 @@ internal sealed partial class QuestWebView : Grid
 
         public void Fill(QuestWebTile tile, bool chosen, bool match)
         {
-            // A story quest's honest words in the state's place, on a line of their own (§3, §5).
-            _stateLine.Text = QuestList.StateWord(tile.Row.Mark);
-            _stateLine.Visibility = tile.Row.Mark == QuestMark.Story ? Visibility.Visible : Visibility.Collapsed;
+            // A story quest's progress in the state's place, on a line of its own (§3, §5, §19).
+            _stateLine.Text = tile.Row.Progress?.Word ?? "";
+            _stateLine.Visibility = tile.Row.Progress is not null ? Visibility.Visible : Visibility.Collapsed;
+            _stale.Visibility = tile.Row.Progress is { Stale: true } ? Visibility.Visible : Visibility.Collapsed;
             _chainWord.Visibility = Visibility.Collapsed;
             Fill(tile.Row, tile.Needs, tile.LeadsTo, chosen, match, onChain: false);
             _line.Text = tile.Row.Level > 0 ? ViewTexts.QuestsWebTileLine(trader: tile.Row.TraderName, level: tile.Row.Level) : tile.Row.TraderName;
@@ -694,8 +737,9 @@ internal sealed partial class QuestWebView : Grid
             Fill(tile.Row, tile.Needs, tile.LeadsTo, chosen, match, tile.OnChain);
             var row = tile.Row;
             _line.Text = ViewTexts.QuestsWebTileLine(trader: row.TraderName, level: row.Level > 0 ? row.Level.ToString(Core.UiLanguage.Culture) : SessionTexts.QuestViewNoLevel);
-            _stateLine.Text = tile.State;
+            _stateLine.Text = tile.Row.Progress is { Stale: true } progress ? progress.Word : tile.State;
             _stateLine.Visibility = Visibility.Visible;
+            _stale.Visibility = tile.Row.Progress is { Stale: true } ? Visibility.Visible : Visibility.Collapsed;
             _chainWord.Text = ViewTexts.QuestsTileChain;
             _chainWord.Visibility = tile.OnChain ? Visibility.Visible : Visibility.Collapsed;
         }

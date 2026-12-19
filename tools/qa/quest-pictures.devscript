@@ -1,0 +1,118 @@
+# QA replay of a quest's pictures in the middle (owner, 2026-12-19; docs/QUESTVIEW.md §16) and the preview card with the
+# details' content (§15, *Its content*): Background Check's preview card from Plan's rail, its pictures opened from the
+# pane over Plan's map, all at once and one large, closed; in Quests over the widened details and over a linked quest's
+# web; in a raid over the map's room, closing when the rail's quest changes. The quests are tarkov.dev's, by their ids;
+# their states are made up through the fake game's log. The first half shows the corrections file's real briefs and the
+# wiki's pictures; the second the same views with made-up pictures drawn by the app (wiki demo), with more pictures, the
+# offline line and loading frames. A developer build plays it with --dev-view --dev-script; how to run it, and what each
+# still must show: quest-pictures.md beside this file. Times are in seconds.
+
+tour end
+map customs
+wait 7
+
+# Debut done; Background Check (the corrections file's brief and two wiki pictures) and Shootout Picnic active.
+quest complete 5936d90786f7742b1420ba5b
+quest start 5936da9e86f7742d65037edf
+quest start 59674cd986f7744ab26e32f2
+wait 7
+
+# The pointer resting on Background Check's row: its preview card with the brief, NEEDS and the pictures' thumbnails
+# (preview); the pictures fetched from the wiki meanwhile.
+hover 5936da9e86f7742d65037edf
+wait 6
+snapshot %TEMP%\shturmap-qa\quest-pictures\preview
+hover
+
+# Pinned, its first thumbnail in the pane: all its pictures over the map (plan-grid); the second large (plan-large);
+# Previous; ← Back, the map as it was (plan-closed).
+quests pin 5936da9e86f7742d65037edf
+wait 2
+pictures open 5936da9e86f7742d65037edf
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-pictures\plan-grid
+pictures large 2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\plan-large
+pictures previous
+pictures close
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\plan-closed
+
+# QUESTS: Background Check has no quest links, so its details widen; its pictures over the middle, the details back in
+# the pane at its width (quests-grid, ← Back to the details); Esc closes them, widened again (quests-closed). Postman Pat
+# - Part 1 leads to Part 2: its pictures over the web (quests-web-pictures, ← Back to the web).
+quests show
+wait 2
+pictures open 5936da9e86f7742d65037edf 2
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-pictures\quests-grid
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\quests-closed
+quests pin 59675ea386f77414b32bded2
+wait 3
+pictures open 59675ea386f77414b32bded2
+wait 3
+snapshot %TEMP%\shturmap-qa\quest-pictures\quests-web-pictures
+pictures close
+quests plan
+quests unpin
+wait 1
+
+# A raid on Customs: Background Check pinned in the rail, its landmark clicked: the pictures over the map's room, the rail
+# as it was (raid-pictures); one large (raid-large); Shootout Picnic pinned: the rail's quest changed, they close
+# (raid-closed).
+load
+steps
+wait 2
+start
+wait 2
+pos -220.21 1.07 -141.94 90
+wait 2
+raid pin 5936da9e86f7742d65037edf
+wait 2
+raid picture 1
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-pictures\raid-pictures
+pictures large 1
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\raid-large
+raid pin 59674cd986f7744ab26e32f2
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\raid-closed
+end
+wait 3
+
+# The same with made-up pictures drawn by the app (wiki demo; never the wiki's or the game's): Chemical - Part 4's more
+# pictures in the balanced grid over Plan's map (demo-grid), one large (demo-large), its preview card (demo-preview), the
+# pictures offline (demo-offline) and loading (demo-loading).
+wiki demo 597a0f5686f774273b74f676 5936da9e86f7742d65037edf
+quests pin 597a0f5686f774273b74f676
+wait 2
+pictures open 597a0f5686f774273b74f676
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-pictures\demo-grid
+pictures large 3
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\demo-large
+pictures next
+pictures close
+quests unpin
+hover 5936da9e86f7742d65037edf
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-pictures\demo-preview
+hover
+quests pin 597a0f5686f774273b74f676
+pictures open 597a0f5686f774273b74f676
+wiki pictures offline
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\demo-offline
+wiki pictures loading
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-pictures\demo-loading
+wiki pictures shown
+pictures close
+wiki off
+wait 1
+exit

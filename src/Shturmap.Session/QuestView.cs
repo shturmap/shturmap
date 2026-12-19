@@ -36,16 +36,16 @@ public enum QuestMark
     /// <summary>Failed in the log: the word Failed, in none of the state chips (owner, 2026-12-13).</summary>
     Failed,
 
-    /// <summary>A story chapter or step the logs haven't shown: "Story progress isn't in the game's log" stands where a
-    /// state would, with no state mark and in no state chip or goal count (§3, *Honest states*). A story quest the logs
-    /// do show keeps its state.</summary>
+    /// <summary>A story chapter or step the logs haven't shown and no screenshot shows done: its story progress (§19,
+    /// <see cref="QuestRow.Progress"/>) stands where a state would, with no state mark and in no state chip or goal count
+    /// (§3, *Honest states*). A story quest the logs do show keeps its state.</summary>
     Story,
 }
 
 /// <summary>The list's filters: any number of chips (OR), one trader or <see cref="Story"/> (null for all), the search's
-/// text and a map (the key of <see cref="QuestMapChoice"/>, null for all maps); they combine with AND (docs/QUESTVIEW.md
-/// §3).</summary>
-public sealed record QuestFilter(IReadOnlySet<QuestChip> Chips, string? Trader, string Search, string? Map = null)
+/// text, a map (the key of <see cref="QuestMapChoice"/>, null for all maps) and an item chosen among the search's
+/// suggestions, its token (§18); they combine with AND (docs/QUESTVIEW.md §3).</summary>
+public sealed record QuestFilter(IReadOnlySet<QuestChip> Chips, string? Trader, string Search, string? Map = null, string? Item = null)
 {
     public static QuestFilter None { get; } = new(new HashSet<QuestChip>(), null, "");
 
@@ -77,9 +77,9 @@ public sealed record QuestFilter(IReadOnlySet<QuestChip> Chips, string? Trader, 
     public QuestFilter Cleared() => this with { Chips = new HashSet<QuestChip>(), Trader = null, Map = null };
 
     public bool Equals(QuestFilter? other) =>
-        other is not null && Chips.SetEquals(other.Chips) && Trader == other.Trader && Search == other.Search && Map == other.Map;
+        other is not null && Chips.SetEquals(other.Chips) && Trader == other.Trader && Search == other.Search && Map == other.Map && Item == other.Item;
 
-    public override int GetHashCode() => HashCode.Combine(Chips.Count, Trader, Search, Map);
+    public override int GetHashCode() => HashCode.Combine(Chips.Count, Trader, Search, Map, Item);
 }
 
 /// <summary>A map of the map menu (§3): every map an objective names, in the data's language; variants drawn with one
@@ -116,15 +116,20 @@ public sealed record QuestRow(string QuestId, string Name, ObjectiveKind Kind, s
     public bool DoneByLater { get; init; }
 
     /// <summary>The lines under the name in the list: "Could start · needs level 42" for a quest that could start, and
-    /// "3 objectives on this map" while a map is chosen (§3).</summary>
+    /// "3 objectives on this map" while a map is chosen (§3); a story quest's progress where it isn't in a block (§19).</summary>
     public IReadOnlyList<string> Notes { get; init; } = [];
+
+    /// <summary>A story chapter or part the logs don't show: its chapter's line and its state as read (§19); null for every
+    /// other row. A chapter's, or a part's standing anywhere but under its open chapter, possibly out of date stands in a
+    /// block with a dotted Amber rule.</summary>
+    public StoryNote? Progress { get; init; }
 
     // Records compare their lists by reference; a row's notes compare by their words.
     public bool Equals(QuestRow? other) =>
         other is not null && QuestId == other.QuestId && Name == other.Name && Kind == other.Kind && TraderId == other.TraderId
         && TraderName == other.TraderName && Level == other.Level && Mark == other.Mark && Kappa == other.Kappa && Lightkeeper == other.Lightkeeper
         && DoneByLater == other.DoneByLater && Story == other.Story && Steps == other.Steps && Open == other.Open && Chapter == other.Chapter
-        && Notes.SequenceEqual(other.Notes);
+        && Progress == other.Progress && Notes.SequenceEqual(other.Notes);
 
     public override int GetHashCode() => HashCode.Combine(QuestId, Name, Mark, Notes.Count);
 }
@@ -132,7 +137,11 @@ public sealed record QuestRow(string QuestId, string Name, ObjectiveKind Kind, s
 /// <summary>A group of the list (docs/QUESTVIEW.md §3): <see cref="QuestList.ActiveGroup"/>,
 /// <see cref="QuestList.StoryGroup"/>, or a trader's ("trader:" and its id). The id stays the same whatever language the
 /// head is in (§12, *Row identity*).</summary>
-public sealed record QuestGroup(string Id, string Head, IReadOnlyList<QuestRow> Rows);
+public sealed record QuestGroup(string Id, string Head, IReadOnlyList<QuestRow> Rows)
+{
+    /// <summary>The line under the head: the Story group's how-to (§19, *The overview*); null for the others.</summary>
+    public string? Note { get; init; }
+}
 
 /// <summary>Something a trader sells or barters once a quest is done (docs/QUESTVIEW.md §4, §7).</summary>
 public sealed record QuestUnlock(string ItemId, string ItemName, bool Barter, string TraderId, string TraderName, int Loyalty, string QuestId,
@@ -158,22 +167,17 @@ public sealed record QuestGoal(int Done, int All)
 /// <param name="Groups">Active first, then Story, then one per trader in the strip's order; none empty.</param>
 /// <param name="Unlocks">While a search is typed, the unlocks it matches, in the catalogue's order.</param>
 /// <param name="Matching">The quests the filters and the search leave, once each.</param>
-/// <param name="FirstMatch">The first of them in catalogue order, or null.</param>
 /// <param name="SearchLine">"3 quests and 1 unlock match "flare"" while a search is typed, else null.</param>
 /// <param name="Kappa">Kappa's count, or null where the data marks no quest for it.</param>
 /// <param name="Lightkeeper">Lightkeeper's count, or null where the data marks no quest for him (tarkov.dev marks none).</param>
-/// <param name="SingleUnlock">The one unlock the search matches, where it holds a word of three characters or more:
-/// its quest is chosen (§4).</param>
 /// <param name="KappaGoal">The quest whose reward is the Kappa container (§6), or null: What's left? asks for it.</param>
 public sealed record QuestListView(
     IReadOnlyList<QuestGroup> Groups,
     IReadOnlyList<QuestUnlock> Unlocks,
     IReadOnlySet<string> Matching,
-    string? FirstMatch,
     string? SearchLine,
     QuestGoal? Kappa,
     QuestGoal? Lightkeeper,
-    QuestUnlock? SingleUnlock,
     string? KappaGoal = null)
 {
     /// <summary>While a map is chosen and no search typed: "3 quests active or could start with objectives on Reserve".</summary>
@@ -184,6 +188,9 @@ public sealed record QuestListView(
 
     /// <summary>A filter or a search leaves nothing: "No quests match. Clear search or filters to return."</summary>
     public bool Empty { get; init; }
+
+    /// <summary>The unlocks' head while an item is chosen: "Unlock {item}" (§18); null for today's UNLOCKS.</summary>
+    public string? UnlockHead { get; init; }
 }
 
 /// <summary>A quest named in the details (what it needs, what it opens), to choose.</summary>
@@ -217,11 +224,21 @@ public sealed record QuestDetails(QuestCardView Card, string State, QuestMark Ma
 
     /// <summary>A story chapter's parts in their order, each with its objectives (§7); empty for any other quest.</summary>
     public IReadOnlyList<QuestPart> Parts { get; init; } = [];
+
+    /// <summary>A story chapter or part the logs don't show: its progress from the player's screenshots (§19), the state
+    /// line then its <see cref="StoryNote.State"/> (possibly out of date, the part's word alone, empty for a chapter, and
+    /// the line in its block); null for any other quest.</summary>
+    public StoryNote? Progress { get; init; }
 }
 
 /// <summary>A part of a story chapter in the chapter's details: the step (its name and state; a click chooses it), its
 /// objectives' rows, and <see cref="QuestDetails.Unseen"/>'s line where it has none to show.</summary>
-public sealed record QuestPart(QuestLink Link, IReadOnlyList<CardObjective> Objectives, string Unseen);
+public sealed record QuestPart(QuestLink Link, IReadOnlyList<CardObjective> Objectives, string Unseen)
+{
+    /// <summary>The part's state beside its chip (§19): "Done", "Active", "Probably active · last seen 2 h ago", "Done (a
+    /// later quest shows it)"; empty where unknown or where the logs show its state (its mark says it).</summary>
+    public string State { get; init; } = "";
+}
 
 /// <summary>
 /// The quest view's list, search and details out of a raid (docs/QUESTVIEW.md §3, §4, §7), from the data and the quest
@@ -237,6 +254,9 @@ public static class QuestList
 
     /// <summary>The Story group's id.</summary>
     public const string StoryGroup = "story";
+
+    /// <summary>The group of the quests that need a chosen item (§18).</summary>
+    public const string NeedGroup = "need";
 
     /// <summary>A trader's group's id.</summary>
     public static string TraderGroup(string traderId) => "trader:" + traderId;
@@ -261,28 +281,61 @@ public static class QuestList
 
     /// <summary>The list with its filters, the search's unlocks and the goals' counts.</summary>
     /// <param name="open">The story chapters the player opened (§3's build ruling, 2026-12-19: folded by default).</param>
+    /// <param name="story">The story chapters' progress from the player's screenshots (§19); null as with none read.</param>
     public static QuestListView Build(GameData data, ItemSources? sources, IReadOnlyDictionary<string, QuestStatus> quests, QuestFilter filter,
-        IReadOnlySet<string>? open = null)
+        IReadOnlySet<string>? open = null, StoryView? story = null)
     {
+        story ??= StoryView.None;
         var pieces = Pieces(filter.Query);
         var unlocks = Unlocks(data, sources);
         var unlockNames = unlocks.ToLookup(u => u.QuestId, u => u.ItemName);
         var map = filter.Map is { } key ? QuestFacts.Of(data).Maps.FirstOrDefault(m => m.Key == key) : null;
-        var rows = data.Tasks.Values.Select(t => ListRow(data, quests, t, map)).ToList();
+        var item = filter.Item is { } chosen && data.ItemNames.ContainsKey(chosen) ? chosen : null;
+        var needing = item is null ? null : QuestSearchSuggestions.Needing(data, item);
+        var rows = data.Tasks.Values.Select(t => ListRow(data, quests, t, map, story)).ToList();
 
-        // A quest shows when it matches any chosen chip, the trader, the map and the search (§3). With a map, the quests
-        // active or that could start with an objective there.
+        // A quest shows when it matches any chosen chip, the trader, the map, the item and the search (§3, §18). With a
+        // map, the quests active or that could start with an objective there.
         bool Shows(QuestRow row) =>
             (filter.Chips.Count == 0 || filter.Chips.Any(c => Chip(c, row)))
             && (filter.Trader is null || Slot(row) == filter.Trader)
             && (map is null || row.Mark is QuestMark.Active or QuestMark.CouldStart && OnMap(data.Tasks[row.QuestId], map.Ids) > 0)
+            && (needing is null || needing.Contains(row.QuestId))
             && (pieces.Count == 0 || Matches(pieces, Haystack(data, data.Tasks[row.QuestId], unlockNames[row.QuestId])));
         var shown = rows.Where(Shows).ToList();
+        // Each match says what matched where its name doesn't (§18).
+        if (pieces.Count > 0)
+        {
+            var lines = shown.Select(r => (r.QuestId, Line: MatchLine(data, data.Tasks[r.QuestId], unlocks, pieces))).Where(x => x.Line is not null)
+                .ToDictionary(x => x.QuestId, x => x.Line!, StringComparer.Ordinal);
+            QuestRow WithLine(QuestRow r) => lines.TryGetValue(r.QuestId, out var line) ? r with { Notes = [.. r.Notes, line] } : r;
+            rows = rows.Select(WithLine).ToList();
+            shown = shown.Select(WithLine).ToList();
+        }
         // Counts take a quest as done where a later one that needs it completed is done or active (build ruling).
         var later = DoneByLater(data, quests);
         bool Done(QuestRow row) => row.Mark == QuestMark.Done || later.Contains(row.QuestId);
 
         var groups = new List<QuestGroup>();
+        // An item chosen: the quests that need it in one group, and the unlocks of its offers (§18).
+        if (item is not null)
+        {
+            var itemName = data.ItemName(item);
+            var need = ByLevel(data, shown);
+            if (need.Count > 0)
+                groups.Add(new QuestGroup(NeedGroup, SessionTexts.QuestViewNeedItem(item: itemName), need));
+            var offers = unlocks.Where(u => u.ItemId == item && (pieces.Count == 0 || Matches(pieces, $"{u.ItemName}\n{u.TraderName}\n{KindWord(u)}"))).ToList();
+            var itemLine = pieces.Count == 0 ? null : SessionTexts.QuestViewSearchCount(quests: shown.Count, unlocks: offers.Count, text: filter.Query);
+            return new QuestListView(groups, offers, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal),
+                itemLine, Goal(rows.Where(r => r.Kappa && r.Mark != QuestMark.Story), Done), Goal(rows.Where(r => r.Lightkeeper && r.Mark != QuestMark.Story), Done),
+                QuestFacts.Of(data).KappaGoal)
+            {
+                MapLine = map is null || itemLine is not null ? null : SessionTexts.QuestViewMapCount(count: shown.Count, map: map.Name),
+                MapNote = map is not null && shown.Count > 0,
+                Empty = shown.Count == 0 && offers.Count == 0,
+                UnlockHead = SessionTexts.QuestViewUnlockItem(item: itemName),
+            };
+        }
         // The Story button shows only the Story group (§3).
         List<QuestRow> active = filter.Trader == QuestFilter.Story ? [] : ByLevel(data, shown.Where(r => r.Mark == QuestMark.Active));
         if (active.Count > 0)
@@ -290,8 +343,9 @@ public static class QuestList
         // Story: outside every trader's count (§3); its chapters folded (build ruling, 2026-12-19).
         var storyRows = StoryRows(data, rows, shown, open,
             narrowed: pieces.Count > 0 || filter.Chips.Count > 0 || filter.Map is not null);
+        // Its head the overview of the chapters' progress, its how-to under it (§19).
         if (storyRows.Count > 0)
-            groups.Add(new QuestGroup(StoryGroup, SessionTexts.QuestViewStory, storyRows));
+            groups.Add(new QuestGroup(StoryGroup, story.Overview(data), storyRows) { Note = SessionTexts.StoryHowTo });
         // One group per trader in the strip's order (tarkov.dev's), a trader the list doesn't know after them; its head
         // counts all its quests, whatever the filters (§3, *Counts and ties*).
         var order = data.Traders.Keys.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i, StringComparer.Ordinal);
@@ -308,10 +362,9 @@ public static class QuestList
 
         var matchedUnlocks = pieces.Count == 0 ? [] : unlocks.Where(u => Matches(pieces, $"{u.ItemName}\n{u.TraderName}\n{KindWord(u)}")).ToList();
         var line = pieces.Count == 0 ? null : SessionTexts.QuestViewSearchCount(quests: shown.Count, unlocks: matchedUnlocks.Count, text: filter.Query);
-        var single = matchedUnlocks.Count == 1 && pieces.Any(p => p.Length >= 3) ? matchedUnlocks[0] : null;
-        return new QuestListView(groups, matchedUnlocks, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal), shown.FirstOrDefault()?.QuestId,
+        return new QuestListView(groups, matchedUnlocks, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal),
             line, Goal(rows.Where(r => r.Kappa && r.Mark != QuestMark.Story), Done), Goal(rows.Where(r => r.Lightkeeper && r.Mark != QuestMark.Story), Done),
-            single, QuestFacts.Of(data).KappaGoal)
+            QuestFacts.Of(data).KappaGoal)
         {
             MapLine = map is null || line is not null ? null : SessionTexts.QuestViewMapCount(count: shown.Count, map: map.Name),
             MapNote = map is not null && shown.Count > 0,
@@ -329,20 +382,11 @@ public static class QuestList
         SessionTexts.QuestViewCatalogue(quests: data.Tasks.Count, traders: data.Tasks.Values.Where(t => t.Story is null).Select(t => t.Trader ?? "").Distinct().Count());
 
     /// <summary>
-    /// The quest chosen after the search changed (§4): the one unlock's quest where one qualifies; else the chosen one
-    /// while it matches, the first match where it doesn't, and the chosen one where nothing matches.
-    /// </summary>
-    public static string? ChooseAfterSearch(QuestListView view, string? chosen) =>
-        view.SingleUnlock is { } unlock ? unlock.QuestId
-        : chosen is not null && view.Matching.Contains(chosen) ? chosen
-        : view.FirstMatch ?? chosen;
-
-    /// <summary>
-    /// The quest chosen when the data changed (§2, *View memory*): the one chosen while the data still has it, else the
-    /// first quest in the catalogue's order; none without a catalogue.
+    /// The quest chosen when the data changed (§2, *View memory*): the one chosen (pinned, §15) while the data still has
+    /// it, else none; none without a catalogue. **Replaced by §15**: no longer the catalogue's first quest.
     /// </summary>
     public static string? Reconcile(string? chosen, GameData? data) =>
-        data is null ? null : chosen is not null && data.Tasks.ContainsKey(chosen) ? chosen : data.Tasks.Keys.FirstOrDefault();
+        data is not null && chosen is not null && data.Tasks.ContainsKey(chosen) ? chosen : null;
 
     /// <summary>A trader filter whose trader the data no longer has lets go, and so does a map it no longer has (§2,
     /// *View memory*).</summary>
@@ -372,6 +416,8 @@ public static class QuestList
         if (filter.Map is { } key && (row.Mark is not (QuestMark.Active or QuestMark.CouldStart)
                 || QuestFacts.Of(data).Maps.FirstOrDefault(m => m.Key == key) is not { } map || OnMap(task, map.Ids) == 0))
             filter = filter with { Map = null };
+        if (filter.Item is { } item && !QuestSearchSuggestions.Needing(data, item).Contains(questId))
+            filter = filter with { Item = null };
         var pieces = Pieces(filter.Query);
         if (pieces.Count > 0 && !Matches(pieces, Haystack(data, task, Unlocks(data, sources).Where(u => u.QuestId == questId).Select(u => u.ItemName))))
             filter = filter with { Search = "" };
@@ -380,8 +426,9 @@ public static class QuestList
 
     /// <summary>The details of a quest (§7), or null where the data has none of that id.</summary>
     public static QuestDetails? Details(GameData data, ItemSources? sources, IReadOnlyDictionary<string, QuestStatus> quests, string questId,
-        IReadOnlyDictionary<string, DateOnly>? ticks = null)
+        IReadOnlyDictionary<string, DateOnly>? ticks = null, StoryView? story = null)
     {
+        story ??= StoryView.None;
         if (QuestCards.Build(data, quests, questId, sources: sources, ticks: ticks) is not { } card)
             return null;
         var task = data.Tasks[questId];
@@ -405,9 +452,13 @@ public static class QuestList
         var parts = (task.Story?.Steps ?? []).Where(data.Tasks.ContainsKey)
             .Select(id => (Step: data.Tasks[id], Card: QuestCards.Build(data, quests, id, sources: sources, ticks: ticks)!))
             .Select(p => new QuestPart(new QuestLink(p.Step.Id, Label(data, p.Step), QuestCards.KindOf(p.Step), Mark(data, quests, p.Step)),
-                p.Card.Objectives, Unseen(p.Step, p.Card)))
+                p.Card.Objectives, Unseen(p.Step, p.Card)) { State = PartState(data, quests, p.Step, story) })
             .ToList();
-        return new QuestDetails(card, StateLine(data, quests, task), Mark(data, quests, task), needs, string.Join(" · ", gates), opens,
+        // A story quest's progress (§19): the part's word or the chapter's line; possibly out of date, the line stands in
+        // its block under the part's word.
+        var progress = story.Note(data, quests, task);
+        var state = progress is { Stale: true } ? progress.Part ?? "" : progress?.State ?? StateLine(data, quests, task);
+        return new QuestDetails(card, state, Mark(data, quests, task), needs, string.Join(" · ", gates), opens,
             Unlocks(data, sources).Where(u => u.QuestId == questId).ToList())
         {
             Name = Label(data, task),
@@ -415,8 +466,15 @@ public static class QuestList
             Story = task.Story is not null,
             Unseen = Unseen(task, card),
             Parts = parts,
+            Progress = progress,
         };
     }
+
+    // A chapter's part's state beside its chip (§19): its progress word, or Done (a later quest shows it) where the logs
+    // imply it; empty where unknown or where the logs show it.
+    private static string PartState(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask step, StoryView story) =>
+        story.Note(data, quests, step)?.Part
+        ?? (quests.GetValueOrDefault(step.Id) is { IsImplied: true, State: QuestState.Completed } ? SessionTexts.QuestViewDoneByLater : "");
 
     // The line in place of objectives where a quest has some but none to show, or a story step the data gives none
     // (the game finishes it by itself); a chapter's are its parts.
@@ -436,7 +494,7 @@ public static class QuestList
         if (status is null || status.State == QuestState.NotStarted)
         {
             if (task.Story is not null)
-                return SessionTexts.QuestViewStoryHonest;
+                return SessionTexts.StoryNotRead;
             if (Mark(data, quests, task) == QuestMark.CouldStart)
                 return SessionTexts.QuestViewCouldStartAt(trader: data.TraderName(task.Trader));
             var unmet = (task.TaskRequirements ?? []).Where(r => data.Tasks.ContainsKey(r.Task) && !Met(data, quests, r))
@@ -470,16 +528,19 @@ public static class QuestList
     }
 
     /// <summary>The word a state names in a tooltip and a screen reader's name: Active, Could start, Not seen yet, Done,
-    /// Failed, or a story quest's honest words.</summary>
+    /// Failed, or for a story quest no screenshot read, Not read yet.</summary>
     public static string StateWord(QuestMark mark) => mark switch
     {
         QuestMark.Active => SessionTexts.QuestActive,
         QuestMark.Done => SessionTexts.QuestViewDone,
         QuestMark.Failed => SessionTexts.QuestLost,
         QuestMark.CouldStart => SessionTexts.QuestViewCouldStart,
-        QuestMark.Story => SessionTexts.QuestViewStoryHonest,
+        QuestMark.Story => SessionTexts.StoryNotRead,
         _ => SessionTexts.QuestViewNotSeen,
     };
+
+    /// <summary>A row's state word: a story quest's progress (§19) where it has one, else its mark's.</summary>
+    public static string StateWord(QuestRow row) => row.Progress?.State ?? StateWord(row.Mark);
 
     /// <summary>
     /// Every unlock: a trader's sale or barter with a quest that unlocks it, the quest in the data, once per
@@ -496,7 +557,7 @@ public static class QuestList
             if (questId is null || !data.Tasks.TryGetValue(questId, out var task) || !seen.Add((itemId, barter, trader, loyalty, questId)))
                 return;
             list.Add(new QuestUnlock(itemId, data.ItemName(itemId), barter, trader, data.TraderName(trader) is { Length: > 0 } name ? name : trader, loyalty,
-                questId, task.Name) { PictureId = sources.PictureId(itemId) });
+                questId, Named(data, task)) { PictureId = sources.PictureId(itemId) });
         }
         foreach (var item in sources.Items.Values)
             foreach (var offer in item.BuyFromTrader ?? [])
@@ -510,10 +571,15 @@ public static class QuestList
     // ---- the parts ----
 
     // A story chapter or step stands as Story, not as the trader the data may name (§3).
-    internal static QuestRow Row(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task) =>
+    // Its story progress from the player's screenshots where it is a story quest the logs don't show (§19).
+    internal static QuestRow Row(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task, StoryView? story = null) =>
         new(task.Id, Label(data, task), QuestCards.KindOf(task), task.Story is not null ? null : task.Trader,
             task.Story is not null ? SessionTexts.QuestViewStory : data.TraderName(task.Trader), task.MinPlayerLevel ?? 0,
-            Mark(data, quests, task), QuestFacts.Of(data).Kappa.Contains(task.Id), task.LightkeeperRequired) { Story = task.Story is not null };
+            Mark(data, quests, task), QuestFacts.Of(data).Kappa.Contains(task.Id), task.LightkeeperRequired)
+        {
+            Story = task.Story is not null,
+            Progress = (story ?? StoryView.None).Note(data, quests, task),
+        };
 
     // The value of the trader's slot that shows a row: Story for a story quest, else its trader (§3).
     private static string? Slot(QuestRow row) => row.Story ? QuestFilter.Story : row.TraderId;
@@ -521,8 +587,8 @@ public static class QuestList
     // A row of the list: a quest that could start names its level and trader gates under its name, and while a map is
     // chosen, how many of its objectives are there (§3).
     /// <summary>
-    /// The Story group's rows (build ruling, 2026-12-19): each chapter folded to one row with its step count and the
-    /// honest words once; an open chapter's steps under it in its order, without the words again. A chapter stands where
+    /// The Story group's rows (build ruling, 2026-12-19): each chapter folded to one row with its step count and its line
+    /// once (§19); an open chapter's steps under it in its order, with their states and without the line again. A chapter stands where
     /// it or a step of it is shown; while a search, a chip or a map narrows the list, a chapter with a step shown opens.
     /// Story quests no chapter lists come last.
     /// </summary>
@@ -542,7 +608,7 @@ public static class QuestList
             var row = all[chapter];
             list.Add(row with { Steps = steps.Count, Open = isOpen, Notes = [SessionTexts.QuestViewStorySteps(count: steps.Count), .. row.Notes] });
             if (isOpen)
-                list.AddRange(stepsShown.Select(id => all[id] with { Chapter = chapter, Notes = all[id].Notes.Where(n => n != SessionTexts.QuestViewStoryHonest).ToList() }));
+                list.AddRange(stepsShown.Select(id => all[id] with { Chapter = chapter, Notes = all[id].Notes.Where(n => n != all[id].Progress?.Line).ToList() }));
         }
         list.AddRange(facts.Story.Where(id => !facts.Chapters.ContainsKey(id) && !facts.ChapterOf.ContainsKey(id) && showing.Contains(id)).Select(id => all[id]));
         return list;
@@ -552,13 +618,19 @@ public static class QuestList
     /// 2026-12-19).</summary>
     public static string? ChapterOf(GameData data, string questId) => QuestFacts.Of(data).ChapterOf.GetValueOrDefault(questId);
 
-    private static QuestRow ListRow(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task, QuestFacts.MapGroup? map)
+    private static QuestRow ListRow(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task, QuestFacts.MapGroup? map, StoryView story)
     {
-        var row = Row(data, quests, task);
+        var row = Row(data, quests, task, story);
         var notes = new List<string>();
-        // A story quest's honest words under its name, in the state's place (§3, *Honest states*).
-        if (row.Mark == QuestMark.Story)
-            notes.Add(SessionTexts.QuestViewStoryHonest);
+        // A story quest's progress under its name, in the state's place (§19): a part's state word, then its chapter's
+        // line where it isn't in a block.
+        if (row.Progress is { } progress)
+        {
+            if (progress.Part is { } part)
+                notes.Add(part);
+            if (!progress.Stale)
+                notes.Add(progress.Line);
+        }
         if (row.Mark == QuestMark.CouldStart)
             notes.Add(PlayerGates(data, task) is { Count: > 0 } gates ? SessionTexts.QuestViewCouldStartNeeds(list: List(gates)) : SessionTexts.QuestViewCouldStart);
         if (map is not null && OnMap(task, map.Ids) is > 0 and var count)
@@ -618,6 +690,14 @@ public static class QuestList
     /// <summary>A quest's name as the view shows it, told apart from another of the same name (§3); its id where the data
     /// lacks it.</summary>
     public static string NameOf(GameData data, string questId) => data.Tasks.TryGetValue(questId, out var task) ? Label(data, task) : questId;
+
+    /// <summary>A quest's name where a notice or a row outside the quest view names it: its own, a story step's
+    /// "{chapter} · part {number}" (§3; build ruling, 2026-12-19: a step has no name in the data); the id where the data
+    /// lacks the quest.</summary>
+    public static string Named(GameData data, string questId) => data.Tasks.TryGetValue(questId, out var task) ? Named(data, task) : questId;
+
+    /// <inheritdoc cref="Named(GameData, string)"/>
+    public static string Named(GameData data, ApiTask task) => task.Story is not null ? Label(data, task) : task.Name;
 
     /// <summary>A quest's name as the view shows it: told apart from another of the same name (§3).</summary>
     internal static string Label(GameData data, ApiTask task) => QuestFacts.Of(data).Labels.GetValueOrDefault(task.Id) ?? task.Name;
@@ -775,28 +855,130 @@ public static class QuestList
         return pieces.All(p => compare.IndexOf(haystack, p, CompareOptions.IgnoreCase) >= 0);
     }
 
-    // What a quest's search looks in (§4): its name, its trader, its objectives' texts, maps and items, and what its
-    // completion unlocks; one field a line, so no piece spans two.
-    private static string Haystack(GameData data, ApiTask task, IEnumerable<string> unlockNames)
+    // What a quest's search looks in (§4, §18): its name, its trader, its objectives' texts and places, its raid brief,
+    // its objectives' and Bring's items, its maps, and what its completion unlocks; one field a line, so no piece spans two.
+    private static string Haystack(GameData data, ApiTask task, IEnumerable<string> unlockNames) =>
+        string.Join('\n', QuestSearchSuggestions.Fields(data, task).Select(f => f.Text).Concat(unlockNames));
+
+    /// <summary>
+    /// What matched in a quest the search shows, said under its name (§18): the first field, in the order objective, raid
+    /// brief, item, map, unlock, that holds a word its name and trader don't; null where they hold every word.
+    /// </summary>
+    internal static string? MatchLine(GameData data, ApiTask task, IReadOnlyList<QuestUnlock> unlocks, IReadOnlyList<string> pieces)
     {
-        var parts = new List<string> { task.Name, data.TraderName(task.Trader) };
-        // A story step by the name it shows, "{chapter} · part {number}", and a story quest by the Story word.
-        if (task.Story is not null)
-            parts.AddRange([Label(data, task), SessionTexts.QuestViewStory]);
-        var maps = new List<string>();
-        if (task.Map is { } map)
-            maps.Add(map);
-        foreach (var o in task.Objectives ?? [])
+        var compare = UiLanguage.Culture.CompareInfo;
+        var fields = QuestSearchSuggestions.Fields(data, task);
+        var name = string.Join('\n', fields.Where(f => f.Field == QuestSearchField.Name).Select(f => f.Text));
+        var left = pieces.Where(p => compare.IndexOf(name, p, CompareOptions.IgnoreCase) < 0).ToList();
+        if (left.Count == 0)
+            return null;
+        bool Holds(string text) => left.Any(p => compare.IndexOf(text, p, CompareOptions.IgnoreCase) >= 0);
+        foreach (var field in new[] { QuestSearchField.Objective, QuestSearchField.Brief, QuestSearchField.Item, QuestSearchField.Map })
         {
-            if (o.Description is { Length: > 0 } text)
-                parts.Add(text);
-            maps.AddRange(QuestCards.MapIds(o));
-            foreach (var item in (o.Items ?? []).Concat(o.UseAny ?? []).Concat(new[] { o.QuestItem, o.MarkerItem }.OfType<string>()))
-                if (data.ItemNames.TryGetValue(item, out var name))
-                    parts.Add(name);
+            if (fields.FirstOrDefault(f => f.Field == field && Holds(f.Text)) is { Text: { } text })
+            {
+                var line = Context(OneLine(text), left.First(p => compare.IndexOf(text, p, CompareOptions.IgnoreCase) >= 0));
+                return field switch
+                {
+                    QuestSearchField.Objective => SessionTexts.QuestMatchObjective(text: line),
+                    QuestSearchField.Brief => SessionTexts.QuestMatchBrief(text: line),
+                    QuestSearchField.Item => SessionTexts.QuestMatchItem(item: line),
+                    _ => SessionTexts.QuestMatchMap(map: line),
+                };
+            }
         }
-        parts.AddRange(QuestCards.MapNameList(data, maps));
-        parts.AddRange(unlockNames);
-        return string.Join('\n', parts);
+        return unlocks.FirstOrDefault(u => u.QuestId == task.Id && Holds(u.ItemName)) is { } unlock ? SessionTexts.QuestMatchUnlock(item: unlock.ItemName) : null;
     }
+
+    private static string OneLine(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The longest context a match line shows (§18: one line under a name in the rail at 100 %).</summary>
+    public const int MatchContext = 44;
+
+    /// <summary>The matched word with its context, at most <see cref="MatchContext"/> characters, cut at words with "…"
+    /// where the text is longer.</summary>
+    public static string Context(string text, string piece)
+    {
+        if (text.Length <= MatchContext)
+            return text;
+        var at = Math.Max(0, UiLanguage.Culture.CompareInfo.IndexOf(text, piece, CompareOptions.IgnoreCase));
+        var start = Math.Max(0, Math.Min(at - MatchContext / 4, text.Length - MatchContext));
+        if (start > 0 && text.IndexOf(' ', start) is var space and >= 0 && space < at)
+            start = space + 1;
+        var end = Math.Min(text.Length, start + MatchContext);
+        if (end < text.Length && text.LastIndexOf(' ', end) is var cut && cut > at + piece.Length)
+            end = cut;
+        return (start > 0 ? "…" : "") + text[start..end].Trim() + (end < text.Length ? "…" : "");
+    }
+}
+
+/// <summary>What Quests' middle shows (docs/QUESTVIEW.md §15, *The middle in Quests*): the first that holds.</summary>
+public enum QuestMiddle
+{
+    /// <summary>A quest's pictures, open over the middle (§16).</summary>
+    Pictures,
+
+    /// <summary>An answer that branches or joins: its goal graph (§6).</summary>
+    Graph,
+
+    /// <summary>A map chosen in the map menu (§3): that map.</summary>
+    Map,
+
+    /// <summary>Nothing pinned: one line at its top left.</summary>
+    Empty,
+
+    /// <summary>A pinned quest with quest links: the web around it (§5), under §6's words where a straight answer shows.</summary>
+    Web,
+
+    /// <summary>A pinned quest with no quest links: the details widen into the middle.</summary>
+    Widened,
+}
+
+/// <summary>
+/// The pinned quest (docs/QUESTVIEW.md §15, owner, 2026-12-19): out of a raid a click on a quest pins it into the pane at
+/// the right of Plan and of Quests, a click on the pinned quest unpins it, another quest replaces it. One pin for Plan and
+/// Quests, kept in the view's memory; a restart or a mode change starts with none. It is Quests' chosen quest.
+/// </summary>
+/// <summary>Where a quest's pictures stand over the middle (§16): Plan's map, Quests' middle, or the raid's map room.</summary>
+public enum PicturesPlace
+{
+    Plan,
+    Quests,
+    Raid,
+}
+
+/// <summary>A quest's pictures open (§16): the quest, where, and the quest they opened under (the pinned one out of a raid,
+/// the rail's in one).</summary>
+public sealed record PicturesOpen(string Quest, PicturesPlace Place, string? Under);
+
+public static class QuestPin
+{
+    /// <summary>The pin after a click on <paramref name="quest"/>: none where it was pinned, else that quest.</summary>
+    public static string? Click(string? pinned, string quest) => pinned == quest ? null : quest;
+
+    /// <summary>Whether a quest has quest links: it needs a quest the data has, or a quest needs it (§15; the web's
+    /// tiles, a need the data lacks being no tile).</summary>
+    public static bool HasLinks(GameData data, string questId) =>
+        data.Tasks.TryGetValue(questId, out var task)
+        && ((task.TaskRequirements ?? []).Any(r => r.Task != questId && data.Tasks.ContainsKey(r.Task))
+            || data.Tasks.Values.Any(t => t.Id != questId && (t.TaskRequirements ?? []).Any(r => r.Task == questId)));
+
+    /// <summary>Quests' middle (§15): pictures open, a branching answer's graph, a chosen map, the line with nothing
+    /// pinned, the web around a pinned quest with links, else the widened details.</summary>
+    public static QuestMiddle Middle(string? pinned, bool pictures, bool branches, bool map, bool links) =>
+        pictures ? QuestMiddle.Pictures
+        : branches ? QuestMiddle.Graph
+        : map ? QuestMiddle.Map
+        : pinned is null ? QuestMiddle.Empty
+        : links ? QuestMiddle.Web
+        : QuestMiddle.Widened;
+
+    /// <summary>
+    /// Whether a quest's pictures stay open over the middle (§16, *Closing*): only in the view they opened in (a change
+    /// of view, a raid loading or ending closes them) and while the quest they opened under is the same, the pinned one
+    /// out of a raid, the rail's in one (a pin, Unpin, Nearest moving on). <paramref name="now"/> is null where no
+    /// pictures can stand (the desk).
+    /// </summary>
+    public static bool PicturesStay(PicturesOpen open, PicturesPlace? now, string? under) => open.Place == now && open.Under == under;
+
 }

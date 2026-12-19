@@ -47,6 +47,27 @@
           <controls:KeepToggle Grid.Column="2" QuestId="{x:Bind View.QuestId}" Framed="True" />
         </Grid>
 
+        <!-- The details' content in their order (docs/QUESTVIEW.md §15, *Its content*): the questions out of a raid, the raid
+             brief, NEEDS, the objectives with their pictures' thumbnails, BRING, UNLOCKS, where this comes from, the links
+             and NOTES. Filled from the code (ShowDetails); a card without them keeps today's content. -->
+        <controls:WrapRow x:Name="Questions" HorizontalSpacing="6" VerticalSpacing="6" Visibility="Collapsed">
+          <Button Click="OnAskNeeds" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5" FontSize="12.5">
+            <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskNeeds}" TextWrapping="Wrap" />
+          </Button>
+          <Button Click="OnAskOpens" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5" FontSize="12.5">
+            <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskOpens}" TextWrapping="Wrap" />
+          </Button>
+        </controls:WrapRow>
+        <Border x:Name="BriefHost" Visibility="Collapsed" />
+        <StackPanel x:Name="NeedsSection" Spacing="6" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestsDetailsNeeds}" Margin="0,2,0,0" />
+          <controls:WrapRow x:Name="NeedChips" HorizontalSpacing="6" VerticalSpacing="6" />
+          <TextBlock x:Name="NeedsNone" Text="{x:Bind local:ViewTexts.QuestsDetailsFirstOfLine}" Style="{StaticResource NoteText}" />
+          <TextBlock x:Name="NeedsLevel" Style="{StaticResource NoteText}" />
+        </StackPanel>
+        <TextBlock x:Name="ObjectivesHead" Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestsDetailsObjectives}"
+                   Margin="0,2,0,-6" Visibility="Collapsed" />
+
         <ItemsControl ItemsSource="{x:Bind View.Objectives}">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="session:CardObjective">
@@ -54,6 +75,10 @@
                    quest (only its places pulse on the map), and it lights up when one of those places is pointed at. -->
               <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3"
                     controls:Linked.Item="{x:Bind ItemId}" controls:Linked.Also="{x:Bind QuestIds}" controls:Linked.Objective="{x:Bind ObjectiveId}">
+                <Grid.RowDefinitions>
+                  <RowDefinition Height="Auto" />
+                  <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
                 <Grid.ColumnDefinitions>
                   <ColumnDefinition Width="Auto" />
                   <ColumnDefinition Width="*" />
@@ -89,6 +114,8 @@
                   <TextBlock Text="{x:Bind Ticked}" Style="{StaticResource StatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
                              Visibility="{x:Bind controls:QuestCard.ShownIf(Ticked)}" />
                 </StackPanel>
+                <!-- The wiki's pictures of its place as small thumbnails, two to a row under the whole row (§15, §16). -->
+                <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Tag="{x:Bind ObjectiveId}" Loaded="OnPicturesSlotLoaded" Spacing="6" />
                 <!-- What it gets goes to the trader after the raid: right after its cell, the count, an arrow and the
                      trader's portrait, in the place of the hand-over's own row (owner, 2026-10-06, "Hand-over: E";
                      Handovers). It stays on a ticked row: what was got still goes. -->
@@ -149,7 +176,7 @@
           </ItemsControl>
         </StackPanel>
 
-        <StackPanel Visibility="{x:Bind ShownIfAny(View.Unlocks)}">
+        <StackPanel x:Name="UnlocksSection">
           <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestCardUnlocks}" Margin="0,2,0,4" />
           <ItemsControl ItemsSource="{x:Bind View.Unlocks}">
             <ItemsControl.ItemTemplate>
@@ -169,6 +196,15 @@
           </ItemsControl>
           <TextBlock Text="{x:Bind View.UnlocksMore}" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="22,2,0,0"
                      Visibility="{x:Bind Shown(View.UnlocksMore)}" />
+          <TextBlock x:Name="NoFurther" Text="{x:Bind local:ViewTexts.QuestsDetailsNoFurther}" Style="{StaticResource NoteText}" Visibility="Collapsed" />
+          <!-- Each trader sale or barter its completion opens, as in the details. -->
+          <StackPanel x:Name="TraderUnlocks" Spacing="2" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <!-- WHERE THIS COMES FROM, once the corrections file names the sources (§7, §11). -->
+        <StackPanel x:Name="SourcesSection" Spacing="4" Visibility="Collapsed">
+          <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.QuestsDetailsSourcesHead)}" Margin="0" />
+          <TextBlock Style="{StaticResource NoteText}" Text="{x:Bind local:ViewTexts.QuestsDetailsSources}" />
         </StackPanel>
 
         <!-- The card's foot: its wiki page, then the quest view with this quest chosen (owner, 2026-12-11, approved

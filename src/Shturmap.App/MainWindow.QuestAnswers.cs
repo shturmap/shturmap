@@ -93,7 +93,7 @@ public sealed partial class MainWindow
         if (_questAnswer is not null && Equals(_questAnswerOf, of))
             return;
         _questAnswerOf = of;
-        _questAnswer = QuestAnswers.Build(data, s.Quests, ask, _questLaterShown, _questDoneShown);
+        _questAnswer = QuestAnswers.Build(data, s.Quests, ask, _questLaterShown, _questDoneShown, s.Story);
         if (_questAnswer is null)
             _questAsk = null;
     }

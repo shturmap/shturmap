@@ -193,37 +193,8 @@ public sealed partial class PictureFrameView : StackPanel
         Frame = frame;
         Spacing = 3;
         var box = new AspectBox { FixedHeight = inRaid ? 64 : double.NaN, Grows = frame.State != PictureFrameState.Picture };
-        var ground = new Grid { Background = Wiki.Brush("RaisedBrush"), BorderBrush = Wiki.Brush("LineStrongBrush"), BorderThickness = new Thickness(1) };
-        box.Children.Add(ground);
+        box.Children.Add(Ground(frame, inRaid ? 11 : 12, motion));
         var picture = frame.Picture;
-        switch (frame.State)
-        {
-            case PictureFrameState.Picture:
-                ground.Children.Add(new Image { Source = new BitmapImage(new Uri(frame.Path!)), Stretch = Stretch.Uniform });
-                break;
-            case PictureFrameState.Loading:
-                ground.Children.Add(Sweep(motion));
-                ground.Children.Add(Centred(Wiki.Text(SessionTexts.QuestViewPictureLoading, inRaid ? 11 : 12, "MutedBrush")));
-                break;
-            default:
-                var failed = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 2, 6, 2) };
-                // The sign and its words, which wrap beside it where the frame is narrow.
-                var sign = new Grid { ColumnSpacing = 5, HorizontalAlignment = HorizontalAlignment.Center };
-                sign.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                sign.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-                var glyph = new FontIcon { Glyph = "", FontSize = inRaid ? 11 : 13, Foreground = Wiki.Brush("MutedBrush") };
-                AutomationProperties.SetAccessibilityView(glyph, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
-                sign.Children.Add(glyph);
-                var words = Wiki.Text(SessionTexts.QuestViewPictureFailed, inRaid ? 11 : 12, "MutedBrush");
-                Grid.SetColumn(words, 1);
-                sign.Children.Add(words);
-                failed.Children.Add(sign);
-                var open = Wiki.Link(SessionTexts.QuestViewPictureOpenOnWiki, picture.FilePage, inRaid ? 11 : 12, "AmberBrush");
-                open.HorizontalAlignment = HorizontalAlignment.Center;
-                failed.Children.Add(open);
-                ground.Children.Add(failed);
-                break;
-        }
         if (frame.State == PictureFrameState.Picture)
         {
             var thumb = new Button
@@ -232,7 +203,7 @@ public sealed partial class PictureFrameView : StackPanel
                 HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch,
                 VerticalContentAlignment = VerticalAlignment.Stretch, CornerRadius = new CornerRadius(0),
             };
-            ToolTipService.SetToolTip(thumb, SessionTexts.QuestViewPictureShowLarger);
+            ToolTipService.SetToolTip(thumb, ViewTexts.PicturesThumbTip);
             AutomationProperties.SetName(thumb, SessionTexts.QuestViewPictureName(caption: picture.Shown));
             thumb.Click += (_, _) => Opened?.Invoke(this);
             Thumb = thumb;
@@ -242,6 +213,44 @@ public sealed partial class PictureFrameView : StackPanel
             Children.Add(box);
         Children.Add(Wiki.Text(picture.Shown, inRaid ? 11 : 11.5));
         Children.Add(Wiki.Link(QuestPictureShelf.Credit(picture), picture.FilePage, inRaid ? 9.5 : 11));
+    }
+
+    /// <summary>A frame's ground: on Raised in a 1 DIP LineStrong frame, the picture contained and centred, never cropped;
+    /// while loading its words and the quiet sweep; failed the sign, its words and the wiki's link. <paramref name="size"/>:
+    /// the words' size.</summary>
+    public static Grid Ground(PictureFrame frame, double size, bool motion)
+    {
+        var ground = new Grid { Background = Wiki.Brush("RaisedBrush"), BorderBrush = Wiki.Brush("LineStrongBrush"), BorderThickness = new Thickness(1) };
+        var picture = frame.Picture;
+        switch (frame.State)
+        {
+            case PictureFrameState.Picture:
+                ground.Children.Add(new Image { Source = new BitmapImage(new Uri(frame.Path!)), Stretch = Stretch.Uniform });
+                break;
+            case PictureFrameState.Loading:
+                ground.Children.Add(Sweep(motion));
+                ground.Children.Add(Centred(Wiki.Text(SessionTexts.QuestViewPictureLoading, size, "MutedBrush")));
+                break;
+            default:
+                var failed = new StackPanel { Spacing = 2, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(6, 2, 6, 2) };
+                // The sign and its words, which wrap beside it where the frame is narrow.
+                var sign = new Grid { ColumnSpacing = 5, HorizontalAlignment = HorizontalAlignment.Center };
+                sign.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                sign.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                var glyph = new FontIcon { Glyph = "", FontSize = size + 1, Foreground = Wiki.Brush("MutedBrush") };
+                AutomationProperties.SetAccessibilityView(glyph, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
+                sign.Children.Add(glyph);
+                var words = Wiki.Text(SessionTexts.QuestViewPictureFailed, size, "MutedBrush");
+                Grid.SetColumn(words, 1);
+                sign.Children.Add(words);
+                failed.Children.Add(sign);
+                var open = Wiki.Link(SessionTexts.QuestViewPictureOpenOnWiki, picture.FilePage, size, "AmberBrush");
+                open.HorizontalAlignment = HorizontalAlignment.Center;
+                failed.Children.Add(open);
+                ground.Children.Add(failed);
+                break;
+        }
+        return ground;
     }
 
     private static UIElement Centred(TextBlock words)
@@ -297,76 +306,21 @@ public sealed partial class PictureFrameView : StackPanel
 /// <summary>A set's frames, two to a row, 8 DIP apart (§8, §10).</summary>
 public sealed partial class PictureRows : Grid
 {
-    public PictureRows(IEnumerable<PictureFrameView> frames)
+    public PictureRows(IEnumerable<PictureFrameView> frames, int columns = 2)
     {
         ColumnSpacing = 8;
         RowSpacing = 8;
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        for (var c = 0; c < columns; c++)
+            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var i = 0;
         foreach (var frame in frames)
         {
-            if (i % 2 == 0)
+            if (i % columns == 0)
                 RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            SetRow(frame, i / 2);
-            SetColumn(frame, i % 2);
+            SetRow(frame, i / columns);
+            SetColumn(frame, i % columns);
             Children.Add(frame);
             i++;
         }
-    }
-}
-
-/// <summary>
-/// A picture shown larger in the details' place (docs/QUESTVIEW.md §10, *A larger view*): its head, "{quest} · picture
-/// {k} of {n}" with Close, the picture at 16 : 9 across the width, its caption and credit with Open on the wiki, and the
-/// objective, map and place it shows. No zoom.
-/// </summary>
-public sealed partial class LargerPictureView : Grid
-{
-    public Button CloseButton { get; }
-
-    public event Action? Closed;
-
-    public LargerPictureView(string quest, PictureFrame frame, string context, Thickness padding)
-    {
-        var scroll = new ScrollViewer
-        {
-            HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-        };
-        Children.Add(scroll);
-        Background = Wiki.Brush("GroundBrush");
-        var picture = frame.Picture;
-        var body = new StackPanel { Spacing = 8, Padding = padding };
-        var head = new Grid { ColumnSpacing = 10 };
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var title = Wiki.Text(SessionTexts.QuestViewPictureLargerHead(quest: quest, k: frame.Number, n: frame.Of), 17, style: "TitleText");
-        title.VerticalAlignment = VerticalAlignment.Center;
-        head.Children.Add(title);
-        CloseButton = new Button
-        {
-            Content = Wiki.Text(SessionTexts.QuestViewPictureClose, 12.5), BorderBrush = Wiki.Brush("LineStrongBrush"), Padding = new Thickness(10, 5, 10, 5),
-            VerticalAlignment = VerticalAlignment.Top,
-        };
-        CloseButton.Click += (_, _) => Closed?.Invoke();
-        Grid.SetColumn(CloseButton, 1);
-        head.Children.Add(CloseButton);
-        body.Children.Add(head);
-        var box = new AspectBox();
-        var ground = new Grid { Background = Wiki.Brush("RaisedBrush"), BorderBrush = Wiki.Brush("LineStrongBrush"), BorderThickness = new Thickness(1) };
-        if (frame.Path is { } path)
-            ground.Children.Add(new Image { Source = new BitmapImage(new Uri(path)), Stretch = Stretch.Uniform });
-        box.Children.Add(ground);
-        AutomationProperties.SetName(box, SessionTexts.QuestViewPictureName(caption: picture.Shown));
-        body.Children.Add(box);
-        body.Children.Add(Wiki.Text(picture.Shown, 12.5));
-        var credit = new StackPanel { Spacing = 2 };
-        credit.Children.Add(Wiki.Link(QuestPictureShelf.Credit(picture), picture.FilePage, 12));
-        credit.Children.Add(Wiki.Link(SessionTexts.QuestViewPictureOpenOnWiki, picture.FilePage, 12, "AmberBrush"));
-        body.Children.Add(credit);
-        body.Children.Add(Wiki.Text(context, 12.5, style: "NoteText"));
-        scroll.Content = body;
-        AutomationProperties.SetName(this, SessionTexts.QuestViewPictureName(caption: picture.Shown));
     }
 }

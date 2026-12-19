@@ -419,6 +419,9 @@
 
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.HelpKeysHeading}" />
                 <ItemsControl ItemsSource="{x:Bind Keys}" ItemTemplate="{StaticResource KeyHelpTemplate}" />
+                <!-- The optional global hotkeys (docs/QUESTVIEW.md §17): while on, under a heading of their own after KEYS, each
+                     with its combination; off, one line under KEYS (MainWindow.Hotkeys fills HelpHotkeys). -->
+                <StackPanel x:Name="HelpHotkeys" Spacing="8" />
                 <!-- Screenshot taps (docs/DESIGN.md, *Screenshot taps*): the game's own key, which works while the game has the
                      focus, so not under the window's KEYS (UI QA pass of the screenshot taps, 2026-11-04). -->
                 <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.HelpTapsHeading}" />
@@ -580,6 +583,28 @@
                   </Grid>
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind MapGridNote}" />
+                <!-- The optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): off unless ticked,
+                     applying at once; one row per action with its combination's box, Reset and its state, and the lines
+                     under a row (MainWindow.Hotkeys fills HotkeyRows). -->
+                <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.SettingsHotkeys}" Margin="0,10,0,0" />
+                <ToggleButton x:Name="HotkeysTick" IsChecked="{x:Bind ViewModel.HotkeysOn, Mode=OneWay}" Click="OnHotkeysClick"
+                              Style="{StaticResource TickToggle}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsHotkeysOn}">
+                  <Grid ColumnSpacing="9">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                            Background="{x:Bind StudyBoxBrush(ViewModel.HotkeysOn), Mode=OneWay}">
+                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
+                                Visibility="{x:Bind ShownIfTrue(ViewModel.HotkeysOn), Mode=OneWay}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsHotkeysOn}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </Grid>
+                </ToggleButton>
+                <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysNote}" />
+                <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysModifiersNote}" />
+                <StackPanel x:Name="HotkeyRows" Spacing="6" Margin="0,4,0,0" />
                 <!-- The screenshot taps' close-up (owner, 2026-11-04: "Near should be a fixed close up value that should be able
                      to set in the settings. But it should be really close per default"; docs/DESIGN.md §4, *Screenshot taps*):
                      three steps, the closest by default; the next code takes a choice (MainWindow.Taps). -->
@@ -874,7 +899,7 @@
       </StackPanel>
     </Grid>
 
-    <Grid Grid.Row="1">
+    <Grid x:Name="MainBody" Grid.Row="1">
       <Grid.ColumnDefinitions>
         <!-- 384 DIP, and 440 in a raid, open or closed (docs/QUESTVIEW.md §8, layout A; MainWindow.RaidDetails). -->
         <ColumnDefinition x:Name="RailColumn" Width="384" />
@@ -948,6 +973,16 @@
           </Grid>
           <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3). -->
           <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
+            <!-- Plan's search (owner, 2026-12-19; docs/QUESTVIEW.md §18): Quests' field's look and placeholder, the rail's
+                 width less its padding, Plan only; a choice among its suggestions opens Quests with it (MainWindow.Search). -->
+            <Grid Margin="0,12,0,0" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanUp), Mode=OneWay}">
+              <TextBox x:Name="PlanSearch" MinHeight="32"
+                       PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
+                       Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
+                       BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
+              <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Margin="12,9,0,0" IsHitTestVisible="False" />
+            </Grid>
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
             <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
                  "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
@@ -1079,7 +1114,7 @@
           <controls:WrapRow x:Name="QuestChips" HorizontalSpacing="6" VerticalSpacing="6" />
           <StackPanel x:Name="QuestGoals" Spacing="4" />
           <!-- The questions for the chosen quest (§3, §6): off without one. -->
-          <controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6">
+          <controls:WrapRow x:Name="QuestQuestions" HorizontalSpacing="6" VerticalSpacing="6">
             <Button x:Name="QuestAskNeeds" Click="OnQuestAskNeeds" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,5" FontSize="12.5">
               <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskNeeds}" TextWrapping="Wrap" />
             </Button>
@@ -1816,6 +1851,17 @@
 
       <!-- The map. -->
       <Grid x:Name="MapPanel" Grid.Column="1">
+        <!-- The pinned quest's pane at the right of Plan (docs/QUESTVIEW.md §15): column 1 (the splitter and the pane) or,
+             in a window narrower than 1100 DIP, row 1 under the map; both empty while nothing is pinned or Plan isn't up
+             (MainWindow.Pane, ArrangePlanPane). Everything else stands in the map's cell. -->
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="*" />
+          <RowDefinition x:Name="PlanPaneRow" Height="Auto" />
+        </Grid.RowDefinitions>
         <controls:MapView x:Name="Map" />
 
         <!-- The stash desk, in the map's place out of a raid (docs/DESIGN.md §4, *The stash desk*; Controls.DeskBoard). The
@@ -1848,6 +1894,18 @@
                        PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
                        TextChanged="OnQuestSearchChanged" Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
                        BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
+              <!-- An item chosen among the suggestions: its token in the field, after the glyph, the typed words after it (§18). -->
+              <Border x:Name="QuestToken" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="32,0,0,0" Padding="4,1,0,1" MaxWidth="300"
+                      Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <controls:Picture x:Name="QuestTokenCell" Size="20" VerticalAlignment="Center" />
+                  <TextBlock x:Name="QuestTokenName" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                  <Button x:Name="QuestTokenRemove" Click="OnQuestTokenRemove" Padding="6,0" MinWidth="0" MinHeight="0" Background="Transparent"
+                          BorderThickness="0" VerticalAlignment="Stretch">
+                    <TextBlock Text="×" FontSize="15" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                  </Button>
+                </StackPanel>
+              </Border>
               <Button x:Name="QuestClearSearch" Grid.Column="1" Click="OnQuestClearSearch" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5"
                       FontSize="12.5" VerticalAlignment="Stretch" Visibility="Collapsed">
                 <TextBlock Text="{x:Bind local:ViewTexts.QuestsClearSearch}" TextWrapping="Wrap" />
@@ -1864,8 +1922,8 @@
                44 %, the details the lower 56 % (docs/QUESTVIEW.md §5; MainWindow.Quests, ArrangeQuestBody). -->
           <Grid x:Name="QuestBody" Grid.Row="1">
             <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition x:Name="QuestDetailsColumn" Width="441" />
+              <ColumnDefinition x:Name="QuestMiddleColumn" Width="*" />
+              <ColumnDefinition x:Name="QuestDetailsColumn" Width="446" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
               <RowDefinition x:Name="QuestWebRow" Height="*" />
@@ -1880,21 +1938,36 @@
               </Grid.RowDefinitions>
               <StackPanel x:Name="QuestMiddleHead" Padding="18,14,18,6" Spacing="4" Visibility="Collapsed" />
               <controls:QuestWebView x:Name="QuestWebPane" Grid.Row="1" />
+              <!-- Nothing pinned (docs/QUESTVIEW.md §15, *The middle in Quests*): one line at the middle's top left. -->
+              <TextBlock x:Name="QuestNothingPinned" Grid.RowSpan="2" Text="{x:Bind local:ViewTexts.QuestsNothingPinned}" Style="{StaticResource NoteText}"
+                         Margin="18,14,18,0" TextWrapping="Wrap" VerticalAlignment="Top" Visibility="Collapsed" />
             </Grid>
-            <Border x:Name="QuestDetailsFrame" Grid.Column="1" Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
-              <Grid x:Name="QuestDetailsHost" />
-            </Border>
+            <!-- A quest's pictures over the middle (docs/QUESTVIEW.md §16; MainWindow.Pictures). -->
+            <controls:PictureBoard x:Name="QuestPictures" />
+            <!-- The splitter and the pinned quest's pane (§15): side by side at the right; under the middle below 1100 DIP,
+                 without the splitter; across the middle and its own room, widened, for a quest with no quest links. -->
+            <Grid x:Name="QuestDetailsFrame" Grid.Column="1">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <controls:PaneSplitter x:Name="QuestSplitter" />
+              <controls:PinnedPane x:Name="QuestPinPane" Grid.Column="1" />
+            </Grid>
           </Grid>
         </Grid>
 
         <!-- The in-raid glance's plate (owner, 2026-10-19: from its panel, Variant 1, with the looted container's or body's
              layout mirrored; docs/DESIGN.md §4, *The in-raid glance*): at the top of the map's column, under the notes, about
              half the map's height at the most, for about 6 s; nothing on it takes a click (MainWindow.GlancePlate). -->
+        <!-- A quest's pictures over Plan's map or, in a raid, the map's room right of the rail (docs/QUESTVIEW.md §16;
+             MainWindow.Pictures): over the map's buttons, foot and plates; the cues, notices and taps' plate stay over it. -->
+        <controls:PictureBoard x:Name="PlanPictures" Canvas.ZIndex="1" />
         <controls:GlancePlate x:Name="RaidGlancePlate" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="16" Visibility="Collapsed" />
 
         <!-- A change of view Shturmap made on its own (a raid loading, a transit, a Scav raid, the raid over): big, in
              the middle, for under three seconds, never taking a click. Owner, 2026-10-01. -->
-        <Grid x:Name="CuePanel" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" Opacity="0" SizeChanged="OnCuePanelSizeChanged">
+        <Grid x:Name="CuePanel" Canvas.ZIndex="2" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" Opacity="0" SizeChanged="OnCuePanelSizeChanged">
           <!-- The band springs open behind the text; the text itself is never scaled, so it stays sharp. -->
           <Grid x:Name="CueBand" RenderTransformOrigin="0.5,0.5">
             <Grid.RenderTransform>
@@ -2028,12 +2101,12 @@
         <Canvas x:Name="WhatsNewPointer" IsHitTestVisible="False" Visibility="Collapsed" />
 
         <!-- One-line notices, top centre; they go by themselves. -->
-        <StackPanel x:Name="MapNotes" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="16" Spacing="8">
+        <StackPanel x:Name="MapNotes" Canvas.ZIndex="2" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="16" Spacing="8">
         <!-- Screenshot taps' plate (owner, 2026-11-04, decision page: D2 A; docs/DESIGN.md §4, "Screen anatomy", *Screenshot
              taps*): each code of the screenshot key pressed two or three times in a raid confirmed in the notices' place,
              the taps as pips, the view in amber, the other code under it the first few times (MainWindow.Taps). Nothing on it
              takes a click. -->
-        <Border x:Name="TapPlate" HorizontalAlignment="Center" Padding="12,8" Visibility="Collapsed" IsHitTestVisible="False"
+        <Border x:Name="TapPlate" Canvas.ZIndex="2" HorizontalAlignment="Center" Padding="12,8" Visibility="Collapsed" IsHitTestVisible="False"
                 Background="#F0151614" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <StackPanel x:Name="TapPips" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
@@ -2082,7 +2155,7 @@
         <!-- After a crash: the one question, until answered (docs/DESIGN.md §8, "Reports"). Not in a raid: it lies
              over the map and waits for a click nobody is there to make; it is back when the raid is over. The floor
              picker steps aside while it stands (ShowFloors). -->
-        <Border x:Name="CrashPlate" HorizontalAlignment="Center" MaxWidth="900" Padding="14,10,10,10"
+        <Border x:Name="CrashPlate" Canvas.ZIndex="2" HorizontalAlignment="Center" MaxWidth="900" Padding="14,10,10,10"
                 Background="{StaticResource CardBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
                 Visibility="{x:Bind ShownUnlessHeldBack(ViewModel.CrashQuestion, ViewModel.RaidHoldsBack), Mode=OneWay}">
           <Grid ColumnSpacing="12">
@@ -2195,8 +2268,8 @@
           <!-- Off, the view only moves when you move it: a new position pings instead. This shows it. -->
           <Button Style="{StaticResource MapButton}" Click="OnShowMeClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapShowMeTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapShowMeName}"><FontIcon Glyph="&#xE81D;" FontSize="15" /></Button>
           <Button Style="{StaticResource MapButton}" Click="OnFitClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFitTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFitName}"><FontIcon Glyph="&#xE9A6;" FontSize="15" /></Button>
-          <Button Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="15" /></Button>
-          <Button Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="15" /></Button>
+          <Button x:Name="ZoomInButton" Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="15" /></Button>
+          <Button x:Name="ZoomOutButton" Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="15" /></Button>
         </StackPanel>
         <!-- Clear of the map buttons' column (16 + 36, and a gap): at a larger text size the credit wraps before it
              rather than running under the buttons (2026-10-19). -->
@@ -2209,7 +2282,21 @@
           </HyperlinkButton>
           <TextBlock Text="{x:Bind ViewModel.Attribution, Mode=OneWay}" Style="{StaticResource NoteText}" FontSize="11" />
         </StackPanel>
+
+        <!-- Plan's pinned quest (docs/QUESTVIEW.md §15): the splitter and the pane at the map's right, the map narrowing to
+             make room; under the map below 1100 DIP (MainWindow.Pane). -->
+        <Grid x:Name="PlanPaneFrame" Grid.Column="1" Visibility="Collapsed">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition x:Name="PlanPaneColumn" Width="440" />
+          </Grid.ColumnDefinitions>
+          <controls:PaneSplitter x:Name="PlanSplitter" />
+          <controls:PinnedPane x:Name="PlanPinPane" Grid.Column="1" />
+        </Grid>
       </Grid>
+      <!-- The search's suggestions under Quests' or Plan's field, over what is under them (docs/QUESTVIEW.md §18;
+           MainWindow.Search places it). -->
+      <controls:SearchSuggestions x:Name="SearchSuggest" Grid.ColumnSpan="2" Canvas.ZIndex="5" />
     </Grid>
 
     <!-- The tour (owner, 2026-10-09; docs/DESIGN.md §4, "Screen anatomy", *The tour*): the window dimmed around the parts a

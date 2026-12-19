@@ -99,7 +99,8 @@ Shturmap works only from files the game writes for you and from public community
 - the game's `application` and `push-notifications` logs, read-only: the map you load into, raid start and end,
   quests started, failed and completed, and the items a quest hands you (its start items, its rewards, an insurance
   return), which get the same kind of mark;
-- `Control.ini` and `Game.ini`, read-only: your screenshot key and the game language;
+- `Control.ini` and `Game.ini`, read-only: your screenshot key, the game language, and, with global hotkeys on, the game's
+  key bindings to warn of a clash;
 - where the game is installed: the Windows uninstall entry, Steam's library list, and the games folder from the
   Battlestate Games launcher's settings (nothing else from that file);
 - quest, map and item data from tarkov.dev (for the desk, the item file with its prices again when tarkov.dev's next
@@ -111,7 +112,9 @@ It never:
 
 - reads or writes the game's memory, or loads anything into the game;
 - opens the game's process from its own code (its installer is the one exception, said below);
-- sends keystrokes or mouse input, or registers global hotkeys (its shortcuts work only in its own window);
+- sends keystrokes or mouse input, or watches your keyboard (no keyboard hook). Its shortcuts work only in its own window,
+  unless you switch on global hotkeys in settings (off unless you do): then it asks Windows for those seven key
+  combinations alone (RegisterHotKey), which change only Shturmap's own view;
 - captures the screen or draws over the game (the pictures it looks at are screenshots you took yourself);
 - changes game files or settings, or reads the launcher's login data or the game's backend log;
 - changes or deletes anything outside its own folders, with one exception you turn on yourself: **Delete
@@ -185,7 +188,8 @@ What Shturmap does doesn't rest on our word alone. You can check:
 - **What its code may not do.** The tests run on every push, and the
   [runs](https://github.com/shturmap/shturmap/actions/workflows/ci.yml) are public.
   [`SafetyTests`](tests/Shturmap.Core.Tests/SafetyTests.cs) fails if Shturmap's own code (`src/`) uses the Windows
-  APIs for opening or reading other processes, sending input, hooking, registering hotkeys or capturing the screen,
+  APIs for opening or reading other processes, sending input, hooking, registering hotkeys outside the one file that
+  registers the optional global hotkeys, or capturing the screen,
   or names a web address other than tarkov.dev's and GitHub's.
   [`AllowedHostsTests`](tests/Shturmap.Data.Tests/AllowedHostsTests.cs) checks that its download client asks only
   `json.tarkov.dev`, `assets.tarkov.dev` and `raw.githubusercontent.com`, over https, and refuses any other address

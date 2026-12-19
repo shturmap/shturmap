@@ -76,6 +76,12 @@ public partial class QuestDetailsRealDataTests
                 if (data.Tasks[o.QuestId].Objectives?.FirstOrDefault(x => x.Id == o.ObjectiveId) is { } api && string.IsNullOrWhiteSpace(api.Description)
                     && (api.Type == "giveItem" || o.HandoverCount > 0) && !o.Text.StartsWith("Hand over", StringComparison.Ordinal))
                     problems.Add($"{name}: hand-over {o.ObjectiveId} reads \"{o.Text}\"");
+            // More than three items to choose from: the count in its words and the names behind Show the items.
+            foreach (var o in details.Card.Objectives.Concat(details.Parts.SelectMany(p => p.Objectives)))
+                if (data.Tasks[o.QuestId].Objectives?.FirstOrDefault(x => x.Id == o.ObjectiveId) is { Type: "giveItem" or "findItem" } api
+                    && string.IsNullOrWhiteSpace(api.Description) && (api.Items ?? []).Distinct().Count() is > 3 and var many
+                    && (o.Alternatives.Count != many || o.ItemId is not null || !o.Text.Contains($"these {many} items", StringComparison.Ordinal)))
+                    problems.Add($"{name}: {o.ObjectiveId} of {many} items reads \"{o.Text}\" with {o.Alternatives.Count} behind its link");
             foreach (var link in details.Needs.Concat(details.Opens))
                 if (string.IsNullOrWhiteSpace(link.Text) || GameId().IsMatch(link.Text.Split(':')[0].Trim()))
                     problems.Add($"{name}: a need or unlock reads \"{link.Text}\"");

@@ -881,8 +881,8 @@
     <comment>Quest view, a list row's or a web tile's name for a screen reader, for a quest the data names no level for. {quest}: the quest's name. {trader}: its trader's. {state}: Active, Done, Failed or Not started.</comment>
   </data>
   <data name="QuestsDetailsCardTip" xml:space="preserve">
-    <value>Open its quest card: ticks and notes are there</value>
-    <comment>Quest view, the chosen quest's details: the tooltip of its name, which opens the quest's card, where objectives are ticked as done and notes written.</comment>
+    <value>Open its quest card</value>
+    <comment>Quest view, the pinned quest's details: the tooltip of its name, which opens the quest's card beside them.</comment>
   </data>
   <data name="QuestsDetailsNeeds" xml:space="preserve">
     <value>NEEDS</value>
@@ -1227,5 +1227,249 @@
   <data name="QuestsDetailsSources" xml:space="preserve">
     <value>Your own games first, then the wiki, then tarkov.dev; places from the game's own files count as your games do. Where they disagree, it says Sources differ and which is shown. Pictures from the wiki, each with its uploader and licence.</value>
     <comment>Quest view, the chosen quest's details, under WHERE THIS COMES FROM: which source wins where they disagree, and that the wiki's pictures carry their credits.</comment>
+  </data>
+  <data name="PaneEyebrow" xml:space="preserve">
+    <value>Pinned quest</value>
+    <comment>Quest details pane at the right of Plan and the quest view: the band's words over the pinned quest's details (shown in capitals).</comment>
+  </data>
+  <data name="PaneUnpin" xml:space="preserve">
+    <value>Unpin</value>
+    <comment>Quest details pane: the button in its band that unpins the quest and closes the pane.</comment>
+  </data>
+  <data name="PaneBack" xml:space="preserve">
+    <value>← Back</value>
+    <comment>Quest details pane: the button in its band that goes back one step, from a quest or item opened inside the pane to the one before.</comment>
+  </data>
+  <data name="PaneName" xml:space="preserve">
+    <value>Quest details</value>
+    <comment>Quest details pane, for a screen reader: the name of the pane as a landmark.</comment>
+  </data>
+  <data name="PaneWidthName" xml:space="preserve">
+    <value>Quest details width</value>
+    <comment>Quest details pane, for a screen reader: the name of the bar between the map (or the web) and the pane, which is dragged or moved with the arrow keys to change the pane's width.</comment>
+  </data>
+  <data name="QuestsDetailsShowItems" xml:space="preserve">
+    <value>Show the items</value>
+    <comment>Quest details: the link under an objective whose items are too many to name in its line ("Hand over 5 of these 38 items"); it lists them under it.</comment>
+  </data>
+  <data name="QuestsDetailsHideItems" xml:space="preserve">
+    <value>Hide the items</value>
+    <comment>Quest details: the same link while the objective's items are listed; it folds the list again.</comment>
+  </data>
+  <data name="QuestsPinned" xml:space="preserve">
+    <value>Pinned</value>
+    <comment>Quest view, for a screen reader: the status of the row of the quest pinned into the details pane.</comment>
+  </data>
+  <data name="QuestsNothingPinned" xml:space="preserve">
+    <value>Choose a quest in the list, or search above, to see its details here.</value>
+    <comment>Quest view, the middle while no quest is pinned: the one line at its top left.</comment>
+  </data>
+  <data name="PicturesThumbTip" xml:space="preserve">
+    <value>Show the pictures (Enter)</value>
+    <comment>A picture's small thumbnail under a quest's objective (on a quest's card, in its details, in the raid's landmarks): the tooltip. A click or Enter shows all of the quest's pictures over the map or the middle.</comment>
+  </data>
+  <data name="PicturesAll" xml:space="preserve">
+    <value>All {count, plural, one {# picture} other {# pictures}}</value>
+    <comment>A quest's pictures over the map or the middle, the title while all of them show at once. {count}: how many pictures the quest has.</comment>
+  </data>
+  <data name="PicturesOne" xml:space="preserve">
+    <value>Picture {k} of {n}</value>
+    <comment>A quest's pictures over the map or the middle, the title while one shows large. {k}: which picture, 2. {n}: how many the quest has, 3.</comment>
+  </data>
+  <data name="PicturesBackMap" xml:space="preserve">
+    <value>← Back to map</value>
+    <comment>A quest's pictures over the map, the button at the head's right that closes them and shows the map again.</comment>
+  </data>
+  <data name="PicturesBackGraph" xml:space="preserve">
+    <value>← Back to the goal graph</value>
+    <comment>A quest's pictures in the quest view, over an answer's goal graph: the button that closes them and shows the graph again.</comment>
+  </data>
+  <data name="PicturesBackWeb" xml:space="preserve">
+    <value>← Back to the web</value>
+    <comment>A quest's pictures in the quest view, over the web of quests around the pinned quest: the button that closes them and shows the web again.</comment>
+  </data>
+  <data name="PicturesBackDetails" xml:space="preserve">
+    <value>← Back to the details</value>
+    <comment>A quest's pictures in the quest view, over the quest's details where they took the middle: the button that closes them and shows the details again.</comment>
+  </data>
+  <data name="PicturesEsc" xml:space="preserve">
+    <value>Esc</value>
+    <comment>A quest's pictures, after the back button's words in a quieter colour: the key that does the same.</comment>
+  </data>
+  <data name="PicturesGrid" xml:space="preserve">
+    <value>All pictures</value>
+    <comment>A quest's pictures, the first of two switches under the head: shows all of the quest's pictures at once.</comment>
+  </data>
+  <data name="PicturesLarge" xml:space="preserve">
+    <value>One large</value>
+    <comment>A quest's pictures, the second of two switches under the head: shows one picture large, with Previous and Next.</comment>
+  </data>
+  <data name="PicturesGridHint" xml:space="preserve">
+    <value>Choose a picture to see it large</value>
+    <comment>A quest's pictures, at the right of the switches while all of them show.</comment>
+  </data>
+  <data name="PicturesLargeHint" xml:space="preserve">
+    <value>Left and right arrows: previous and next</value>
+    <comment>A quest's pictures, at the right of the switches while one shows large: the arrow keys step through them.</comment>
+  </data>
+  <data name="PicturesPrevious" xml:space="preserve">
+    <value>← Previous</value>
+    <comment>A quest's pictures, one large: the button under it that shows the previous picture.</comment>
+  </data>
+  <data name="PicturesCount" xml:space="preserve">
+    <value>{k} / {n}</value>
+    <comment>A quest's pictures, one large: between Previous and Next. {k}: which picture shows, 2. {n}: how many the quest has, 3.</comment>
+  </data>
+  <data name="PicturesNext" xml:space="preserve">
+    <value>Next →</value>
+    <comment>A quest's pictures, one large: the button under it that shows the next picture.</comment>
+  </data>
+  <data name="PicturesCaption" xml:space="preserve">
+    <value>{k} · {caption}</value>
+    <comment>A quest's pictures: the line under a picture. {k}: its number among the quest's pictures, 1. {caption}: the wiki's caption, or the file's name where it has none.</comment>
+  </data>
+  <data name="PicturesName" xml:space="preserve">
+    <value>Picture {k} of {n}: {caption}</value>
+    <comment>A quest's pictures: what a screen reader says for a picture. {k}: its number, 1. {n}: how many the quest has, 3. {caption}: the wiki's caption, or the file's name where it has none.</comment>
+  </data>
+  <data name="SettingsHotkeys" xml:space="preserve">
+    <value>GLOBAL HOTKEYS</value>
+    <comment>Settings: heading over the global hotkeys, key combinations that work while the game has the focus. Upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysOn" xml:space="preserve">
+    <value>Shortcuts that work while the game has the focus</value>
+    <comment>Settings, global hotkeys: the tick that switches them on. Ticked, Shturmap asks Windows for the key combinations below, so they work while the game is the active window.</comment>
+  </data>
+  <data name="SettingsHotkeysNote" xml:space="preserve">
+    <value>Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well.</value>
+    <comment>Settings, global hotkeys: the note under the tick, what switching them on means for the player's keyboard and the game.</comment>
+  </data>
+  <data name="SettingsHotkeysModifiersNote" xml:space="preserve">
+    <value>The game still sees Ctrl and Alt being pressed. In its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath.</value>
+    <comment>Settings, global hotkeys: a second note under the tick. Windows keeps the shortcut's last key from the game, not Ctrl and Alt; "Hold breath" is the game's own name for the action it binds to Alt in its default controls.</comment>
+  </data>
+  <data name="SettingsHotkeysReset" xml:space="preserve">
+    <value>Reset</value>
+    <comment>Settings, global hotkeys: the button beside a combination that puts its default back. A verb.</comment>
+  </data>
+  <data name="SettingsHotkeysOff" xml:space="preserve">
+    <value>Off</value>
+    <comment>Settings, global hotkeys: a row's state while the hotkeys are switched off. Status word, shown in upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysRegistered" xml:space="preserve">
+    <value>Registered</value>
+    <comment>Settings, global hotkeys: a row's state when Windows took the combination and it works. Status word, shown in upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysRefused" xml:space="preserve">
+    <value>Windows refused it</value>
+    <comment>Settings, global hotkeys: a row's state when Windows wouldn't give Shturmap the combination (another program has it). Status words, shown in upper case.</comment>
+  </data>
+  <data name="SettingsHotkeysUsed" xml:space="preserve">
+    <value>Already used for {action}.</value>
+    <comment>Settings, global hotkeys: said under a row when the combination just pressed is another action's already; the row keeps its own. {action}: that other action's name, e.g. Pin or unpin.</comment>
+  </data>
+  <data name="SettingsHotkeysRecording" xml:space="preserve">
+    <value>Press a combination with Ctrl or Alt</value>
+    <comment>Settings, global hotkeys: the combination's box while it waits for the player to press a new combination in Shturmap's window (Esc cancels).</comment>
+  </data>
+  <data name="SettingsHotkeysBoxName" xml:space="preserve">
+    <value>{action}: {combination}. Press Enter to change it.</value>
+    <comment>Settings, global hotkeys: what a screen reader says for a combination's box. {action}: the action's name. {combination}: its keys, e.g. Ctrl+Alt+K.</comment>
+  </data>
+  <data name="HotkeyPrevious" xml:space="preserve">
+    <value>Previous quest</value>
+    <comment>A global hotkey's action: in a raid, the quest before the shown one in the raid's details.</comment>
+  </data>
+  <data name="HotkeyNext" xml:space="preserve">
+    <value>Next quest</value>
+    <comment>A global hotkey's action: in a raid, the quest after the shown one in the raid's details.</comment>
+  </data>
+  <data name="HotkeyPin" xml:space="preserve">
+    <value>Pin or unpin</value>
+    <comment>A global hotkey's action: pins the shown quest, or unpins the pinned one.</comment>
+  </data>
+  <data name="HotkeyPictures" xml:space="preserve">
+    <value>Pictures</value>
+    <comment>A global hotkey's action: opens the shown quest's pictures, or closes them.</comment>
+  </data>
+  <data name="HotkeyDetails" xml:space="preserve">
+    <value>Details</value>
+    <comment>A global hotkey's action: in a raid, closes or opens the quest details; out of a raid, unpins and pins again.</comment>
+  </data>
+  <data name="HotkeyZoomIn" xml:space="preserve">
+    <value>Zoom in</value>
+    <comment>A global hotkey's action: zooms the map in.</comment>
+  </data>
+  <data name="HotkeyZoomOut" xml:space="preserve">
+    <value>Zoom out</value>
+    <comment>A global hotkey's action: zooms the map out.</comment>
+  </data>
+  <data name="HotkeyGameClash" xml:space="preserve">
+    <value>The game uses {combination} too. Check your game's controls.</value>
+    <comment>Settings, global hotkeys: a warning under a row whose exact combination the game binds too. {combination}: the combination as the game names keys, e.g. Ctrl+Alt+K.</comment>
+  </data>
+  <data name="HotkeyTypes" xml:space="preserve">
+    <value>On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program.</value>
+    <comment>Settings, global hotkeys: a warning under a row whose combination types a character on the player's keyboard layout (Ctrl+Alt is AltGr on many layouts). {character}: that character, e.g. @.</comment>
+  </data>
+  <data name="HotkeyRefusedNote" xml:space="preserve">
+    <value>Another program uses this combination. Choose another; the other shortcuts still work.</value>
+    <comment>Settings, global hotkeys: said under a row Windows refused.</comment>
+  </data>
+  <data name="HotkeyRefusedNotice" xml:space="preserve">
+    <value>Windows refused {combination} for {action}. Choose another in Settings.</value>
+    <comment>A notice at Shturmap's start with global hotkeys on, when Windows wouldn't give it a combination. {combination}: its keys, e.g. Ctrl+Alt+K. {action}: the action's name, e.g. Previous quest.</comment>
+  </data>
+  <data name="HelpHotkeysHeading" xml:space="preserve">
+    <value>GLOBAL HOTKEYS · WHILE THE GAME HAS THE FOCUS</value>
+    <comment>Help: heading over the global hotkeys, which work while the game is the active window. Upper case.</comment>
+  </data>
+  <data name="HelpHotkeysOff" xml:space="preserve">
+    <value>Global hotkeys are off; Settings can switch them on.</value>
+    <comment>Help: the line under KEYS while the global hotkeys are switched off.</comment>
+  </data>
+  <data name="RaidDetailsHotkeys" xml:space="preserve">
+    <value>{previous} / {next}</value>
+    <comment>Quest view in a raid, after the mode's word (NEAREST or PINNED) while global hotkeys are on: the combinations for the previous and the next quest. {previous}: e.g. Ctrl+Alt+K. {next}: e.g. Ctrl+Alt+J.</comment>
+  </data>
+  <data name="SearchSuggestItems" xml:space="preserve">
+    <value>ITEMS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the items whose names hold the typed words (items the quests name or unlock). A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestMaps" xml:space="preserve">
+    <value>MAPS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the maps whose names hold the typed words. A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestQuests" xml:space="preserve">
+    <value>QUESTS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the quests whose names hold the typed words. A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestTraders" xml:space="preserve">
+    <value>TRADERS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the traders whose names hold the typed words. A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestItem" xml:space="preserve">
+    <value>Item</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestMap" xml:space="preserve">
+    <value>Map</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestQuest" xml:space="preserve">
+    <value>Quest</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestTrader" xml:space="preserve">
+    <value>Trader</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestionName" xml:space="preserve">
+    <value>{group}: {name}, {info}</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader. {group}: its kind (Item, Map, Quest, Trader). {name}: its name. {info}: what the row shows beside it, e.g. the item's category or a map's number of quests.</comment>
+  </data>
+  <data name="SearchTokenRemove" xml:space="preserve">
+    <value>Remove {item} from the search</value>
+    <comment>Quest view, the × on an item chosen in the search field: its tooltip and its name for a screen reader. {item}: the item's name.</comment>
   </data>
 </root>

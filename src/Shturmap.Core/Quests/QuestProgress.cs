@@ -11,7 +11,8 @@ public enum QuestState
 }
 
 /// <summary>
-/// Where a stored observation came from. Only Log is used: quest states come from the game's log alone. TasksScan,
+/// Where an observation came from. Of the stored ones only Log is used: quest states come from the game's log alone, and
+/// the story parts read as done from the player's screenshots (StoryScreenshot, never stored). TasksScan,
 /// Manual and Import rows from earlier versions may still be in a database and are ignored (docs/DESIGN.md §8,
 /// "Quest progress"; the owner declined editing quests by hand on 2026-10-04).
 /// </summary>
@@ -21,6 +22,11 @@ public enum ObservationSource
     TasksScan,
     Manual,
     Import,
+
+    /// <summary>A story part read as done from the player's screenshot of the game's story chapter screen (docs/QUESTVIEW.md
+    /// §19): never stored with the log's observations, only handed to <see cref="QuestProgress.Resolve"/> beside them, so
+    /// a part counts as done once read done.</summary>
+    StoryScreenshot,
 }
 
 /// <summary>Something Shturmap learned about a quest, with where and when it learned it.</summary>

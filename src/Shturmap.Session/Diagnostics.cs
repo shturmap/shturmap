@@ -17,8 +17,10 @@ public static class Diagnostics
     /// <param name="build">"installed" (its Setup, Velopack), "dev build" or "folder build".</param>
     /// <param name="profile">The user's profile folder, written as %USERPROFILE%.</param>
     /// <param name="dataFolder">Which data folder this build uses (<see cref="AppPaths.KindText"/>).</param>
+    /// <param name="hotkeys">The optional global hotkeys, on or off and each combination with its state
+    /// (<see cref="Hotkeys.Describe"/>).</param>
     public static string Build(SessionSnapshot s, string version, string windows, string build, IReadOnlyList<string> logTail,
-        DateTime now, string? profile, string? dataFolder = null)
+        DateTime now, string? profile, string? dataFolder = null, string? hotkeys = null)
     {
         var text = new StringBuilder();
         void Line(string key, string value) => text.Append(key).Append(": ").AppendLine(value);
@@ -74,6 +76,10 @@ public static class Diagnostics
             : s.StashReaderLanguage is { } stashLanguage ? $"on ({stashLanguage})" : "on");
         // And whether the log below has its DEBUG lines (owner, 2026-11-01: the Detailed log setting).
         Line("Detailed log", s.DetailedLog ? "on" : "off");
+        // And "why does my key do nothing?": the global hotkeys' switch, combinations and states, never a press
+        // (docs/QUESTVIEW.md §17).
+        if (hotkeys is not null)
+            Line("Global hotkeys", hotkeys);
 #if DEVTOOLS
         // Developer builds only: a release has no study log (owner, 2026-10-03).
         Line("Study log", s.StudyLogOn ? "on" : "off");

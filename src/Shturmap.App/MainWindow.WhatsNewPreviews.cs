@@ -182,7 +182,7 @@ public sealed partial class MainWindow
         var rule = Core.Desk.DeskCopyRule.Default;
         var copy = Core.Desk.DeskCopies.Of(cell.Sheet.Cell, view.FactsOf(item), view.Flea, rule);
         var context = new DeskCardContext(view.FactsOf, view.Flea, rule, id => data.ItemName(id) is { Length: > 0 } name ? name : id, TraderNameIn(data),
-            id => data.Tasks.GetValueOrDefault(id)?.Name ?? id, id => id, view.PricesAt, now);
+            id => Session.QuestList.Named(data, id), id => id, view.PricesAt, now);
         var notice = CopyNotice(DeskCards.Notice(copy, rule, TraderNameIn(data)), DeskCards.CopiedAge(cell.Sheet.Cell, context));
         if (!motion)
         {

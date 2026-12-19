@@ -55,13 +55,13 @@ internal sealed class LayoutCheck
     /// in the dark, under them), a glowing line's gold copy over its words while it fades (Controls.Glow.CopyName; the
     /// update band's title's is UpdateBandGlow: release UI QA pass of 0.7.0, a still in the band's glow took it for text
     /// over text), and the stash desk's scroll mark over its page's foot (Controls.DeskBoard.MoreBelowName; what it
-    /// covers stands in the next of the page's screens, MainWindow.LayoutCheck). Their texts are compared with each
-    /// other, not with what they cover.
+    /// covers stands in the next of the page's screens, MainWindow.LayoutCheck), and the search's suggestions under their
+    /// field (docs/QUESTVIEW.md §18). Their texts are compared with each other, not with what they cover.
     /// </summary>
     public static readonly IReadOnlySet<string> Layers = new HashSet<string>(StringComparer.Ordinal)
     {
         "TourLayer", "ReportOverlay", "CuePanel", "WhatsNewPlate", MainWindow.HaloName, Controls.Glow.CopyName, "UpdateBandGlow",
-        DeskBoard.MoreBelowName, Controls.BriefView.MarkName,
+        DeskBoard.MoreBelowName, Controls.BriefView.MarkName, "SearchSuggest",
     };
 
     // How far a box may stick out, in DIP: layout rounding and a hairline's negative margin.

@@ -1,5 +1,5 @@
 # QA replay of the quest view's focus and Esc out of a raid (docs/QUESTVIEW.md §2, §4, §6, §7, §10; drafted in the UI QA
-# pass of the raid's layout A, 2026-12-19): a picture shown larger and closed by Esc, the focus back on its picture; the
+# pass of the raid's layout A, 2026-12-19): a quest's pictures opened and closed by Esc, the focus back on its picture; the
 # pictures loading under that focus, which goes to the details' scroller; Esc on a focused tile clearing an answer; a
 # quest card's IN THE QUEST WEB → while an answer shows, with the quest in the answer and not; Esc leaving for Plan. The
 # quests are tarkov.dev's, by their ids; the briefs and pictures are made up and drawn by the app (wiki demo). How to run
@@ -13,7 +13,8 @@ wait 5
 quests show
 wait 2
 
-# Chemical - Part 4's first picture shown larger (picture-open); Esc closes it, the focus back on the picture
+# Chemical - Part 4's first picture's thumbnail clicked, its pictures over the middle (picture-open); Esc closes them, the
+# focus back on the picture
 # (picture-esc); the pictures loading meanwhile: the focus on the details' scroller, the details where they stood
 # (loading-focus).
 wiki demo active

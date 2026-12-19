@@ -40,8 +40,6 @@ public sealed partial class MainWindow
         if (_raidPaneInstalled)
             return;
         _raidPaneInstalled = true;
-        if (Content is UIElement root)
-            root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPointerPressedForPictures), handledEventsToo: true);
         RaidPane.PinAsked += quest => PinRaidQuest(quest, "details");
         RaidPane.UnpinAsked += () =>
         {
@@ -51,17 +49,6 @@ public sealed partial class MainWindow
         };
         RaidPane.CloseAsked += () => CloseRaidDetails("button");
         RaidPane.CardAsked += (anchor, quest) => _cards.Click(anchor, new CardKey.Quest(quest));
-    }
-
-    // A click outside a picture shown larger closes it, the focus back on its picture (docs/QUESTVIEW.md §10).
-    private void OnPointerPressedForPictures(object sender, PointerRoutedEventArgs e)
-    {
-        if (e.OriginalSource is not DependencyObject at)
-            return;
-        if (_questDetails?.Larger is { } planning && !IsInside(at, planning))
-            _questDetails.CloseLarger();
-        if (RaidPane.Larger is { } raid && !IsInside(at, raid))
-            RaidPane.CloseLarger();
     }
 
     /// <summary>A quest's book in the raid card, a strip tab or Pin: that quest held until Unpin or the raid's end, the
@@ -98,13 +85,11 @@ public sealed partial class MainWindow
             RaidDetailsButton.Focus(FocusState.Programmatic);
     }
 
-    /// <summary>Esc in a raid: a landmark shown larger closes first, then the details; false when neither was open.</summary>
+    /// <summary>Esc in a raid: the details closed; false when they weren't open.</summary>
     private bool EscapeRaidDetails()
     {
         if (!_raidPaneUp)
             return false;
-        if (RaidPane.CloseLarger())
-            return true;
         CloseRaidDetails("esc");
         return true;
     }
@@ -133,9 +118,13 @@ public sealed partial class MainWindow
                 _raidDetails.End();
             _raidDetailsPhase = phase;
             _raidDetailsMap = null;
+            _raidStripQuests = [];
+            _raidCandidates = [];
             RailColumn.Width = new GridLength(RailWidth);
             ShowRaidPane(false, motion: false);
             RaidDetailsButton.Visibility = Visibility.Collapsed;
+            _raidShown = null;
+            CheckPictures("raid");
             return;
         }
         if (_raidDetailsPhase == RaidPhase.Menu)
@@ -161,25 +150,31 @@ public sealed partial class MainWindow
                 .ToList()
             : [];
         var shown = running ? _raidDetails.Decide(candidates, hasMapObjective) : null;
-        var up = running && _raidDetails.Open;
-        RaidDetailsButton.Visibility = running && !up ? Visibility.Visible : Visibility.Collapsed;
-        if (!up)
-        {
-            ShowRaidPane(false, QuestsMotion);
-            return;
-        }
-
-        var compact = Content.XamlRoot is { } root && root.Size.Width > 0 && root.Size.Width < CompactBelow;
-        RaidPane.Motion = QuestsMotion;
-        RaidPane.ShowGlance(vm.RaidNext, vm.RaidExit, compact);
-        // The strip: shown, After (NEXT's next other quest), then the picks not complete in pick order (§8).
+        // The strip: shown, After (NEXT's next other quest), then the picks not complete in pick order (§8); its quests and
+        // the candidates kept for the global hotkeys' previous and next, also while the details are closed (§17).
         var picks = s.PickSlots.OrderBy(p => p.Value).Select(p => (p.Key, p.Value)).ToList();
         var complete = s.Quests.Where(q => q.Value.State == QuestState.Completed).Select(q => q.Key).ToHashSet(StringComparer.Ordinal);
         var placed = open.Where(o => o.HasPlace && o.Distance is not null).ToList();
         var next = placed.Where(o => s.Picks.Contains(o.QuestId)).OrderBy(o => o.Distance)
             .Concat(placed.Where(o => !s.Picks.Contains(o.QuestId)).OrderBy(o => o.Distance))
             .Select(o => o.QuestId).ToList();
-        var tabs = RaidDetails.Strip(shown, _raidDetails.Pinned, picks, complete, next)
+        var strip = running ? RaidDetails.Strip(shown, _raidDetails.Pinned, picks, complete, next) : [];
+        _raidStripQuests = strip.Select(t => t.QuestId).ToList();
+        _raidCandidates = candidates;
+        var up = running && _raidDetails.Open;
+        RaidDetailsButton.Visibility = running && !up ? Visibility.Visible : Visibility.Collapsed;
+        if (!up)
+        {
+            ShowRaidPane(false, QuestsMotion);
+            _raidShown = null;
+            CheckPictures("raid");
+            return;
+        }
+
+        var compact = Content.XamlRoot is { } root && root.Size.Width > 0 && root.Size.Width < CompactBelow;
+        RaidPane.Motion = QuestsMotion;
+        RaidPane.ShowGlance(vm.RaidNext, vm.RaidExit, compact);
+        var tabs = strip
             .Select(t => new RaidTabItem(t.QuestId, data?.Tasks.GetValueOrDefault(t.QuestId)?.Name ?? _raidDetails.DetailsOf<RaidQuestModel>(t.QuestId, null)?.Name ?? t.QuestId, t.Label,
                 t.PickSlot is { } slot ? Linked.PickBrush(slot) : Resource("AmberBrush"), t.QuestId == shown))
             .ToList();
@@ -195,6 +190,9 @@ public sealed partial class MainWindow
         RaidPane.Show(new RaidPaneModel(_raidDetails.Pinned is not null, shown is not null, tabs, quest, message,
             message == ViewTexts.RaidDetailsEmpty ? ViewTexts.RaidDetailsEmptyNote : null, compact));
         ShowRaidPane(true, QuestsMotion);
+        _raidShown = shown;
+        // The rail's quest changed (Nearest moved on, a pin, Unpin): pictures over the map close (§16).
+        CheckPictures("raid");
         if (explicitOpen)
             RaidPane.Scroll.Focus(FocusState.Programmatic);
     }
@@ -291,7 +289,6 @@ public sealed partial class MainWindow
             return;
         }
         ViewModel.RaidListsHidden = false;
-        RaidPane.CloseLarger(focus: false);
         if (motion)
             QuestMotion.Run(RaidPane, -RaidRailWidth, null, null, 300, QuestMotion.Out, done: () =>
             {
@@ -332,6 +329,8 @@ public sealed partial class MainWindow
     {
         if (_snapshot is not { Data: { } data } s)
             return;
+        RefreshPictures();
+        _cards.Refresh(UpdateCard);
         if (_questDetails is { } details)
         {
             var quest = details.Details.Card.QuestId;
@@ -383,7 +382,7 @@ public sealed partial class MainWindow
                 break;
             case "picture":
                 if (arg == "close")
-                    RaidPane.CloseLarger();
+                    ClosePictures("dev", focus: true);
                 else if (!int.TryParse(arg, out var k) || !RaidPane.OpenPicture(k))
                     return $"raid picture {arg}: no such picture";
                 break;

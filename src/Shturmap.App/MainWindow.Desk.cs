@@ -109,7 +109,7 @@ public sealed partial class MainWindow
         if (view is not null)
             _deskReadingSeen = Math.Max(_deskReadingSeen, view.Reading);
         // A reading since a new page after a raid took the page away: the notice's UNDO is gone (owner, 2026-10-26).
-        if (_noticeUndo is { } undo && !DeskFreshPage.UndoStands(undo.Reading, view?.Reading))
+        if (_noticeUndo is { Reading: { } offered } && !DeskFreshPage.UndoStands(offered, view?.Reading))
             DropNoticeUndo();
         var chosen = DeskSwitch.ChosenAfter(_deskChosen, ViewModel.InRaid, fresh, TourOpen);
         if (view is not null && (fresh || !ReferenceEquals(view, _deskShown)))
@@ -166,6 +166,9 @@ public sealed partial class MainWindow
     /// map's preview and a replay (the map is out of sight), and draws the page if it is due.</summary>
     private void SetDesk(bool up, string how)
     {
+        // A change of view closes a quest's pictures (docs/QUESTVIEW.md §16).
+        if (up)
+            ClosePictures("view", focus: false);
         var was = _deskChosen;
         _deskChosen = up && !ViewModel.InRaid;
         // A stash screenshot read over the quest view opens the desk there, and Esc on it goes back (docs/QUESTVIEW.md §11).
@@ -373,7 +376,7 @@ public sealed partial class MainWindow
         return new DeskCardContext(view.FactsOf, view.Flea, _deskRule,
             id => data?.ItemName(id) is { Length: > 0 } name ? name : id,
             id => data?.TraderName(id) is { Length: > 0 } name ? name : id,
-            id => data?.Tasks.GetValueOrDefault(id)?.Name ?? id,
+            id => data is null ? id : Session.QuestList.Named(data, id),
             id => sources?.Stations.GetValueOrDefault(id) ?? id,
             view.PricesAt, DateTimeOffset.Now,
             // The item's own page (a gun's, not its preset's, whose picture the cell shows); the card offers it only where it
@@ -459,8 +462,9 @@ public sealed partial class MainWindow
     // ---- a new page after a raid: its notice's UNDO (owner, 2026-10-26: "Button + fresh after raid"; CLEAR, which had the
     // same notice and UNDO, gone 2026-10-27); settings' CLEAR THE DESK's too (2026-11-01) ----
 
-    /// <summary>What a notice's UNDO does, and the desk's reading counter it was offered at (a later reading ends it).</summary>
-    private sealed record NoticeUndoAct(int Reading, Func<Task<bool>> Run);
+    /// <summary>What a notice's UNDO does, and the desk's reading counter it was offered at (a later reading ends it); null
+    /// for a story chapter's reading (docs/QUESTVIEW.md §19), which no desk reading ends.</summary>
+    private sealed record NoticeUndoAct(int? Reading, Func<Task<bool>> Run);
 
     // The UNDO of the notice standing; null while it offers none.
     private NoticeUndoAct? _noticeUndo;

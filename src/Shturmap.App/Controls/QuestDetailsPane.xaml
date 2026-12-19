@@ -27,7 +27,7 @@
     <DataTemplate x:Key="QuestChip" x:DataType="controls:QuestChipItem">
       <Button MinHeight="26" Padding="8,2" Background="{StaticResource RaisedBrush}" BorderBrush="{x:Bind controls:QuestDetailsPane.ChipFrame(OnChain)}" BorderThickness="1"
               Click="OnChipClick" IsEnabled="{x:Bind Link.Known}" Tag="{x:Bind Link.QuestId}"
-              AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Link.Text, Link.Mark)}">
+              AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Link.Text, Link.Mark, State)}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <controls:KindGlyph Kind="{x:Bind Link.Kind}" Brush="{x:Bind controls:QuestDetailsPane.GlyphBrush(Link.Mark)}" VerticalAlignment="Center" />
           <TextBlock Text="{x:Bind Link.Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Link.Mark)}" TextWrapping="Wrap" VerticalAlignment="Center" />
@@ -43,6 +43,7 @@
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="Auto" />
         </Grid.ColumnDefinitions>
         <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestCard.GlyphBrush(Done)}" Margin="0,2,0,0" />
         <StackPanel Grid.Column="1">
@@ -51,6 +52,8 @@
                      Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
           <TextBlock Text="{x:Bind With}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
                      Visibility="{x:Bind controls:QuestCard.ShownIf(With)}" />
+          <!-- More than three items will do: their names behind Show the items (§7). -->
+          <controls:ItemChoices Items="{x:Bind Alternatives}" />
           <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,0,1" Visibility="{x:Bind controls:QuestCard.ShownIf(Possible)}">
             <Border Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
                     Padding="3,0" VerticalAlignment="Center">
@@ -68,14 +71,16 @@
           <controls:HandoverMark TraderId="{x:Bind HandoverTraderId}" Count="{x:Bind HandoverCount}" PortraitSize="22"
                                  Tip="{x:Bind controls:QuestCard.HandoverTip(Handover)}" />
         </StackPanel>
+        <!-- Today's tick box, as on the quest card, on an active quest's objectives (docs/QUESTVIEW.md §15, *Ticks and
+             notes are the element's*). -->
+        <controls:TickBox Grid.Column="3" ObjectiveId="{x:Bind ObjectiveId}" Ticked="{x:Bind Done}" VerticalAlignment="Top"
+                          Visibility="{x:Bind controls:QuestCard.ShownIfTrue(Tickable)}" />
       </Grid>
     </DataTemplate>
   </UserControl.Resources>
 
   <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
        nothing is cut. -->
-  <!-- A larger picture takes the details' place while open (§10); the details stand under it, hidden, where they were. -->
-  <Grid>
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="True"
                 AutomationProperties.Name="{x:Bind Details.Card.Name}">
     <StackPanel x:Name="Body" Padding="16,12,16,24" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
@@ -103,7 +108,21 @@
           </Button>
           <TextBlock Text="{x:Bind Details.Facts, Mode=OneWay}" Style="{StaticResource NoteText}" />
           <TextBlock Text="{x:Bind local:Caps.Of(Details.State), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="11"
-                     Foreground="{x:Bind StateBrush(Details.Mark), Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                     Foreground="{x:Bind StateBrush(Details.Mark), Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0"
+                     Visibility="{x:Bind ShownIf(Details.State), Mode=OneWay}" />
+          <!-- A story quest's progress (§19): its chapter's line under the part's word; possibly out of date, in a block
+               behind a dotted 2 DIP Amber rule, as an answer's state need. -->
+          <TextBlock Text="{x:Bind StoryUnder(Details.Progress), Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
+                     Visibility="{x:Bind StoryUnderShown(Details.Progress), Mode=OneWay}" />
+          <Grid Margin="0,3,0,0" Visibility="{x:Bind StaleShown(Details.Progress), Mode=OneWay}">
+            <Line X1="1" Y1="0" X2="1" Y2="1" Stretch="Fill" Stroke="{StaticResource AmberBrush}" StrokeThickness="2" StrokeDashArray="1 1" HorizontalAlignment="Left" />
+            <StackPanel Padding="8,2,0,2">
+              <TextBlock Text="{x:Bind local:Caps.Of(StaleHead), Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Bind StaleLine(Details.Progress), Mode=OneWay}" FontSize="12" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Bind StaleDrift(Details.Progress), Mode=OneWay}" FontSize="12" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap"
+                         Visibility="{x:Bind StaleDriftShown(Details.Progress), Mode=OneWay}" />
+            </StackPanel>
+          </Grid>
         </StackPanel>
       </Grid>
 
@@ -155,6 +174,8 @@
             <DataTemplate x:DataType="controls:QuestPartItem">
               <StackPanel Spacing="4" Margin="0,0,0,10">
                 <ContentControl Content="{x:Bind Chip}" ContentTemplate="{StaticResource QuestChip}" IsTabStop="False" HorizontalAlignment="Left" />
+                <!-- The part's state from the player's screenshot, or Done (a later quest shows it) (§19). -->
+                <TextBlock Text="{x:Bind State}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind controls:QuestCard.ShownIf(State)}" />
                 <ItemsControl ItemsSource="{x:Bind Objectives}" ItemTemplate="{StaticResource ObjectiveRow}" IsTabStop="False" />
                 <TextBlock Text="{x:Bind Unseen}" Style="{StaticResource NoteText}" Visibility="{x:Bind controls:QuestCard.ShownIf(Unseen)}" />
               </StackPanel>
@@ -237,14 +258,48 @@
         <TextBlock Style="{StaticResource NoteText}" Text="{x:Bind local:ViewTexts.QuestsDetailsSources}" />
       </StackPanel>
 
-      <!-- The quest's wiki page, as on its card. -->
-      <HyperlinkButton NavigateUri="{x:Bind WikiUri(Details.Card.WikiLink)}" Click="OnWikiClick" Padding="0"
-                       Visibility="{x:Bind ShownIfWiki(Details.Card.WikiLink)}"
-                       ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardWikiTip}">
-        <TextBlock Text="{x:Bind local:ViewTexts.QuestCardWikiPage}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
-      </HyperlinkButton>
+      <!-- The quest's wiki page, as on its card; outside Quests, In the quest web → too (§15). -->
+      <controls:WrapRow HorizontalSpacing="16" VerticalSpacing="4">
+        <HyperlinkButton NavigateUri="{x:Bind WikiUri(Details.Card.WikiLink)}" Click="OnWikiClick" Padding="0"
+                         Visibility="{x:Bind ShownIfWiki(Details.Card.WikiLink)}"
+                         ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardWikiTip}">
+          <TextBlock Text="{x:Bind local:ViewTexts.QuestCardWikiPage}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
+        </HyperlinkButton>
+        <HyperlinkButton x:Name="WebLink" Click="OnWebClick" Padding="0" Visibility="Collapsed"
+                         ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardQuestViewTip}">
+          <TextBlock Text="{x:Bind local:ViewTexts.QuestCardQuestView}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
+        </HyperlinkButton>
+      </controls:WrapRow>
+
+      <!-- NOTES: the player's own notes, newest first, with the field to add one, as on a held quest card (§15). -->
+      <StackPanel x:Name="NotesSection">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestCardNotes}" Margin="0,2,0,4" />
+        <ItemsControl x:Name="NoteRows" IsTabStop="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="controls:NoteRow">
+              <Grid ColumnSpacing="8" Padding="0,3">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{x:Bind Stamp}" Style="{StaticResource NoteText}" />
+                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                </StackPanel>
+                <Button Grid.Column="1" Width="24" Height="24" Padding="0" Margin="0,-4,0,0" VerticalAlignment="Top"
+                        Background="Transparent" BorderThickness="0" Click="OnNoteDeleteClick" Visibility="{x:Bind Delete}"
+                        ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestCardNoteDeleteTip}"
+                        AutomationProperties.Name="{x:Bind local:ViewTexts.QuestCardNoteDeleteTip}">
+                  <FontIcon Glyph="&#xE711;" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+                </Button>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBox x:Name="NoteField" AcceptsReturn="True" TextWrapping="Wrap" MaxHeight="120" Margin="0,4,0,0"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto" PreviewKeyDown="OnNoteKeyDown"
+                 PlaceholderText="{x:Bind local:ViewTexts.QuestCardNoteAdd}" />
+      </StackPanel>
     </StackPanel>
   </ScrollViewer>
-  <Border x:Name="LargerHost" Visibility="Collapsed" />
-  </Grid>
 </UserControl>

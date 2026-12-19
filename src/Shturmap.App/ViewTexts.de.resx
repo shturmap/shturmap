@@ -868,10 +868,6 @@
     <value>{quest}, {trader}, Level {level}, {state}</value>
     <comment>en: {quest}, {trader}, level {level}, {state}</comment>
   </data>
-  <data name="QuestsDetailsCardTip" xml:space="preserve">
-    <value>Quest-Karte öffnen: Dort hakst du Ziele ab und schreibst Notizen</value>
-    <comment>en: Open its quest card: ticks and notes are there</comment>
-  </data>
   <data name="QuestsDetailsNeeds" xml:space="preserve">
     <value>BRAUCHT</value>
     <comment>en: NEEDS</comment>
