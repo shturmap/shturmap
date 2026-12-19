@@ -593,18 +593,26 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             await SayAsync(InstallLocator.Explain(chosen), 12);
             return false;
         }
-        await _gate.WaitAsync();
+        await _following.WaitAsync();
         try
         {
-            _store?.SetSetting(InstallFolderSetting, folder);
-            _chosenFolder = folder;
-            AppLog.Info("Game folder chosen: " + folder);
+            await _gate.WaitAsync();
+            try
+            {
+                _store?.SetSetting(InstallFolderSetting, folder);
+                _chosenFolder = folder;
+                AppLog.Info("Game folder chosen: " + folder);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+            await FollowNowAsync(found);
         }
         finally
         {
-            _gate.Release();
+            _following.Release();
         }
-        await FollowAsync(found);
         return true;
     }
 
@@ -619,19 +627,27 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     {
         if (_locate is null || _store is null)
             return;
-        GameLocations found;
-        await _gate.WaitAsync();
+        await _following.WaitAsync();
         try
         {
-            found = FindAutomatically(_store, _locate);
-            _chosenFolder = null;
-            AppLog.Info("Game folder: found automatically again");
+            GameLocations found;
+            await _gate.WaitAsync();
+            try
+            {
+                found = FindAutomatically(_store, _locate);
+                _chosenFolder = null;
+                AppLog.Info("Game folder: found automatically again");
+            }
+            finally
+            {
+                _gate.Release();
+            }
+            await FollowNowAsync(found, announce: true);
         }
         finally
         {
-            _gate.Release();
+            _following.Release();
         }
-        await FollowAsync(found, announce: true);
     }
 
     /// <summary>FIND AUTOMATICALLY's finding: the chosen folder forgotten, then the game looked for as at a start
@@ -694,22 +710,37 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         }
     }
 
+    // A look and a choice (or FIND AUTOMATICALLY) never overlap: a look that read the chosen folder before a choice and
+    // followed what it found after it took the choice back, until the next look (GameFoldersLiveTests).
     private async Task LookAgainOnceAsync()
     {
         if (_locate is null)
             return;
+        await _following.WaitAsync();
+        try
+        {
+            await LookAgainFollowingAsync();
+        }
+        finally
+        {
+            _following.Release();
+        }
+    }
+
+    private async Task LookAgainFollowingAsync()
+    {
         if (_locations is { Install: { Kind: InstallKind.Manual }, LogsFolder: not null })
         {
             // A chosen folder is kept; looking again only notices newer game logs elsewhere (the hint).
-            var again = _locate(_chosenFolder);
+            var again = _locate!(_chosenFolder);
             if (SameGame(again, _locations) &&
                 !string.Equals(GameFolder.NewerElsewhere(again)?.Root, GameFolder.NewerElsewhere(_locations)?.Root, StringComparison.OrdinalIgnoreCase))
                 await RefreshLocationsAsync(again);
             return;
         }
-        var found = _locate(_chosenFolder);
+        var found = _locate!(_chosenFolder);
         if (FollowsInstead(found, _locations))
-            await FollowAsync(found);
+            await FollowNowAsync(found);
     }
 
     /// <summary>
@@ -750,12 +781,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         }
     }
 
-    // Follows other game folders from now on: the settings read again, the old logs let go, the new ones read for quest
-    // history and followed live. Says once when the game is followed now where it wasn't before; with announce, says
-    // what was found either way (FIND AUTOMATICALLY).
+    // Follows other game folders from now on (FollowNowAsync), never at the same time as a choice or a look again.
     private async Task FollowAsync(GameLocations found, bool announce = false)
     {
-        // A choice and the next look-again never switch the logs at the same time.
         await _following.WaitAsync();
         try
         {
@@ -767,6 +795,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         }
     }
 
+    // A choice, FIND AUTOMATICALLY and a look again each decide and follow under it: they never switch the logs at the
+    // same time, nor follow what one of them found before another's choice.
     private readonly SemaphoreSlim _following = new(1, 1);
 
     /// <summary>What finding the game automatically says it found.</summary>
@@ -787,6 +817,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             ? SessionTexts.FoundNewerLogs(folder: install.Root)
             : FoundText(after);
 
+    // Under _following. Follows other game folders from now on: the settings read again, the old logs let go, the new
+    // ones read for quest history and followed live. Says once when the game is followed now where it wasn't before;
+    // with announce, says what was found either way (FIND AUTOMATICALLY).
     private async Task FollowNowAsync(GameLocations found, bool announce = false)
     {
         LogTailer? old;

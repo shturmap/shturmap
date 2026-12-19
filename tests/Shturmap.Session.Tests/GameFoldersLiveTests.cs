@@ -18,7 +18,11 @@ public sealed class GameFoldersLiveTests : IAsyncDisposable
     private readonly string _steam;
     private readonly ConcurrentQueue<string> _notices = new();
     private readonly ConcurrentQueue<SynchronizationContext?> _lookedFrom = new();
+    private readonly ConcurrentQueue<string?> _followed = new();
     private GameSession? _session;
+
+    // Called once in the next look for the game with no folder chosen (a look again), before it looks.
+    private Action? _holdLook;
 
     public GameFoldersLiveTests()
     {
@@ -92,10 +96,13 @@ public sealed class GameFoldersLiveTests : IAsyncDisposable
             Discovery = chosen =>
             {
                 _lookedFrom.Enqueue(SynchronizationContext.Current);
+                if (chosen is null && Interlocked.Exchange(ref _holdLook, null) is { } hold)
+                    hold();
                 return new InstallLocator(pc).Locate(chosen);
             },
         };
         _session.Notice += notice => _notices.Enqueue(notice.Text);
+        _session.Changed += snapshot => _followed.Enqueue(snapshot.Locations?.Install?.Root);
         await _session.StartAsync();
         return _session;
     }
@@ -149,6 +156,38 @@ public sealed class GameFoldersLiveTests : IAsyncDisposable
         await Until(() => GameFolder.NewerElsewhere(session.Snapshot.Locations) is not null, "the hint at newer logs");
         Assert.Equal(_launcher, session.Snapshot.Locations?.Install?.Root);
         Assert.Empty(_notices);
+    }
+
+    // A look for the game again that began before the player chose a folder, and found the game followed until then,
+    // ends after the choice: it never takes the choice back. It did, now and then in a full test run (the look again
+    // read the chosen folder before the choice and followed what it found after it).
+    [Fact]
+    public async Task A_look_again_begun_before_a_choice_never_takes_it_back()
+    {
+        GameRan(_launcher, DateTime.Now.AddDays(-1));
+        GameRan(_steam, DateTime.Now.AddDays(-3));
+        var session = await StartAsync();
+        using var looking = new SemaphoreSlim(0);
+        using var resume = new ManualResetEventSlim();
+        _holdLook = () =>
+        {
+            looking.Release();
+            resume.Wait(TimeSpan.FromSeconds(20));
+        };
+        Assert.True(await looking.WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken));
+
+        // The player chooses the Steam copy while that look stands; it finishes once the look let go.
+        _followed.Clear();
+        var choice = session.ChooseGameFolderAsync(_steam);
+        await Task.WhenAny(choice, Task.Delay(500, TestContext.Current.CancellationToken));
+        resume.Set();
+        Assert.True(await choice);
+
+        // Neither that look nor a later one went back to the launcher's copy, not even for a moment.
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.Equal(_steam, session.Snapshot.Locations?.Install?.Root);
+        Assert.All(_followed.SkipWhile(root => root != _steam), root => Assert.Equal(_steam, root));
+        Assert.Equal(InstallKind.Manual, session.Snapshot.Locations?.Install?.Kind);
     }
 
     private sealed class WindowThread : SynchronizationContext
