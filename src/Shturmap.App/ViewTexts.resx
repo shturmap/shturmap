@@ -824,6 +824,10 @@
     <value>{trader}: show only this trader's quests</value>
     <comment>Quest view, the trader strip: a portrait's tooltip and screen reader's name; a click shows only that trader's quests in the list, another click shows all again. {trader}: the trader's name, from the game data.</comment>
   </data>
+  <data name="QuestsStoryTip" xml:space="preserve">
+    <value>Story chapters</value>
+    <comment>Quest view, the trader strip: the Story button's tooltip (a book glyph after the trader portraits); a click shows only the story chapters and their steps in the list, another click shows all again.</comment>
+  </data>
   <data name="QuestsChipActive" xml:space="preserve">
     <value>ACTIVE</value>
     <comment>Quest view, a filter under the trader strip, in the status words' style: only the quests the game log shows active. Several filters can be on: a quest shows when it matches any of them. Capitals; short (a chip about 70 DIP wide).</comment>

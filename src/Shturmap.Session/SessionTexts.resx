@@ -936,6 +936,18 @@
     <value>Not seen yet</value>
     <comment>Quest view: the state of a quest the game's logs have never shown (the logs never prove a quest wasn't started). In a row's tooltip, a screen reader's name, an answer row's line and the details' state line.</comment>
   </data>
+  <data name="QuestViewStory" xml:space="preserve">
+    <value>Story</value>
+    <comment>Quest view: the game's story chapters and their steps, which belong to no trader. The list's group heading (a section label, shown in capitals), the Story button's screen reader name, and the word in a trader's place in a story quest's details, answer rows and web tiles.</comment>
+  </data>
+  <data name="QuestViewStoryHonest" xml:space="preserve">
+    <value>Story progress isn't in the game's log</value>
+    <comment>Quest view: stands in place of a state for a story chapter or step the game's logs haven't shown, under its name in the list, in its details and tiles: Shturmap can't follow the story from the logs.</comment>
+  </data>
+  <data name="QuestViewStoryPart" xml:space="preserve">
+    <value>{chapter} · part {number}</value>
+    <comment>Quest view: a story step's name wherever it shows. {chapter}: the story chapter's name, from the game data. {number}: the step's place in the chapter, from 1.</comment>
+  </data>
   <data name="QuestViewCouldStart" xml:space="preserve">
     <value>Could start</value>
     <comment>Quest view: the state of a quest the logs haven't shown whose quest needs the logs show as met; an estimate from the quest data, never a claim that the trader offers it. In tooltips, a row's line under its name and an answer row's line.</comment>

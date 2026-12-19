@@ -517,7 +517,8 @@ public static class QuestAnswers
             var gates = QuestList.PlayerGates(data, task);
             if (unmet.Count > 0 || (stateNeed || afterThis) && gates.Count > 0)
                 return SessionTexts.QuestViewGates(list: QuestList.List(unmet.Concat(gates)));
-            if (stateNeed)
+            // A story quest the logs can't follow gets no estimate of whether it could start (§3, *Honest states*).
+            if (stateNeed || mark == QuestMark.Story)
                 return null;
             if (afterThis)
                 return SessionTexts.QuestViewCouldStartAfter;

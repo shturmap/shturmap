@@ -540,7 +540,9 @@ internal sealed partial class QuestRows : Grid
             _trader.Visibility = showTrader ? Visibility.Visible : Visibility.Collapsed;
             if (showTrader)
             {
+                // A story step's is the Story book, as its details' head has it (§7).
                 _trader.TraderId = row.TraderId;
+                _trader.Glyph = row.Story ? "\uE736" : null;
                 _trader.Title = row.TraderName;
             }
             AutomationProperties.SetName(this, SpokenName(row));

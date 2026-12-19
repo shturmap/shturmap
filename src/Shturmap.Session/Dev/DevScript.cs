@@ -157,6 +157,7 @@ public static class DevScript
         "show" or "plan" or "esc" => step.Args.Count <= 1,
         "choose" or "card" or "tile" or "focus" => step.Args.Count >= 2,
         "search" or "trader" => true,
+        "story" => step.Args.Count == 1,
         "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "couldstart" or "done" or "kappa",
         "map" => step.Args.Count >= 2,
         "filters" or "answer" => step.Args.Count == 2 && step.Arg(1).Equals("clear", StringComparison.OrdinalIgnoreCase),
@@ -563,7 +564,7 @@ public static class DevScript
             }
             if (verb == "quests" && !QuestsReads(step))
             {
-                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], "
+                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, "
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
                     + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal or picture <n>|close");
                 continue;

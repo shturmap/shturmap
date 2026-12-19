@@ -303,7 +303,7 @@ public sealed partial class MainWindow
             UpdateQuests(s, fromPlayer: true);
         else
             SetQuests(true, how);
-        var group = data.Tasks[questId].Trader is { } trader ? Session.QuestList.TraderGroup(trader) : null;
+        var group = Session.QuestList.GroupOf(data.Tasks[questId]);
         // Its row: the ordinary group's, or the answer's where the quest stands in it; without one, the details' scroller.
         if (QuestListRows.RowOf(questId, answer ? null : group) is { } row)
         {
@@ -516,22 +516,46 @@ public sealed partial class MainWindow
     // ---- the fixed part: the trader strip as a filter, the chips, the goals ----
 
     // The strip as Plan's: a portrait per trader with active quests and their count; here a click shows only that
-    // trader's quests (the portrait held), another click or portrait lifts or moves it (§3).
+    // trader's quests (the portrait held), another click or portrait lifts or moves it (§3). Story chapters and steps
+    // count for no trader, and after the portraits the Story button, where the data holds them, shows only the Story group
+    // in the same slot: a cell as wide as a portrait's, its book glyph as large, held as a portrait is.
     private void ShowQuestStrip(SessionSnapshot s)
     {
         if (s.Data is not { } data)
         {
             ViewModel.QuestTraders = [];
+            QuestStoryButton.Visibility = Visibility.Collapsed;
+            QuestStrip.Visibility = Visibility.Collapsed;
             return;
         }
-        var strip = TraderFocus.Strip(ActiveByTrader(s), data.Traders.Keys.ToList(), _questFilter.Trader);
-        var cells = TraderStrip.Layout(strip.Count, StripWidth(), TwoDigits());
+        var story = Session.QuestList.HasStory(data);
+        var storyHeld = _questFilter.Trader == QuestFilter.Story;
+        var active = ActiveByTrader(s).Where(q => data.Tasks.GetValueOrDefault(q.QuestId)?.Story is null);
+        var strip = TraderFocus.Strip(active, data.Traders.Keys.ToList(), storyHeld ? null : _questFilter.Trader);
+        var cells = TraderStrip.Layout(strip.Count + (story ? 1 : 0), StripWidth(), TwoDigits());
         var chips = strip
             .Select((t, i) => new TraderChip(t.TraderId, t.Count.ToString(UiLanguage.Culture), t.Quests,
                 ViewTexts.QuestsTraderTip(trader: data.TraderName(t.TraderId) is { Length: > 0 } name ? name : t.TraderId),
-                t.TraderId == _questFilter.Trader, cells, i == strip.Count - 1))
+                t.TraderId == _questFilter.Trader, cells, !story && i == strip.Count - 1))
             .ToList();
         ViewModel.QuestTraders = RowLists.Keep(ViewModel.QuestTraders, chips, TraderChip.Same);
+        QuestStoryButton.Visibility = story ? Visibility.Visible : Visibility.Collapsed;
+        QuestStrip.Visibility = story || chips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (!story)
+            return;
+        QuestStoryButton.Width = cells.Width;
+        QuestStoryGlyph.Size = cells.Portrait;
+        QuestStoryGlyph.Held = storyHeld;
+        ToolTipService.SetToolTip(QuestStoryButton, ViewTexts.QuestsStoryTip);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(QuestStoryButton, SessionTexts.QuestViewStory);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(QuestStoryButton, HeldStatus(storyHeld));
+    }
+
+    // The Story button: only the Story group, in the trader's slot; another click shows all again (§3).
+    private void OnQuestStoryClick(object sender, RoutedEventArgs e)
+    {
+        Study.Ui("quests.story");
+        SetQuestFilter(_questFilter.WithTrader(QuestFilter.Story));
     }
 
     private void OnQuestTraderClick(object sender, RoutedEventArgs e)

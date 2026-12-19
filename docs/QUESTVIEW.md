@@ -163,7 +163,15 @@ The rail keeps its 384 DIP width. From the top:
   give no quest either state; `Could start` takes the place of `Available` (owner, 2026-12-18), and `Locked` has no
   rule.
   *(Build ruling, 2026-12-18)*: story chapters and quests known only to the wiki have no data before the corrections
-  file (§11): the `Story` button, group and honest words appear only when the data holds such quests, none yet.
+  file (§11): the `Story` button, group and honest words appear only when the data holds such quests. The corrections
+  file now adds the story chapters and their steps (2026-12-19); quests known only to the wiki still have none.
+  *(Build rulings, 2026-12-19, story)*: a quest the corrections file marks as story is a story quest whatever trader id
+  it names, chapter or step: it stands in the Story group only, counts for no trader (no portrait figure, group, head
+  count or catalogue trader; a trader only story steps name is none), and the Story button shows only the Story group,
+  Active included. The button is a strip cell as wide as a portrait's, its book glyph at the portrait's size, held as a
+  portrait is; `Story` is its accessible name, `Story chapters` its tooltip. The catalogue's quest count takes every
+  quest, story ones included. A story quest the logs haven't shown has the honest words; one they show (or imply done)
+  keeps that state. The search finds a step by its shown name and every story quest by `Story`.
 - **Could start** (owner, 2026-12-18): a quest the logs have not shown whose quest needs are all met by the states
   the logs show (each need's accepted statuses, §5). Level and loyalty never decide it: Shturmap knows neither the
   player's level nor loyalty and asks for neither (owner, 2026-12-18), so the row names them (`Could start · needs
@@ -189,8 +197,10 @@ The rail keeps its 384 DIP width. From the top:
      ruling)*; the `Active` chip stays;
   4. `Story`: story chapters, which belong to no trader (owner, 2026-12-12; approved from the mock-up);
      **A story step's name** (owner, 2026-12-18): `{chapter} · part {number}`, the chapter's name and the step's
-     1-based place in the chapter's list of steps, wherever a step shows: SPT's texts name 2 of the 189 steps. Nothing
-     shows a step yet;
+     1-based place in the chapter's list of steps, wherever a step shows: SPT's texts name 2 of the 189 steps.
+     *(Build ruling, 2026-12-19)*: each chapter in catalogue order, its steps after it in its own order; a step no
+     chapter in the data lists comes last, by its own name. Its rows and the Active shortcut show `Story` in the
+     trader's place, the book glyph for the portrait;
   5. one group per trader in the strip's order, head `{trader} · {done} of {count} done`, plus ` · {n} can't follow`
      where it has quests the logs can't follow (those stay out of both counts). Rows by level.
      **Level order keeps quest lines together** (owner, 2026-12-18): a row sorts by its quest's level where the data
@@ -404,8 +414,8 @@ halfway, at least 12 DIP out. A line to or from the chosen quest: `Amber`,
   fill, as a row; the keyboard's ring is the app's focus visual. A web's tiles all take the height its tallest needs
   (§1, *Content fit*), never less than 56 DIP, measured at the text size in use, a new tile as one already shown, and
   measured again when the text size changes.
-- *Honest words*: none yet, as in the list (§3's build ruling): the data holds no story chapter or wiki-only quest
-  before the corrections file, so tiles are 56 DIP and the 104 DIP height comes with those quests.
+- *Honest words*: a story quest's stand on a line of their own under its words, the tile as tall as it then needs
+  (§1, *Content fit*) *(build ruling, 2026-12-19)*; quests known only to the wiki have none yet (§3's build ruling).
 - *`+ {n} more`*: its words 12 DIP `Muted`, 8 DIP in from the left, in a 4 + 3 DIP dash.
 - *Scrolling*: another quest, or a new size of the web's place, brings the chosen quest to the middle as §5 says; a
   live update (states from the log, the search lighting tiles) keeps where the web stood, within its new extent. The
@@ -450,6 +460,9 @@ quests; level, loyalty and standing stand on its rows as facts.
   lacks (§11), so this answer is built after that file. The story step, loyalty levels and item stand on the rows
   they belong to; where the wiki and the game's data differ on a link, the answer shows the wiki's and marks it
   "Sources differ".
+  *(Build ruling, 2026-12-19)*: a story step a quest needs stands in the answer as a row like any need, by its step's
+  name, `Story` in the trader's place and the honest words for its state; it gets no `Could start` line, only the
+  quest needs it has unmet.
 - **What a quest opens**: the quests that need it, `Direct follow-ups` first, each with what else it still needs
   once the chosen quest is done; the later ones are counted and folded, `Show {n} later quests` / `Hide later
   quests`.
@@ -605,7 +618,7 @@ The chosen quest, in the details column, padding 12 × 16, scrolling inside. In 
    the game log, {date}`, `Done · from the game log, {date}`, `Could start · start it at {trader}`, `Not seen yet ·
    needs {quest}, {quest}` (the unmet ones) or `Not seen yet · needs level {n}` (owner, 2026-12-18), or the honest
    words. Under the head, `What do I still need?` and `What does it open?` (§6). For a story chapter
-   `Story` stands for the trader. State provenance remains the quest card's: log completion has its observed day;
+   `Story` stands for the trader; a step's too, its trader id left out as in the list *(build ruling, 2026-12-19)*. State provenance remains the quest card's: log completion has its observed day;
    implied completion says `Done · because {quest} needs it` (today's `QuestStateImplied`), with no invented log
    source or date. A failed quest keeps `Failed · from the game log, {date}` (today's `QuestLost` and source text).
    These provenance rules also hold for a pinned quest in a raid.
@@ -1062,7 +1075,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | details, under the name | {trader} · from level {playerLevel} · loyalty {loyaltyLevel} · needed for Kappa · needed for Lightkeeper |
 | details, state lines | Active · from the game log, {date} (today's) · Done · from the game log, {date} · Done · because {quest} needs it (reuse today's implied source) · Failed · from the game log, {date} (reuse today's failure/source) · Could start · start it at {trader} · Not seen yet · needs {quests} · Not seen yet · needs level {playerLevel} |
 | details, a story chapter's trader | Story |
-| a story step's name (planned, `QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
+| a story step's name (`QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
 | details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} · Its needs and gates are in the answer list. |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |

@@ -50,6 +50,12 @@ public sealed partial class MainWindow
                 else
                     return $"quests trader {arg}: no trader by that name";
                 break;
+            case "story":
+                // The Story button clicked (docs/QUESTVIEW.md §3): only the Story group; again, all.
+                if (!QuestStoryButton.IsLoaded || QuestStoryButton.Visibility != Visibility.Visible)
+                    return "quests story: no Story button (the data holds no story quests)";
+                OnQuestStoryClick(QuestStoryButton, new RoutedEventArgs());
+                break;
             case "scroll":
                 DevScrollTo(QuestListRows.Scroll, arg);
                 break;
