@@ -227,9 +227,11 @@ states, the details of a quest in each state, the web around a quest (since slic
 for the place, a deep line scrolled, a tile focused, the search lighting tiles; since slice 3: Could start, the map
 menu, Clear filters, two quests of one name, a search with no match, the answers straight, branching with a state need
 and routes, what a quest opens with its later and done quests, Kappa's graph and one quest left, an unlock's answer, a
-search during an answer and Esc clearing it), the chips and the trader filter, the
+search during an answer and Clear answer clearing it), the chips and the trader filter, the
 search with its unlocks, a layout from the log waiting for the pointer, the view's memory, a quest card's IN THE QUEST WEB →, Esc, a stash screenshot's
-desk over the view and a raid taking the window.
+desk over the view and a raid taking the window. `quest-view-keys` (2026-12-19) the quest view's focus and Esc: a
+picture shown larger and closed by Esc, the pictures loading under a picture's focus, Esc on a focused tile clearing an
+answer, a quest card's IN THE QUEST WEB → while an answer shows (the quest in it and not), and Esc leaving for Plan.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for
   instance `tour end` (a `--dev-view` session starts as a first start: the tour opens by itself, and Follow my position

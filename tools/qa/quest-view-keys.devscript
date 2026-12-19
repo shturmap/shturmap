@@ -1,0 +1,72 @@
+# QA replay of the quest view's focus and Esc out of a raid (docs/QUESTVIEW.md §2, §4, §6, §7, §10; drafted in the UI QA
+# pass of the raid's layout A, 2026-12-19): a picture shown larger and closed by Esc, the focus back on its picture; the
+# pictures loading under that focus, which goes to the details' scroller; Esc on a focused tile clearing an answer; a
+# quest card's IN THE QUEST WEB → while an answer shows, with the quest in the answer and not; Esc leaving for Plan. The
+# quests are tarkov.dev's, by their ids; the briefs and pictures are made up and drawn by the app (wiki demo). How to run
+# it, and what each still must show: quest-view-keys.md beside this file. Times are in seconds.
+
+tour end
+map customs
+wait 7
+quest start 597a0f5686f774273b74f676
+wait 5
+quests show
+wait 2
+
+# Chemical - Part 4's first picture shown larger (picture-open); Esc closes it, the focus back on the picture
+# (picture-esc); the pictures loading meanwhile: the focus on the details' scroller, the details where they stood
+# (loading-focus).
+wiki demo active
+quests choose 597a0f5686f774273b74f676
+wait 1
+quests picture 1
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\picture-open
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\picture-esc
+wiki pictures loading
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\loading-focus
+wiki pictures shown
+wait 1
+
+# Its needs asked, a tile focused (answer-tile-focus); Esc there clears the answer (answer-esc).
+quests ask needs 597a0f5686f774273b74f676
+wait 1
+quests focus 597a0f5686f774273b74f676
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\answer-tile-focus
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\answer-esc
+
+# A card's IN THE QUEST WEB → while an answer shows (§2, build ruling 2026-12-19): asked about Chemical - Part 4, its
+# row in the answer focused (card-answer-row); asked about Debut, which doesn't need it, the details' scroller focused
+# (card-answer-details). The answer stays both times.
+quests ask needs 597a0f5686f774273b74f676
+wait 1
+quests plan
+wait 1
+show chemical-part-4
+wait 1
+quests card 597a0f5686f774273b74f676
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\card-answer-row
+quests ask needs 5936d90786f7742b1420ba5b
+wait 1
+quests plan
+wait 1
+show chemical-part-4
+wait 1
+quests card 597a0f5686f774273b74f676
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\card-answer-details
+
+# Esc with the focus on the details clears the answer; Esc again leaves for Plan, the focus on the MAP list (view-esc).
+quests esc
+wait 1
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view-keys\view-esc
+exit
