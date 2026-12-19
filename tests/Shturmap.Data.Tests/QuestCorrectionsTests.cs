@@ -183,7 +183,9 @@ public sealed class QuestCorrectionsTests
                             ? value![0]!.GetValue<string>() : value!.GetValue<string>());
             Check(fact);
         }
-        // Added quests (story chapters and steps): game ids, short classes, zone ids and a short proper name.
+        // Added quests (story chapters and steps): game ids, short classes, zone ids and a short proper name. The game's
+        // own names and zone ids may hold quotes and a point inside a word ("5.Didn't_Escape_lighthouse"), never a
+        // sentence's end.
         foreach (var quest in file.Quests)
         {
             Assert.Matches("^[0-9a-f]{24}$", quest["id"]!.GetValue<string>());
@@ -199,7 +201,7 @@ public sealed class QuestCorrectionsTests
             {
                 Assert.True(text.Length <= 60);
                 Assert.DoesNotMatch(@"[.!?](?:\s|$)|[\r\n]|\d{4}-\d{2}-\d{2}", text);
-                Assert.Matches(@"^[0-9a-f]{24}$|^[A-Za-z0-9_' :\-]*$", text);
+                Assert.Matches(@"^[0-9a-f]{24}$|^[A-Za-z0-9_' :\-"".]*$", text);
             }
         }
         static void Check(JsonNode? node)

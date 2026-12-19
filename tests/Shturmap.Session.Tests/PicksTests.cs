@@ -255,7 +255,9 @@ public class PicksTests
         var plans = Planning.Suggest(data, active);
         Assert.True(plans.Count > 1);
         var first = plans[0].Finish.Concat(plans[0].Progress).Select(q => q.QuestId).ToHashSet();
-        var pick = plans[^1].Finish.Concat(plans[^1].Progress).Select(q => q.QuestId).First(id => !first.Contains(id));
+        // From the lowest-ranked plan with a quest the first lacks: a late plan's quests may all lie on the first's map
+        // too (story steps on Shoreline and Terminal).
+        var pick = plans.Skip(1).Reverse().SelectMany(p => p.Finish.Concat(p.Progress)).Select(q => q.QuestId).First(id => !first.Contains(id));
 
         var picked = Planning.Suggest(data, active, new HashSet<string> { pick });
         Assert.Contains(pick, picked[0].Finish.Concat(picked[0].Progress).Select(q => q.QuestId));
