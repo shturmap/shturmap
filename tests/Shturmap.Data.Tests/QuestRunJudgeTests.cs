@@ -330,10 +330,18 @@ public sealed class QuestRunJudgeTests : IDisposable
         Assert.Throws<ArgumentException>(() => QuestRunJudge.Reask(_root, ["match|7001|unknown"]));
         Assert.Equal(1, QuestRunJudge.Reask(_root, [visit.Key], "the line is the next part's", new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
         var doubt = QuestRunJudge.ReadAnswers(answers)[^1];
-        Assert.Equal((QuestRunJudge.Person, "unsure", visit.InputHash), (doubt.Model, doubt.Word, doubt.InputHash));
+        // Its own source, not a person's answer: no person answered the question.
+        Assert.Equal((QuestRunJudge.ReaskSource, "unsure", visit.InputHash), (doubt.Model, doubt.Word, doubt.InputHash));
         var doubted = Run(from: new JudgementBook(QuestRunJudge.ReadAnswers(answers))).Book;
         Assert.Equal([visit.Key], doubted.Unsure.Select(j => j.Key));
         Assert.Equal("unsure", doubted.Ask(visit)!.Word);
+        // It counts without a check, as a person's answer does.
+        var checks = Path.Combine(_root, "checks.jsonl");
+        File.WriteAllLines(checks, [new JsonObject { ["model"] = "strong-model", ["type"] = QuestRunJudge.TypeOf(visit.Key), ["passed"] = true }.ToJsonString()]);
+        var manifest = new QuestRunManifest { Run = 2 };
+        manifest.Items.Add(new SourceItem("judgements", "answers", "h", "h", answers, DateTimeOffset.MinValue, 2));
+        manifest.Items.Add(new SourceItem("judgements", "checks", "c", "c", checks, DateTimeOffset.MinValue, 2));
+        Assert.Equal([visit.Key], Run(from: QuestRunJudge.Read(manifest)).Book.Unsure.Select(j => j.Key));
         // A later sure answer stands, the doubted one does not come back.
         var settled = Run(from: new JudgementBook([.. QuestRunJudge.ReadAnswers(answers), Answer(visit, C(8), "stronger-model")])).Book;
         Assert.Empty(settled.Unsure);

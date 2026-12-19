@@ -32,8 +32,8 @@ internal sealed record StaleKnown(string Key, string InputHash, string Answer, s
 
 /// <summary>The run's answers by key and input hash, and the questions it asked that no answer covers. Of several
 /// answers the last sure one stands, else the last: a sure answer of a stronger model supersedes an unsure one (owner,
-/// 2026-12-18; design §3). A person's unsure answer sets aside every answer before it (<c>judge reask</c>): the
-/// question is asked again.</summary>
+/// 2026-12-18; design §3). A person's unsure answer, or a doubt <c>judge reask</c> records, sets aside every answer
+/// before it: the question is asked again.</summary>
 internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 {
     private readonly Dictionary<(string, string), JudgementAnswer> _answers = answers
@@ -41,7 +41,7 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 
     private static JudgementAnswer Standing(List<JudgementAnswer> all)
     {
-        var counted = all[Math.Max(0, all.FindLastIndex(a => a.Model == QuestRunJudge.Person && a.Word == "unsure"))..];
+        var counted = all[Math.Max(0, all.FindLastIndex(a => a.Model is QuestRunJudge.Person or QuestRunJudge.ReaskSource && a.Word == "unsure"))..];
         return counted.LastOrDefault(a => a.Word != "unsure") ?? counted[^1];
     }
 
@@ -101,6 +101,10 @@ internal static class QuestRunJudge
     /// <see cref="Person"/>, and a person's answer always counts.</summary>
     public const string PlaceJudgement = "place", Person = "person";
 
+    /// <summary>The source of the unsure lines <c>judge reask</c> records: a person doubted the answers but answered
+    /// nothing. Such a line always counts, as a person's answer does.</summary>
+    public const string ReaskSource = "reask";
+
     /// <summary>The known questions the run chooses while no curated set exists.</summary>
     public const int KnownCount = 10;
 
@@ -155,7 +159,7 @@ internal static class QuestRunJudge
                 .Where(c => c["type"] is not null)
                 .GroupBy(c => (c["model"]?.GetValue<string>(), c["type"]!.GetValue<string>())).Where(g => g.Last()["passed"]?.GetValue<bool>() == true)
                 .Select(g => g.Key).ToHashSet();
-            answers = answers.Where(a => a.Model == Person || passed.Contains((a.Model, TypeOf(a.Key)))).ToList();
+            answers = answers.Where(a => a.Model is Person or ReaskSource || passed.Contains((a.Model, TypeOf(a.Key)))).ToList();
         }
         return new(answers);
     }
@@ -682,7 +686,7 @@ internal static class QuestRunJudge
         }.ToJsonString(Json)], new UTF8Encoding(false));
     }
 
-    /// <summary>A person doubts the sure answers of these keys: a person's unsure answer for each input the key has
+    /// <summary>A person doubts the sure answers of these keys: an unsure line of <see cref="ReaskSource"/> for each input the key has
     /// answers for, so the next run asks the question again (export --reask) and the next sure answer of a model that
     /// passed its check stands. Returns the lines written.</summary>
     public static int Reask(string root, IReadOnlyList<string> keys, string? why = null, DateTimeOffset? at = null)
@@ -698,7 +702,7 @@ internal static class QuestRunJudge
         var run = LatestRun(root);
         var when = (at ?? DateTimeOffset.UtcNow).ToString("O", CultureInfo.InvariantCulture);
         var lines = keys.Distinct(StringComparer.Ordinal).SelectMany(k => answers.Where(a => a.Key == k).Select(a => a.InputHash).Distinct(StringComparer.Ordinal)
-            .Select(h => new JudgementAnswer(k, h, JsonValue.Create("unsure"), reason, Person, run, when))).ToList();
+            .Select(h => new JudgementAnswer(k, h, JsonValue.Create("unsure"), reason, ReaskSource, run, when))).ToList();
         File.AppendAllLines(AnswersPath(root), lines.Select(l => JsonSerializer.Serialize(l, Json)), new UTF8Encoding(false));
         return lines.Count;
     }

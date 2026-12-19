@@ -1255,8 +1255,8 @@ quoting it anywhere new.
   count alone, to the objectives no line's words match, only where that leaves one line for one objective; the page's
   order decides nothing, and the rest are a model's questions. An unsure answer, or one from a model that
   fails the check, goes to the next stronger model before any person, and a sure answer of a model that passed
-  supersedes an earlier unsure one; a sure answer a person doubts is asked again (`judge reask`: a person's unsure
-  answer sets aside those before it; build ruling, 2026-12-18); a person sees only what the strongest model still cannot settle (owner,
+  supersedes an earlier unsure one; a sure answer a person doubts is asked again (`judge reask`: an unsure line of
+  its own source, `reask`, since no person answered, sets aside those before it; build ruling, 2026-12-18); a person sees only what the strongest model still cannot settle (owner,
   2026-12-18). Brief and picture checks are weak, so a person reviews 20 random sure answers of each
   model whose answers of those types were imported; more than two wrong supersede all of that model's answers of the
   type (`judge supersede`, a failed check line for the model and type), and their questions go to the next model
