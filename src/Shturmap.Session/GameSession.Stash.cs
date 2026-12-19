@@ -320,6 +320,12 @@ public sealed partial class GameSession
             log = log with { Desk = run!.Change };
         if (menu.Tasks is { } page)
             return log with { Tasks = TakeTasks(page, seen.CreatedAt, ms) };
+        // A story chapter screen (docs/QUESTVIEW.md §19): its chapter's record and notice; no reader is registered yet.
+        if (menu.Story is { } story)
+        {
+            TakeStory(story, seen.CreatedAt);
+            return log;
+        }
         if (menu.Desk is { } desk && !takenEarly)
         {
             log = log with { Desk = TakeDesk(desk, desk.Ms) };

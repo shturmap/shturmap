@@ -18,7 +18,16 @@ public sealed record SessionNotice(string Text, TimeSpan Duration, bool OffersRe
     /// which had it too, gone 2026-10-27; settings' CLEAR THE DESK, 2026-11-01): what <see cref="GameSession.UndoDeskAsync"/>
     /// takes; null for every other notice.</summary>
     public DeskUndoOffer? Undo { get; init; }
+
+    /// <summary>The notice offers UNDO for a story chapter's reading (docs/QUESTVIEW.md §19): what
+    /// <see cref="GameSession.UndoStoryAsync"/> takes; null for every other notice.</summary>
+    public StoryUndoOffer? StoryUndo { get; init; }
 }
+
+/// <summary>A story chapter's reading, as its notice offers to take it back (docs/QUESTVIEW.md §19): the chapter's record
+/// before it put back while no other reading of that chapter came.</summary>
+/// <param name="Id">Which reading: <see cref="GameSession.UndoStoryAsync"/> takes it back while it is the one held.</param>
+public sealed record StoryUndoOffer(int Id);
 
 /// <summary>
 /// The desk's page a new page after a raid or settings' CLEAR THE DESK took away, as its notice offers it back (owner,
@@ -274,6 +283,10 @@ public sealed record SessionSnapshot
     public ItemSources? Sources { get; init; }
 
     public IReadOnlyDictionary<string, QuestStatus> Quests { get; init; } = new Dictionary<string, QuestStatus>();
+
+    /// <summary>The story chapters' progress from the player's screenshots (docs/QUESTVIEW.md §19); the story parts read as
+    /// done are done in <see cref="Quests"/> too.</summary>
+    public StoryView Story { get; init; } = StoryView.None;
 
     public MapContent? Content { get; init; }
 

@@ -103,7 +103,21 @@
           </Button>
           <TextBlock Text="{x:Bind Details.Facts, Mode=OneWay}" Style="{StaticResource NoteText}" />
           <TextBlock Text="{x:Bind local:Caps.Of(Details.State), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="11"
-                     Foreground="{x:Bind StateBrush(Details.Mark), Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                     Foreground="{x:Bind StateBrush(Details.Mark), Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0"
+                     Visibility="{x:Bind ShownIf(Details.State), Mode=OneWay}" />
+          <!-- A story quest's progress (§19): its chapter's line under the part's word; possibly out of date, in a block
+               behind a dotted 2 DIP Amber rule, as an answer's state need. -->
+          <TextBlock Text="{x:Bind StoryUnder(Details.Progress), Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
+                     Visibility="{x:Bind StoryUnderShown(Details.Progress), Mode=OneWay}" />
+          <Grid Margin="0,3,0,0" Visibility="{x:Bind StaleShown(Details.Progress), Mode=OneWay}">
+            <Line X1="1" Y1="0" X2="1" Y2="1" Stretch="Fill" Stroke="{StaticResource AmberBrush}" StrokeThickness="2" StrokeDashArray="1 1" HorizontalAlignment="Left" />
+            <StackPanel Padding="8,2,0,2">
+              <TextBlock Text="{x:Bind local:Caps.Of(StaleHead), Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Bind StaleLine(Details.Progress), Mode=OneWay}" FontSize="12" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap" />
+              <TextBlock Text="{x:Bind StaleDrift(Details.Progress), Mode=OneWay}" FontSize="12" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap"
+                         Visibility="{x:Bind StaleDriftShown(Details.Progress), Mode=OneWay}" />
+            </StackPanel>
+          </Grid>
         </StackPanel>
       </Grid>
 
@@ -155,6 +169,8 @@
             <DataTemplate x:DataType="controls:QuestPartItem">
               <StackPanel Spacing="4" Margin="0,0,0,10">
                 <ContentControl Content="{x:Bind Chip}" ContentTemplate="{StaticResource QuestChip}" IsTabStop="False" HorizontalAlignment="Left" />
+                <!-- The part's state from the player's screenshot, or Done (a later quest shows it) (§19). -->
+                <TextBlock Text="{x:Bind State}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind controls:QuestCard.ShownIf(State)}" />
                 <ItemsControl ItemsSource="{x:Bind Objectives}" ItemTemplate="{StaticResource ObjectiveRow}" IsTabStop="False" />
                 <TextBlock Text="{x:Bind Unseen}" Style="{StaticResource NoteText}" Visibility="{x:Bind controls:QuestCard.ShownIf(Unseen)}" />
               </StackPanel>

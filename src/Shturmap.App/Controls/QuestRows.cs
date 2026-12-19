@@ -167,6 +167,9 @@ internal sealed partial class QuestRows : Grid
         foreach (var group in view.Groups)
         {
             keys.Add("head:" + group.Id);
+            // The Story group's how-to under its head (docs/QUESTVIEW.md §19).
+            if (group.Note is not null)
+                keys.Add("howto:" + group.Id);
             keys.AddRange(group.Rows.Select(r => RowKey(group.Id, r.QuestId)));
         }
         if (view.MapNote)
@@ -310,6 +313,8 @@ internal sealed partial class QuestRows : Grid
     {
         if (key is "line" or "empty" or "nothing" or "mapnote" || key.StartsWith("note:", StringComparison.Ordinal))
             return new TextBlock { Tag = key, Style = StyleOf("NoteText"), Margin = new Thickness(0, key is "line" or "nothing" ? 14 : 12, 0, 0) };
+        if (key.StartsWith("howto:", StringComparison.Ordinal))
+            return new TextBlock { Tag = key, Style = StyleOf("NoteText"), Foreground = Brush("MutedBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
         if (key == "later")
         {
             var later = new Button
@@ -385,6 +390,7 @@ internal sealed partial class QuestRows : Grid
             foreach (var group in view.Groups)
             {
                 Set("head:" + group.Id, e => ((TextBlock)e).Text = Caps.Of(group.Head));
+                Set("howto:" + group.Id, e => ((TextBlock)e).Text = group.Note ?? "");
                 foreach (var row in group.Rows)
                     Set(RowKey(group.Id, row.QuestId), e => ((QuestRowButton)e).Fill(row, row.QuestId == chosen, group.Id == QuestList.ActiveGroup, null));
             }
@@ -420,7 +426,7 @@ internal sealed partial class QuestRows : Grid
     /// </summary>
     internal static string SpokenName(QuestRow row)
     {
-        var state = QuestList.StateWord(row.Mark);
+        var state = QuestList.StateWord(row);
         var said = new List<string>
         {
             row.Level > 0
@@ -602,11 +608,17 @@ internal sealed partial class QuestRows : Grid
 
         // The lines under the name: a list row's notes (11, Muted); an answer row's meta (11, Muted), Longest chain (11
         // semibold, Amber), its gates (11, Ink) and each need the logs can't show, behind a dotted 2 DIP Amber rule:
-        // STATE NEED and its sentence (§6). Made again only when their words change.
+        // STATE NEED and its sentence (§6). A story quest's progress possibly out of date stands behind the same rule:
+        // POSSIBLY OUT OF DATE, its chapter's line and the drift's sentence (§19); a list's step under its open chapter
+        // leaves it to the chapter's row. Made again only when their words change.
         private void FillLines(QuestRow row, QuestAnswerRow? answer)
         {
-            var words = answer is null ? string.Join("\n", row.Notes)
-                : string.Join("\n", new[] { answer.Meta, answer.OnChain ? "chain" : "", answer.Gates ?? "" }.Concat(answer.StateNeeds)) + Core.UiLanguage.Code;
+            var progress = row.Progress;
+            var stale = progress is { Stale: true } && (answer is not null || row.Chapter is null) ? progress : null;
+            var under = answer is not null ? progress?.Under : null;
+            var words = (answer is null ? string.Join("\n", row.Notes)
+                : string.Join("\n", new[] { answer.Meta, answer.OnChain ? "chain" : "", answer.Gates ?? "" }.Concat(answer.StateNeeds)) + Core.UiLanguage.Code)
+                + "\n" + under + "\n" + stale?.Line + stale?.DriftLine;
             if (words == _linesOf)
                 return;
             _linesOf = words;
@@ -619,29 +631,39 @@ internal sealed partial class QuestRows : Grid
                 FontWeight = strong ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
                 TextWrapping = TextWrapping.Wrap,
             };
+            // A block behind a dotted 2 DIP Amber rule: its status words (StatusText, Amber), then its sentences (Ink).
+            FrameworkElement Block(string head, IEnumerable<string> sentences)
+            {
+                var rule = new Line { X1 = 1, Y1 = 0, X2 = 1, Y2 = 1, Stretch = Stretch.Fill, Stroke = Brush("AmberBrush"), StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 1, 1 }, HorizontalAlignment = HorizontalAlignment.Left };
+                var block = new StackPanel { Padding = new Thickness(8, 2, 0, 2) };
+                block.Children.Add(new TextBlock { Text = Caps.Of(head), Style = StyleOf("StatusText"), Foreground = Brush("AmberBrush"), HorizontalAlignment = HorizontalAlignment.Left });
+                foreach (var sentence in sentences)
+                    block.Children.Add(Words(sentence, "InkBrush"));
+                var frame = new Grid { Margin = new Thickness(0, 3, 0, 0) };
+                frame.Children.Add(rule);
+                frame.Children.Add(block);
+                return frame;
+            }
             if (answer is null)
             {
                 foreach (var note in row.Notes)
                     _lines.Children.Add(Words(note, "MutedBrush"));
+                if (stale is not null)
+                    _lines.Children.Add(Block(SessionTexts.StoryStale, new[] { stale.Line, stale.DriftLine }.OfType<string>()));
             }
             else
             {
                 _lines.Children.Add(Words(answer.Meta, "MutedBrush"));
+                if (under is not null)
+                    _lines.Children.Add(Words(under, "MutedBrush"));
+                if (stale is not null)
+                    _lines.Children.Add(Block(SessionTexts.StoryStale, new[] { stale.Line, stale.DriftLine }.OfType<string>()));
                 if (answer.OnChain)
                     _lines.Children.Add(Words(ViewTexts.QuestsLongestChain, "AmberBrush", strong: true));
                 if (answer.Gates is { } gates)
                     _lines.Children.Add(Words(gates, "InkBrush"));
                 foreach (var need in answer.StateNeeds)
-                {
-                    var rule = new Line { X1 = 1, Y1 = 0, X2 = 1, Y2 = 1, Stretch = Stretch.Fill, Stroke = Brush("AmberBrush"), StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 1, 1 }, HorizontalAlignment = HorizontalAlignment.Left };
-                    var block = new StackPanel { Padding = new Thickness(8, 2, 0, 2) };
-                    block.Children.Add(new TextBlock { Text = Caps.Of(ViewTexts.QuestsStateNeed), Style = StyleOf("StatusText"), Foreground = Brush("AmberBrush"), HorizontalAlignment = HorizontalAlignment.Left });
-                    block.Children.Add(Words(need, "InkBrush"));
-                    var frame = new Grid { Margin = new Thickness(0, 3, 0, 0) };
-                    frame.Children.Add(rule);
-                    frame.Children.Add(block);
-                    _lines.Children.Add(frame);
-                }
+                    _lines.Children.Add(Block(ViewTexts.QuestsStateNeed, [need]));
             }
             _lines.Visibility = _lines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         }

@@ -207,7 +207,8 @@ public sealed partial class MainWindow : Window
         {
             if (!_stopped)
                 ShowNotice(notice.Text, notice.Duration, notice.OffersReport,
-                    notice.Undo is { } offer ? new NoticeUndoAct(offer.Reading, () => _session.UndoDeskAsync(offer.Id)) : null);
+                    notice.Undo is { } offer ? new NoticeUndoAct(offer.Reading, () => _session.UndoDeskAsync(offer.Id))
+                    : notice.StoryUndo is { } story ? new NoticeUndoAct(null, () => _session.UndoStoryAsync(story.Id)) : null);
         });
         session.Cue += cue => DispatcherQueue.TryEnqueue(() =>
         {

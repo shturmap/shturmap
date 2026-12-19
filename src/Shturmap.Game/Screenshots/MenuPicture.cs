@@ -55,6 +55,10 @@ public static class MenuPicture
 /// stash desk's reading of the same picture (null when it wasn't asked for, or the picture went to the tasks).</summary>
 public sealed record MenuReading(TaskPage? Tasks, StashReading? Stash, DeskReading? Desk = null)
 {
+    /// <summary>The story chapter screen's reading, where the picture showed one (docs/QUESTVIEW.md §19); then the stash
+    /// reader never saw it.</summary>
+    public StoryChapterReading? Story { get; init; }
+
     /// <summary>What the readings saw on the way, for the readings log (<see cref="ReadingLog"/>); null from a reader that
     /// doesn't say (a test's).</summary>
     public MenuSeen? Seen { get; init; }
@@ -87,8 +91,10 @@ public sealed record MenuSeen(int Width, int Height)
 /// desk's layout pass looks first: a picture of the GEAR tab or the stash is read for the desk at once, its outline and
 /// regions handed over as they come and its whole reading before the Tasks check and the stash marks run (the desk 0.6 to
 /// 0.9 s sooner, measured 2026-11-03); any other picture goes to the Tasks check, then the stash marks, as before.
+/// A picture the tasks' reading didn't take goes to the story chapter screen's reader where one is registered (docs/QUESTVIEW.md
+/// §19's seam; none is until the owner's samples define the screen), and one it reads goes no further.
 /// </summary>
-public sealed class MenuScreenshotReader(TasksReader? tasks, StashReader? stash, DeskReader? desk = null)
+public sealed class MenuScreenshotReader(TasksReader? tasks, StashReader? stash, DeskReader? desk = null, IStoryChapterReader? story = null)
 {
     /// <summary>The language the item cells are read in, or null without a stash reader.</summary>
     public string? StashLanguage => stash?.LanguageTag;
@@ -140,6 +146,8 @@ public sealed class MenuScreenshotReader(TasksReader? tasks, StashReader? stash,
             if (page.Screen != TaskScreen.None)
                 return new MenuReading(page, null, deskReading?.Page is null ? null : deskReading) { Seen = seen };
         }
+        if (story is not null && await story.ReadAsync(picture, ct) is { } chapter)
+            return new MenuReading(null, null, deskReading?.Page is null ? null : deskReading) { Seen = seen, Story = chapter };
         // (The trading screen, whose cells say prices, not names, the desk's layout tells by itself: no page.)
         var stashReading = stash is not null && candidates.Count > 0 ? await stash.ReadAsync(picture, candidates, ct) : null;
         return new MenuReading(null, stashReading, deskReading) { Seen = seen };

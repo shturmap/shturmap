@@ -251,7 +251,7 @@ public sealed partial class MainWindow
             || before.Open != open || _questsList is null)
         {
             _questsMadeOf = madeOf;
-            _questsList = Session.QuestList.Build(data, s.Sources, s.Quests, _questFilter, _questOpenChapters);
+            _questsList = Session.QuestList.Build(data, s.Sources, s.Quests, _questFilter, _questOpenChapters, s.Story);
         }
         MakeAnswer(s);
         ShowGoals(_questsList);
@@ -381,7 +381,7 @@ public sealed partial class MainWindow
     // in from 6 DIP below while the last one's fade where they stood (§12).
     private void ShowQuestDetails(SessionSnapshot s, bool motion)
     {
-        if (s.Data is not { } data || _questChosen is not { } quest || Session.QuestList.Details(data, s.Sources, s.Quests, quest, s.Ticks) is not { } details)
+        if (s.Data is not { } data || _questChosen is not { } quest || Session.QuestList.Details(data, s.Sources, s.Quests, quest, s.Ticks, s.Story) is not { } details)
         {
             QuestDetailsHost.Children.Clear();
             _questDetails = null;
@@ -467,7 +467,7 @@ public sealed partial class MainWindow
         _questWebOf = madeOf;
         var another = _questWebChosen != quest;
         _questWebChosen = quest;
-        QuestWebPane.Show(Session.QuestWeb.Build(data, s.Quests, quest), matching, motion && another, centre: another);
+        QuestWebPane.Show(Session.QuestWeb.Build(data, s.Quests, quest, s.Story), matching, motion && another, centre: another);
     }
 
     /// <summary>

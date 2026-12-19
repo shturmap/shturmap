@@ -83,7 +83,8 @@ public static class QuestWeb
     private const int Back = 3, On = 2;
 
     /// <summary>The web around <paramref name="chosen"/>, or null where the data has no such quest.</summary>
-    public static QuestWebGraph? Build(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, string chosen)
+    /// <param name="story">The story chapters' progress from the player's screenshots: a story tile's state (§19).</param>
+    public static QuestWebGraph? Build(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, string chosen, StoryView? story = null)
     {
         if (!data.Tasks.ContainsKey(chosen))
             return null;
@@ -125,13 +126,13 @@ public static class QuestWeb
 
         QuestWebTile Tile(QuestRow row) => new(row, depth[row.QuestId],
             (data.Tasks[row.QuestId].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r, data.Tasks[row.QuestId])).ToList(),
-            QuestList.ByLevel(data, leads[row.QuestId].Select(id => QuestList.Row(data, quests, data.Tasks[id])))
+            QuestList.ByLevel(data, leads[row.QuestId].Select(id => QuestList.Row(data, quests, data.Tasks[id], story)))
                 .Select(r => new QuestLink(r.QuestId, r.Name, r.Kind, r.Mark)).ToList());
 
         // Within a depth, level order then the catalogue's (the list's order, §3).
         var columns = depth.GroupBy(d => d.Value).OrderBy(g => g.Key)
             .Select(g => new QuestWebColumnTiles(g.Key,
-                QuestList.ByLevel(data, data.Tasks.Values.Where(t => depth.GetValueOrDefault(t.Id, int.MinValue) == g.Key).Select(t => QuestList.Row(data, quests, t)))
+                QuestList.ByLevel(data, data.Tasks.Values.Where(t => depth.GetValueOrDefault(t.Id, int.MinValue) == g.Key).Select(t => QuestList.Row(data, quests, t, story)))
                     .Select(Tile).ToList()))
             .ToList();
         return new QuestWebGraph(chosen, columns);

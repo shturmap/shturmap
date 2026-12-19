@@ -1504,6 +1504,30 @@ the game wrote and updates that chapter. It never shows a story state as certain
   name and its parts to the corrections file's chapters and steps is the reader's, with its picture.
 - Story parts keep their names and numbering as §3 has them.
 
+**As built, the story's state** *(build rulings, 2026-12-19; slice E1, the reader still a seam)*:
+- *Kept*: `story.<mode>` is a setting in shturmap.db, per chapter the screenshot's time (UTC) and each part's state by
+  its step's id, with the record before it for Undo. A reading's part n is the chapter's n-th step; parts it lacks are
+  unread. A part kept from the record before (unread now) is dated by the new reading: a chapter has one time.
+- *The logs first*: a story quest the logs show (started, completed, failed, or done because a later quest shows it)
+  keeps the logs' state and carries no screenshot line; the chapter's details say `Done (a later quest shows it)` beside
+  such a part's chip. A part read as done is done everywhere, the Done mark and every count included; one read active or
+  not started has no state mark and is in no state chip or Active group, as an unknown part.
+- *Freshness*: a story-related log event includes a start, completion or failure of the chapter's own parts and of the
+  chapter itself. The raids are those whose end the logs show, live or read back at start, a load cancelled before its
+  raid not. With no raid since, the line possibly out of date is `From your screenshot · {age}`. `{age}` is the status
+  bar's form (`12 s`, `4 min`, `2 h`) and from a day on `{days} days`, since a reading stays up to 7 days.
+- *Where the line stands*: a chapter's row, folded or open, carries its line under its name; a part under its open
+  chapter only its state word. Elsewhere (an answer's row, a tile, the details' head) the part's word comes first: fresh,
+  the chapter's line under it in `Muted`; possibly out of date, the line in its block. An answer's meta names the part's
+  word, else the line, else `Possibly out of date`. A tile shows `POSSIBLY OUT OF DATE` behind its dotted rule over the
+  part's word or the line. The details' state line is the part's word or, fresh or not read, the chapter's line; a
+  chapter possibly out of date has its block alone. A chapter's parts each say their word under their chip.
+- *The notice*: one sentence per part that couldn't be read, on its second line. A story chapter screen goes to the
+  story reader after the Tasks check and before the stash marks; a picture it reads goes to no other reader. Its seam is
+  `IStoryChapterReader` in `StoryChapterReader.cs` (C#'s name for an interface).
+- *Not settled here*: the Kappa and Lightkeeper counts keep §3's honest rule (a story part not done stays out of both),
+  so a part read as done joins a count; whether an unknown part should count as not done instead is the owner's.
+
 ## 20. Texts of §15 to §19
 
 New English texts for the player, under §13's rules (English only while German is paused). Texts named as today's
