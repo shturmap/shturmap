@@ -124,6 +124,15 @@ public sealed class QuestCorrectionsTests
     }
 
     [Fact]
+    public void An_empty_prerequisite_list_is_silence_and_clears_no_needs()
+    {
+        var tasks = Tasks();
+        var result = QuestCorrections.Apply(tasks, FileOf(Entry("unlockedBy", new JsonArray())), GameMode.Pve);
+        Assert.Equal(Previous, Assert.Single(result.Tasks[Quest].TaskRequirements!).Task);
+        Assert.Equal("skipped", Assert.Single(result.Done).Status);
+    }
+
+    [Fact]
     public void Filling_a_silent_value_does_not_mark_a_dispute()
     {
         var tasks = Tasks();

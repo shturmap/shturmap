@@ -1287,7 +1287,10 @@ quoting it anywhere new.
   licence and lines, each with its text, section heading and anchor) and `pictures` (quest, objective and place ids,
   the quest page the picture is shown on, file title, file page, uploader, licence, caption where the wiki has one; a
   set's order is the file's), read by `QuestWiki`; a record without its source, file page, uploader or licence is left
-  out on its own, and never stops the facts from applying. The pictures come through the app's only client for the
+  out on its own, and never stops the facts from applying. A prerequisite correction with an empty list applies
+  nothing: an empty field is the wiki's silence, as the check run judges it, never evidence that a quest needs none
+  *(build ruling, 2026-12-19: applied, it emptied the Kappa quest's needs and with them Kappa's 1.0 set)*. The pictures
+  come through the app's only client for the
   wiki, `QuestPictureFetcher`, apart from `CachedHttp` (which keeps refusing the wiki): GET only, to `api.php`
   (imageinfo, 50 files a request) and to the wiki's own folder on its image host, no redirect followed, one request
   at a time and 1.1 s apart, with `CachedHttp.UserAgent`. A picture is kept in the shared cache's `wiki-pictures`
