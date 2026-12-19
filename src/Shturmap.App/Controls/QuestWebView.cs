@@ -152,8 +152,14 @@ internal sealed partial class QuestWebView : Grid
 
     // ---- the layout ----
 
+    // Each layout pass, so that one begun inside another (the size changing as the window's layout catches up) stops the
+    // outer one.
+    private readonly LayPasses _passes = new();
+    private int _pass;
+
     private void Lay(bool motion, bool centre)
     {
+        _pass = _passes.Begin();
         var (width, height) = (ActualWidth, ActualHeight);
         if (_goal is not null)
         {
@@ -300,6 +306,7 @@ internal sealed partial class QuestWebView : Grid
     private void Finish(List<string> order, HashSet<string> made, Dictionary<string, Point> before, Control? focused, FocusState focusState,
         double newX, double newY, bool motion)
     {
+        var pass = _pass;
         // What isn't shown any more leaves, fading where it stood (§12).
         var wanted = order.ToHashSet(StringComparer.Ordinal);
         foreach (var key in _shown.Keys.Where(k => !wanted.Contains(k)).ToList())
@@ -319,6 +326,9 @@ internal sealed partial class QuestWebView : Grid
 
         // The chosen quest scrolled into the middle where it must; a live update keeps where the web stood.
         _scroll.UpdateLayout();
+        // The web's size changed in that layout and it was laid out again at its new size: that pass did it all.
+        if (!_passes.Current(pass))
+            return;
         _scroll.ChangeView(newX, newY, null, disableAnimation: true);
         ShowFades(newX, newY);
 
