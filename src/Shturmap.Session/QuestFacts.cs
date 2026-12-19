@@ -26,7 +26,12 @@ internal sealed class QuestFacts
         LeadsTo = data.Tasks.Values
             .SelectMany(t => (t.TaskRequirements ?? []).Select(r => r.Task).Distinct(StringComparer.Ordinal).Select(need => (need, t.Id)))
             .ToLookup(x => x.need, x => x.Id, StringComparer.Ordinal);
-        Story = StoryList(data);
+        Chapters = data.Tasks.Values.Where(t => t.Story is { Chapter: null })
+            .ToDictionary(c => c.Id, c => (IReadOnlyList<string>)(c.Story!.Steps ?? [])
+                .Where(s => data.Tasks.GetValueOrDefault(s)?.Story?.Chapter == c.Id).Distinct(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+        ChapterOf = Chapters.SelectMany(c => c.Value.Select(step => (step, c.Key))).DistinctBy(x => x.step)
+            .ToDictionary(x => x.step, x => x.Key, StringComparer.Ordinal);
+        Story = StoryList(data, Chapters);
         var labels = TwinLabels(data);
         foreach (var (id, label) in StepLabels(data))
             labels[id] = label;
@@ -54,6 +59,12 @@ internal sealed class QuestFacts
     /// chapter's order, then any story quest no chapter lists, in catalogue order.</summary>
     public IReadOnlyList<string> Story { get; }
 
+    /// <summary>Each story chapter's steps in the data, in the chapter's order.</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Chapters { get; }
+
+    /// <summary>The chapter that lists a story step.</summary>
+    public IReadOnlyDictionary<string, string> ChapterOf { get; }
+
     /// <summary>The facts of a catalogue in the language in use.</summary>
     public static QuestFacts Of(GameData data)
     {
@@ -64,19 +75,15 @@ internal sealed class QuestFacts
         return facts;
     }
 
-    private static List<string> StoryList(GameData data)
+    private static List<string> StoryList(GameData data, IReadOnlyDictionary<string, IReadOnlyList<string>> chapters)
     {
         var order = new List<string>();
         var placed = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var chapter in data.Tasks.Values.Where(t => t.Story is { Chapter: null }))
+        foreach (var (chapter, steps) in chapters)
         {
-            if (placed.Add(chapter.Id))
-                order.Add(chapter.Id);
-            foreach (var step in chapter.Story!.Steps ?? [])
-            {
-                if (data.Tasks.TryGetValue(step, out var task) && task.Story is not null && placed.Add(step))
-                    order.Add(step);
-            }
+            if (placed.Add(chapter))
+                order.Add(chapter);
+            order.AddRange(steps.Where(placed.Add));
         }
         order.AddRange(data.Tasks.Values.Where(t => t.Story is not null && placed.Add(t.Id)).Select(t => t.Id));
         return order;

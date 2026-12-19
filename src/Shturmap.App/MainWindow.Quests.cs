@@ -32,8 +32,11 @@ public sealed partial class MainWindow
     private string? _questChosen;
     private QuestFilter _questFilter = QuestFilter.None;
 
+    // The story chapters opened in the list; folded by default (§3's build ruling, 2026-12-19).
+    private readonly HashSet<string> _questOpenChapters = new(StringComparer.Ordinal);
+
     // What the list and the details were last made of, so a snapshot that changed none of it changes nothing.
-    private (GameData? Data, ItemSources? Sources, IReadOnlyDictionary<string, QuestStatus>? Quests, QuestFilter Filter, string Language)? _questsMadeOf;
+    private (GameData? Data, ItemSources? Sources, IReadOnlyDictionary<string, QuestStatus>? Quests, QuestFilter Filter, string Language, string Open)? _questsMadeOf;
     private QuestListView? _questsList;
     private QuestDetailsPane? _questDetails;
     private object? _questDetailsOf;
@@ -52,7 +55,8 @@ public sealed partial class MainWindow
 
     private void InstallQuests()
     {
-        QuestListRows.Chosen += quest => ChooseQuest(quest, "row");
+        QuestListRows.Chosen += OnQuestRowChosen;
+        QuestListRows.ChapterToggled += (chapter, open) => SetChapterOpen(chapter, open, "key");
         QuestListRows.UnlockAsked += unlock => Ask(QuestAsk.For(unlock), "unlock");
         QuestListRows.LaterToggled += ToggleLater;
         QuestWebPane.Chosen += quest => ChooseQuest(quest, "tile");
@@ -218,6 +222,7 @@ public sealed partial class MainWindow
             _questsMode = s.Mode;
             _questChosen = null;
             _questFilter = QuestFilter.None;
+            _questOpenChapters.Clear();
             QuestSearch.Text = "";
             QuestListRows.Scroll.ChangeView(null, 0, null, disableAnimation: true);
             _questsMadeOf = null;
@@ -231,17 +236,22 @@ public sealed partial class MainWindow
             return;
         _questChosen = Session.QuestList.Reconcile(_questChosen, data);
         _questFilter = Session.QuestList.ReconcileFilter(_questFilter, data);
+        // A story step chosen from anywhere opens its chapter (§3's build ruling, 2026-12-19).
+        if (_questChosen is { } chosen && Session.QuestList.ChapterOf(data, chosen) is { } chapter)
+            _questOpenChapters.Add(chapter);
         if (_questAsk is { } ask && !data.Tasks.ContainsKey(ask.QuestId))
             _questAsk = null;
         if (!_questsChosen)
             return;
         ShowQuestStrip(s);
-        var madeOf = (data, s.Sources, s.Quests, _questFilter, UiLanguage.Code);
+        var open = string.Join(' ', _questOpenChapters.Order(StringComparer.Ordinal));
+        var madeOf = (data, s.Sources, s.Quests, _questFilter, UiLanguage.Code, open);
         if (_questsMadeOf is not { } before || !ReferenceEquals(before.Data, data) || !ReferenceEquals(before.Sources, s.Sources)
-            || !ReferenceEquals(before.Quests, s.Quests) || !before.Filter.Equals(_questFilter) || before.Language != UiLanguage.Code || _questsList is null)
+            || !ReferenceEquals(before.Quests, s.Quests) || !before.Filter.Equals(_questFilter) || before.Language != UiLanguage.Code
+            || before.Open != open || _questsList is null)
         {
             _questsMadeOf = madeOf;
-            _questsList = Session.QuestList.Build(data, s.Sources, s.Quests, _questFilter);
+            _questsList = Session.QuestList.Build(data, s.Sources, s.Quests, _questFilter, _questOpenChapters);
         }
         MakeAnswer(s);
         ShowGoals(_questsList);
@@ -284,6 +294,46 @@ public sealed partial class MainWindow
         _questChosen = questId;
         if (_snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
+    }
+
+    /// <summary>
+    /// A row clicked, Enter or Space (§3): its quest chosen. A story chapter's row also opens it; on the chosen chapter's
+    /// open row it closes it again (build ruling, 2026-12-19).
+    /// </summary>
+    private void OnQuestRowChosen(string questId)
+    {
+        if (_snapshot?.Data?.Tasks.GetValueOrDefault(questId)?.Story is { Chapter: null })
+        {
+            if (!_questOpenChapters.Contains(questId))
+                _questOpenChapters.Add(questId);
+            else if (_questChosen == questId)
+                _questOpenChapters.Remove(questId);
+        }
+        ChooseQuest(questId, "row");
+    }
+
+    /// <summary>
+    /// A story chapter opened or closed (Right and Left on its row, Left on a step's): closing it while one of its steps
+    /// is chosen chooses the chapter, its row then keeping the keyboard's focus (build ruling, 2026-12-19).
+    /// </summary>
+    private void SetChapterOpen(string chapter, bool open, string how)
+    {
+        if (_snapshot is not { Data: { } data } s || data.Tasks.GetValueOrDefault(chapter)?.Story is not { Chapter: null })
+            return;
+        Study.Ui(open ? "quests.chapter.open" : "quests.chapter.close", ("quest", chapter), ("how", how));
+        if (open)
+            _questOpenChapters.Add(chapter);
+        else
+        {
+            _questOpenChapters.Remove(chapter);
+            if (_questChosen is { } chosen && Session.QuestList.ChapterOf(data, chosen) == chapter)
+                _questChosen = chapter;
+        }
+        if (!_questsChosen)
+            return;
+        UpdateQuests(s, fromPlayer: true);
+        if (!open && how == "key" && QuestListRows.RowOf(chapter, Session.QuestList.StoryGroup) is { } row)
+            row.Focus(FocusState.Keyboard);
     }
 
     /// <summary>A quest card's link (§2): the view with its quest chosen, the filters that would hide it cleared, its row
@@ -530,8 +580,7 @@ public sealed partial class MainWindow
         }
         var story = Session.QuestList.HasStory(data);
         var storyHeld = _questFilter.Trader == QuestFilter.Story;
-        var active = ActiveByTrader(s).Where(q => data.Tasks.GetValueOrDefault(q.QuestId)?.Story is null);
-        var strip = TraderFocus.Strip(active, data.Traders.Keys.ToList(), storyHeld ? null : _questFilter.Trader);
+        var strip = TraderFocus.Strip(ActiveByTrader(s), data.Traders.Keys.ToList(), storyHeld ? null : _questFilter.Trader);
         var cells = TraderStrip.Layout(strip.Count + (story ? 1 : 0), StripWidth(), TwoDigits());
         var chips = strip
             .Select((t, i) => new TraderChip(t.TraderId, t.Count.ToString(UiLanguage.Culture), t.Quests,

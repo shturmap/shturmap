@@ -948,6 +948,14 @@
     <value>{chapter} · part {number}</value>
     <comment>Quest view: a story step's name wherever it shows. {chapter}: the story chapter's name, from the game data. {number}: the step's place in the chapter, from 1.</comment>
   </data>
+  <data name="QuestViewStorySteps" xml:space="preserve">
+    <value>{count, plural, one {# step} other {# steps}}</value>
+    <comment>Quest view: under a story chapter's name in the list, how many steps it has; a click on the chapter shows them. {count}: the number of steps.</comment>
+  </data>
+  <data name="QuestViewEarlierStep" xml:space="preserve">
+    <value>an earlier story step</value>
+    <comment>Quest view: names a story step the game data lacks, where a story step needs it (a need chip in the details, an answer's line "Needs an earlier story step done"). Lower case: it stands inside sentences.</comment>
+  </data>
   <data name="QuestViewCouldStart" xml:space="preserve">
     <value>Could start</value>
     <comment>Quest view: the state of a quest the logs haven't shown whose quest needs the logs show as met; an estimate from the quest data, never a claim that the trader offers it. In tooltips, a row's line under its name and an answer row's line.</comment>

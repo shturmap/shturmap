@@ -101,6 +101,16 @@ public sealed record QuestRow(string QuestId, string Name, ObjectiveKind Kind, s
     /// <summary>A story chapter or step: in the Story group, never a trader's, whatever trader the data names (§3).</summary>
     public bool Story { get; init; }
 
+    /// <summary>A story chapter's row in the Story group: how many steps it holds (its "15 steps" line), 0 for any other
+    /// row.</summary>
+    public int Steps { get; init; }
+
+    /// <summary>A chapter's row: its steps stand under it.</summary>
+    public bool Open { get; init; }
+
+    /// <summary>A step standing under its open chapter in the Story group: that chapter's id.</summary>
+    public string? Chapter { get; init; }
+
     /// <summary>Counted done because a later quest that needs it completed is done or active, though the log shows it
     /// active or not seen (an answer's row, build ruling, 2026-12-18).</summary>
     public bool DoneByLater { get; init; }
@@ -113,7 +123,7 @@ public sealed record QuestRow(string QuestId, string Name, ObjectiveKind Kind, s
     public bool Equals(QuestRow? other) =>
         other is not null && QuestId == other.QuestId && Name == other.Name && Kind == other.Kind && TraderId == other.TraderId
         && TraderName == other.TraderName && Level == other.Level && Mark == other.Mark && Kappa == other.Kappa && Lightkeeper == other.Lightkeeper
-        && DoneByLater == other.DoneByLater && Story == other.Story
+        && DoneByLater == other.DoneByLater && Story == other.Story && Steps == other.Steps && Open == other.Open && Chapter == other.Chapter
         && Notes.SequenceEqual(other.Notes);
 
     public override int GetHashCode() => HashCode.Combine(QuestId, Name, Mark, Notes.Count);
@@ -239,7 +249,9 @@ public static class QuestList
     };
 
     /// <summary>The list with its filters, the search's unlocks and the goals' counts.</summary>
-    public static QuestListView Build(GameData data, ItemSources? sources, IReadOnlyDictionary<string, QuestStatus> quests, QuestFilter filter)
+    /// <param name="open">The story chapters the player opened (§3's build ruling, 2026-12-19: folded by default).</param>
+    public static QuestListView Build(GameData data, ItemSources? sources, IReadOnlyDictionary<string, QuestStatus> quests, QuestFilter filter,
+        IReadOnlySet<string>? open = null)
     {
         var pieces = Pieces(filter.Query);
         var unlocks = Unlocks(data, sources);
@@ -264,9 +276,9 @@ public static class QuestList
         List<QuestRow> active = filter.Trader == QuestFilter.Story ? [] : ByLevel(data, shown.Where(r => r.Mark == QuestMark.Active));
         if (active.Count > 0)
             groups.Add(new QuestGroup(ActiveGroup, SessionTexts.QuestViewActive, active));
-        // Story: each chapter with its steps after it, in the chapter's order; outside every trader's count (§3).
-        var story = QuestFacts.Of(data).Story.Select((id, i) => (id, i)).ToDictionary(x => x.id, x => x.i, StringComparer.Ordinal);
-        var storyRows = shown.Where(r => r.Story).OrderBy(r => story[r.QuestId]).ToList();
+        // Story: outside every trader's count (§3); its chapters folded (build ruling, 2026-12-19).
+        var storyRows = StoryRows(data, rows, shown, open,
+            narrowed: pieces.Count > 0 || filter.Chips.Count > 0 || filter.Map is not null);
         if (storyRows.Count > 0)
             groups.Add(new QuestGroup(StoryGroup, SessionTexts.QuestViewStory, storyRows));
         // One group per trader in the strip's order (tarkov.dev's), a trader the list doesn't know after them; its head
@@ -362,7 +374,7 @@ public static class QuestList
         if (QuestCards.Build(data, quests, questId, sources: sources, ticks: ticks) is not { } card)
             return null;
         var task = data.Tasks[questId];
-        var needs = (task.TaskRequirements ?? []).Select(r => Need(data, quests, r)).ToList();
+        var needs = (task.TaskRequirements ?? []).Select(r => Need(data, quests, r, task)).ToList();
         var opens = ByLevel(data, data.Tasks.Values.Where(t => t.TaskRequirements?.Any(r => r.Task == questId) == true).Select(t => Row(data, quests, t)))
             .Select(r => new QuestLink(r.QuestId, r.Name, r.Kind, r.Mark))
             .ToList();
@@ -483,6 +495,38 @@ public static class QuestList
 
     // A row of the list: a quest that could start names its level and trader gates under its name, and while a map is
     // chosen, how many of its objectives are there (§3).
+    /// <summary>
+    /// The Story group's rows (build ruling, 2026-12-19): each chapter folded to one row with its step count and the
+    /// honest words once; an open chapter's steps under it in its order, without the words again. A chapter stands where
+    /// it or a step of it is shown; while a search, a chip or a map narrows the list, a chapter with a step shown opens.
+    /// Story quests no chapter lists come last.
+    /// </summary>
+    private static List<QuestRow> StoryRows(GameData data, IReadOnlyList<QuestRow> rows, IReadOnlyList<QuestRow> shown, IReadOnlySet<string>? open,
+        bool narrowed)
+    {
+        var facts = QuestFacts.Of(data);
+        var all = rows.Where(r => r.Story).ToDictionary(r => r.QuestId, StringComparer.Ordinal);
+        var showing = shown.Where(r => r.Story).Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal);
+        var list = new List<QuestRow>();
+        foreach (var (chapter, steps) in facts.Chapters)
+        {
+            var stepsShown = steps.Where(showing.Contains).ToList();
+            if (!showing.Contains(chapter) && stepsShown.Count == 0)
+                continue;
+            var isOpen = open?.Contains(chapter) == true || narrowed && stepsShown.Count > 0;
+            var row = all[chapter];
+            list.Add(row with { Steps = steps.Count, Open = isOpen, Notes = [SessionTexts.QuestViewStorySteps(count: steps.Count), .. row.Notes] });
+            if (isOpen)
+                list.AddRange(stepsShown.Select(id => all[id] with { Chapter = chapter, Notes = all[id].Notes.Where(n => n != SessionTexts.QuestViewStoryHonest).ToList() }));
+        }
+        list.AddRange(facts.Story.Where(id => !facts.Chapters.ContainsKey(id) && !facts.ChapterOf.ContainsKey(id) && showing.Contains(id)).Select(id => all[id]));
+        return list;
+    }
+
+    /// <summary>The chapter that lists a story step, or null: a step chosen from elsewhere opens it (§3's build ruling,
+    /// 2026-12-19).</summary>
+    public static string? ChapterOf(GameData data, string questId) => QuestFacts.Of(data).ChapterOf.GetValueOrDefault(questId);
+
     private static QuestRow ListRow(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task, QuestFacts.MapGroup? map)
     {
         var row = Row(data, quests, task);
@@ -655,10 +699,10 @@ public static class QuestList
         return later;
     }
 
-    internal static QuestLink Need(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTaskRequirement requirement)
+    internal static QuestLink Need(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTaskRequirement requirement, ApiTask? of = null)
     {
         if (!data.Tasks.TryGetValue(requirement.Task, out var task))
-            return new QuestLink(requirement.Task, requirement.Task, ObjectiveKind.Trader, QuestMark.NotSeen, Known: false);
+            return new QuestLink(requirement.Task, MissingName(of, requirement.Task), ObjectiveKind.Trader, QuestMark.NotSeen, Known: false);
         var statuses = requirement.Status ?? [];
         var name = Label(data, task);
         // A need is the quest done unless it names other states: then they are alternatives, said in words (§5).
@@ -666,6 +710,12 @@ public static class QuestList
             : SessionTexts.QuestViewConditionalNeed(quest: name, statuses: string.Join(SessionTexts.QuestViewOr, statuses.Select(StatusWord)));
         return new QuestLink(task.Id, text, QuestCards.KindOf(task), Mark(data, quests, task));
     }
+
+    /// <summary>
+    /// A need the data lacks, named: its id, except where a story quest needs it: "an earlier story step", never an id
+    /// (build ruling, 2026-12-19; the corrections file names no story step the data lacks).
+    /// </summary>
+    internal static string MissingName(ApiTask? of, string id) => of?.Story is not null ? SessionTexts.QuestViewEarlierStep : id;
 
     private static string StatusWord(string status) => status.ToLowerInvariant() switch
     {

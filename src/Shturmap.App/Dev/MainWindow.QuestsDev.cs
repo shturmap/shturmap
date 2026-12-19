@@ -56,6 +56,12 @@ public sealed partial class MainWindow
                     return "quests story: no Story button (the data holds no story quests)";
                 OnQuestStoryClick(QuestStoryButton, new RoutedEventArgs());
                 break;
+            case "open" or "close":
+                // A story chapter opened or closed, as Right and Left on its row do (docs/QUESTVIEW.md §3).
+                if (quest is null || data.Tasks[quest].Story is not { Chapter: null })
+                    return $"quests {act} {arg}: no such story chapter";
+                SetChapterOpen(quest, act == "open", "dev");
+                break;
             case "scroll":
                 DevScrollTo(QuestListRows.Scroll, arg);
                 break;

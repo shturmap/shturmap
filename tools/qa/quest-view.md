@@ -91,16 +91,18 @@ web's edges may cut tiles where it scrolls.
 - `filter-or`: ACTIVE and KAPPA with Prapor's portrait held (framed in amber): Prapor's active quests alone.
 - `trader`: KAPPA alone with Prapor held: no quest, so no group at all.
 - `story-button`: the strip's portraits, then the Story button, a cell as wide as a portrait's with the book glyph,
-  not held; STORY under ACTIVE: Falling Skies, then "Falling Skies · part 1" … "part 15", then Tour and its parts, each
-  row saying "Story progress isn't in the game's log" under its name and no state mark; no trader group holds a story
+  not held; STORY under ACTIVE: one row per chapter (Falling Skies, Tour, …), each with a chevron pointing right, "n
+  steps" and "Story progress isn't in the game's log" under its name, no state mark; no trader group holds a story
   step, and the strip has no portrait for a trader only story steps name.
-- `story`: the Story button held (framed in amber), CLEAR FILTERS after the chips: STORY alone, no ACTIVE and no trader
-  group; the details as they were.
+- `story`: the Story button held (framed in amber), CLEAR FILTERS after the chips: STORY alone, folded, no ACTIVE and no
+  trader group; the details as they were.
+- `story-open`: Falling Skies opened, its chevron pointing down: "Falling Skies · part 1" … "part 15" under it, 16 DIP
+  further in, without the honest words again; the other chapters folded.
 - `story-chapter`: Falling Skies chosen: the details' head with the book glyph in the portrait's place, "Story" in the
   trader's, STORY PROGRESS ISN'T IN THE GAME'S LOG as its state; its row Raised; its web tile "Story" with the honest
   words on a line of their own, the tile as tall as they need.
 - `story-step`: Falling Skies · part 1 chosen: named so in the head, the row and the tile, "Story" in the trader's place;
-  a need the data lacks named by its id (§5).
+  its need the data lacks named "an earlier story step", never an id.
 - `search`: "flare" typed, the caret at its end, the field's focus ring; "n quests and 0 unlocks match "flare"" over the
   matching groups; the first match chosen where the chosen quest doesn't match.
 - `search-unlock`: "lancer": one unlock; UNLOCKS lists it ("{trader} · loyalty n · after {quest}") and its quest is

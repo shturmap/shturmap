@@ -117,7 +117,7 @@
     <comment>Help: note under the paragraphs: which quests Shturmap knows of.</comment>
   </data>
   <data name="HelpStoryChapters" xml:space="preserve">
-    <value>Story chapters (Falling Skies, Batya, …) aren't shown yet: tarkov.dev doesn't publish them.</value>
+    <value>Story chapters (Falling Skies, Batya, …) are in Quests, under Story. The game's log doesn't record story progress, so Shturmap can't show it.</value>
     <comment>Help: note under the paragraphs. Falling Skies and Batya are names of the game's story chapters, as the game writes them.</comment>
   </data>
   <data name="HelpKeysHeading" xml:space="preserve">

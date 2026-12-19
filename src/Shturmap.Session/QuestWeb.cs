@@ -124,7 +124,7 @@ public static class QuestWeb
         }
 
         QuestWebTile Tile(QuestRow row) => new(row, depth[row.QuestId],
-            (data.Tasks[row.QuestId].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r)).ToList(),
+            (data.Tasks[row.QuestId].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r, data.Tasks[row.QuestId])).ToList(),
             QuestList.ByLevel(data, leads[row.QuestId].Select(id => QuestList.Row(data, quests, data.Tasks[id])))
                 .Select(r => new QuestLink(r.QuestId, r.Name, r.Kind, r.Mark)).ToList());
 

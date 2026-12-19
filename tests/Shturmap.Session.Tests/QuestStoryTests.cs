@@ -19,7 +19,7 @@ public class QuestStoryTests
     // Bosun's Cold Storage and Vera's Lamp Room, which needs the chapter's second step done. The chapter Long Road lists
     // its steps second, then first; the first names Bosun, the second a trader the data doesn't know. A loose step names no
     // chapter the data has.
-    private static GameData Data(bool story = true) => new()
+    private static GameData Data(bool story = true, params ApiTask[] replace) => new()
     {
         Mode = GameMode.Pve,
         Language = "en",
@@ -32,7 +32,7 @@ public class QuestStoryTests
             Quest("ch", "Long Road", null, 0, story: new ApiStory(null, ["s2", "s1"])),
             Quest("s2", "", Ghost, 0, needs: [new("s1", ["complete"])], story: new ApiStory("ch", null)),
             Quest("s3", "Loose End", null, 0, story: new ApiStory("ch-gone", null)),
-        }.Where(t => story || t.Story is null).ToDictionary(t => t.Id),
+        }.Where(t => story || t.Story is null).Select(t => replace.FirstOrDefault(r => r.Id == t.Id) ?? t).ToDictionary(t => t.Id),
         Traders = new Dictionary<string, ApiTrader> { [Bosun] = new(Bosun, "Bosun", null, null), [Vera] = new(Vera, "Vera", null, null) },
         ItemNames = new Dictionary<string, string>(),
         MapDefinitions = [],
@@ -46,12 +46,13 @@ public class QuestStoryTests
         ["q1"] = new("q1", QuestState.Completed, ObservationSource.Log, Day),
     };
 
-    private static QuestListView List(QuestFilter? filter = null) => QuestList.Build(Data(), null, States(), filter ?? QuestFilter.None);
+    private static QuestListView List(QuestFilter? filter = null, params string[] open) =>
+        QuestList.Build(Data(), null, States(), filter ?? QuestFilter.None, open.ToHashSet());
 
     [Fact]
     public void Story_stands_after_active_and_before_the_traders_each_chapter_heading_its_steps_in_its_order()
     {
-        var view = List();
+        var view = List(null, "ch");
 
         Assert.Equal(["active", "story", "trader:t-bosun", "trader:t-vera"], view.Groups.Select(g => g.Id));
         var story = view.Groups[1];
@@ -59,6 +60,41 @@ public class QuestStoryTests
         Assert.Equal(["ch", "s2", "s1", "s3"], story.Rows.Select(r => r.QuestId));
         Assert.Equal(["Long Road", "Long Road · part 1", "Long Road · part 2", "Loose End"], story.Rows.Select(r => r.Name));
         Assert.All(story.Rows, r => { Assert.True(r.Story); Assert.Null(r.TraderId); Assert.Equal("Story", r.TraderName); });
+        Assert.Equal([null, "ch", "ch", null], story.Rows.Select(r => r.Chapter));
+    }
+
+    [Fact]
+    public void A_chapter_is_folded_to_one_row_with_its_step_count_and_the_honest_words_once()
+    {
+        var folded = List().Groups[1].Rows;
+        Assert.Equal(["ch", "s3"], folded.Select(r => r.QuestId));
+        Assert.Equal(2, folded[0].Steps);
+        Assert.False(folded[0].Open);
+        Assert.Equal(["2 steps", "Story progress isn't in the game's log"], folded[0].Notes);
+
+        // Open: its steps under it without the words again.
+        var open = List(null, "ch").Groups[1].Rows.ToDictionary(r => r.QuestId);
+        Assert.True(open["ch"].Open);
+        Assert.Empty(open["s2"].Notes);
+        Assert.Equal(QuestMark.Story, open["s2"].Mark);
+        // A narrowing search opens the chapters that hold a match; the chapter stands as their head.
+        Assert.Equal(["ch", "s1"], List(QuestFilter.None with { Search = "part 2" }).Groups.Single(g => g.Id == "story").Rows.Select(r => r.QuestId));
+        // A step chosen from anywhere opens its chapter: the view asks for it.
+        Assert.Equal("ch", QuestList.ChapterOf(Data(), "s1"));
+        Assert.Null(QuestList.ChapterOf(Data(), "s3"));
+    }
+
+    [Fact]
+    public void A_story_steps_need_the_data_lacks_is_an_earlier_story_step_never_an_id()
+    {
+        var data = Data(true, Data().Tasks["s1"] with { TaskRequirements = [new("s-gone", ["complete"])] },
+            Data().Tasks["q1"] with { TaskRequirements = [new("q-gone", ["complete"])] });
+
+        var need = Assert.Single(QuestList.Details(data, null, States(), "s1")!.Needs);
+        Assert.Equal("an earlier story step", need.Text);
+        Assert.False(need.Known);
+        // A trader quest's still names its id (§5).
+        Assert.Equal("q-gone", Assert.Single(QuestList.Details(data, null, States(), "q1")!.Needs).Text);
     }
 
     [Fact]
@@ -79,11 +115,11 @@ public class QuestStoryTests
     [Fact]
     public void A_story_quest_the_logs_havent_shown_says_so_in_place_of_a_state_and_one_they_show_keeps_it()
     {
-        var rows = List().Groups[1].Rows.ToDictionary(r => r.QuestId);
+        var rows = List(null, "ch").Groups[1].Rows.ToDictionary(r => r.QuestId);
 
         Assert.Equal(QuestMark.Story, rows["ch"].Mark);
         Assert.Equal(QuestMark.Story, rows["s2"].Mark);
-        Assert.Equal(["Story progress isn't in the game's log"], rows["s2"].Notes);
+        Assert.Equal(["Story progress isn't in the game's log"], rows["s3"].Notes);
         Assert.Equal(QuestMark.Active, rows["s1"].Mark);
         Assert.Empty(rows["s1"].Notes);
         Assert.Equal("Story progress isn't in the game's log", QuestList.StateWord(QuestMark.Story));
@@ -108,6 +144,31 @@ public class QuestStoryTests
         // A card's link to a story step lifts a portrait's filter that would hide it.
         Assert.Null(QuestList.Reveal(QuestFilter.None.WithTrader(Bosun), "s2", Data(), null, States()).Trader);
         Assert.Equal("story", QuestList.GroupOf(Data().Tasks["s1"]));
+    }
+
+    [Fact]
+    public void Plan_takes_an_active_story_step_by_its_shown_name_and_for_no_trader()
+    {
+        ApiTask Visit(string id, string name, string? trader, ApiStory? story = null) =>
+            new(id, name, null, trader, null, null, false, false, null, null, null, false, null,
+                [new ApiObjective(id + "-visit", "visit", null, false, ["map-customs"], null, null, null, null, null, null, null, null, false)], null, story);
+        var rig = SessionRig.Data(GameMode.Pve);
+        var data = new GameData
+        {
+            Mode = rig.Mode,
+            Language = "en",
+            Maps = rig.Maps,
+            Tasks = new[] { Visit("ch", "Long Road", null, new ApiStory(null, ["s1"])), Visit("s1", "", Bosun, new ApiStory("ch", null)), Visit("q1", "Cold Storage", Bosun) }
+                .ToDictionary(t => t.Id),
+            Traders = rig.Traders,
+            MapDefinitions = rig.MapDefinitions,
+            CheckedAt = rig.CheckedAt,
+        };
+
+        var rows = Planning.Suggest(data, ["s1", "q1"]).Single().Finish.ToDictionary(q => q.QuestId);
+        Assert.Equal("Long Road · part 1", rows["s1"].Name);
+        Assert.Null(rows["s1"].TraderId);
+        Assert.Equal(Bosun, rows["q1"].TraderId);
     }
 
     [Fact]

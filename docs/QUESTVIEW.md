@@ -167,7 +167,8 @@ The rail keeps its 384 DIP width. From the top:
   file now adds the story chapters and their steps (2026-12-19); quests known only to the wiki still have none.
   *(Build rulings, 2026-12-19, story)*: a quest the corrections file marks as story is a story quest whatever trader id
   it names, chapter or step: it stands in the Story group only, counts for no trader (no portrait figure, group, head
-  count or catalogue trader; a trader only story steps name is none), and the Story button shows only the Story group,
+  count or catalogue trader, in Plan too; a trader only story steps name is none), and the Story button shows only the
+  Story group,
   Active included. The button is a strip cell as wide as a portrait's, its book glyph at the portrait's size, held as a
   portrait is; `Story` is its accessible name, `Story chapters` its tooltip. The catalogue's quest count takes every
   quest, story ones included. A story quest the logs haven't shown has the honest words; one they show (or imply done)
@@ -200,7 +201,16 @@ The rail keeps its 384 DIP width. From the top:
      1-based place in the chapter's list of steps, wherever a step shows: SPT's texts name 2 of the 189 steps.
      *(Build ruling, 2026-12-19)*: each chapter in catalogue order, its steps after it in its own order; a step no
      chapter in the data lists comes last, by its own name. Its rows and the Active shortcut show `Story` in the
-     trader's place, the book glyph for the portrait;
+     trader's place, the book glyph for the portrait. Chapters are folded: one row per chapter with `{n} steps` and
+     the honest words once under its name and a chevron at its right (right folded, down open). A click, Enter or
+     Space on a chapter's row chooses it and opens it, and on the chosen open chapter closes it; Right opens it, Left
+     closes it, Left on a step closes its chapter, the focus on the chapter's row. An open chapter's steps stand under
+     it 16 DIP further in, without the honest words again (tooltips and screen readers still say them). A step chosen
+     from elsewhere (a search, an answer, a card's link, a tile, the raid) opens its chapter; closing the chapter of
+     the chosen step chooses the chapter. While a search, a chip or a map narrows the list, a chapter with a step
+     shown opens, and a chapter stands as the head of its shown steps. Opened chapters are part of the view's memory
+     (§2) and start folded after a mode change. A story step's need the data lacks is named `an earlier story step`,
+     never by its id (the corrections file names none of them);
   5. one group per trader in the strip's order, head `{trader} · {done} of {count} done`, plus ` · {n} can't follow`
      where it has quests the logs can't follow (those stay out of both counts). Rows by level.
      **Level order keeps quest lines together** (owner, 2026-12-18): a row sorts by its quest's level where the data
@@ -1076,6 +1086,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | details, state lines | Active · from the game log, {date} (today's) · Done · from the game log, {date} · Done · because {quest} needs it (reuse today's implied source) · Failed · from the game log, {date} (reuse today's failure/source) · Could start · start it at {trader} · Not seen yet · needs {quests} · Not seen yet · needs level {playerLevel} |
 | details, a story chapter's trader | Story |
 | a story step's name (`QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
+| a story chapter's steps, a missing story step *(build ruling, 2026-12-19)* | {count, plural, one {# step} other {# steps}} · an earlier story step |
 | details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} · Its needs and gates are in the answer list. |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |

@@ -155,7 +155,7 @@ public static class DevScript
     public static bool QuestsReads(DevStep step) => step.Arg(0, "show").ToLowerInvariant() switch
     {
         "show" or "plan" or "esc" => step.Args.Count <= 1,
-        "choose" or "card" or "tile" or "focus" => step.Args.Count >= 2,
+        "choose" or "card" or "tile" or "focus" or "open" or "close" => step.Args.Count >= 2,
         "search" or "trader" => true,
         "story" => step.Args.Count == 1,
         "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "couldstart" or "done" or "kappa",
@@ -564,7 +564,7 @@ public static class DevScript
             }
             if (verb == "quests" && !QuestsReads(step))
             {
-                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, "
+                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, open|close <chapter>, "
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
                     + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal or picture <n>|close");
                 continue;
