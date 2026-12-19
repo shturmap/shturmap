@@ -9,6 +9,14 @@ namespace Shturmap.App.Controls;
 /// on opacity and translation only, so nothing with text in it is ever scaled. A motion started on an element stops the
 /// one it ran before and starts from what is drawn.
 /// </summary>
+/// <summary>An element that can be lifted while it travels (§12): the panel first in its contents and the colour of its ground.</summary>
+internal interface ILiftable
+{
+    Microsoft.UI.Xaml.Controls.Panel LiftHost { get; }
+
+    Windows.UI.Color LiftGround { get; }
+}
+
 internal static class QuestMotion
 {
     public static readonly KeySpline Out = new() { ControlPoint1 = new(0.2, 0.7), ControlPoint2 = new(0.2, 1) };
@@ -51,6 +59,8 @@ internal static class QuestMotion
         var shift = Shift(element);
         (shift.X, shift.Y) = (0, 0);
         element.Opacity = 1;
+        if (element is ILiftable lifted)
+            Drop(lifted.LiftHost);
     }
 
     /// <summary>
@@ -91,6 +101,51 @@ internal static class QuestMotion
         board.Begin();
         return board;
     }
+
+    /// <summary>A travel further than this, in DIP, casts a shadow for the travel only (§12).</summary>
+    public const double ShadowBeyond = 60;
+
+    /// <summary>
+    /// A travelling row, tile or tab lifted (§12): a black shadow at 40 %, offset (0, 6 DIP), blur 10 DIP, under its contents
+    /// and around it. It is drawn by a sprite of the element's own ground in a holder put first in its contents, so the
+    /// contents stand over it; the travel's end takes it away (<see cref="Drop"/>), as does the next lift.
+    /// </summary>
+    public static void Lift(ILiftable element)
+    {
+        var host = element.LiftHost;
+        Drop(host);
+        if (host.ActualWidth <= 0 || host.ActualHeight <= 0)
+            return;
+        var holder = new Microsoft.UI.Xaml.Controls.Border { IsHitTestVisible = false, Tag = LiftTag };
+        if (host is Microsoft.UI.Xaml.Controls.Grid grid)
+        {
+            Microsoft.UI.Xaml.Controls.Grid.SetRowSpan(holder, Math.Max(1, grid.RowDefinitions.Count));
+            Microsoft.UI.Xaml.Controls.Grid.SetColumnSpan(holder, Math.Max(1, grid.ColumnDefinitions.Count));
+            holder.Margin = new Thickness(-grid.Padding.Left, -grid.Padding.Top, -grid.Padding.Right, -grid.Padding.Bottom);
+        }
+        host.Children.Insert(0, holder);
+        var compositor = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(host).Compositor;
+        var sprite = compositor.CreateSpriteVisual();
+        sprite.Size = new System.Numerics.Vector2((float)host.ActualWidth, (float)host.ActualHeight);
+        sprite.Brush = compositor.CreateColorBrush(element.LiftGround);
+        var shadow = compositor.CreateDropShadow();
+        shadow.Color = Microsoft.UI.Colors.Black;
+        shadow.Opacity = 0.4f;
+        shadow.Offset = new System.Numerics.Vector3(0, 6, 0);
+        shadow.BlurRadius = 10;
+        sprite.Shadow = shadow;
+        Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(holder, sprite);
+    }
+
+    /// <summary>Takes a lift's shadow away at once (an interrupted travel).</summary>
+    public static void Drop(Microsoft.UI.Xaml.Controls.Panel host)
+    {
+        for (var i = host.Children.Count - 1; i >= 0; i--)
+            if (host.Children[i] is FrameworkElement { Tag: LiftTag })
+                host.Children.RemoveAt(i);
+    }
+
+    private const string LiftTag = "quest-motion-lift";
 
     // A key spline belongs to one key frame.
     private static KeySpline Copy(KeySpline spline) => new() { ControlPoint1 = spline.ControlPoint1, ControlPoint2 = spline.ControlPoint2 };

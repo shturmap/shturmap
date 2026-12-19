@@ -22,16 +22,16 @@
       </Setter>
     </Style>
 
-    <!-- A quest it needs or opens (docs/QUESTVIEW.md §7): 26 DIP high on Raised in a LineStrong frame, its type glyph, its
-         name and its state mark; done, its words step back. A click chooses it. -->
-    <DataTemplate x:Key="QuestChip" x:DataType="session:QuestLink">
-      <Button MinHeight="26" Padding="8,2" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1"
-              Click="OnChipClick" IsEnabled="{x:Bind Known}" Tag="{x:Bind QuestId}"
-              AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Text, Mark)}">
+    <!-- A quest it needs or opens (docs/QUESTVIEW.md §7): 26 DIP high on Raised in a LineStrong frame, Amber on an answer's
+         longest remaining chain, its type glyph, its name and its state mark; done, its words step back. A click chooses it. -->
+    <DataTemplate x:Key="QuestChip" x:DataType="controls:QuestChipItem">
+      <Button MinHeight="26" Padding="8,2" Background="{StaticResource RaisedBrush}" BorderBrush="{x:Bind controls:QuestDetailsPane.ChipFrame(OnChain)}" BorderThickness="1"
+              Click="OnChipClick" IsEnabled="{x:Bind Link.Known}" Tag="{x:Bind Link.QuestId}"
+              AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Link.Text, Link.Mark)}">
         <StackPanel Orientation="Horizontal" Spacing="6">
-          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestDetailsPane.GlyphBrush(Mark)}" VerticalAlignment="Center" />
-          <TextBlock Text="{x:Bind Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Mark)}" TextWrapping="Wrap" VerticalAlignment="Center" />
-          <ContentControl Content="{x:Bind controls:QuestDetailsPane.StateMark(Mark)}" VerticalAlignment="Center" IsTabStop="False" />
+          <controls:KindGlyph Kind="{x:Bind Link.Kind}" Brush="{x:Bind controls:QuestDetailsPane.GlyphBrush(Link.Mark)}" VerticalAlignment="Center" />
+          <TextBlock Text="{x:Bind Link.Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Link.Mark)}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <ContentControl Content="{x:Bind controls:QuestDetailsPane.StateMark(Link.Mark)}" VerticalAlignment="Center" IsTabStop="False" />
         </StackPanel>
       </Button>
     </DataTemplate>
@@ -39,6 +39,8 @@
 
   <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
        nothing is cut. -->
+  <!-- A larger picture takes the details' place while open (§10); the details stand under it, hidden, where they were. -->
+  <Grid>
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="True"
                 AutomationProperties.Name="{x:Bind Details.Card.Name}">
     <StackPanel x:Name="Body" Padding="16,12,16,24" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
@@ -61,28 +63,48 @@
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <controls:KindGlyph Kind="{x:Bind Details.Card.Kind}" Brush="{StaticResource AmberBrush}" Margin="0,3,0,0" />
-              <TextBlock Grid.Column="1" Text="{x:Bind Details.Card.Name}" Style="{StaticResource TitleText}" />
+              <TextBlock Grid.Column="1" Text="{x:Bind Details.Name, Mode=OneWay}" Style="{StaticResource TitleText}" />
             </Grid>
           </Button>
-          <TextBlock Text="{x:Bind Details.Card.Facts}" Style="{StaticResource NoteText}" />
-          <TextBlock Text="{x:Bind local:Caps.Of(Details.State)}" Style="{StaticResource StatusText}" FontSize="11"
-                     Foreground="{x:Bind StateBrush(Details.Mark)}" TextWrapping="Wrap" Margin="0,2,0,0" />
+          <TextBlock Text="{x:Bind Details.Facts, Mode=OneWay}" Style="{StaticResource NoteText}" />
+          <TextBlock Text="{x:Bind local:Caps.Of(Details.State), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="11"
+                     Foreground="{x:Bind StateBrush(Details.Mark), Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0" />
         </StackPanel>
       </Grid>
 
-      <!-- NEEDS: a chip per quest it needs, or that it is the first of its line; then the level it opens at. -->
+      <!-- The questions for this quest (§6, §7), as at the rail. -->
+      <controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6" Margin="0,-4,0,0">
+        <Button Click="OnAskNeeds" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5" FontSize="12.5">
+          <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskNeeds}" TextWrapping="Wrap" />
+        </Button>
+        <Button Click="OnAskOpens" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5" FontSize="12.5">
+          <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskOpens}" TextWrapping="Wrap" />
+        </Button>
+      </controls:WrapRow>
+
+      <!-- The raid brief where the quest has one (§9): under the head, always. -->
+      <Border x:Name="BriefHost" Margin="0,-4,0,0" />
+
+      <!-- NEEDS: a chip per quest it needs, or that it is the first of its line; then its level and trader gates. While the
+           quest stands as a row of the shown answer, only that its needs and gates are in the list (§7). -->
       <StackPanel Spacing="6">
         <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestsDetailsNeeds}" Margin="0" />
-        <ItemsControl ItemsSource="{x:Bind Details.Needs}" ItemTemplate="{StaticResource QuestChip}" IsTabStop="False"
-                      Visibility="{x:Bind ShownIfAny(Details.Needs)}">
-          <ItemsControl.ItemsPanel>
-            <ItemsPanelTemplate><controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6" /></ItemsPanelTemplate>
-          </ItemsControl.ItemsPanel>
-        </ItemsControl>
-        <TextBlock Text="{x:Bind local:ViewTexts.QuestsDetailsFirstOfLine}" Style="{StaticResource NoteText}"
-                   Visibility="{x:Bind ShownIfNone(Details.Needs)}" />
-        <TextBlock Text="{x:Bind Details.NeedsLevel}" Style="{StaticResource NoteText}"
-                   Visibility="{x:Bind ShownIf(Details.NeedsLevel)}" />
+        <TextBlock Text="{x:Bind local:ViewTexts.QuestsDetailsInAnswer}" Style="{StaticResource NoteText}"
+                   Visibility="{x:Bind ShownIfTrue(InAnswer), Mode=OneWay}" />
+        <StackPanel Spacing="6" Visibility="{x:Bind ShownIfFalse(InAnswer), Mode=OneWay}">
+          <ItemsControl ItemsSource="{x:Bind Needs, Mode=OneWay}" ItemTemplate="{StaticResource QuestChip}" IsTabStop="False"
+                        Visibility="{x:Bind ShownIfAny(Needs), Mode=OneWay}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6" /></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <TextBlock Text="{x:Bind local:ViewTexts.QuestsDetailsFirstOfLine}" Style="{StaticResource NoteText}"
+                     Visibility="{x:Bind ShownIfNone(Needs), Mode=OneWay}" />
+          <TextBlock Text="{x:Bind Details.NeedsLevel, Mode=OneWay}" Style="{StaticResource NoteText}"
+                     Visibility="{x:Bind ShownIf(Details.NeedsLevel), Mode=OneWay}" />
+          <!-- A prerequisite's or the quest's own Sources differ closes Needs (§7.4). -->
+          <StackPanel x:Name="NeedsSources" />
+        </StackPanel>
       </StackPanel>
 
       <!-- OBJECTIVES: the quest card's rows with their item cells, hand-over marks and several places; ticks show, and the
@@ -114,6 +136,8 @@
                   </StackPanel>
                   <TextBlock Text="{x:Bind Ticked}" Style="{StaticResource StatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
                              Visibility="{x:Bind controls:QuestCard.ShownIf(Ticked)}" />
+                  <!-- The wiki's pictures of its place (§10), two to a row, filled from the details' shelf. -->
+                  <StackPanel Tag="{x:Bind ObjectiveId}" Loaded="OnPicturesSlotLoaded" Spacing="8" />
                 </StackPanel>
                 <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
                   <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="30" Visibility="{x:Bind controls:QuestCard.ShownIf(ItemId)}" />
@@ -124,6 +148,10 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- A difference whose objective isn't shown here (§7.4). -->
+        <StackPanel x:Name="OtherSources" />
+        <!-- No picture can be had: one line in place of all the frames (§10, *States*). -->
+        <TextBlock x:Name="PicturesOffline" Style="{StaticResource NoteText}" Margin="0,4,0,0" Visibility="Collapsed" />
       </StackPanel>
 
       <!-- BRING: today's rows for the quest, with what Shturmap learned of having it. -->
@@ -162,14 +190,14 @@
       <!-- UNLOCKS: a chip per quest it opens, or that none follows; then each trader sale or barter its completion opens. -->
       <StackPanel Spacing="6">
         <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestCardUnlocks}" Margin="0" />
-        <ItemsControl ItemsSource="{x:Bind Details.Opens}" ItemTemplate="{StaticResource QuestChip}" IsTabStop="False"
-                      Visibility="{x:Bind ShownIfAny(Details.Opens)}">
+        <ItemsControl ItemsSource="{x:Bind Opens, Mode=OneWay}" ItemTemplate="{StaticResource QuestChip}" IsTabStop="False"
+                      Visibility="{x:Bind ShownIfAny(Opens), Mode=OneWay}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
         </ItemsControl>
         <TextBlock Text="{x:Bind local:ViewTexts.QuestsDetailsNoFurther}" Style="{StaticResource NoteText}"
-                   Visibility="{x:Bind ShownIfNone(Details.Opens)}" />
+                   Visibility="{x:Bind ShownIfNone(Opens), Mode=OneWay}" />
         <ItemsControl ItemsSource="{x:Bind Details.TraderUnlocks}" IsTabStop="False" Margin="0,4,0,0">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="session:QuestUnlock">
@@ -189,6 +217,13 @@
         </ItemsControl>
       </StackPanel>
 
+      <!-- WHERE THIS COMES FROM: the sources' order, Sources differ and the pictures' credits, once the corrections file
+           names them (§7, §11). -->
+      <StackPanel x:Name="SourcesSection" Spacing="4" Visibility="Collapsed">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.QuestsDetailsSourcesHead)}" Margin="0" />
+        <TextBlock Style="{StaticResource NoteText}" Text="{x:Bind local:ViewTexts.QuestsDetailsSources}" />
+      </StackPanel>
+
       <!-- The quest's wiki page, as on its card. -->
       <HyperlinkButton NavigateUri="{x:Bind WikiUri(Details.Card.WikiLink)}" Click="OnWikiClick" Padding="0"
                        Visibility="{x:Bind ShownIfWiki(Details.Card.WikiLink)}"
@@ -197,4 +232,6 @@
       </HyperlinkButton>
     </StackPanel>
   </ScrollViewer>
+  <Border x:Name="LargerHost" Visibility="Collapsed" />
+  </Grid>
 </UserControl>

@@ -932,6 +932,262 @@
     <value>Lightkeeper: {done} of {all} done, {left} to go</value>
     <comment>Quest view, a row under the filters: the quests marked as needed for Lightkeeper (the trader, the game's name). {done}: how many are done. {all}: how many are marked. {left}: how many are not done yet.</comment>
   </data>
+  <data name="QuestViewNotSeen" xml:space="preserve">
+    <value>Not seen yet</value>
+    <comment>Quest view: the state of a quest the game's logs have never shown (the logs never prove a quest wasn't started). In a row's tooltip, a screen reader's name, an answer row's line and the details' state line.</comment>
+  </data>
+  <data name="QuestViewCouldStart" xml:space="preserve">
+    <value>Could start</value>
+    <comment>Quest view: the state of a quest the logs haven't shown whose quest needs the logs show as met; an estimate from the quest data, never a claim that the trader offers it. In tooltips, a row's line under its name and an answer row's line.</comment>
+  </data>
+  <data name="QuestViewCouldStartAt" xml:space="preserve">
+    <value>Could start · start it at {trader}</value>
+    <comment>Quest view, the chosen quest's details, the state line (shown in capitals): a quest that could start. {trader}: the trader who gives it.</comment>
+  </data>
+  <data name="QuestViewNotSeenNeeds" xml:space="preserve">
+    <value>Not seen yet · needs {quests}</value>
+    <comment>Quest view, the chosen quest's details, the state line (shown in capitals): a quest the logs haven't shown, with the quests it still needs. {quests}: their names, a list ("A, B").</comment>
+  </data>
+  <data name="QuestViewNotSeenLevel" xml:space="preserve">
+    <value>Not seen yet · needs level {playerLevel}</value>
+    <comment>Quest view, the chosen quest's details, the state line (shown in capitals): a quest the logs haven't shown that names a player level. {playerLevel}: the level, 15.</comment>
+  </data>
+  <data name="QuestViewCouldStartNeeds" xml:space="preserve">
+    <value>Could start · needs {list}</value>
+    <comment>Quest view, a row's line under its name: a quest that could start, with the player level and trader loyalty or standing it names, which Shturmap can't check. {list}: "level 42, Jaeger loyalty 2".</comment>
+  </data>
+  <data name="QuestViewMapObjectives" xml:space="preserve">
+    <value>{count, plural, one {# objective on this map} other {# objectives on this map}}</value>
+    <comment>Quest view, with a map chosen in the Map menu: a row's line under its name, how many of the quest's objectives are on that map. {count}: 1 or more.</comment>
+  </data>
+  <data name="QuestViewMapCount" xml:space="preserve">
+    <value>{count, plural, one {# quest} other {# quests}} active or could start with objectives on {map}</value>
+    <comment>Quest view, with a map chosen in the Map menu: one line at the top of the list. {count}: how many quests show. {map}: the map's name, from the game data.</comment>
+  </data>
+  <data name="QuestViewMapNote" xml:space="preserve">
+    <value>Every objective of these quests counts as open: the log doesn't show single objectives. Objectives without a map are left out.</value>
+    <comment>Quest view, with a map chosen in the Map menu: a note under the list's groups, why every objective of a quest is counted.</comment>
+  </data>
+  <data name="QuestViewCatalogue" xml:space="preserve">
+    <value>{quests, plural, one {# quest} other {# quests}} · {traders, plural, one {# trader} other {# traders}}</value>
+    <comment>Quest view, at the right of the search: the catalogue's size. {quests}: all quests. {traders}: the traders who give them.</comment>
+  </data>
+  <data name="QuestViewListSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Quest view: between the entries of a list of quests or requirements, "A, B, C". Keep the space after the comma.</comment>
+  </data>
+  <data name="QuestViewFactLoyalty" xml:space="preserve">
+    <value>loyalty {loyaltyLevel}</value>
+    <comment>Quest view, the chosen quest's details, the line under its name ("Prapor · from level 10 · loyalty 2"): the loyalty level the quest needs with its own trader. {loyaltyLevel}: 2.</comment>
+  </data>
+  <data name="QuestViewGateLevel" xml:space="preserve">
+    <value>level {playerLevel}</value>
+    <comment>Quest view, an answer row's requirements ("Needs Debut done, level 15"): the player level a quest names. {playerLevel}: 15. Lower case, it stands in a list.</comment>
+  </data>
+  <data name="QuestViewGateLoyalty" xml:space="preserve">
+    <value>{trader} loyalty {loyaltyLevel}</value>
+    <comment>Quest view, a quest's requirements in a list: a loyalty level with a trader. {trader}: the trader's name. {loyaltyLevel}: 2.</comment>
+  </data>
+  <data name="QuestViewGateStandingAtLeast" xml:space="preserve">
+    <value>{trader} standing at least {value}</value>
+    <comment>Quest view, a quest's requirements in a list: a trader standing the quest needs, at least that much. {trader}: the trader's name. {value}: the standing, 0.2.</comment>
+  </data>
+  <data name="QuestViewGateStandingAtMost" xml:space="preserve">
+    <value>{trader} standing at most {value}</value>
+    <comment>Quest view, a quest's requirements in a list: a trader standing the quest needs, at most that much. {trader}: the trader's name. {value}: the standing, -0.5.</comment>
+  </data>
+  <data name="QuestViewGateStandingBelow" xml:space="preserve">
+    <value>{trader} standing below {value}</value>
+    <comment>Quest view, a quest's requirements in a list: a trader standing the quest needs, below that value. {trader}: the trader's name. {value}: the standing, 0.</comment>
+  </data>
+  <data name="QuestViewStatusDone" xml:space="preserve">
+    <value>done</value>
+    <comment>Quest view, a state a need asks for, in "Needs Debut done" and "your log shows it done". Lower case.</comment>
+  </data>
+  <data name="QuestViewStatusActive" xml:space="preserve">
+    <value>active</value>
+    <comment>Quest view, a state a need asks for, in "Big Customer needs it active" and "your log shows it active". Lower case.</comment>
+  </data>
+  <data name="QuestViewStatusFailed" xml:space="preserve">
+    <value>failed</value>
+    <comment>Quest view, a state a need asks for, in "needs it failed" and "your log shows it failed". Lower case.</comment>
+  </data>
+  <data name="QuestViewStatusNotStarted" xml:space="preserve">
+    <value>not started</value>
+    <comment>Quest view, a state a need asks for: the quest not started yet. Lower case.</comment>
+  </data>
+  <data name="QuestViewTwinTrader" xml:space="preserve">
+    <value>{quest} · {trader}</value>
+    <comment>Quest view: the name of a quest that shares its name with another trader's quest, told apart by its trader. {quest}: the name. {trader}: its trader.</comment>
+  </data>
+  <data name="QuestViewTwinBear" xml:space="preserve">
+    <value>{quest} · BEAR only</value>
+    <comment>Quest view: the name of a quest that shares its name with the same trader's quest for the other faction: this one is for BEAR players. {quest}: the name. BEAR is the game's faction name.</comment>
+  </data>
+  <data name="QuestViewTwinUsec" xml:space="preserve">
+    <value>{quest} · USEC only</value>
+    <comment>Quest view: the name of a quest that shares its name with the same trader's quest for the other faction: this one is for USEC players. {quest}: the name. USEC is the game's faction name.</comment>
+  </data>
+  <data name="QuestViewTwinAfter" xml:space="preserve">
+    <value>{quest} · after {neededQuest}</value>
+    <comment>Quest view: the name of a quest that shares its name with another, told apart by a quest it comes after. {quest}: the name. {neededQuest}: the quest it needs.</comment>
+  </data>
+  <data name="QuestViewTwinAfterMaps" xml:space="preserve">
+    <value>{quest} · after {neededQuest} · {maps}</value>
+    <comment>Quest view: the name of a quest that shares its name with another, told apart by what it comes after and its maps. {quest}: the name. {neededQuest}: the quest it needs. {maps}: its maps, "Customs".</comment>
+  </data>
+  <data name="QuestViewTwinAfterAfter" xml:space="preserve">
+    <value>{quest} · after {neededQuest} after {earlierQuest}</value>
+    <comment>Quest view: the name of a quest that shares its name with another, where what it comes after has a twin too: two levels of what it follows. {quest}: the name. {neededQuest}: the quest it needs. {earlierQuest}: the quest that one needs.</comment>
+  </data>
+  <data name="QuestViewAnswerUnmet" xml:space="preserve">
+    <value>{count, plural, one {# quest with unmet conditions} other {# quests with unmet conditions}}</value>
+    <comment>Quest view, the answer's header under its title "Before {quest}": how many quests still stand before it.</comment>
+  </data>
+  <data name="QuestViewAnswerUnmetRoutes" xml:space="preserve">
+    <value>{count, plural, one {# quest with unmet conditions} other {# quests with unmet conditions}} · or {other} by the other route</value>
+    <comment>Quest view, the answer's header where two routes exclude each other: {count} by the shorter route, {other} by the other one.</comment>
+  </data>
+  <data name="QuestViewAnswerLeft" xml:space="preserve">
+    <value>{count, plural, one {# quest left} other {# quests left}}</value>
+    <comment>Quest view, the answer's header under "To Kappa": how many quests of the goal are not done.</comment>
+  </data>
+  <data name="QuestViewAnswerLeftRoutes" xml:space="preserve">
+    <value>{count, plural, one {# quest left} other {# quests left}} · or {other} by the other route</value>
+    <comment>Quest view, the answer's header under "To Kappa" where two routes exclude each other: {count} by the shorter route, {other} by the other one.</comment>
+  </data>
+  <data name="QuestViewAnswerFollowUps" xml:space="preserve">
+    <value>{count, plural, one {# follow-up} other {# follow-ups}} · {direct} direct, {later} later</value>
+    <comment>Quest view, the answer's header under "What {quest} opens": all quests that need it, those that need it directly and those after them.</comment>
+  </data>
+  <data name="QuestViewGroupNow" xml:space="preserve">
+    <value>Can start now</value>
+    <comment>Quest view, an answer's group head (shown in capitals): the first step, quests whose quest needs are met.</comment>
+  </data>
+  <data name="QuestViewGroupOtherState" xml:space="preserve">
+    <value>Needs another state</value>
+    <comment>Quest view, an answer's group head (shown in capitals): quests kept in the answer because another needs them active or failed.</comment>
+  </data>
+  <data name="QuestViewGroupAfter" xml:space="preserve">
+    <value>After those</value>
+    <comment>Quest view, an answer's group head (shown in capitals): the second step, quests that need those above.</comment>
+  </data>
+  <data name="QuestViewGroupLater" xml:space="preserve">
+    <value>Later · step {n}</value>
+    <comment>Quest view, an answer's group head (shown in capitals): a later step. {n}: its number, 3 or more.</comment>
+  </data>
+  <data name="QuestViewGroupRoutes" xml:space="preserve">
+    <value>One of these</value>
+    <comment>Quest view, an answer's group head (shown in capitals): routes that exclude each other; the player takes one of them, never both.</comment>
+  </data>
+  <data name="QuestViewGroupGoal" xml:space="preserve">
+    <value>The goal</value>
+    <comment>Quest view, an answer's group head (shown in capitals): the quest asked about, after everything it needs.</comment>
+  </data>
+  <data name="QuestViewGroupDirect" xml:space="preserve">
+    <value>Direct follow-ups</value>
+    <comment>Quest view, the answer "What {quest} opens", a group head (shown in capitals): the quests that need it directly.</comment>
+  </data>
+  <data name="QuestViewGroupLaterFollowUps" xml:space="preserve">
+    <value>Later</value>
+    <comment>Quest view, the answer "What {quest} opens", a group head (shown in capitals): the quests that come after the direct follow-ups.</comment>
+  </data>
+  <data name="QuestViewRouteDone" xml:space="preserve">
+    <value>If {quest} is done</value>
+    <comment>Quest view, a sub-head under "One of these": the route taken when that quest is completed. {quest}: the quest's name.</comment>
+  </data>
+  <data name="QuestViewRouteFailed" xml:space="preserve">
+    <value>If {quest} failed</value>
+    <comment>Quest view, a sub-head under "One of these": the route taken when that quest failed. {quest}: the quest's name.</comment>
+  </data>
+  <data name="QuestViewAnswerBefore" xml:space="preserve">
+    <value>Before {quest}</value>
+    <comment>Quest view, the answer's title for "What do I still need?": everything before that quest. {quest}: its name.</comment>
+  </data>
+  <data name="QuestViewAnswerOpens" xml:space="preserve">
+    <value>What {quest} opens</value>
+    <comment>Quest view, the answer's title for "What does it open?". {quest}: the quest's name.</comment>
+  </data>
+  <data name="QuestViewAnswerToKappa" xml:space="preserve">
+    <value>To Kappa</value>
+    <comment>Quest view, the answer's and goal graph's title for Kappa's "What's left?". Kappa: the container, the game's name.</comment>
+  </data>
+  <data name="QuestViewAnswerToUnlock" xml:space="preserve">
+    <value>To unlock {item}</value>
+    <comment>Quest view, the answer's and goal graph's title for an unlock's "What do I still need?". {item}: the item's name, from the game data.</comment>
+  </data>
+  <data name="QuestViewGraphWay" xml:space="preserve">
+    <value>The way to your goal</value>
+    <comment>Quest view, the goal graph's title for "What do I still need?".</comment>
+  </data>
+  <data name="QuestViewGraphFollowUps" xml:space="preserve">
+    <value>Direct and later follow-ups</value>
+    <comment>Quest view, the goal graph's title for "What does it open?".</comment>
+  </data>
+  <data name="QuestViewNoLevel" xml:space="preserve">
+    <value>No level</value>
+    <comment>Quest view, an answer row's or graph tile's level where the game data names none ("Prapor · No level · Not seen yet").</comment>
+  </data>
+  <data name="QuestViewAnswerMeta" xml:space="preserve">
+    <value>{trader} · {level} · {state}</value>
+    <comment>Quest view, an answer row's line under its name. {trader}: the trader. {level}: the player level, 15, or "No level". {state}: Not seen yet, Could start, Active, Done or Failed.</comment>
+  </data>
+  <data name="QuestViewStateNeedOn" xml:space="preserve">
+    <value>Needs {quest} {statuses} · your log shows it {state}</value>
+    <comment>Quest view, an answer row, after STATE NEED: this quest needs another in a state the logs can't show. {quest}: the other quest. {statuses}: "active", "failed". {state}: what the log shows, "done".</comment>
+  </data>
+  <data name="QuestViewStateNeedOnUnseen" xml:space="preserve">
+    <value>Needs {quest} {statuses} · your log hasn't seen it yet</value>
+    <comment>Quest view, an answer row, after STATE NEED: this quest needs another active or failed, and the logs haven't shown that one. {quest}: the other quest. {statuses}: "active".</comment>
+  </data>
+  <data name="QuestViewStateNeedOf" xml:space="preserve">
+    <value>{quest} needs it {statuses} · your log shows it {state}</value>
+    <comment>Quest view, an answer row, after STATE NEED: another quest needs this one in a state the logs can't show. {quest}: the other quest. {statuses}: "active". {state}: what the log shows of this one, "done".</comment>
+  </data>
+  <data name="QuestViewStateNeedOfUnseen" xml:space="preserve">
+    <value>{quest} needs it {statuses} · your log hasn't seen it yet</value>
+    <comment>Quest view, an answer row, after STATE NEED: another quest needs this one active or failed, and the logs haven't shown this one. {quest}: the other quest. {statuses}: "failed".</comment>
+  </data>
+  <data name="QuestViewFailedInLog" xml:space="preserve">
+    <value>Failed in your log</value>
+    <comment>Quest view, an answer row's line: the game log shows this quest failed.</comment>
+  </data>
+  <data name="QuestViewAlreadyActive" xml:space="preserve">
+    <value>Already active</value>
+    <comment>Quest view, an answer row's line: the game log shows this quest active.</comment>
+  </data>
+  <data name="QuestViewGateQuest" xml:space="preserve">
+    <value>{quest} {statuses}</value>
+    <comment>Quest view, one entry of "Needs …" on an answer row: a quest and the state it is needed in, "Debut done". {quest}: the quest. {statuses}: "done", "active or done".</comment>
+  </data>
+  <data name="QuestViewGates" xml:space="preserve">
+    <value>Needs {list}</value>
+    <comment>Quest view, an answer row's line: what the quest still needs. {list}: "Debut done, level 15, Jaeger loyalty 2".</comment>
+  </data>
+  <data name="QuestViewCouldStartAfter" xml:space="preserve">
+    <value>Could start after this</value>
+    <comment>Quest view, an answer row under "What {quest} opens": a follow-up whose only unmet quest need is the quest asked about.</comment>
+  </data>
+  <data name="QuestViewNoteLevel" xml:space="preserve">
+    <value>Your level isn't known, so level gates are listed without a verdict.</value>
+    <comment>Quest view, a note under an answer's groups where a row names a player level: Shturmap doesn't know the player's level.</comment>
+  </data>
+  <data name="QuestViewNoteLoyalty" xml:space="preserve">
+    <value>Shturmap can't see loyalty or standing: check them with the trader.</value>
+    <comment>Quest view, a note under an answer's groups where a row names a trader loyalty level or standing.</comment>
+  </data>
+  <data name="QuestViewTileStateNeed" xml:space="preserve">
+    <value>{state} · state need</value>
+    <comment>Quest view, a goal graph tile's state line where another quest needs it, or it needs another, in a state the logs can't show. {state}: Not seen yet, Done, …</comment>
+  </data>
+  <data name="QuestViewTileRoute" xml:space="preserve">
+    <value>{state} · {route}</value>
+    <comment>Quest view, a goal graph tile's state line on one of two routes that exclude each other. {state}: its state. {route}: "If Hot Wheels is done".</comment>
+  </data>
+  <data name="QuestViewDoneByLater" xml:space="preserve">
+    <value>Done (a later quest shows it)</value>
+    <comment>Quest view, an answer's row and tile: the game log shows this quest active or hasn't shown it, but a later quest that needs it completed is done or active, so the answer counts it done.</comment>
+  </data>
   <data name="QuestViewBriefHead" xml:space="preserve">
     <value>Raid brief</value>
     <comment>Quest view, the head of a quest's raid brief, under the quest's head in the details and in a raid (a section label, shown in capitals): two or three short lines on where exactly, what to bring and the catch, taken from the quest's page on the Escape from Tarkov wiki.</comment>
@@ -1003,5 +1259,53 @@
   <data name="QuestViewPictureContextNoPlace" xml:space="preserve">
     <value>{objective} · {map}</value>
     <comment>Quest view, as QuestViewPictureContext for a picture whose place has no name. {objective}: the objective's text. {map}: the map's name.</comment>
+  </data>
+  <data name="SourcesDifferMark" xml:space="preserve">
+    <value>Sources differ · The wiki says {value}</value>
+    <comment>Quest view, the details: the mark under a fact the wiki and tarkov.dev give different values for (shown in capitals). {value}: the wiki's value, "8", a map's or quest's name.</comment>
+  </data>
+  <data name="SourcesDifferNumberWiki" xml:space="preserve">
+    <value>Wiki {wiki} · tarkov.dev {tarkovDev} · showing the wiki's</value>
+    <comment>Quest view, the details: the line under the mark for a number, the wiki's shown. {wiki} and {tarkovDev}: each source's number.</comment>
+  </data>
+  <data name="SourcesDifferNumberTarkovDev" xml:space="preserve">
+    <value>Wiki {wiki} · tarkov.dev {tarkovDev} · showing tarkov.dev's</value>
+    <comment>Quest view, the details: the line under the mark for a number, tarkov.dev's shown. {wiki} and {tarkovDev}: each source's number.</comment>
+  </data>
+  <data name="SourcesDifferWordsWiki" xml:space="preserve">
+    <value>Wiki: {wiki} · tarkov.dev: {tarkovDev} · showing the wiki's</value>
+    <comment>Quest view, the details: the line under the mark for words, quests, items or maps, the wiki's shown. {wiki} and {tarkovDev}: each source's value.</comment>
+  </data>
+  <data name="SourcesDifferWordsTarkovDev" xml:space="preserve">
+    <value>Wiki: {wiki} · tarkov.dev: {tarkovDev} · showing tarkov.dev's</value>
+    <comment>Quest view, the details: the line under the mark for words, quests, items or maps, tarkov.dev's shown. {wiki} and {tarkovDev}: each source's value.</comment>
+  </data>
+  <data name="SourcesDifferAlso" xml:space="preserve">
+    <value>also {maps}</value>
+    <comment>Quest view, the details' Sources differ line: the maps one source has beyond the other's. {maps}: the maps' names.</comment>
+  </data>
+  <data name="SourcesDifferNoHandover" xml:space="preserve">
+    <value>no hand-over</value>
+    <comment>Quest view, the details' Sources differ line: tarkov.dev has no hand-over where the wiki has one.</comment>
+  </data>
+  <data name="SourcesDifferHandover" xml:space="preserve">
+    <value>hand over ×{count}</value>
+    <comment>Quest view, the details' Sources differ mark and line: the wiki's hand-over. {count}: how many.</comment>
+  </data>
+  <data name="SourcesDifferHandoverFoundInRaid" xml:space="preserve">
+    <value>hand over ×{count}, found in raid</value>
+    <comment>Quest view, the details' Sources differ mark and line: the wiki's hand-over of items found in raid. {count}: how many.</comment>
+  </data>
+  <data name="SourcesDifferFoundInRaid" xml:space="preserve">
+    <value>found in raid</value>
+    <comment>Quest view, the details' Sources differ line: an objective's items must be found in raid.</comment>
+  </data>
+  <data name="SourcesDifferNotFoundInRaid" xml:space="preserve">
+    <value>not found in raid</value>
+    <comment>Quest view, the details' Sources differ line: an objective's items need not be found in raid.</comment>
+  </data>
+  <data name="SourcesDifferNone" xml:space="preserve">
+    <value>none</value>
+    <comment>Quest view, the details' Sources differ line: a source names nothing for the fact.</comment>
   </data>
 </root>

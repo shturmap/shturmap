@@ -505,8 +505,44 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 // The quest view (docs/QUESTVIEW.md): shown, a quest chosen, a card's link, the search, a filter, a scroll, a
                 // tile in the web clicked or focused, the web scrolled.
                 var questsArg = step.Args.Count > 1 ? string.Join(' ', step.Args.Skip(1)) : "";
-                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" ? QuestNamed(questsArg) : null;
+                var questsQuest = step.Arg(0).ToLowerInvariant() is "choose" or "card" or "tile" or "focus" ? QuestNamed(questsArg)
+                    : step.Arg(0).Equals("ask", StringComparison.OrdinalIgnoreCase) && step.Args.Count > 2 ? QuestNamed(string.Join(' ', step.Args.Skip(2))) : null;
                 Say(window.DevQuests(step.Arg(0, "show").ToLowerInvariant(), questsArg, questsQuest));
+                break;
+            case "raid":
+                // The raid's quest details (docs/QUESTVIEW.md §8): pinned, a tab, Unpin, Close details, Esc, Quest details,
+                // the done objectives, a landmark larger.
+                var raidArg = string.Join(' ', step.Args.Skip(1));
+                var raidQuest = step.Arg(0).ToLowerInvariant() is "pin" or "book" ? QuestNamed(raidArg) : null;
+                Say(window.DevRaidDetails(step.Arg(0).ToLowerInvariant(), raidArg, raidQuest));
+                break;
+            case "wiki":
+                // Made-up raid briefs and wiki pictures (docs/QUESTVIEW.md §9, §10), and their pictures' state.
+                switch (step.Arg(0).ToLowerInvariant())
+                {
+                    case "demo":
+                        // "active": every quest the log shows active.
+                        var wikiQuests = step.Args.Skip(1).SelectMany(a => a.Equals("active", StringComparison.OrdinalIgnoreCase)
+                                ? Snapshot?.Quests.Where(q => q.Value.State == Shturmap.Core.Quests.QuestState.Active).Select(q => q.Key) ?? []
+                                : [QuestNamed(a)]).OfType<string>().Distinct().ToList();
+                        session.SetDevWiki(Snapshot?.Data, wikiQuests);
+                        Say($"wiki demo: {wikiQuests.Count} quests, {wikiQuests.Sum(q => session.DevWiki?.Sets(q)?.Sum(set => set.Pictures.Count) ?? 0)} pictures");
+                        break;
+                    case "pictures":
+                        if (session.DevWiki is not { } wiki)
+                        {
+                            Say("wiki pictures: no wiki demo");
+                            break;
+                        }
+                        wiki.State = Enum.Parse<DevPictureState>(step.Arg(1), ignoreCase: true);
+                        session.DevWikiChanged();
+                        Say($"wiki pictures {wiki.State}");
+                        break;
+                    default:
+                        session.SetDevWiki(null, []);
+                        Say("wiki off");
+                        break;
+                }
                 break;
             case "trader":
                 // A trader's focus held, as a click on its portrait in the strip does; alone, let go (owner, 2026-10-17).

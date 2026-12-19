@@ -61,16 +61,30 @@ public static class QuestPictureShelf
         return new(shelf, null);
     }
 
+    /// <summary>
+    /// The raid details' landmarks (§8): the picture sets of the open objectives, one per place, in the sets' order. Two
+    /// objectives at one place show it once; a set without a place is its objective's own.
+    /// </summary>
+    public static IReadOnlyList<QuestPictureSet> Landmarks(IReadOnlyList<QuestPictureSet> sets, IReadOnlySet<string> openObjectives) =>
+        sets.Where(s => openObjectives.Contains(s.Objective))
+            .DistinctBy(s => s.Place is { Length: > 0 } place ? "place:" + place : "objective:" + s.Objective)
+            .ToList();
+
     /// <summary>The larger view's line under the picture: the objective, its map and the place, the place left out with
-    /// its separator where there is none.</summary>
+    /// its separator where there is none, and the map too where its text already names it (the quest card's rule).</summary>
     public static string Context(string objective, string map, string? place) =>
-        string.IsNullOrEmpty(place)
+        string.IsNullOrEmpty(map) ? objective
+        : string.IsNullOrEmpty(place)
             ? SessionTexts.QuestViewPictureContextNoPlace(objective: objective, map: map)
             : SessionTexts.QuestViewPictureContext(objective: objective, map: map, place: place);
 
-    /// <summary>The credit under a picture: its uploader and the wiki, and its licence where the record carries one.</summary>
+    /// <summary>The credit under a picture: its uploader and the wiki, and its licence where the record carries one, the
+    /// licence's name kept whole on its line ("CC BY-SA 3.0" never breaks after "BY-"): its spaces no-break, a word joiner
+    /// after each hyphen.</summary>
     public static string Credit(QuestPicture picture) =>
         string.IsNullOrWhiteSpace(picture.Licence)
             ? SessionTexts.QuestViewPictureCreditNoLicence(uploader: picture.Uploader)
-            : SessionTexts.QuestViewPictureCredit(uploader: picture.Uploader, licence: picture.Licence);
+            : SessionTexts.QuestViewPictureCredit(uploader: picture.Uploader, licence: Whole(picture.Licence));
+
+    private static string Whole(string licence) => licence.Replace(' ', '\u00A0').Replace("-", "-\u2060", StringComparison.Ordinal);
 }

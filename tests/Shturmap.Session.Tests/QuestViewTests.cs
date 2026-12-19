@@ -12,12 +12,15 @@ public class QuestViewTests
     private static readonly DateTime Day = new(2026, 1, 1, 12, 0, 0);
 
     private static ApiTask Quest(string id, string name, string trader, int level, bool kappa = false, bool lightkeeper = false,
-        List<ApiTaskRequirement>? needs = null, string text = "Find the thing", string? map = null, string? item = null) =>
-        new(id, name, null, trader, null, level, kappa, lightkeeper, null, null, null, false, needs,
+        List<ApiTaskRequirement>? needs = null, string text = "Find the thing", string? map = null, string? item = null, string? reward = null,
+        string? faction = null, List<ApiTraderRequirement>? gates = null) =>
+        new(id, name, null, trader, null, level, kappa, lightkeeper, null, null, faction, false, needs,
             [new ApiObjective("o-" + id, "findItem", text, false, map is null ? null : [map], null, null, 1, null, item is null ? null : [item], null, null, null, false)],
-            null);
+            null, TraderRequirements: gates, FinishRewards: reward is null ? null : new ApiTaskRewards([new ApiRewardItem(reward, 1)]));
 
-    // Catalogue order: q1 … q7. Bosun's quests at levels 5, 3 and 3 (a tie), Vera's at 2, 8, 4 and 1.
+    // Catalogue order: q1 … q7. Bosun's quests at levels 5, 3 and 3 (a tie), Vera's at 2, 8, 4 and 1. Open Tide gives the
+    // Kappa container and needs Cold Storage and Glass Archive: Kappa's 1.0 set. Paper Ground carries tarkov.dev's Kappa
+    // mark, which counts nowhere.
     private static GameData Data() => new()
     {
         Mode = GameMode.Pve,
@@ -30,8 +33,8 @@ public class QuestViewTests
             Quest("q3", "Glass Archive", Bosun, 3, kappa: true),
             Quest("q4", "Iron Lung", Vera, 2, needs: [new("q3", ["active", "complete"]), new("q-gone", ["complete"])]),
             Quest("q5", "Night Shift", Vera, 8, needs: [new("q4", ["complete"])]),
-            Quest("q6", "Open Tide", Vera, 4, kappa: true),
-            Quest("q7", "Paper Ground", Vera, 1),
+            Quest("q6", "Open Tide", Vera, 4, needs: [new("q1", ["complete"]), new("q3", ["complete"])], reward: QuestList.KappaContainer),
+            Quest("q7", "Paper Ground", Vera, 1, kappa: true),
         }.ToDictionary(t => t.Id),
         Traders = new Dictionary<string, ApiTrader> { [Bosun] = new(Bosun, "Bosun", null, null), [Vera] = new(Vera, "Vera", null, null) },
         ItemNames = new Dictionary<string, string> { ["i-pump"] = "Water pump", ["i-ammo"] = "AR-3 AP rounds", ["i-ammo2"] = "AR-3 HP rounds" },
@@ -91,9 +94,9 @@ public class QuestViewTests
         Assert.Equal(QuestMark.Active, rows["q2"]);
         Assert.Equal(QuestMark.Failed, rows["q3"]);
         Assert.Equal(QuestMark.Done, rows["q4"]);
-        // Never seen: Not started, whatever its needs (q5 needs q4, which is done; owner, 2026-12-13).
-        Assert.Equal(QuestMark.NotStarted, rows["q5"]);
-        Assert.Equal(QuestMark.NotStarted, rows["q7"]);
+        // Never seen, its quest needs met by what the logs show: Could start (q5 needs q4, which is done; q7 needs none).
+        Assert.Equal(QuestMark.CouldStart, rows["q5"]);
+        Assert.Equal(QuestMark.CouldStart, rows["q7"]);
     }
 
     [Fact]
@@ -189,8 +192,11 @@ public class QuestViewTests
     {
         var view = List();
 
-        // Kappa: q1 (done by inference), q3 (failed) and q6 (active).
+        // Kappa by the game's 1.0 rule: Open Tide, which gives the container, and what it needs, q1 (done by inference)
+        // and q3 (failed); not Paper Ground, whatever tarkov.dev marks.
         Assert.Equal(new QuestGoal(1, 3), view.Kappa);
+        Assert.Equal("q6", view.KappaGoal);
+        Assert.False(view.Groups.SelectMany(g => g.Rows).First(r => r.QuestId == "q7").Kappa);
         Assert.Equal(2, view.Kappa!.Left);
         // tarkov.dev marks no quest for Lightkeeper: no row.
         Assert.Null(view.Lightkeeper);
@@ -237,7 +243,8 @@ public class QuestViewTests
         Assert.Equal("Done · from the game log, 1 Jan", QuestList.StateLine(states["q4"]));
         Assert.Equal("Done · because Dry Archive needs it", QuestList.StateLine(states["q1"]));
         Assert.Equal("Failed · from the game log, 1 Jan", QuestList.StateLine(states["q3"]));
-        Assert.Equal("Not started", QuestList.StateLine(null));
+        Assert.Equal("Not seen yet", QuestList.StateLine(null));
+        Assert.Equal("Could start · start it at Vera", QuestList.StateLine(Data(), states, Data().Tasks["q5"]));
     }
 
     [Fact]
@@ -309,5 +316,135 @@ public class QuestViewTests
         var view = Lines(Quest("t1", "Later", Bosun, 4, needs: Needs("t2")), Quest("t2", "Sooner", Bosun, 4), Quest("t3", "Aside", Bosun, 4));
 
         Assert.Equal("t2 t1 t3", Rows(view.Groups.Single()));
+    }
+    [Fact]
+    public void Could_start_has_its_chip_and_its_row_names_the_gates_the_view_cant_check()
+    {
+        var view = List(QuestFilter.None.WithChip(QuestChip.CouldStart));
+
+        Assert.Equal("q5 q7", string.Join(" ", view.Matching.Order()));
+        var night = view.Groups.SelectMany(g => g.Rows).First(r => r.QuestId == "q5");
+        Assert.Equal(["Could start · needs level 8"], night.Notes);
+        Assert.Equal(["Could start"], view.Groups.SelectMany(g => g.Rows).First(r => r.QuestId == "q7").Notes);
+    }
+
+    [Fact]
+    public void A_need_the_logs_dont_show_met_leaves_a_quest_not_seen_yet()
+    {
+        var data = Data();
+        var states = States();
+        states.Remove("q4");
+
+        // Night Shift needs Iron Lung done, which the logs no longer show.
+        Assert.Equal(QuestMark.NotSeen, QuestList.Build(data, Sources(), states, QuestFilter.None).Groups.SelectMany(g => g.Rows).First(r => r.QuestId == "q5").Mark);
+        Assert.Equal("Not seen yet · needs Iron Lung", QuestList.StateLine(data, states, data.Tasks["q5"]));
+        Assert.Equal("Not seen yet", QuestList.StateWord(QuestMark.NotSeen));
+    }
+
+    [Fact]
+    public void A_map_holds_the_quests_active_or_that_could_start_with_an_objective_there()
+    {
+        var maps = QuestList.Maps(Data());
+        Assert.Equal(["Grey Harbour"], maps.Select(m => m.Name));
+
+        // Cold Storage is done: with Grey Harbour chosen nothing is left; Paper Ground could start, and once it has an
+        // objective there it shows with its count.
+        var view = List(QuestFilter.None.WithMap(maps[0].Key));
+        Assert.Empty(view.Matching);
+        Assert.True(view.Empty);
+
+        var data = Data();
+        var paper = data.Tasks["q7"] with
+        {
+            Objectives = [.. data.Tasks["q7"].Objectives!, new ApiObjective("o-x", "visit", "Look around", false, ["m-harbour"], null, null, 1, null, null, null, null, null, false)],
+        };
+        var tasks = data.Tasks.Values.Select(t => t.Id == "q7" ? paper : t).ToDictionary(t => t.Id);
+        var onMap = QuestList.Build(new GameData
+        {
+            Mode = data.Mode, Language = data.Language, Maps = data.Maps, Tasks = tasks, Traders = data.Traders, ItemNames = data.ItemNames,
+            MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt,
+        }, Sources(), States(), QuestFilter.None.WithMap(maps[0].Key));
+        Assert.Equal(["q7"], onMap.Matching);
+        Assert.Equal(["Could start", "1 objective on this map"], onMap.Groups.Single(g => g.Id == "trader:t-vera").Rows.Single().Notes);
+        Assert.Equal("1 quest active or could start with objectives on Grey Harbour", onMap.MapLine);
+        Assert.True(onMap.MapNote);
+        Assert.False(onMap.Empty);
+
+        // Clear filters lifts the trader, the map and the chips; the search stays.
+        var filter = new QuestFilter(new HashSet<QuestChip> { QuestChip.Active }, Vera, "tide", maps[0].Key);
+        Assert.True(filter.Filtered);
+        Assert.Equal(QuestFilter.None with { Search = "tide" }, filter.Cleared());
+        Assert.NotEqual(filter, filter with { Map = null });
+    }
+
+    [Fact]
+    public void Nothing_matching_says_so_only_where_a_filter_or_a_search_is_set()
+    {
+        Assert.True(List(QuestFilter.None with { Search = "zzzz" }).Empty);
+        Assert.False(List().Empty);
+        Assert.Equal("7 quests · 2 traders", QuestList.Catalogue(Data()));
+    }
+
+    // Two quests with one name (§3, owner, 2026-12-18).
+    private static GameData Twins(params ApiTask[] tasks)
+    {
+        var data = Data();
+        return new GameData
+        {
+            Mode = data.Mode, Language = data.Language, Maps = data.Maps, Tasks = tasks.ToDictionary(t => t.Id), Traders = data.Traders,
+            ItemNames = data.ItemNames, MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt,
+        };
+    }
+
+    private static Dictionary<string, string> Names(GameData data) =>
+        QuestList.Build(data, null, new Dictionary<string, QuestStatus>(), QuestFilter.None).Groups.Skip(0).SelectMany(g => g.Rows)
+            .DistinctBy(r => r.QuestId).ToDictionary(r => r.QuestId, r => r.Name);
+
+    [Fact]
+    public void Two_quests_with_one_name_are_told_apart_by_trader_faction_or_what_they_follow()
+    {
+        var names = Names(Twins(
+            Quest("x1", "Salt Run", Bosun, 1), Quest("x2", "Salt Run", Vera, 1),
+            Quest("y1", "Night Cloth", Vera, 1, faction: "BEAR"), Quest("y2", "Night Cloth", Vera, 1, faction: "USEC"),
+            Quest("p1", "Pier", Vera, 1), Quest("p2", "Dock", Vera, 1),
+            Quest("z1", "Toll Gate", Vera, 1, needs: [new("p1", ["complete"])]), Quest("z2", "Toll Gate", Vera, 1, needs: [new("p2", ["complete"])])));
+
+        Assert.Equal("Salt Run · Bosun", names["x1"]);
+        Assert.Equal("Salt Run · Vera", names["x2"]);
+        Assert.Equal("Night Cloth · BEAR only", names["y1"]);
+        Assert.Equal("Night Cloth · USEC only", names["y2"]);
+        Assert.Equal("Toll Gate · after Pier", names["z1"]);
+        Assert.Equal("Toll Gate · after Dock", names["z2"]);
+        Assert.Equal("Pier", names["p1"]);
+    }
+
+    [Fact]
+    public void Twins_after_twins_name_their_maps_or_the_next_level()
+    {
+        // Both after one Pier: the maps tell them apart.
+        var maps = Names(Twins(Quest("p1", "Pier", Vera, 1),
+            Quest("m1", "Ferry Ride", Vera, 1, needs: [new("p1", ["complete"])], map: "m-harbour"), Quest("m2", "Ferry Ride", Vera, 1, needs: [new("p1", ["complete"])])));
+        Assert.Equal("Ferry Ride · after Pier · Grey Harbour", maps["m1"]);
+        Assert.Equal("Ferry Ride · after Pier", maps["m2"]);
+
+        // After two Battery Rooms, one after Pier, one after Dock: the next level.
+        var deep = Names(Twins(Quest("p1", "Pier", Vera, 1), Quest("p2", "Dock", Vera, 1),
+            Quest("b1", "Battery Room", Vera, 1, needs: [new("p1", ["complete"])]), Quest("b2", "Battery Room", Vera, 1, needs: [new("p2", ["complete"])]),
+            Quest("f1", "Free Hand", Vera, 1, needs: [new("b1", ["complete"])]), Quest("f2", "Free Hand", Vera, 1, needs: [new("b2", ["complete"])])));
+        Assert.Equal("Free Hand · after Battery Room after Pier", deep["f1"]);
+        Assert.Equal("Free Hand · after Battery Room after Dock", deep["f2"]);
+        Assert.Equal("Battery Room · after Pier", deep["b1"]);
+    }
+
+    [Fact]
+    public void The_details_say_what_a_quest_still_needs_and_its_gates()
+    {
+        var data = Twins(Quest("g1", "Gatehouse", Vera, 30, gates: [new(Vera, "level", ">=", 3), new(Bosun, "reputation", "<", 0)]));
+        var details = QuestList.Details(data, null, new Dictionary<string, QuestStatus>(), "g1")!;
+
+        Assert.Equal("Level 30 · Vera loyalty 3 · Bosun standing below 0", details.NeedsLevel);
+        Assert.Equal("Vera · from level 30 · loyalty 3", details.Facts);
+        Assert.Equal("Could start · start it at Vera", details.State);
+        Assert.Equal(QuestMark.CouldStart, details.Mark);
     }
 }

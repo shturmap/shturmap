@@ -30,6 +30,20 @@ public sealed partial class RaidClock : Grid
         set => SetValue(ReadingProperty, value);
     }
 
+    /// <summary>The raid's quest details are open (docs/QUESTVIEW.md §8): the minutes and Min left only, without the minutes
+    /// in the raid or the rule.</summary>
+    public bool Compact
+    {
+        get => _compact;
+        set
+        {
+            _compact = value;
+            Show();
+        }
+    }
+
+    private bool _compact;
+
     // The rule: 4 px, with a mark for now that stands over it, and a tick under it every ten minutes.
     private const double RuleHeight = 4;
     private const double RuleBox = 16;
@@ -113,7 +127,8 @@ public sealed partial class RaidClock : Grid
             : time.Over ? AppTexts.ClockPastLength(minutes: time.RaidMinutes)
             : time.Scav ? AppTexts.ClockTimeLeftUnknown : "";
         _other.Foreground = Brush(time.Over ? "RedBrush" : "MutedBrush");
-        _rule.Visibility = time.RaidMinutes > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _other.Visibility = _compact ? Visibility.Collapsed : Visibility.Visible;
+        _rule.Visibility = time.RaidMinutes > 0 && !_compact ? Visibility.Visible : Visibility.Collapsed;
         _left.Fill = strong;
         _now.Fill = strong;
         LayRule();

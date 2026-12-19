@@ -177,6 +177,12 @@ public sealed partial class MainWindow : Window
         WhatsNewPlateStack.SizeChanged += (_, _) => PlaceWhatsNewPlate();
         // The status bar gives way in a narrow window (FitStatusBar): looked at when its size or its words' change.
         StatusBar.SizeChanged += (_, _) => FitStatusBar();
+        // The raid's quest details take their compact form below 1100 DIP of width (docs/QUESTVIEW.md §8).
+        StatusBar.SizeChanged += (_, e) =>
+        {
+            if (_raidPaneUp && (e.NewSize.Width < CompactBelow) != (e.PreviousSize.Width < CompactBelow))
+                UpdateRaidDetails(_snapshot);
+        };
         RaidWord.SizeChanged += (_, _) => FitStatusBar();
         StatusRight.SizeChanged += (_, _) => FitStatusBar();
 
@@ -191,6 +197,12 @@ public sealed partial class MainWindow : Window
                     Apply(s);
             });
         };
+        // A wiki picture loaded, failed or the connection went: the details showing pictures again (docs/QUESTVIEW.md §10).
+        session.QuestPicturesChanged += () => DispatcherQueue.TryEnqueue(() =>
+        {
+            if (!_stopped)
+                ShowQuestPictures();
+        });
         session.Notice += notice => DispatcherQueue.TryEnqueue(() =>
         {
             if (!_stopped)
@@ -307,6 +319,7 @@ public sealed partial class MainWindow : Window
         {
             // "ahead-left" turns into "NE": in the rail and on the cards.
             UpdateRaidLists(s);
+            UpdateRaidDetails(s);
             _cards.Refresh(UpdateCard);
         }
         Map.Redraw(); // the player's ring and age tag follow the fix's age
@@ -417,6 +430,11 @@ public sealed partial class MainWindow : Window
     public Visibility ShownIfTrue(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ShownIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
+
+    public Visibility ShownIfFirstNotSecond(bool first, bool second) => first && !second ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>The raid card's book button's name for a screen reader: "Pin {quest} details".</summary>
+    public static string BookName(string quest) => ViewTexts.RaidDetailsBookName(quest: quest);
 
     public Visibility ShownIfAny(IEnumerable? items) => items?.GetEnumerator().MoveNext() == true ? Visibility.Visible : Visibility.Collapsed;
 
@@ -625,6 +643,8 @@ public sealed partial class MainWindow : Window
         vm.ModeDetail = s.ModeReading.Tooltip(gameFound: s.Locations is null || s.Locations.Install is not null, DateTime.Now);
         ApplyGameState(s);
         vm.InRaid = s.Raid.Phase != RaidPhase.Menu;
+        // The rail is 440 DIP for the whole raid, open or closed (docs/QUESTVIEW.md §8), before anything measures it.
+        RailColumn.Width = new GridLength(vm.InRaid ? RaidRailWidth : RailWidth);
         vm.RaidHoldsBack = WhileInRaid.Waits(s.Raid.Phase);
         vm.LogsText = s.Logs.Text;
         vm.LogsOk = s.Logs.Ok;
@@ -698,6 +718,7 @@ public sealed partial class MainWindow : Window
         UpdatePicker(s);
         UpdatePlan(s);
         UpdateRaidLists(s);
+        UpdateRaidDetails(s);
         LoadFollowOnce();
         LoadGridOnce();
         LoadCloseUpOnce();
@@ -746,6 +767,9 @@ public sealed partial class MainWindow : Window
         ViewModel.FixText = s.RaidFix is { } fix && age is { } old
             ? AppTexts.StatusFix(age: FixAge.Text(old), floor: s.RaidFloor?.Name ?? AppTexts.StatusFloorGround, height: fix.Position.Y.ToString("0", UiLanguage.Culture))
             : StatusBarFit.NoPosition(s.Raid.Phase, ViewModel.HelpKeys);
+        // The raid details' Fix {age} ago says the same, at once (docs/QUESTVIEW.md §8).
+        if (_raidPaneUp)
+            RaidPane.ShowFixAge(age is { } fixAge ? ViewTexts.RaidDetailsFixAge(age: FixAge.Text(fixAge)) : "");
         FitStatusBar();
     }
 

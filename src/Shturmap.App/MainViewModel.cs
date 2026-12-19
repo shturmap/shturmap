@@ -521,6 +521,13 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The rail's body is the quest view's: its fixed part and its list.</summary>
     [ObservableProperty] public partial bool QuestsRailUp { get; set; }
 
+    /// <summary>The raid's quest details cover the raid card's lists (docs/QUESTVIEW.md §8): they give way until closed.</summary>
+    [ObservableProperty] public partial bool RaidListsHidden { get; set; }
+
+    /// <summary>The raid's quest details stand in the rail (from their opening's start to their closing's end): the MAP list
+    /// and the trader strip give way (docs/QUESTVIEW.md §8).</summary>
+    [ObservableProperty] public partial bool RaidDetailsUp { get; set; }
+
     /// <summary>The quest view's trader strip: the portraits as Plan's, each a filter (docs/QUESTVIEW.md §3).</summary>
     [ObservableProperty] public partial IReadOnlyList<TraderChip> QuestTraders { get; set; } = [];
 

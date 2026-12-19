@@ -52,6 +52,20 @@ details alone in the web's place, at most 720 DIP from the left, is gone. Still 
 filter, `Not seen yet` and `Could start` (§3), the answers and the goal graph (§6), and the web's fit without sideways
 scrolling (§5), which replaces the sideways fallback slice 2 built.
 
+**Built out of a raid, slice 3** *(build ruling, 2026-12-18)*: the map filter, `Not seen yet` and `Could start`, the
+names of two quests with one name and Kappa by the 1.0 rule (§3), the search header's count and `Clear search` (§4),
+the web's fit without sideways scrolling (§5), the answers and the goal graph (§6) and the details' changes (§7), their
+motions (§12) and texts (§13). Lightkeeper's goal row and answer wait for his route in the corrections file (§6), as
+before. The rulings this slice made stand under *As built* in §6.
+
+**Built in a raid, layout A, with the briefs and pictures** *(build ruling, 2026-12-18)*: §8's raid layout on the
+choice of `RaidDetails` (the rail 440 DIP, the head, NEXT and EXIT, the mode band, the quest strip wrapping into rows, the
+quest, Nearest and Pinned, Quest details on the map and the raid card's books, focus, the open, close and quest-change
+motions of §12 and the texts of §13), and §9's briefs and §10's pictures in the details out of a raid and in the raid's
+rail, with the larger view, the credits and the offline lines; the strip's tabs travelling and the shadow on long moves
+(§12); the details' sources line and Sources differ (§7); a pin keeping its last details when the catalogue drops its
+quest (§8). The rulings this made stand under *As built* in §7, §8 and §10.
+
 **Answers and the goal graph** (owner, 2026-12-18, from the quests mock-up v4, after four rounds that day): the list
 leads; a question turns it into its complete answer; a goal graph in the middle explains an answer that branches or
 joins. They replace the ways of the earlier §6 and their line at the search. There is no overview of the whole quest
@@ -116,6 +130,9 @@ state is checked at 1600 × 900 and 1920 × 1080, and the stacked form below 110
   ordinary group row; choosing it otherwise follows §6 and keeps a shown answer. Opening by that link focuses the row;
   opening by QUESTS keeps focus on QUESTS. A language change reformats the retained view after its data arrives,
   without saving new preferences.
+- **A card link while an answer shows** *(build ruling, 2026-12-19)*: the answer stays, as it does until cleared (§6),
+  and the filters under it stay as they are. Where the quest stands as a row in the answer, that row is brought into
+  view and focused; otherwise the details' scroller takes the focus.
 
 ## 3. The list (the rail)
 
@@ -501,6 +518,83 @@ quests; level, loyalty and standing stand on its rows as facts.
   offset, clamped to the new extent. An answer with nothing left shows `No unmet quest conditions.` under its header
   and draws no graph.
 
+**As built, answers** *(build ruling, 2026-12-18; slice 3)*: where §6 and §13 are silent:
+- *Kappa's set*: the quest whose reward items hold the Kappa container (`5c093ca986f7740a1867ab12`), the first in
+  catalogue order if more did, with everything it needs, followed through all its needs whatever states they accept.
+  The answer is the walk back from it (below) and every quest of the set not done; its goal counts as a quest left.
+  The details' `needed for Kappa` uses the same set.
+- *A need met*: the needed quest's state from the logs is one its accepted statuses name (`complete` by done,
+  `active` by active, `failed` by failed, `notstarted` by not seen). A need with no status list, or for a quest the
+  data lacks, is never met, so its quest is `Not seen yet`, never `Could start`.
+- *The walk and the steps*: the walk back follows unmet conditions only; once the answer's quests are known, every
+  need among them, met or not, places a quest after what it needs, in the steps and in the graph.
+- *Needs another state*: a step-zero quest every one of whose needers in the answer needs it active or failed; a
+  need for a quest active or failed is one whose accepted statuses are only those.
+- *One of these*: the deciding quest is one the answer's quests need both done (`complete` among the statuses) and
+  failed (`failed` without `complete`), with no status in common; the first such quest in catalogue order is split.
+  A route is the quests from its needers on that the other route's needers do not lead to; the quests both lead to
+  stay in the steps. The group stands before the first group holding a quest that needs a route's quest, else
+  before `The goal`. Where the log already shows the deciding quest done or failed, the closed route and what only it
+  needed leave the answer, and no routes show.
+- *What a quest opens*: every quest that needs it, followed on; `Direct follow-ups` are those needing it directly, the
+  rest fold under `Later`. A follow-up's need for the chosen quest done counts as met there: with nothing else unmet
+  it says `Could start after this`, with its level or trader gates `Needs {list}`. Its chain starts at the chosen
+  quest, which is the graph's first step and `Go to chosen quest →`'s target.
+- *Gates*: a row whose only unmet quest needs are state needs shows its level and trader gates as `Needs {list}`, or
+  no gates line. A trader requirement compared in a way the texts don't name is left out (today's data has `>=`,
+  `<=` and `<` only). Level and loyalty count only above level one and where the quest's own requirements name them.
+- *Status words* in gates and state-need lines are lower case: `done`, `active`, `failed`, `not started`.
+- *Notes*: the level note where a row not done, failed or active names a level; the loyalty note where one names a
+  trader loyalty or standing.
+- *Done folded*: the graph's goal (or chosen quest) never folds. Steps in the graph are counted again over the tiles
+  it shows.
+- *The chain's marks*: the chain counts and marks quests not done; a done quest at its start carries no mark.
+- *Done because a later quest shows it*: a quest the log shows active, or hasn't shown, while a quest that needs it
+  completed (that state alone) is done or active counts as done in answers and in the trader heads' and goal rows'
+  counts, its row and tile saying `Done (a later quest shows it)`; never for a need of an active or failed state. The
+  list's own rows keep the log's state.
+- *A closed route and the join*: where the log has decided the deciding quest, the closed route's quests count as met
+  for the quests that need them, so the joining quest's row no longer names them.
+- *A line past other tiles* *(build ruling, 2026-12-19)*: a line whose bend would pass behind a tile between its ends
+  (one that skips a step, or crosses a row of its own step) turns square instead: down 7 DIP under its tile, across to
+  the nearest gap between columns (at the tiles' left, between two columns, or at their right), down that gap, and
+  across 7 DIP above the tile it leads to, with the colour, width and dashes of §6's *Lines*. No line reads as passing
+  through a quest it doesn't need.
+
+**As built, the view of slice 3** *(build ruling, 2026-12-18)*: where §3 to §7 and §13 are silent:
+- *The rail's fixed part*, from the top: the trader strip; the map menu (`MAP` as a section label at the left of
+  today's menu, its first choice `All maps`); the chips with `Clear filters` as a text link after them while a chip,
+  a trader or a map is set; the goal rows, `What's left?` an Amber text link at Kappa's row's right; the questions as
+  today's buttons (`Panel`, a 1 DIP `LineStrong` frame), wrapping; while an answer shows, its header.
+- *List rows*: the name wraps to two lines, then trims. Under it, 11 `Muted`, a quest that could start says `Could
+  start` (with `· needs {list}` where it names a level or trader gates: the state has no mark, so the words carry it),
+  and with a map chosen `{n} objectives on this map`. The count line names the map while no search is typed; with one
+  typed, the search's line stands.
+- *Answer rows*: §6's lines under the name; on the longest remaining chain a 3 DIP `Amber` bar at the row's left (the
+  switch's bar). A state need's block has a dotted 2 DIP `Amber` rule at its left, `STATE NEED` in status words and
+  its sentence in 11 `Ink`. A route's sub-head is in status words, `Ink`, 11. `Show {n} later quests` is today's
+  button under the direct follow-ups; the notes stand under the groups in `NoteText`.
+- *The middle's head* stands over the graph or the small web, 18 DIP in, 14 down: the eyebrow, the title, for a graph
+  the chain's line (12 semibold `Amber`, sentence case) over its note, the state need's note, then the done quests'
+  button (today's) and `First steps` and `Go to goal →` as text links; for a straight line its words. With no answer
+  there is no head. Step heads are section labels; a graph's tiles are at least 56 DIP high and all as high as the
+  tallest measured.
+- *The search header*: `Clear search` is today's button after the field while it holds text; the count is in status
+  words, 11, `Muted`, at the right, and on a row of its own under the field below 1100 DIP.
+- *A search typed while an answer shows* keeps the answer and the chosen quest; it lights the web's or graph's tiles it
+  matches.
+- *Details*: the questions stand as today's buttons under the head; `needed for Kappa` and the name follow the 1.0 set
+  and the names that tell two quests apart.
+- *The layout check* reports a scroller wider than its viewport (other than a text box's own) as an overflow.
+- *A map chosen* (§3, "the middle keeps the map"): while no answer shows, the middle shows today's map view of that map
+  in the middle's room, beside the details and under the search, with the shown quests' objectives drawn as Plan
+  draws its quests'; choosing a quest keeps the map. With no map chosen, or while an answer shows, the web or the goal
+  graph stands there; the player's own map comes back when the view goes.
+- *The middle's head below 1100 DIP* gives the stacked graph room: its eyebrow, the chain's note and the state need's
+  note give way; the title, the chain's length and the controls stay.
+- *The overflow fallback* (§1, *Content fit*): the rail's fixed part stands whole while it leaves the list at least
+  160 DIP (about three rows); where it would leave less, it scrolls in its own bounds, which leave the list that room.
+
 ## 7. The details (out of a raid)
 
 The chosen quest, in the details column, padding 12 × 16, scrolling inside. In order:
@@ -556,6 +650,12 @@ If the focused picture/control disappears in that change, focus the stable detai
 focus. Explicit picture closing returns focus to its thumbnail when it still exists, otherwise that scroller.
 Automatic changes never take focus from another pane. Narrator gets a polite `Quest details: {quest}` announcement
 on a quest handoff, not on every distance update *(build ruling)*.
+
+**As built, sources** *(build ruling, 2026-12-18)*: `Where this comes from` stands above `Wiki page ↗` once a corrections
+file was accepted; its words name each picture's uploader where §13 says author, following the owner's credit of
+2026-12-18 (§10). A Sources differ mark and line close their objective's block, before its pictures; a prerequisite's,
+the level's or the keys' close Needs (not shown while the quest stands in the answer); one whose objective the details
+don't show stands after the objectives. In a raid only the objectives' marks show, across the row under the distance.
 
 **Build order** *(build ruling)*: implement the view over the app's existing task, offer and progress data first.
 The corrections-dependent content in §11 ships only with that deliverable and its runtime contract; do not create
@@ -714,6 +814,25 @@ wide window retains the wide form and uses its details scroller. A quest without
 slot or substitute place line in the compact form. No page or picture ever rotates by itself; larger text, unfolded done
 objectives or a larger picture scroll inside the details.
 
+**As built, the raid** *(build ruling, 2026-12-18)*: where §8, §12 and §13 are silent:
+- *The head while open*: the map's name and side at its left, the clock at its right, on a plain `Panel` band without the
+  card's frame, as the visual contract draws it; the RAID heading, the hint, the MAP list and the trader strip give way
+  with the lists. Section heads and the mode word stay in capitals, as §8 and DESIGN.md's type roles decide. The lists stay under the details while they slide in and are hidden
+  once they stand; a closing shows them before the details slide out.
+- *Where*: the data names an objective's maps, not a place's name, so the line under an objective is the quest card's
+  (its maps, or nothing where its text names them). Without a place on this map an objective says `After raid` for a
+  trader's hand-over, `Anywhere` for one of this map or of any map, and another map's name otherwise (§11, 2026-12-13).
+  Placed objectives come first, nearest first, then the others in the card's order.
+- *Bring*: the quest card's rows for the quest without their sources' prices; the compact form keeps cells and names.
+- *Fix {age} ago* follows the status bar's age as it ticks; a new position changes the readouts at once, without motion.
+- *Done objectives* unfold and fold with a click on their row, kept while the quest stays shown.
+- *The strip* names each quest by the data's name; a tab's least width is its longest word, so a long name wraps within
+  its tab and tabs wrap into rows.
+- *A pin's last details*: where the catalogue drops the pinned quest, its last details stay, without distances, until
+  Unpin or the raid's end.
+- *The quest changing*: the new contents rise from 6 DIP below over 220 ms (in-out) while the old fade over them in 132 ms
+  (out); with effects off and in a still both stand at once.
+
 ## 9. The raid brief
 
 - **What**: two or three short lines per quest, where exactly, what to bring and the catch, written per quest by a
@@ -784,6 +903,16 @@ objectives or a larger picture scroll inside the details.
   the scroller's anchor, offset and focus. Apply a completion only to its matching quest/objective/place/picture
   identity and current pane/data generation; results for a closed/replaced pane cannot change it, reopen it or
   announce themselves. The unchanged reserved frame also applies with effects off.
+
+**As built, the brief and the pictures** *(build ruling, 2026-12-18)*:
+- *The brief out of a raid* stands under the head's questions, which belong to the head (§3, §7). A source mark is inline
+  after its line's last word.
+- *Pictures out of a raid* stand under their objective's text, each set two to a row across the text's width; where
+  none can be had, the offline line stands once under the objectives. *In a raid*, the landmarks are the open
+  objectives' sets, one per place (a set without a place is its objective's own), two to a row.
+- *The larger view* names its objective and the objective's maps (the data has no place names); a click outside it, Esc
+  or Close closes it, the focus back on its picture, else on the details' scroller.
+- *A loading frame* is not a button; a failed frame's own link is the way to the wiki. Only a shown picture opens larger.
 
 ## 11. Open before building
 
@@ -864,7 +993,9 @@ details and the list's re-orders (travel, entry from 6 DIP below, leaving rows f
 travelling more than 8 DIP drawn above). *As built in slice 2*: another quest in the web (tiles, heads and `+ n more`
 that stay travel from where they were drawn, the scroll's change included; new ones come in from 6 DIP below; leaving
 ones fade where they stood; the lines wait hidden for the travel and fade in). A live update and a new size of the
-web's place stand at once. Not yet built: the travelling row's and tile's shadow beyond 60 DIP. Rows outside the
+web's place stand at once. *As built in a raid* (2026-12-18): the raid details' open and close slides, the quest's
+change, the strip's tabs travelling, and the shadow beyond 60 DIP for rows, tiles and tabs (a sprite of the element's own
+ground under its contents, for the travel only). Rows outside the
 list's viewport and the screens beside it stand at once. Plan and Desk keep today's immediate
 replacement of map/desk and rail contents (DESIGN.md, "The stash desk", *When the desk comes and goes*), and their
 switch changes at once *(spec ruling, 2026-12-18)*.

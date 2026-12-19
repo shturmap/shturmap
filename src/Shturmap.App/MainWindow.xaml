@@ -212,6 +212,7 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <!-- COMPLETE and PROGRESS quests alike: a quest that only progresses is still this raid's work (owner,
                  2026-10-03); the section heading says which. -->
@@ -220,6 +221,12 @@
             <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
             <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
             <controls:Picture Grid.Column="4" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
+            <!-- The book: the quest details pinned to this quest (docs/QUESTVIEW.md §2, §8). -->
+            <Button Grid.Column="5" Width="24" Height="22" Padding="0" Margin="0,-2,0,0" VerticalAlignment="Top" Click="OnRaidBookClick" Tag="{x:Bind QuestId}"
+                    Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidDetailsBookTip}"
+                    AutomationProperties.Name="{x:Bind local:MainWindow.BookName(Name)}">
+              <FontIcon Glyph="&#xE736;" FontSize="13" Foreground="{StaticResource InkBrush}" />
+            </Button>
           </Grid>
           <ItemsControl ItemsSource="{x:Bind Objectives}" Margin="26,2,0,0">
             <ItemsControl.ItemTemplate>
@@ -869,7 +876,8 @@
 
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="384" />
+        <!-- 384 DIP, and 440 in a raid, open or closed (docs/QUESTVIEW.md §8, layout A; MainWindow.RaidDetails). -->
+        <ColumnDefinition x:Name="RailColumn" Width="384" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
 
@@ -939,7 +947,7 @@
             </Button>
           </Grid>
           <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3). -->
-          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}">
+          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
             <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
                  "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
@@ -985,7 +993,7 @@
              width, the portrait and its count scaling down with them, and from ten traders the count stands on the
              portrait as a badge (Rules.TraderStrip). -->
         <ItemsControl x:Name="TraderPortraits" Grid.Row="1" Margin="16,8,16,0" IsTabStop="False"
-                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.PlanRailUp), Mode=OneWay}">
+                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
@@ -1015,7 +1023,11 @@
         <!-- The quest view's fixed part (docs/QUESTVIEW.md §3): the trader strip as a filter (a click shows only that
              trader's quests, the portrait held; another click, or another portrait, lifts or moves it), the state chips,
              and the goals' counts. It doesn't scroll. -->
-        <StackPanel x:Name="QuestRailFixed" Grid.Row="1" Margin="16,8,16,0" Spacing="10" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}">
+        <!-- Where the fixed part would leave the list less than its least room (a short window, a large text size), it
+             scrolls in its own bounds (docs/QUESTVIEW.md §1, *Content fit*; MainWindow.Quests, FitQuestRail). -->
+        <ScrollViewer x:Name="QuestRailFixedScroll" Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                      VerticalScrollBarVisibility="Auto" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}">
+        <StackPanel x:Name="QuestRailFixed" Margin="16,8,16,0" Spacing="10">
           <ItemsControl x:Name="QuestTraderPortraits" IsTabStop="False" ItemsSource="{x:Bind ViewModel.QuestTraders, Mode=OneWay}"
                         Visibility="{x:Bind ShownIfAny(ViewModel.QuestTraders), Mode=OneWay}">
             <ItemsControl.ItemsPanel>
@@ -1043,9 +1055,52 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
+          <!-- The map menu for planning a raid (docs/QUESTVIEW.md §3): All maps and every map an objective names. -->
+          <Grid ColumnSpacing="10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.QuestsMapMenu)}" Margin="0" VerticalAlignment="Center" />
+            <ComboBox x:Name="QuestMapMenu" Grid.Column="1" HorizontalAlignment="Stretch" FontStretch="SemiCondensed" FontWeight="SemiBold"
+                      AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsMapMenuName}" ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestsMapMenuName}"
+                      SelectionChanged="OnQuestMapPicked" />
+          </Grid>
           <controls:WrapRow x:Name="QuestChips" HorizontalSpacing="6" VerticalSpacing="6" />
           <StackPanel x:Name="QuestGoals" Spacing="4" />
+          <!-- The questions for the chosen quest (§3, §6): off without one. -->
+          <controls:WrapRow HorizontalSpacing="6" VerticalSpacing="6">
+            <Button x:Name="QuestAskNeeds" Click="OnQuestAskNeeds" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,5" FontSize="12.5">
+              <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskNeeds}" TextWrapping="Wrap" />
+            </Button>
+            <Button x:Name="QuestAskOpens" Click="OnQuestAskOpens" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,5" FontSize="12.5">
+              <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskOpens}" TextWrapping="Wrap" />
+            </Button>
+          </controls:WrapRow>
+          <!-- The answer's header, fixed above the list while an answer shows (§6): Panel, a Line rule on top, an Amber bar
+               at its left. -->
+          <Grid x:Name="QuestAnswerHeader" Background="{StaticResource CardBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
+                Visibility="Collapsed" Margin="-2,0,-2,0">
+            <Rectangle Width="3" HorizontalAlignment="Left" Fill="{StaticResource AmberBrush}" />
+            <StackPanel Padding="12,10,12,10" Spacing="3">
+              <Grid ColumnSpacing="8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.QuestsAnswerEyebrow)}" Margin="0" VerticalAlignment="Center"
+                           TextWrapping="Wrap" />
+                <HyperlinkButton x:Name="QuestClearAnswer" Grid.Column="1" Padding="0,2" Click="OnQuestClearAnswer">
+                  <TextBlock Text="{x:Bind local:ViewTexts.QuestsClearAnswer}" FontSize="12.5" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
+                </HyperlinkButton>
+              </Grid>
+              <TextBlock x:Name="QuestAnswerTitle" Style="{StaticResource TitleText}" />
+              <TextBlock x:Name="QuestAnswerCount" Style="{StaticResource NoteText}" Foreground="{StaticResource InkBrush}" />
+              <TextBlock Style="{StaticResource NoteText}" Text="{x:Bind local:ViewTexts.QuestsAnswerScope}" />
+            </StackPanel>
+          </Grid>
         </StackPanel>
+        </ScrollViewer>
         <!-- A new version: a band pinned under MAP, above what scrolls, so it never scrolls away (owner, 2026-10-15: "A
              Beta-tester did not realize there is an update, which shows me that it is currently too subtle. I, however, do
              not want to have a blocking modal like a pop-up"; from a panel of four: B, "A cue, then the band";
@@ -1096,13 +1151,23 @@
              scrolling down in the quest window it gets pushed outside of view. It should always stay on top"). The
              card is drawn in two parts that meet without a seam: this head, open at its foot, and the body below,
              open at its top. -->
-        <StackPanel Grid.Row="2" Margin="16,0,16,0" Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
+        <!-- While the raid's quest details are open (docs/QUESTVIEW.md §8) the head stands alone at the rail's top, 8 DIP
+             down and 14 in, the clock at its right without MIN IN or its rule (MainWindow.RaidDetails, LayRaidHead). -->
+        <StackPanel x:Name="RaidHeadOuter" Grid.Row="2" Margin="16,0,16,0" Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
           <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintInRaid(ViewModel.Hint, ViewModel.InRaid), Mode=OneWay}"
-                     Style="{StaticResource NoteText}" Margin="0,16,0,0" TextWrapping="Wrap" />
-          <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidHeading}" Margin="0,18,0,6" />
+                     Style="{StaticResource NoteText}" Margin="0,16,0,0" TextWrapping="Wrap" x:Name="RaidHint" />
+          <TextBlock x:Name="RaidEyebrow" Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidHeading}" Margin="0,18,0,6" />
           <Border x:Name="RaidHead" Padding="14,12,14,6" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1,1,1,0">
-            <StackPanel Spacing="3">
-              <Grid>
+            <Grid x:Name="RaidHeadLayout" RowSpacing="3" ColumnSpacing="12">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
+              <Grid Grid.ColumnSpan="2" x:Name="RaidTitleRow">
                 <TextBlock Text="{x:Bind ViewModel.RaidTitle, Mode=OneWay}" Style="{StaticResource TitleText}" CharacterSpacing="60" />
                 <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"
                            Visibility="{x:Bind ShownIfNot(ViewModel.SideSwitchable), Mode=OneWay}"
@@ -1122,8 +1187,8 @@
                    right under the map's name, over a rule of the raid's length (owner, 2026-10-04: "This is crucial
                    information"; 2026-10-05: "should be more visible ... a prominent item in the UI"). It changes once
                    a minute, without motion (Controls.RaidClock, Rules.RaidTime). -->
-              <controls:RaidClock Reading="{x:Bind ViewModel.RaidClock, Mode=OneWay}" />
-            </StackPanel>
+              <controls:RaidClock x:Name="RaidClockView" Grid.Row="1" Grid.ColumnSpan="2" Reading="{x:Bind ViewModel.RaidClock, Mode=OneWay}" />
+            </Grid>
           </Border>
         </StackPanel>
         <!-- The rail's typeface and ink are set here: the app's implicit TextBlock style doesn't reach text inside the
@@ -1133,7 +1198,7 @@
              group per trader. -->
         <controls:QuestRows x:Name="QuestListRows" Grid.Row="3" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}" />
         <ScrollViewer x:Name="RailScroll" Grid.Row="3" Padding="{x:Bind RailPadding(ViewModel.DeskUp), Mode=OneWay}" ViewChanged="OnRailScrolled"
-                      Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}"
+                      Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidListsHidden), Mode=OneWay}"
                       FontFamily="{StaticResource UiFont}" Foreground="{StaticResource InkBrush}">
           <StackPanel>
             <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintOutsideRaid(ViewModel.Hint, ViewModel.InRaid, ViewModel.DeskUp), Mode=OneWay}"
@@ -1734,6 +1799,9 @@
             </ScrollViewer>
           </Border>
         </Grid>
+        <!-- The raid's quest details over the raid card's lists (docs/QUESTVIEW.md §8, layout A): they slide in from the
+             rail's left edge and out to it (MainWindow.RaidDetails). -->
+        <controls:RaidDetailsPane x:Name="RaidPane" Grid.Row="3" Grid.RowSpan="2" Visibility="Collapsed" />
       </Grid>
 
       <!-- The map. -->
@@ -1753,20 +1821,34 @@
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
           <Border x:Name="QuestHeader" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
-            <!-- At most 520 DIP wide, from the left; narrower where the place is. -->
-            <Grid>
+            <!-- At most 520 DIP wide, from the left; narrower where the place is; then Clear search while it holds text, and
+                 at the right the catalogue's count, which takes a row of its own below 1100 DIP (ArrangeQuestBody). -->
+            <Grid x:Name="QuestHeaderGrid" ColumnSpacing="10" RowSpacing="6">
               <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" MaxWidth="520" />
+                <ColumnDefinition Width="100*" MaxWidth="520" MinWidth="240" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+              </Grid.RowDefinitions>
               <TextBox x:Name="QuestSearch" MinHeight="32"
                        PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
                        TextChanged="OnQuestSearchChanged" Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
                        BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
+              <Button x:Name="QuestClearSearch" Grid.Column="1" Click="OnQuestClearSearch" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5"
+                      FontSize="12.5" VerticalAlignment="Stretch" Visibility="Collapsed">
+                <TextBlock Text="{x:Bind local:ViewTexts.QuestsClearSearch}" TextWrapping="Wrap" />
+              </Button>
+              <TextBlock x:Name="QuestCatalogue" Grid.Column="3" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource MutedBrush}"
+                         HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
             </Grid>
           </Border>
           <!-- The search's glyph, muted, inside the field's left edge; it takes no clicks. -->
-          <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Center"
-                    Margin="26,0,0,0" IsHitTestVisible="False" />
+          <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                    Margin="26,19,0,0" IsHitTestVisible="False" />
           <!-- Under the search, the web around the chosen quest and its details: side by side, the details a column 440 DIP
                wide at the right behind a 1 DIP Line rule; in a window narrower than 1100 DIP stacked, the web the upper
                44 %, the details the lower 56 % (docs/QUESTVIEW.md §5; MainWindow.Quests, ArrangeQuestBody). -->
@@ -1779,8 +1861,17 @@
               <RowDefinition x:Name="QuestWebRow" Height="*" />
               <RowDefinition x:Name="QuestDetailsRow" Height="0" />
             </Grid.RowDefinitions>
-            <controls:QuestWebView x:Name="QuestWebPane" />
-            <Border x:Name="QuestDetailsFrame" Grid.Column="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
+            <!-- The middle: the goal graph's head over the graph, or over the small web where an answer is a straight line
+                 (docs/QUESTVIEW.md §6); with no answer, the web alone. -->
+            <Grid x:Name="QuestMiddle">
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+              <StackPanel x:Name="QuestMiddleHead" Padding="18,14,18,6" Spacing="4" Visibility="Collapsed" />
+              <controls:QuestWebView x:Name="QuestWebPane" Grid.Row="1" />
+            </Grid>
+            <Border x:Name="QuestDetailsFrame" Grid.Column="1" Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
               <Grid x:Name="QuestDetailsHost" />
             </Border>
           </Grid>
@@ -2046,6 +2137,16 @@
         </StackPanel>
 
         <!-- Inside the grid's strips while the grid shows, as the notes and the foot are (MainWindow.Grid, PlaceInsideGrid). -->
+        <!-- Quest details, at the map's top right clear of its buttons, while the raid's details are closed (docs/QUESTVIEW.md
+             §2, §8): it opens them again on the pinned or nearest quest. -->
+        <Button x:Name="RaidDetailsButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,164,0" Padding="10,5" Visibility="Collapsed"
+                Click="OnRaidDetailsButtonClick" BorderBrush="{StaticResource LineStrongBrush}" Background="{StaticResource CardBrush}"
+                AutomationProperties.Name="{x:Bind local:ViewTexts.RaidDetailsOpen}">
+          <StackPanel Orientation="Horizontal" Spacing="7">
+            <FontIcon Glyph="&#xE736;" FontSize="13" Foreground="{StaticResource InkBrush}" />
+            <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsOpen}" FontSize="12.5" TextWrapping="Wrap" />
+          </StackPanel>
+        </Button>
         <StackPanel x:Name="MapControls" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" Spacing="4" Visibility="{x:Bind ShownIfNeither(ViewModel.DeskUp, ViewModel.QuestsUp), Mode=OneWay}">
           <!-- Floors, top first. Shturmap shows yours (dot) from each screenshot; a pick here holds until the next one. It
                steps aside unseen, keeping its place (ShowFloors). -->

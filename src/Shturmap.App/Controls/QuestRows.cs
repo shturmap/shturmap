@@ -11,8 +11,8 @@ namespace Shturmap.App.Controls;
 
 /// <summary>
 /// The quest view's list, the rail's scrolling part (docs/QUESTVIEW.md §3): while a search is typed its count line and the
-/// Unlocks group, then Active and a group per trader. A row is a Tab stop and a button: a click, Enter or Space chooses
-/// its quest. Rows are kept by (group, quest), so a row that stays travels from where it was drawn to its new place, new
+/// Unlocks group, then Active and a group per trader; while an answer shows, the answer instead, in its groups (§6). A row
+/// is a Tab stop and a button: a click, Enter or Space chooses its quest. Rows are kept by (group, quest), so a row that stays travels from where it was drawn to its new place, new
 /// rows and heads come in from 6 DIP below and rows that go fade where they stood (§12, *The list re-orders*); a layout
 /// that isn't the player's own waits while the pointer is over the list, its rows' words and marks changing at once.
 /// </summary>
@@ -26,7 +26,7 @@ internal sealed partial class QuestRows : Grid
     private readonly Canvas _leaving;
     private readonly Dictionary<string, FrameworkElement> _shown = new(StringComparer.Ordinal);
     private IReadOnlyList<string> _order = [];
-    private (QuestListView View, string? Chosen)? _pending;
+    private (QuestListView View, QuestAnswer? Answer, string? Chosen)? _pending;
     private bool _over;
 
     public QuestRows()
@@ -54,6 +54,12 @@ internal sealed partial class QuestRows : Grid
     /// <summary>A row was chosen (a click, Enter or Space): its quest.</summary>
     public event Action<string>? Chosen;
 
+    /// <summary>An unlock's What do I still need? (§4, §6).</summary>
+    public event Action<QuestUnlock>? UnlockAsked;
+
+    /// <summary>What a quest opens: Show {n} later quests, or Hide later quests.</summary>
+    public event Action? LaterToggled;
+
     /// <summary>The focus has nowhere left in the list: the window puts it on QUESTS.</summary>
     public event Action? FocusLost;
 
@@ -73,23 +79,23 @@ internal sealed partial class QuestRows : Grid
     /// Shows the list. The player's own change moves it at once; another waits while the pointer is over the list, its
     /// rows' words and marks taking the new state at once (§3, *Re-orders*).
     /// </summary>
-    public void Show(QuestListView view, string? chosen, bool fromPlayer, bool motion)
+    public void Show(QuestListView view, QuestAnswer? answer, string? chosen, bool fromPlayer, bool motion)
     {
-        var keys = Keys(view);
+        var keys = Keys(view, answer);
         if (QuestsSwitch.Waits(fromPlayer, _over) && !keys.SequenceEqual(_order))
         {
-            _pending = (view, chosen);
-            Fill(view, chosen);
+            _pending = (view, answer, chosen);
+            Fill(view, answer, chosen);
             return;
         }
         _pending = null;
         // The same rows in the same order: only their words and marks change, nothing moves.
         if (keys.SequenceEqual(_order))
         {
-            Fill(view, chosen);
+            Fill(view, answer, chosen);
             return;
         }
-        Apply(view, chosen, keys, motion && _order.Count > 0);
+        Apply(view, answer, chosen, keys, motion && _order.Count > 0);
     }
 
     private bool _motionOnLeave;
@@ -119,7 +125,7 @@ internal sealed partial class QuestRows : Grid
         if (_pending is not { } pending)
             return;
         _pending = null;
-        Apply(pending.View, pending.Chosen, Keys(pending.View), _motionOnLeave);
+        Apply(pending.View, pending.Answer, pending.Chosen, Keys(pending.View, pending.Answer), _motionOnLeave);
     }
 
     // ---- the layout ----
@@ -128,11 +134,28 @@ internal sealed partial class QuestRows : Grid
 
     private static string UnlockKey(QuestUnlock u) => $"unlock:{u.ItemId}|{u.Barter}|{u.TraderId}|{u.Loyalty}|{u.QuestId}";
 
-    private static List<string> Keys(QuestListView view)
+    private static List<string> Keys(QuestListView view, QuestAnswer? answer)
     {
         var keys = new List<string>();
-        if (view.SearchLine is not null)
+        if (answer is not null)
+        {
+            // The answer in place of the search's line, its unlocks and the groups (§3, item 2).
+            if (answer.Nothing)
+                keys.Add("nothing");
+            foreach (var group in answer.Groups)
+            {
+                keys.Add("head:" + group.Id);
+                keys.AddRange(group.Rows.Select(r => RowKey(group.Id, r.QuestId)));
+                if (group.Id == QuestAnswers.Direct && answer.Later > 0)
+                    keys.Add("later");
+            }
+            keys.AddRange(answer.Notes.Select((_, i) => "note:" + i));
+            return keys;
+        }
+        if (view.SearchLine is not null || view.MapLine is not null)
             keys.Add("line");
+        if (view.Empty)
+            keys.Add("empty");
         if (view.Unlocks.Count > 0)
         {
             keys.Add("head:unlocks");
@@ -143,10 +166,12 @@ internal sealed partial class QuestRows : Grid
             keys.Add("head:" + group.Id);
             keys.AddRange(group.Rows.Select(r => RowKey(group.Id, r.QuestId)));
         }
+        if (view.MapNote)
+            keys.Add("mapnote");
         return keys;
     }
 
-    private void Apply(QuestListView view, string? chosen, List<string> keys, bool motion)
+    private void Apply(QuestListView view, QuestAnswer? answer, string? chosen, List<string> keys, bool motion)
     {
         // Where each element is drawn now, travel and fade included, before anything changes.
         var before = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -170,7 +195,7 @@ internal sealed partial class QuestRows : Grid
             }
         }
         _order = keys;
-        Fill(view, chosen);
+        Fill(view, answer, chosen);
 
         // The elements in their new order; those that go leave the list.
         var going = oldOrder.Where(k => !wanted.Contains(k)).ToList();
@@ -230,7 +255,15 @@ internal sealed partial class QuestRows : Grid
             QuestMotion.Stop(element);
             QuestMotion.Shift(element).Y = travel;
             Canvas.SetZIndex(element, Math.Abs(travel) > Raise ? 1 : 0);
-            QuestMotion.Run(element, null, 0, 1, 280, QuestMotion.InOut, done: () => Canvas.SetZIndex(element, 0));
+            // Beyond 60 DIP it casts a shadow for the travel only (§12).
+            if (Math.Abs(travel) > QuestMotion.ShadowBeyond && element is ILiftable lifted)
+                QuestMotion.Lift(lifted);
+            QuestMotion.Run(element, null, 0, 1, 280, QuestMotion.InOut, done: () =>
+            {
+                Canvas.SetZIndex(element, 0);
+                if (element is ILiftable landed)
+                    QuestMotion.Drop(landed.LiftHost);
+            });
         }
     }
 
@@ -272,8 +305,22 @@ internal sealed partial class QuestRows : Grid
 
     private FrameworkElement Make(string key)
     {
-        if (key == "line")
-            return new TextBlock { Tag = key, Style = StyleOf("NoteText"), Margin = new Thickness(0, 14, 0, 0) };
+        if (key is "line" or "empty" or "nothing" or "mapnote" || key.StartsWith("note:", StringComparison.Ordinal))
+            return new TextBlock { Tag = key, Style = StyleOf("NoteText"), Margin = new Thickness(0, key is "line" or "nothing" ? 14 : 12, 0, 0) };
+        if (key == "later")
+        {
+            var later = new Button
+            {
+                Tag = key,
+                Margin = new Thickness(0, 8, 0, 0),
+                Padding = new Thickness(10, 5, 10, 5),
+                FontSize = 12.5,
+                BorderBrush = Brush("LineStrongBrush"),
+                Content = new TextBlock { TextWrapping = TextWrapping.Wrap },
+            };
+            later.Click += (_, _) => LaterToggled?.Invoke();
+            return later;
+        }
         if (key.StartsWith("head:", StringComparison.Ordinal))
         {
             var head = new TextBlock { Tag = key, Style = StyleOf("EyebrowText"), Margin = new Thickness(0, 20, 0, 4), TextWrapping = TextWrapping.Wrap };
@@ -281,7 +328,11 @@ internal sealed partial class QuestRows : Grid
             return head;
         }
         if (key.StartsWith("unlock:", StringComparison.Ordinal))
-            return new UnlockLine(key);
+        {
+            var unlock = new UnlockLine(key);
+            unlock.Asked += u => UnlockAsked?.Invoke(u);
+            return unlock;
+        }
         var row = new QuestRowButton(key);
         row.Click += (_, _) =>
         {
@@ -292,29 +343,63 @@ internal sealed partial class QuestRows : Grid
     }
 
     // Every shown element takes the view's words and marks.
-    private void Fill(QuestListView view, string? chosen)
+    private void Fill(QuestListView view, QuestAnswer? answer, string? chosen)
     {
         void Set(string key, Action<FrameworkElement> fill)
         {
             if (_shown.TryGetValue(key, out var element))
                 fill(element);
         }
-        Set("line", e => ((TextBlock)e).Text = view.SearchLine ?? "");
-        Set("head:unlocks", e => ((TextBlock)e).Text = ViewTexts.QuestsUnlocks);
-        foreach (var unlock in view.Unlocks)
-            Set(UnlockKey(unlock), e => ((UnlockLine)e).Fill(unlock));
-        var first = true;
-        foreach (var group in view.Groups)
+        var subs = new HashSet<string>(StringComparer.Ordinal);
+        if (answer is not null)
         {
-            Set("head:" + group.Id, e => ((TextBlock)e).Text = Caps.Of(group.Head));
-            foreach (var row in group.Rows)
-                Set(RowKey(group.Id, row.QuestId), e => ((QuestRowButton)e).Fill(row, row.QuestId == chosen, group.Id == QuestList.ActiveGroup));
+            Set("nothing", e => ((TextBlock)e).Text = ViewTexts.QuestsNothing);
+            foreach (var group in answer.Groups)
+            {
+                if (group.Sub)
+                    subs.Add("head:" + group.Id);
+                // A route's sub-head too is in status words, upper case (§6, *As built, the view of slice 3*).
+                Set("head:" + group.Id, e => ((TextBlock)e).Text = Caps.Of(group.Head));
+                foreach (var row in group.Rows)
+                    Set(RowKey(group.Id, row.QuestId), e => ((QuestRowButton)e).Fill(row.Row, row.QuestId == chosen, false, row));
+            }
+            Set("later", e => ((TextBlock)((Button)e).Content).Text = answer.LaterShown ? ViewTexts.QuestsHideLater : ViewTexts.QuestsShowLater(count: answer.Later));
+            for (var i = 0; i < answer.Notes.Count; i++)
+            {
+                var note = answer.Notes[i];
+                Set("note:" + i, e => ((TextBlock)e).Text = note);
+            }
         }
-        // The first element stands closer to the fixed part above it.
+        else
+        {
+            Set("line", e => ((TextBlock)e).Text = view.SearchLine ?? view.MapLine ?? "");
+            Set("empty", e => ((TextBlock)e).Text = ViewTexts.QuestsNoMatch);
+            Set("mapnote", e => ((TextBlock)e).Text = SessionTexts.QuestViewMapNote);
+            Set("head:unlocks", e => ((TextBlock)e).Text = ViewTexts.QuestsUnlocks);
+            foreach (var unlock in view.Unlocks)
+                Set(UnlockKey(unlock), e => ((UnlockLine)e).Fill(unlock));
+            foreach (var group in view.Groups)
+            {
+                Set("head:" + group.Id, e => ((TextBlock)e).Text = Caps.Of(group.Head));
+                foreach (var row in group.Rows)
+                    Set(RowKey(group.Id, row.QuestId), e => ((QuestRowButton)e).Fill(row, row.QuestId == chosen, group.Id == QuestList.ActiveGroup, null));
+            }
+        }
+        // The first element stands closer to the fixed part above it; a route's sub-head closer to its group's head.
+        var first = true;
         foreach (var key in _order)
         {
             if (_shown.TryGetValue(key, out var element) && element is TextBlock { Tag: string tag } text && tag.StartsWith("head:", StringComparison.Ordinal))
-                text.Margin = new Thickness(0, first ? 14 : 20, 0, 4);
+            {
+                var sub = subs.Contains(tag);
+                text.Style = StyleOf(sub ? "StatusText" : "EyebrowText");
+                if (sub)
+                {
+                    text.Foreground = Brush("InkBrush");
+                    text.FontSize = 11;
+                }
+                text.Margin = new Thickness(sub ? 6 : 0, first ? 14 : sub ? 10 : 20, 0, 4);
+            }
             first = false;
         }
     }
@@ -345,19 +430,29 @@ internal sealed partial class QuestRows : Grid
         return string.Join(", ", said);
     }
 
-    /// <summary>A quest's row (§3, *A row*): type glyph, name, K and L marks, level, state mark, and in Active the trader's
-    /// portrait; Raised while chosen, the linked tint under the pointer.</summary>
-    private sealed partial class QuestRowButton : Button
+    /// <summary>A quest's row (§3, *A row*): type glyph, name (wrapping to two lines, then trimmed), K and L marks, level,
+    /// state mark, and in Active the trader's portrait; under the name its notes (Could start, objectives on the chosen
+    /// map), or in an answer its lines (§6, *Rows*). Raised while chosen, the linked tint under the pointer; on an
+    /// answer's longest remaining chain a 3 DIP Amber bar at its left.</summary>
+    private sealed partial class QuestRowButton : Button, ILiftable
     {
+        public Panel LiftHost => _ground;
+
+        // Its ground while lifted: Raised when chosen, else the rail's.
+        public Windows.UI.Color LiftGround => (_ground.Background as SolidColorBrush ?? Brush("RailBrush") as SolidColorBrush)?.Color ?? Microsoft.UI.Colors.Black;
+
         private readonly Grid _ground = new();
         private readonly Rectangle _tint = new() { Fill = Brush("LinkBrush"), Opacity = 0, IsHitTestVisible = false };
-        private readonly KindGlyph _glyph = new() { VerticalAlignment = VerticalAlignment.Center };
-        private readonly TextBlock _name = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.NoWrap, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Rectangle _chain = new() { Width = 3, Fill = Brush("AmberBrush"), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
+        private readonly StackPanel _lines = new() { Spacing = 1, Margin = new Thickness(0, 1, 0, 0) };
+        private string _linesOf = "";
+        private readonly KindGlyph _glyph = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) };
+        private readonly TextBlock _name = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxLines = 2, VerticalAlignment = VerticalAlignment.Top };
         private readonly Border _kappa = Mark();
         private readonly Border _lightkeeper = Mark();
-        private readonly TextBlock _level = new() { FontSize = 12, Foreground = Brush("MutedBrush"), MinWidth = 16, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Grid _state = new() { MinWidth = 12, VerticalAlignment = VerticalAlignment.Center };
-        private readonly Picture _trader = new() { Size = 16, VerticalAlignment = VerticalAlignment.Center };
+        private readonly TextBlock _level = new() { FontSize = 12, Foreground = Brush("MutedBrush"), MinWidth = 16, TextAlignment = TextAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
+        private readonly Grid _state = new() { MinWidth = 12, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 0, 0) };
+        private readonly Picture _trader = new() { Size = 16, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 0, 0) };
         private QuestMark? _mark;
         private string? _language;
 
@@ -368,6 +463,8 @@ internal sealed partial class QuestRows : Grid
             var line = new Grid { Padding = new Thickness(10, 3, 10, 3), ColumnSpacing = 8 };
             foreach (var width in new[] { GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto, GridLength.Auto })
                 line.ColumnDefinitions.Add(new ColumnDefinition { Width = width });
+            line.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            line.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             Fit.SetMayTrim(_name, true);
             Add(line, _glyph, 0);
             Add(line, _name, 1);
@@ -376,7 +473,12 @@ internal sealed partial class QuestRows : Grid
             Add(line, _level, 4);
             Add(line, _state, 5);
             Add(line, _trader, 6);
+            Grid.SetRow(_lines, 1);
+            Grid.SetColumn(_lines, 1);
+            Grid.SetColumnSpan(_lines, 6);
+            line.Children.Add(_lines);
             _ground.Children.Add(_tint);
+            _ground.Children.Add(_chain);
             _ground.Children.Add(line);
             Content = _ground;
             PointerEntered += (_, _) => _tint.Opacity = 1;
@@ -408,9 +510,11 @@ internal sealed partial class QuestRows : Grid
             return mark;
         }
 
-        public void Fill(QuestRow row, bool chosen, bool showTrader)
+        public void Fill(QuestRow row, bool chosen, bool showTrader, QuestAnswerRow? answer)
         {
             QuestId = row.QuestId;
+            _chain.Visibility = answer?.OnChain == true ? Visibility.Visible : Visibility.Collapsed;
+            FillLines(row, answer);
             var quiet = row.Mark is QuestMark.Done;
             _ground.Background = chosen ? Brush("RaisedBrush") : null;
             _glyph.Kind = row.Kind;
@@ -452,6 +556,52 @@ internal sealed partial class QuestRows : Grid
             ToolTipService.SetToolTip(mark, meaning);
         }
 
+        // The lines under the name: a list row's notes (11, Muted); an answer row's meta (11, Muted), Longest chain (11
+        // semibold, Amber), its gates (11, Ink) and each need the logs can't show, behind a dotted 2 DIP Amber rule:
+        // STATE NEED and its sentence (§6). Made again only when their words change.
+        private void FillLines(QuestRow row, QuestAnswerRow? answer)
+        {
+            var words = answer is null ? string.Join("\n", row.Notes)
+                : string.Join("\n", new[] { answer.Meta, answer.OnChain ? "chain" : "", answer.Gates ?? "" }.Concat(answer.StateNeeds)) + Core.UiLanguage.Code;
+            if (words == _linesOf)
+                return;
+            _linesOf = words;
+            _lines.Children.Clear();
+            TextBlock Words(string text, string brush, bool strong = false) => new()
+            {
+                Text = text,
+                FontSize = 11,
+                Foreground = Brush(brush),
+                FontWeight = strong ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal,
+                TextWrapping = TextWrapping.Wrap,
+            };
+            if (answer is null)
+            {
+                foreach (var note in row.Notes)
+                    _lines.Children.Add(Words(note, "MutedBrush"));
+            }
+            else
+            {
+                _lines.Children.Add(Words(answer.Meta, "MutedBrush"));
+                if (answer.OnChain)
+                    _lines.Children.Add(Words(ViewTexts.QuestsLongestChain, "AmberBrush", strong: true));
+                if (answer.Gates is { } gates)
+                    _lines.Children.Add(Words(gates, "InkBrush"));
+                foreach (var need in answer.StateNeeds)
+                {
+                    var rule = new Line { X1 = 1, Y1 = 0, X2 = 1, Y2 = 1, Stretch = Stretch.Fill, Stroke = Brush("AmberBrush"), StrokeThickness = 2, StrokeDashArray = new DoubleCollection { 1, 1 }, HorizontalAlignment = HorizontalAlignment.Left };
+                    var block = new StackPanel { Padding = new Thickness(8, 2, 0, 2) };
+                    block.Children.Add(new TextBlock { Text = Caps.Of(ViewTexts.QuestsStateNeed), Style = StyleOf("StatusText"), Foreground = Brush("AmberBrush"), HorizontalAlignment = HorizontalAlignment.Left });
+                    block.Children.Add(Words(need, "InkBrush"));
+                    var frame = new Grid { Margin = new Thickness(0, 3, 0, 0) };
+                    frame.Children.Add(rule);
+                    frame.Children.Add(block);
+                    _lines.Children.Add(frame);
+                }
+            }
+            _lines.Visibility = _lines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+        }
+
         // Active: a filled 9 DIP square in amber; done: a check, muted; failed: the word, muted; not started: none.
         private static FrameworkElement? StateMark(QuestMark mark) => mark switch
         {
@@ -464,13 +614,25 @@ internal sealed partial class QuestRows : Grid
 
     // ---- an unlock ----
 
-    /// <summary>An unlock the search matches (§4): the item's cell, its name and "{trader} · loyalty {n} · after {quest}".
-    /// It chooses nothing: its way comes with §6.</summary>
+    /// <summary>An unlock the search matches (§4): the item's cell, its name, "{trader} · loyalty {n} · after {quest}" and
+    /// What do I still need?, which shows the answer To unlock {item} (§6).</summary>
     private sealed partial class UnlockLine : Grid
     {
-        private readonly Picture _cell = new() { Size = 30, VerticalAlignment = VerticalAlignment.Center };
+        private readonly Picture _cell = new() { Size = 30, VerticalAlignment = VerticalAlignment.Top };
         private readonly TextBlock _name = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap };
         private readonly TextBlock _line = new() { Style = StyleOf("NoteText") };
+        private readonly Button _ask = new()
+        {
+            Padding = new Thickness(8, 4, 8, 4),
+            FontSize = 12,
+            Margin = new Thickness(0, 4, 0, 0),
+            BorderBrush = Brush("LineStrongBrush"),
+            Content = new TextBlock { Text = ViewTexts.QuestsAskNeeds, TextWrapping = TextWrapping.Wrap },
+        };
+        private QuestUnlock? _unlock;
+
+        /// <summary>Its What do I still need? was clicked.</summary>
+        public event Action<QuestUnlock>? Asked;
 
         public UnlockLine(string key)
         {
@@ -482,6 +644,12 @@ internal sealed partial class QuestRows : Grid
             var words = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
             words.Children.Add(_name);
             words.Children.Add(_line);
+            words.Children.Add(_ask);
+            _ask.Click += (_, _) =>
+            {
+                if (_unlock is { } unlock)
+                    Asked?.Invoke(unlock);
+            };
             SetColumn(words, 1);
             Children.Add(_cell);
             Children.Add(words);
@@ -489,6 +657,8 @@ internal sealed partial class QuestRows : Grid
 
         public void Fill(QuestUnlock unlock)
         {
+            _unlock = unlock;
+            ((TextBlock)_ask.Content).Text = ViewTexts.QuestsAskNeeds;
             _cell.ItemId = unlock.ItemId;
             _cell.PictureId = unlock.PictureId;
             _name.Text = unlock.ItemName;

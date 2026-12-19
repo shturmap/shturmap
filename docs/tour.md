@@ -38,7 +38,7 @@ IT FOLLOWS THE GAME
 Put it on your second monitor. In the menus it plans, or prices your stash from a screenshot.
 In a raid it follows the raid. It switches by itself: nothing to click while you play.
 - NOT IN A RAID · Plan: where to go, what to bring
-- IN RAID · Raid: the same card, live, with the time left
+- IN RAID · Raid: the time left, and the quest nearest to you
 
 ## next · PlanRows | MapPicker, Map
 NEXT RAID
@@ -60,7 +60,7 @@ Open the extract list first (O twice): Shturmap shows which extracts are yours, 
 ## raid · Map
 IN THE RAID
 Loading: what to bring, while you can still cancel.
-In the raid: the time left, the next objective, the nearest extract.
+In the raid: the time left, the next objective, the nearest extract and the nearest quest's details.
 
 ## know · FeedbackButton, HelpButton, SettingsButton
 HELP AND FEEDBACK

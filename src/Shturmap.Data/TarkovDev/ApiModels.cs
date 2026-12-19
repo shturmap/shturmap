@@ -221,7 +221,18 @@ public sealed record ApiTask(
     List<ApiTaskRequirement>? TaskRequirements,
     List<ApiObjective>? Objectives,
     List<ApiNeededKeys>? NeededKeys,
-    ApiStory? Story = null);
+    ApiStory? Story = null,
+    List<ApiTraderRequirement>? TraderRequirements = null,
+    ApiTaskRewards? FinishRewards = null);
+
+/// <summary>A trader standing a quest asks before it opens: a loyalty level ("level") or a standing ("reputation"),
+/// compared as <paramref name="CompareMethod"/> says (">=", "<=", "<").</summary>
+public sealed record ApiTraderRequirement(string? Trader, string? RequirementType, string? CompareMethod, double Value);
+
+/// <summary>What a quest gives once done; only its items are read (the quest view finds Kappa's quest by its container).</summary>
+public sealed record ApiTaskRewards(List<ApiRewardItem>? Items);
+
+public sealed record ApiRewardItem(string? Item, double Count);
 
 /// <summary>A story chapter or one of its steps, added from Shturmap's corrections file (tarkov.dev leaves the story
 /// out): a chapter has no Chapter and its Steps in order; a step names its Chapter.</summary>
