@@ -93,9 +93,23 @@ pane, preview cards on Quests' rows, the pinned row's `Pinned`. Rulings made in 
 keyboard focus today, so there a click pins (Enter and Space pin on Quests' rows and tiles); a click on any tile, the
 web's included, pins or unpins as the goal graph's do; Left on the splitter widens the pane (the splitter moves left),
 Right narrows it; an item opened as a step shows its item card in the pane; a question asked in Plan's pane opens Quests
-with its answer; in Plan's stacked form the map keeps the room its buttons and floors take, the pane giving way. Not yet
-built: the preview card with the element's content (the brief, Needs and the pictures; §15, *Its content*): the card
-keeps today's content.
+with its answer; in Plan's stacked form the map keeps the room its buttons and floors take, the pane giving way. The preview card
+with the element's content followed in slice B.
+
+**Built: the preview card's content and pictures in the middle, slice B** *(build ruling, 2026-12-19)*: §15's preview
+card with the details' content in their order (the questions out of a raid, the raid brief, NEEDS, OBJECTIVES with the
+pictures' thumbnails, BRING, UNLOCKS, where this comes from, the links, NOTES), and §16 whole but its hotkey (slice C).
+§10's larger view in the details' place and in the raid's rail is gone. Rulings made in building: on a card the
+thumbnails stand two to a row under the objective's whole row at the raid's small size (64 DIP high), each with its
+caption and credit; NEEDS shows the details' chips, and pointing at one opens its card beside the card, as the card's
+other quests do; UNLOCKS keeps the card's rows (at most five, then the count of the rest) and adds the trader unlocks
+and `No further quests.`; a story chapter's parts stay the pane's. Opening shows all pictures, the thumbnail clicked
+being One large's start; a thumbnail of a step's quest in the pane opens that quest's pictures, the pin unchanged. The
+line under a caption is the objective's maps as its row says them, none where its text names the map. While pictures
+cover the map its keys (F, zoom, 0, Page Up and Page Down) do nothing and its buttons and foot stand hidden under them;
+cues, notices and the screenshot taps' plate stay over them. In a raid they also close when the rail's details close;
+the compact rail (below 1100 DIP) has no landmarks (§8), so there they open from a card's thumbnail. In One large the
+focus stays on the step button pressed while it can still be pressed.
 
 ## 1. What it is, and why
 

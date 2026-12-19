@@ -1895,6 +1895,8 @@
               <TextBlock x:Name="QuestNothingPinned" Grid.RowSpan="2" Text="{x:Bind local:ViewTexts.QuestsNothingPinned}" Style="{StaticResource NoteText}"
                          Margin="18,14,18,0" TextWrapping="Wrap" VerticalAlignment="Top" Visibility="Collapsed" />
             </Grid>
+            <!-- A quest's pictures over the middle (docs/QUESTVIEW.md §16; MainWindow.Pictures). -->
+            <controls:PictureBoard x:Name="QuestPictures" />
             <!-- The splitter and the pinned quest's pane (§15): side by side at the right; under the middle below 1100 DIP,
                  without the splitter; across the middle and its own room, widened, for a quest with no quest links. -->
             <Grid x:Name="QuestDetailsFrame" Grid.Column="1">
@@ -1911,11 +1913,14 @@
         <!-- The in-raid glance's plate (owner, 2026-10-19: from its panel, Variant 1, with the looted container's or body's
              layout mirrored; docs/DESIGN.md §4, *The in-raid glance*): at the top of the map's column, under the notes, about
              half the map's height at the most, for about 6 s; nothing on it takes a click (MainWindow.GlancePlate). -->
+        <!-- A quest's pictures over Plan's map or, in a raid, the map's room right of the rail (docs/QUESTVIEW.md §16;
+             MainWindow.Pictures): over the map's buttons, foot and plates; the cues, notices and taps' plate stay over it. -->
+        <controls:PictureBoard x:Name="PlanPictures" Canvas.ZIndex="1" />
         <controls:GlancePlate x:Name="RaidGlancePlate" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="16" Visibility="Collapsed" />
 
         <!-- A change of view Shturmap made on its own (a raid loading, a transit, a Scav raid, the raid over): big, in
              the middle, for under three seconds, never taking a click. Owner, 2026-10-01. -->
-        <Grid x:Name="CuePanel" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" Opacity="0" SizeChanged="OnCuePanelSizeChanged">
+        <Grid x:Name="CuePanel" Canvas.ZIndex="2" VerticalAlignment="Center" IsHitTestVisible="False" Visibility="Collapsed" Opacity="0" SizeChanged="OnCuePanelSizeChanged">
           <!-- The band springs open behind the text; the text itself is never scaled, so it stays sharp. -->
           <Grid x:Name="CueBand" RenderTransformOrigin="0.5,0.5">
             <Grid.RenderTransform>
@@ -2049,12 +2054,12 @@
         <Canvas x:Name="WhatsNewPointer" IsHitTestVisible="False" Visibility="Collapsed" />
 
         <!-- One-line notices, top centre; they go by themselves. -->
-        <StackPanel x:Name="MapNotes" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="16" Spacing="8">
+        <StackPanel x:Name="MapNotes" Canvas.ZIndex="2" VerticalAlignment="Top" HorizontalAlignment="Center" Margin="16" Spacing="8">
         <!-- Screenshot taps' plate (owner, 2026-11-04, decision page: D2 A; docs/DESIGN.md §4, "Screen anatomy", *Screenshot
              taps*): each code of the screenshot key pressed two or three times in a raid confirmed in the notices' place,
              the taps as pips, the view in amber, the other code under it the first few times (MainWindow.Taps). Nothing on it
              takes a click. -->
-        <Border x:Name="TapPlate" HorizontalAlignment="Center" Padding="12,8" Visibility="Collapsed" IsHitTestVisible="False"
+        <Border x:Name="TapPlate" Canvas.ZIndex="2" HorizontalAlignment="Center" Padding="12,8" Visibility="Collapsed" IsHitTestVisible="False"
                 Background="#F0151614" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1">
           <StackPanel Orientation="Horizontal" Spacing="10">
             <StackPanel x:Name="TapPips" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
@@ -2103,7 +2108,7 @@
         <!-- After a crash: the one question, until answered (docs/DESIGN.md §8, "Reports"). Not in a raid: it lies
              over the map and waits for a click nobody is there to make; it is back when the raid is over. The floor
              picker steps aside while it stands (ShowFloors). -->
-        <Border x:Name="CrashPlate" HorizontalAlignment="Center" MaxWidth="900" Padding="14,10,10,10"
+        <Border x:Name="CrashPlate" Canvas.ZIndex="2" HorizontalAlignment="Center" MaxWidth="900" Padding="14,10,10,10"
                 Background="{StaticResource CardBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
                 Visibility="{x:Bind ShownUnlessHeldBack(ViewModel.CrashQuestion, ViewModel.RaidHoldsBack), Mode=OneWay}">
           <Grid ColumnSpacing="12">

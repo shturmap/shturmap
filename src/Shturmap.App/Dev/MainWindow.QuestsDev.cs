@@ -143,7 +143,7 @@ public sealed partial class MainWindow
                 break;
             case "picture":
                 if (arg == "close")
-                    _questDetails?.CloseLarger();
+                    ClosePictures("dev", focus: true);
                 else if (_questDetails is null || !_questDetails.OpenPicture(int.Parse(arg, CultureInfo.InvariantCulture)))
                     return $"quests picture {arg}: no such picture in the details";
                 break;
@@ -167,6 +167,49 @@ public sealed partial class MainWindow
         var line = $"quests {act} {arg}".TrimEnd() + $": {State}, chosen {_questChosen ?? "none"}, "
             + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} search \"{_questFilter.Search}\", "
             + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, {DevAnswer()}, web {DevWeb()}";
+        AppLog.Info("Developer view: " + line);
+        return line;
+    }
+
+    /// <summary>One "pictures" step (docs/QUESTVIEW.md §16): what was done, for the developer view's lines and the app log.</summary>
+    internal string DevPictures(string act, string arg, string? quest, int? k)
+    {
+        var board = _pictures is { } open ? PicturesBoard(open.Place) : null;
+        switch (act)
+        {
+            case "open":
+                if (quest is null || _snapshot is not { Data: { } data })
+                    return $"pictures open {arg}: no such quest";
+                var frames = QuestPictureShelf.Board(_session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), ViewModel.InRaid),
+                    data.Tasks[quest].Objectives?.Select(o => o.Id).ToList() ?? []);
+                if (frames.Frames.ElementAtOrDefault((k ?? 1) - 1) is not { } frame)
+                    return $"pictures open {arg}: the quest has no picture {k ?? 1}";
+                // As a thumbnail outside the pane: the pane's own where it shows the quest.
+                var from = !ViewModel.InRaid && _questChosen == quest ? "pane" : ViewModel.InRaid ? "raid" : "card";
+                AskPictures(quest, frame.Picture, null, from);
+                break;
+            case "grid" when board is not null:
+                board.ShowGrid("dev");
+                break;
+            case "large" when board is not null:
+                board.ShowLarge(int.Parse(arg, CultureInfo.InvariantCulture), "dev");
+                break;
+            case "next" when board is not null:
+                board.Step(1, "dev");
+                break;
+            case "previous" when board is not null:
+                board.Step(-1, "dev");
+                break;
+            case "close":
+                ClosePictures("dev", focus: true);
+                break;
+            default:
+                return $"pictures {act}: no pictures open";
+        }
+        var shown = _pictures is { } now ? PicturesBoard(now.Place) : null;
+        var line = $"pictures {act} {arg}".TrimEnd() + (shown is null ? ": closed" : $": {_pictures!.Quest} over the {_pictures.Place}, "
+            + $"{(shown.Large ? $"one large {shown.Current} of {shown.Frames.Frames.Count}" : $"all {shown.Frames.Frames.Count}")}"
+            + $"{(shown.Frames.OfflineLine is null ? "" : ", offline")}, Quests' middle {_questMiddle}");
         AppLog.Info("Developer view: " + line);
         return line;
     }

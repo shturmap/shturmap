@@ -89,6 +89,7 @@ public sealed partial class MainWindow : Window
         // A click on a quest keeps its card open, or out of a raid pins it (MainWindow.Pane, OnLinkedClicked); the pen
         // beside it (rows, cards) picks it for the coming raid.
         InstallPane();
+        InstallPictures();
         Linked.KeepRequested += quest => _ = _session.TogglePickAsync(quest, "pen");
         // The tick at the end of an objective's row on a quest card: done, the player says (the logs never do).
         TickBox.Requested += objective => _ = _session.ToggleTickAsync(objective, "card");
@@ -726,6 +727,7 @@ public sealed partial class MainWindow : Window
         UpdateMap(s);
         LookAtHalloween();
         _cards.Refresh(UpdateCard);
+        CheckPictures("snapshot");
         ShowTourWhenDue(s);
         ShowHelpOnFirstRun(s);
         ShowWhatsNewOnce(s);
@@ -1626,12 +1628,24 @@ public sealed partial class MainWindow : Window
         };
     }
 
+    // What a quest card shows of the details (docs/QUESTVIEW.md §15, *Its content*): NEEDS and the trader unlocks, the raid
+    // brief, the pictures, whether the sources are named, and the questions out of a raid.
+    private QuestCardDetails? BuildCardDetails(string questId)
+    {
+        if (_snapshot is not { Data: { } data } s)
+            return null;
+        var inRaid = ViewModel.InRaid;
+        return new QuestCardDetails(Session.QuestList.Details(data, s.Sources, s.Quests, questId, s.Ticks), _session.QuestBrief(data, questId),
+            _session.QuestPictureShelfOf(_session.QuestPictureSets(data, questId), inRaid), _session.QuestSourcesNamed(data), Questions: !inRaid);
+    }
+
     private FrameworkElement? CreateCard(CardKey key)
     {
         switch (key)
         {
             case CardKey.Quest q when BuildCard(q.Id) is { } view:
                 var questCard = new QuestCard(view);
+                questCard.ShowDetails(BuildCardDetails(q.Id));
                 // A note written on the card, or deleted from it (owner, 2026-10-15): the card follows the session's
                 // next snapshot, which comes after the notes file is written.
                 questCard.NoteAdded += (quest, text) => _ = _session.AddQuestNoteAsync(quest, text);
@@ -1666,6 +1680,7 @@ public sealed partial class MainWindow : Window
         {
             case QuestCard quest when BuildCard(quest.View.QuestId) is { } view:
                 quest.Show(view);
+                quest.ShowDetails(BuildCardDetails(view.QuestId));
                 return true;
             case ItemCard item when _snapshot is { Data: not null } s:
                 item.Show(BuildItemCard(s, item.View.ItemId));
@@ -2878,6 +2893,12 @@ public sealed partial class MainWindow : Window
                 if (TourOpen)
                 {
                     e.Handled = TourKey(key);
+                    return;
+                }
+                // While a quest's pictures stand over the map it takes no keys (docs/QUESTVIEW.md §16).
+                if (_pictures is { Place: not PicturesPlace.Quests } && DeskSwitch.MapKey((int)key))
+                {
+                    e.Handled = true;
                     return;
                 }
                 // While the stash desk is up the map, out of sight, takes no keys; PgUp and PgDn scroll the desk's page.

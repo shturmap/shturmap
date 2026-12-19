@@ -86,6 +86,7 @@ public sealed partial class MainWindow
             ShowPlanPane(s, motion: QuestsMotion);
         if (focusInside)
             FocusAfterUnpin(quest);
+        CheckPictures("pin");
     }
 
     /// <summary>Unpin in the pane's band, or a developer script's: the pinned quest unpinned.</summary>
@@ -317,6 +318,7 @@ public sealed partial class MainWindow
                     SetQuests(true, "details");
             };
             pane.WebAsked += q => OpenQuestsFor(q, "pane");
+            pane.PicturesAsked += (q, picture, thumb) => AskPictures(q, picture, thumb, "pane");
             pane.NoteAdded += (q, text) => _ = _session.AddQuestNoteAsync(q, text);
             pane.NoteDeleted += note => _ = _session.DeleteQuestNoteAsync(note);
             made = pane;
@@ -355,7 +357,6 @@ public sealed partial class MainWindow
         slot.ShownKey = key;
         // Keyboard focus in the old details goes to the new ones; none is taken from another pane (§7).
         var focusInside = old is not null && FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && IsInside(focused, old);
-        (old as QuestDetailsPane)?.CloseLarger(focus: false);
         slot.Frame.Host.Children.Add(made);
         if (old is not null)
         {
@@ -375,8 +376,13 @@ public sealed partial class MainWindow
             (made is QuestDetailsPane p ? p.Scroll : made as Control)?.Focus(FocusState.Programmatic);
     }
 
-    /// <summary>Quests' middle now (§15): a branching answer's graph, a chosen map, the line, the web or widened details.</summary>
+    /// <summary>Quests' middle now (§15): pictures open, a branching answer's graph, a chosen map, the line, the web or
+    /// widened details.</summary>
     private Session.QuestMiddle QuestMiddleNow(Shturmap.Data.TarkovDev.GameData data) =>
+        _pictures is { Place: PicturesPlace.Quests } ? Session.QuestMiddle.Pictures : QuestMiddleUnder(data);
+
+    /// <summary>What Quests' middle shows, or shows under the pictures (§16, *Head*: what the back button goes back to).</summary>
+    private Session.QuestMiddle QuestMiddleUnder(Shturmap.Data.TarkovDev.GameData data) =>
         QuestPin.Middle(_questChosen, pictures: false, branches: _questAnswer is { Graph: { Straight: false } },
             map: _questAsk is null && _questFilter.Map is not null,
             links: _questChosen is { } quest && QuestPin.HasLinks(data, quest));

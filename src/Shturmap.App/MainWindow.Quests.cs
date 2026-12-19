@@ -128,6 +128,7 @@ public sealed partial class MainWindow
         SlideQuests(_questsChosen, motion ?? QuestsMotion);
         if (QuestsSwitch.FocusToMapList(State, focusInside))
             FocusMapList(focused is Control { FocusState: FocusState.Keyboard } ? FocusState.Keyboard : FocusState.Programmatic);
+        CheckPictures("view");
     }
 
     // The keyboard's focus onto the rail's MAP list, the map itself being no focus stop (docs/QUESTVIEW.md §2, *Leaving*).
@@ -400,7 +401,9 @@ public sealed partial class MainWindow
     {
         // Nothing pinned: the one line at the middle's top left; a quest with no links widens its details instead (§15).
         QuestNothingPinned.Visibility = _questMiddle == Session.QuestMiddle.Empty ? Visibility.Visible : Visibility.Collapsed;
-        if (_questMiddle is Session.QuestMiddle.Empty or Session.QuestMiddle.Widened)
+        // Under the pictures the middle stands as it will when they close (§16).
+        var middle = _questMiddle == Session.QuestMiddle.Pictures && s.Data is { } shown ? QuestMiddleUnder(shown) : _questMiddle;
+        if (middle is Session.QuestMiddle.Empty or Session.QuestMiddle.Widened)
         {
             QuestMiddleHead.Children.Clear();
             QuestMiddleHead.Visibility = Visibility.Collapsed;
@@ -466,6 +469,8 @@ public sealed partial class MainWindow
         var widened = pinned && _questMiddle == Session.QuestMiddle.Widened;
         QuestDetailsFrame.Visibility = pinned ? Visibility.Visible : Visibility.Collapsed;
         QuestMiddle.Visibility = widened ? Visibility.Collapsed : Visibility.Visible;
+        // Under the pictures the middle stands as it was, its scroll kept, out of sight (§16).
+        QuestMiddle.Opacity = _questMiddle == Session.QuestMiddle.Pictures ? 0 : 1;
         QuestSplitter.Visibility = pinned && !widened && !stacked ? Visibility.Visible : Visibility.Collapsed;
         Grid.SetColumnSpan(QuestDetailsFrame, widened ? 2 : 1);
         Grid.SetRowSpan(QuestDetailsFrame, widened ? 2 : 1);

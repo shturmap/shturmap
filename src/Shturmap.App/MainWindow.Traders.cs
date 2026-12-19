@@ -112,8 +112,8 @@ public sealed partial class MainWindow
         var (held, closeCards) = TraderFocus.Escape(_heldTrader, _cards.Cards.Count > 0);
         if (closeCards)
             _cards.CloseAll();
-        // A picture shown larger closes first (docs/QUESTVIEW.md §10); in a raid then the quest details (§8).
-        else if (!ViewModel.InRaid && _questDetails?.CloseLarger() == true)
+        // A quest's pictures close first (docs/QUESTVIEW.md §16), in a raid too; then the details (§8, §15).
+        else if (ClosePictures("esc", focus: true))
             return;
         // A step inside the pinned quest's pane goes back one; Esc never unpins (docs/QUESTVIEW.md §15).
         else if (!ViewModel.InRaid && !_deskChosen && StepBack("esc"))

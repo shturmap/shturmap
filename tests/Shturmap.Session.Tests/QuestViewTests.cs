@@ -264,6 +264,32 @@ public class QuestViewTests
     public void The_middle_shows_the_first_that_holds(string? pinned, bool pictures, bool branches, bool map, bool links, QuestMiddle middle) =>
         Assert.Equal(middle, QuestPin.Middle(pinned, pictures, branches, map, links));
 
+    [Theory]
+    // Opened in Plan under q1 (a step's quest shown in the pane, q2): they stay while Plan is up and q1 pinned (§16,
+    // *Closing*).
+    [InlineData(PicturesPlace.Plan, "q1", true)]
+    // Another quest pinned, or unpinned.
+    [InlineData(PicturesPlace.Plan, "q3", false)]
+    [InlineData(PicturesPlace.Plan, null, false)]
+    // Another view: Quests, the desk (null), a raid loading.
+    [InlineData(PicturesPlace.Quests, "q1", false)]
+    [InlineData(null, "q1", false)]
+    [InlineData(PicturesPlace.Raid, "q1", false)]
+    public void Pictures_close_when_the_view_or_the_quest_they_opened_under_changes(PicturesPlace? now, string? under, bool stay) =>
+        Assert.Equal(stay, QuestPin.PicturesStay(new PicturesOpen("q2", PicturesPlace.Plan, "q1"), now, under));
+
+    [Fact]
+    public void In_a_raid_pictures_close_when_the_rails_quest_changes_or_the_raid_ends()
+    {
+        var open = new PicturesOpen("q2", PicturesPlace.Raid, "q2");
+
+        Assert.True(QuestPin.PicturesStay(open, PicturesPlace.Raid, "q2"));
+        // Nearest moved on, a pin or Unpin: the rail shows another quest.
+        Assert.False(QuestPin.PicturesStay(open, PicturesPlace.Raid, "q4"));
+        // The raid over: Plan again.
+        Assert.False(QuestPin.PicturesStay(open, PicturesPlace.Plan, null));
+    }
+
     [Fact]
     public void A_straight_answer_keeps_the_web_with_links_and_widens_the_details_without()
     {

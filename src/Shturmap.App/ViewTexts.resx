@@ -1256,4 +1256,72 @@
     <value>Choose a quest in the list, or search above, to see its details here.</value>
     <comment>Quest view, the middle while no quest is pinned: the one line at its top left.</comment>
   </data>
+  <data name="PicturesThumbTip" xml:space="preserve">
+    <value>Show the pictures (Enter)</value>
+    <comment>A picture's small thumbnail under a quest's objective (on a quest's card, in its details, in the raid's landmarks): the tooltip. A click or Enter shows all of the quest's pictures over the map or the middle.</comment>
+  </data>
+  <data name="PicturesAll" xml:space="preserve">
+    <value>All {count, plural, one {# picture} other {# pictures}}</value>
+    <comment>A quest's pictures over the map or the middle, the title while all of them show at once. {count}: how many pictures the quest has.</comment>
+  </data>
+  <data name="PicturesOne" xml:space="preserve">
+    <value>Picture {k} of {n}</value>
+    <comment>A quest's pictures over the map or the middle, the title while one shows large. {k}: which picture, 2. {n}: how many the quest has, 3.</comment>
+  </data>
+  <data name="PicturesBackMap" xml:space="preserve">
+    <value>← Back to map</value>
+    <comment>A quest's pictures over the map, the button at the head's right that closes them and shows the map again.</comment>
+  </data>
+  <data name="PicturesBackGraph" xml:space="preserve">
+    <value>← Back to the goal graph</value>
+    <comment>A quest's pictures in the quest view, over an answer's goal graph: the button that closes them and shows the graph again.</comment>
+  </data>
+  <data name="PicturesBackWeb" xml:space="preserve">
+    <value>← Back to the web</value>
+    <comment>A quest's pictures in the quest view, over the web of quests around the pinned quest: the button that closes them and shows the web again.</comment>
+  </data>
+  <data name="PicturesBackDetails" xml:space="preserve">
+    <value>← Back to the details</value>
+    <comment>A quest's pictures in the quest view, over the quest's details where they took the middle: the button that closes them and shows the details again.</comment>
+  </data>
+  <data name="PicturesEsc" xml:space="preserve">
+    <value>Esc</value>
+    <comment>A quest's pictures, after the back button's words in a quieter colour: the key that does the same.</comment>
+  </data>
+  <data name="PicturesGrid" xml:space="preserve">
+    <value>All pictures</value>
+    <comment>A quest's pictures, the first of two switches under the head: shows all of the quest's pictures at once.</comment>
+  </data>
+  <data name="PicturesLarge" xml:space="preserve">
+    <value>One large</value>
+    <comment>A quest's pictures, the second of two switches under the head: shows one picture large, with Previous and Next.</comment>
+  </data>
+  <data name="PicturesGridHint" xml:space="preserve">
+    <value>Choose a picture to see it large</value>
+    <comment>A quest's pictures, at the right of the switches while all of them show.</comment>
+  </data>
+  <data name="PicturesLargeHint" xml:space="preserve">
+    <value>Left and right arrows: previous and next</value>
+    <comment>A quest's pictures, at the right of the switches while one shows large: the arrow keys step through them.</comment>
+  </data>
+  <data name="PicturesPrevious" xml:space="preserve">
+    <value>← Previous</value>
+    <comment>A quest's pictures, one large: the button under it that shows the previous picture.</comment>
+  </data>
+  <data name="PicturesCount" xml:space="preserve">
+    <value>{k} / {n}</value>
+    <comment>A quest's pictures, one large: between Previous and Next. {k}: which picture shows, 2. {n}: how many the quest has, 3.</comment>
+  </data>
+  <data name="PicturesNext" xml:space="preserve">
+    <value>Next →</value>
+    <comment>A quest's pictures, one large: the button under it that shows the next picture.</comment>
+  </data>
+  <data name="PicturesCaption" xml:space="preserve">
+    <value>{k} · {caption}</value>
+    <comment>A quest's pictures: the line under a picture. {k}: its number among the quest's pictures, 1. {caption}: the wiki's caption, or the file's name where it has none.</comment>
+  </data>
+  <data name="PicturesName" xml:space="preserve">
+    <value>Picture {k} of {n}: {caption}</value>
+    <comment>A quest's pictures: what a screen reader says for a picture. {k}: its number, 1. {n}: how many the quest has, 3. {caption}: the wiki's caption, or the file's name where it has none.</comment>
+  </data>
 </root>

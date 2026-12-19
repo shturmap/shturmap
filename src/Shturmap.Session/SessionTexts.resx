@@ -1324,10 +1324,6 @@
     <value>Picture: {uploader}, Escape from Tarkov Wiki</value>
     <comment>Quest view, the credit under a picture of an objective's place where the wiki names no licence for it, a link to the picture's page on the wiki. {uploader}: the wiki user who uploaded the picture. 'Escape from Tarkov Wiki' is the wiki's name, not translated.</comment>
   </data>
-  <data name="QuestViewPictureShowLarger" xml:space="preserve">
-    <value>Show larger (Enter)</value>
-    <comment>Quest view, the tooltip of a picture of an objective's place: a click or Enter shows it larger in the details' place.</comment>
-  </data>
   <data name="QuestViewPictureLoading" xml:space="preserve">
     <value>Loading picture…</value>
     <comment>Quest view, in a picture's frame while the picture is still being downloaded from the wiki.</comment>
@@ -1347,14 +1343,6 @@
   <data name="QuestViewPicturesOfflineInRaid" xml:space="preserve">
     <value>No pictures: they were fetched before the raid only where there was a connection.</value>
     <comment>Quest view in a raid: one line in place of the pictures of the quest's places when there is no connection and none of them was downloaded before the raid. Shturmap downloads the pictures of active quests at its start and when a quest becomes active.</comment>
-  </data>
-  <data name="QuestViewPictureLargerHead" xml:space="preserve">
-    <value>{quest} · picture {k} of {n}</value>
-    <comment>Quest view, the head of a picture shown larger in the details' place. {quest}: the quest's name. {k}: which picture it is among the pictures of that objective's place, 2. {n}: how many there are, 3.</comment>
-  </data>
-  <data name="QuestViewPictureClose" xml:space="preserve">
-    <value>Close</value>
-    <comment>Quest view, the button at the head of a picture shown larger: closes it and returns to the details.</comment>
   </data>
   <data name="QuestViewPictureName" xml:space="preserve">
     <value>Picture: {caption}</value>

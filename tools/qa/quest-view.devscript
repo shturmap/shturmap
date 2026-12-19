@@ -281,7 +281,7 @@ wait 1
 
 # The raid brief and the wiki's pictures in the details (§9, §10), on made-up briefs and pictures drawn by the app (wiki
 # demo; never the wiki's or the game's): Chemical - Part 4's brief under its head and its objectives' pictures two to a
-# row (detail-brief); the first shown larger in the details' place (picture-large); closed, the focus back on it; then
+# row (detail-brief); the first's thumbnail clicked, the pictures over the middle (picture-large); closed, the focus back on it; then
 # the pictures loading, failed, offline with none kept, and mixed (pictures-loading, -failed, -offline, -mixed).
 wiki demo active
 quests choose 597a0f5686f774273b74f676
@@ -341,7 +341,7 @@ wait 2
 snapshot %TEMP%\shturmap-qa\quest-view\raid
 # The raid (§8, layout A): before the first position the details open, waiting for it (raid-waiting); at a position
 # Nearest shows the nearest objective's quest (raid-nearest); the strip's second tab pins its quest (raid-pinned); Pin
-# on Chemical - Part 4: a landmark shown larger (raid-picture-large), the pictures offline (raid-pictures-offline) and
+# on Chemical - Part 4: a landmark clicked, its pictures over the map (raid-picture-large), the pictures offline (raid-pictures-offline) and
 # loading (raid-pictures-loading), its done objectives unfolded after a tick (raid-done); Unpin back to Nearest; Close
 # details: the raid card's lists and Quest details on the map (raid-closed); Shootout Picnic's book opens them pinned
 # to it (raid-book); Esc closes them.

@@ -85,6 +85,8 @@ public sealed partial class MainWindow
         Study.Ui("map.taps", ("taps", code.Taps), ("view", TapViews.Name(view)));
         AppLog.Info($"Screenshot taps: {code.Taps} taps, the view to {TapViews.Name(view)}");
         DropOffViewNotice();
+        // Taps ask for the map: a quest's pictures over it close (docs/QUESTVIEW.md §16).
+        ClosePictures("taps", focus: false);
         ShowTapPlate(code.Taps, code.Run, view);
     }
 

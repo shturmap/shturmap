@@ -103,7 +103,8 @@ public static class DevScript
             + "map, the map menu's choice (all, All maps); filters clear, Clear filters clicked; ask, a question asked: What do I still need? or What does "
             + "it open? for the quest (alone, the chosen one), Kappa's What's left?, an unlock row's What do I still need? (the n-th, from 1); answer clear, "
             + "Clear answer clicked; later, Show or Hide later quests clicked; done, the goal graph's done quests shown or folded; graph, First steps or Go to "
-            + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture shown larger, or the larger one closed (§10); "
+            + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture thumbnail clicked (the quest's pictures over the middle, §16), "
+            + "or the pictures closed; "
             + "pin, a click on the quest as a row's, a marker's or a tile's pins it (on the pinned one, unpins it; §15); unpin, the pane's Unpin",
         ["pane"] = "width <dip> | step <quest or item, id or name> | back | crumb <n> | unpin: the pinned quest's pane (docs/QUESTVIEW.md §15) "
             + "in Plan or Quests: width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
@@ -112,7 +113,10 @@ public static class DevScript
         ["raid"] = "pin|book <quest id or name> | tab <n> | unpin | close | esc | open | done | picture <n>|close: the raid's quest details "
             + "(docs/QUESTVIEW.md §8) as the player drives them: Pin (or a strip tab, the n-th from 1, or the raid card's book) pins that quest and "
             + "opens them; unpin, Unpin; close, Close details; esc, Esc as the window takes it; open, Quest details on the map; done, the done "
-            + "objectives' row clicked; picture, the n-th landmark shown larger, or the larger one closed",
+            + "objectives' row clicked; picture, the n-th landmark clicked (the quest's pictures over the map's room, §16), or the pictures closed",
+        ["pictures"] = "open <quest id or name> [<k>] | grid | large <k> | next | previous | close: a quest's pictures over the middle "
+            + "(docs/QUESTVIEW.md §16): open, its k-th picture's thumbnail clicked (the first without one; out of a raid it pins the quest first); grid, "
+            + "All pictures; large, the k-th picture clicked in All pictures; next and previous, Right and Left in One large; close, ← Back",
         ["wiki"] = "demo <quest id or name> | active [...] | pictures shown|loading|failed|offline|mixed | off: made-up raid briefs and "
             + "wiki pictures (drawn here, never the game's) for those quests (active: every quest the log shows active) in place of the corrections file's (docs/QUESTVIEW.md §9, §10), "
             + "their pictures shown, loading, failed, offline with none kept, or mixed (each set's first shown, its second failed, the rest "
@@ -183,6 +187,15 @@ public static class DevScript
             || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k >= 1),
         "web" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "left" or "right" or "top" or "end"
             || step.Args.Count == 3 && step.Args.Skip(1).All(a => double.TryParse(a, NumberStyles.Float, CultureInfo.InvariantCulture, out _)),
+        _ => false,
+    };
+
+    /// <summary>Whether a <c>pictures</c> step reads: a known act with what it takes.</summary>
+    public static bool PicturesReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "open" => step.Args.Count >= 2,
+        "large" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k > 0,
+        "grid" or "next" or "previous" or "close" => step.Args.Count == 1,
         _ => false,
     };
 
@@ -584,6 +597,11 @@ public static class DevScript
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
                     + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal, picture <n>|close, "
                     + "pin <quest> or unpin");
+                continue;
+            }
+            if (verb == "pictures" && !PicturesReads(step))
+            {
+                errors.Add($"line {i + 1}: 'pictures' takes open <quest> [<k>], grid, large <k>, next, previous or close");
                 continue;
             }
             if (verb == "pane" && !PaneReads(step))

@@ -62,8 +62,6 @@ public sealed partial class RaidDetailsPane : Grid
     private RaidPaneModel? _model;
     private string? _contentOf;
     private bool _doneOpen;
-    private LargerPictureView? _larger;
-    private PictureFrame? _largerFrame;
     private Button? _pin, _close;
 
     /// <summary>Whether a change moves (§12): off with Windows' animation effects off and in a still.</summary>
@@ -125,8 +123,9 @@ public sealed partial class RaidDetailsPane : Grid
             age.Text = text;
     }
 
-    /// <summary>The landmark shown larger in the quest's place, or null.</summary>
-    public FrameworkElement? Larger => _larger;
+    /// <summary>A landmark clicked or Enter on it (docs/QUESTVIEW.md §16): the quest's pictures over the map's room,
+    /// starting at this one; the thumbnail, for the focus to come back to.</summary>
+    public event Action<string, Shturmap.Data.Wiki.QuestPicture, Button>? PicturesAsked;
 
     // ---- the glance pair ----
 
@@ -236,8 +235,6 @@ public sealed partial class RaidDetailsPane : Grid
         var changed = of != _contentOf;
         if (changed && quest?.QuestId != before?.Quest?.QuestId)
             _doneOpen = false;
-        if (changed && _larger is not null)
-            CloseLarger(focus: false);
         var focusInside = changed && FocusManager.GetFocusedElement(XamlRoot) is DependencyObject focused && IsInside(focused, _content);
         var old = changed && _content.Children.Count > 0 ? _content.Children[^1] : null;
         var body = quest is null ? Message(model) : Quest(quest, model.Compact);
@@ -494,7 +491,7 @@ public sealed partial class RaidDetailsPane : Grid
             var frames = quest.Landmarks.SelectMany(set => set.Frames).Select(f =>
             {
                 var view = new PictureFrameView(f, inRaid: true, Motion);
-                view.Opened += v => OpenLarger(v, quest);
+                view.Opened += v => PicturesAsked?.Invoke(quest.QuestId, v.Frame.Picture, v.Thumb!);
                 return view;
             }).ToList();
             if (frames.Count > 0)
@@ -680,56 +677,19 @@ public sealed partial class RaidDetailsPane : Grid
         return group;
     }
 
-    // ---- a landmark larger ----
+    // ---- the landmarks' thumbnails ----
 
-    private void OpenLarger(PictureFrameView frame, RaidQuestModel quest)
-    {
-        var objective = quest.Open.FirstOrDefault(o => o.ObjectiveId == frame.Frame.Picture.Objective);
-        var context = QuestPictureShelf.Context(objective?.Text ?? "", objective?.Where ?? "", null);
-        var larger = new LargerPictureView(quest.Name, frame.Frame, context, new Thickness(14, 10, 14, 16));
-        larger.Closed += () => CloseLarger();
-        _larger = larger;
-        _largerFrame = frame.Frame;
-        SetRow(larger, 1);
-        Children.Add(larger);
-        _scroller.Visibility = Visibility.Collapsed;
-        if (Motion)
-        {
-            larger.Opacity = 0;
-            QuestMotion.Run(larger, null, null, 1, 180, QuestMotion.Out);
-        }
-        larger.CloseButton.Loaded += (_, _) => larger.CloseButton.Focus(FocusState.Programmatic);
-        Study.Ui("picture.larger", ("quest", quest.QuestId), ("file", frame.Frame.Picture.File), ("from", "raid"));
-    }
+    /// <summary>The thumbnail of a landmark where it still stands, for the focus to come back to as the pictures close.</summary>
+    public Button? ThumbOf(Shturmap.Data.Wiki.QuestPicture picture) =>
+        Descendants<PictureFrameView>(_content).FirstOrDefault(v => v.Frame.Picture == picture)?.Thumb;
 
-    /// <summary>Closes the larger landmark, the focus back on its thumbnail where it still stands, else on the details'
-    /// scroller; false when none was open.</summary>
-    public bool CloseLarger(bool focus = true)
-    {
-        if (_larger is null)
-            return false;
-        Children.Remove(_larger);
-        var frame = _largerFrame;
-        _larger = null;
-        _largerFrame = null;
-        _scroller.Visibility = Visibility.Visible;
-        if (!focus)
-            return true;
-        var thumb = Descendants<PictureFrameView>(_content).FirstOrDefault(v => v.Frame.Picture == frame?.Picture)?.Thumb;
-        if (thumb is not null)
-            thumb.Focus(FocusState.Programmatic);
-        else
-            _scroller.Focus(FocusState.Programmatic);
-        return true;
-    }
-
-    /// <summary>The developer script's "raid picture n": the n-th landmark shown larger.</summary>
+    /// <summary>The developer script's "raid picture n": the n-th landmark clicked.</summary>
     internal bool OpenPicture(int n)
     {
         var frame = Descendants<PictureFrameView>(_content).Where(v => v.Thumb is not null).ElementAtOrDefault(n - 1);
         if (frame is null || _model?.Quest is not { } quest)
             return false;
-        OpenLarger(frame, quest);
+        PicturesAsked?.Invoke(quest.QuestId, frame.Frame.Picture, frame.Thumb!);
         return true;
     }
 

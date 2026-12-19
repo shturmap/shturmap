@@ -828,6 +828,18 @@ public enum QuestMiddle
 /// the right of Plan and of Quests, a click on the pinned quest unpins it, another quest replaces it. One pin for Plan and
 /// Quests, kept in the view's memory; a restart or a mode change starts with none. It is Quests' chosen quest.
 /// </summary>
+/// <summary>Where a quest's pictures stand over the middle (§16): Plan's map, Quests' middle, or the raid's map room.</summary>
+public enum PicturesPlace
+{
+    Plan,
+    Quests,
+    Raid,
+}
+
+/// <summary>A quest's pictures open (§16): the quest, where, and the quest they opened under (the pinned one out of a raid,
+/// the rail's in one).</summary>
+public sealed record PicturesOpen(string Quest, PicturesPlace Place, string? Under);
+
 public static class QuestPin
 {
     /// <summary>The pin after a click on <paramref name="quest"/>: none where it was pinned, else that quest.</summary>
@@ -849,4 +861,13 @@ public static class QuestPin
         : pinned is null ? QuestMiddle.Empty
         : links ? QuestMiddle.Web
         : QuestMiddle.Widened;
+
+    /// <summary>
+    /// Whether a quest's pictures stay open over the middle (§16, *Closing*): only in the view they opened in (a change
+    /// of view, a raid loading or ending closes them) and while the quest they opened under is the same, the pinned one
+    /// out of a raid, the rail's in one (a pin, Unpin, Nearest moving on). <paramref name="now"/> is null where no
+    /// pictures can stand (the desk).
+    /// </summary>
+    public static bool PicturesStay(PicturesOpen open, PicturesPlace? now, string? under) => open.Place == now && open.Under == under;
+
 }

@@ -514,6 +514,15 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 var paneArg = string.Join(' ', step.Args.Skip(1));
                 Say(window.DevPane(step.Arg(0).ToLowerInvariant(), paneArg, QuestNamed(paneArg)));
                 break;
+            case "pictures":
+                // A quest's pictures over the middle (docs/QUESTVIEW.md §16): opened from a thumbnail, its views, closed.
+                var picturesArgs = step.Args.Skip(1).ToList();
+                var picturesK = picturesArgs.Count > 1 && int.TryParse(picturesArgs[^1], System.Globalization.NumberStyles.None,
+                    System.Globalization.CultureInfo.InvariantCulture, out var picturesNumber) ? picturesNumber : (int?)null;
+                var picturesQuest = step.Arg(0).Equals("open", StringComparison.OrdinalIgnoreCase)
+                    ? QuestNamed(string.Join(' ', picturesK is null ? picturesArgs : picturesArgs.SkipLast(1))) : null;
+                Say(window.DevPictures(step.Arg(0).ToLowerInvariant(), string.Join(' ', picturesArgs), picturesQuest, picturesK));
+                break;
             case "raid":
                 // The raid's quest details (docs/QUESTVIEW.md §8): pinned, a tab, Unpin, Close details, Esc, Quest details,
                 // the done objectives, a landmark larger.

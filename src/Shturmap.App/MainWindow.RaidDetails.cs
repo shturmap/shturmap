@@ -40,8 +40,6 @@ public sealed partial class MainWindow
         if (_raidPaneInstalled)
             return;
         _raidPaneInstalled = true;
-        if (Content is UIElement root)
-            root.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(OnPointerPressedForPictures), handledEventsToo: true);
         RaidPane.PinAsked += quest => PinRaidQuest(quest, "details");
         RaidPane.UnpinAsked += () =>
         {
@@ -51,17 +49,6 @@ public sealed partial class MainWindow
         };
         RaidPane.CloseAsked += () => CloseRaidDetails("button");
         RaidPane.CardAsked += (anchor, quest) => _cards.Click(anchor, new CardKey.Quest(quest));
-    }
-
-    // A click outside a picture shown larger closes it, the focus back on its picture (docs/QUESTVIEW.md §10).
-    private void OnPointerPressedForPictures(object sender, PointerRoutedEventArgs e)
-    {
-        if (e.OriginalSource is not DependencyObject at)
-            return;
-        if (_questDetails?.Larger is { } planning && !IsInside(at, planning))
-            _questDetails.CloseLarger();
-        if (RaidPane.Larger is { } raid && !IsInside(at, raid))
-            RaidPane.CloseLarger();
     }
 
     /// <summary>A quest's book in the raid card, a strip tab or Pin: that quest held until Unpin or the raid's end, the
@@ -98,13 +85,11 @@ public sealed partial class MainWindow
             RaidDetailsButton.Focus(FocusState.Programmatic);
     }
 
-    /// <summary>Esc in a raid: a landmark shown larger closes first, then the details; false when neither was open.</summary>
+    /// <summary>Esc in a raid: the details closed; false when they weren't open.</summary>
     private bool EscapeRaidDetails()
     {
         if (!_raidPaneUp)
             return false;
-        if (RaidPane.CloseLarger())
-            return true;
         CloseRaidDetails("esc");
         return true;
     }
@@ -136,6 +121,8 @@ public sealed partial class MainWindow
             RailColumn.Width = new GridLength(RailWidth);
             ShowRaidPane(false, motion: false);
             RaidDetailsButton.Visibility = Visibility.Collapsed;
+            _raidShown = null;
+            CheckPictures("raid");
             return;
         }
         if (_raidDetailsPhase == RaidPhase.Menu)
@@ -166,6 +153,8 @@ public sealed partial class MainWindow
         if (!up)
         {
             ShowRaidPane(false, QuestsMotion);
+            _raidShown = null;
+            CheckPictures("raid");
             return;
         }
 
@@ -195,6 +184,9 @@ public sealed partial class MainWindow
         RaidPane.Show(new RaidPaneModel(_raidDetails.Pinned is not null, shown is not null, tabs, quest, message,
             message == ViewTexts.RaidDetailsEmpty ? ViewTexts.RaidDetailsEmptyNote : null, compact));
         ShowRaidPane(true, QuestsMotion);
+        _raidShown = shown;
+        // The rail's quest changed (Nearest moved on, a pin, Unpin): pictures over the map close (§16).
+        CheckPictures("raid");
         if (explicitOpen)
             RaidPane.Scroll.Focus(FocusState.Programmatic);
     }
@@ -291,7 +283,6 @@ public sealed partial class MainWindow
             return;
         }
         ViewModel.RaidListsHidden = false;
-        RaidPane.CloseLarger(focus: false);
         if (motion)
             QuestMotion.Run(RaidPane, -RaidRailWidth, null, null, 300, QuestMotion.Out, done: () =>
             {
@@ -332,6 +323,8 @@ public sealed partial class MainWindow
     {
         if (_snapshot is not { Data: { } data } s)
             return;
+        RefreshPictures();
+        _cards.Refresh(UpdateCard);
         if (_questDetails is { } details)
         {
             var quest = details.Details.Card.QuestId;
@@ -383,7 +376,7 @@ public sealed partial class MainWindow
                 break;
             case "picture":
                 if (arg == "close")
-                    RaidPane.CloseLarger();
+                    ClosePictures("dev", focus: true);
                 else if (!int.TryParse(arg, out var k) || !RaidPane.OpenPicture(k))
                     return $"raid picture {arg}: no such picture";
                 break;

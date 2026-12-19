@@ -166,6 +166,9 @@ public sealed partial class MainWindow
     /// map's preview and a replay (the map is out of sight), and draws the page if it is due.</summary>
     private void SetDesk(bool up, string how)
     {
+        // A change of view closes a quest's pictures (docs/QUESTVIEW.md §16).
+        if (up)
+            ClosePictures("view", focus: false);
         var was = _deskChosen;
         _deskChosen = up && !ViewModel.InRaid;
         // A stash screenshot read over the quest view opens the desk there, and Esc on it goes back (docs/QUESTVIEW.md §11).

@@ -187,8 +187,8 @@ web's edges may cut tiles where it scrolls.
   WIKI SAYS n" in Ink and under it, behind a hairline, "Wiki n · tarkov.dev m · showing the wiki's", always shown, no
   chevron; closing NEEDS the "or" prerequisite's mark and line ending "showing tarkov.dev's". Above WIKI PAGE ↗, WHERE
   THIS COMES FROM and its words.
-- `picture-large`: the first picture in the details' place: "Chemical - Part 4 · picture 1 of 2" with CLOSE, the picture
-  across the width, its caption, credit, OPEN ON THE WIKI ↗ and the objective's line; the web unchanged.
+- `picture-large`: the first picture's thumbnail clicked: all of Chemical - Part 4's pictures over the middle
+  (docs/QUESTVIEW.md §16, `quest-pictures.md`), `← Back to the web` focused; the details beside them.
 - `pictures-loading`: each frame "Loading picture…" in Muted (a still draws no sweep); captions and credits kept.
 - `pictures-failed`: each frame the sign, "Picture didn't load." and OPEN ON THE WIKI ↗.
 - `pictures-offline`: no frame; one line under the objectives, "Pictures need the internet; everything else here works
@@ -206,8 +206,8 @@ web's edges may cut tiles where it scrolls.
   no prerequisite's mark. Nothing scrolls sideways; a strip that doesn't fit wraps into rows.
 - `raid-pinned`: the second tab clicked: PINNED with the pin mark on Raised with its Ink bar, Unpin, the tab PINNED, the
   name bold.
-- `raid-picture-large`: Chemical - Part 4 pinned, its first landmark in the quest's place: the head with CLOSE, the
-  picture, caption, credit, OPEN ON THE WIKI ↗, the objective's line; the band and the strip stay.
+- `raid-picture-large`: Chemical - Part 4 pinned, its first landmark clicked: its pictures over the map's room, `← Back
+  to map` focused; the rail as it was.
 - `raid-pictures-offline`: no frame; "No pictures: they were fetched before the raid only where there was a connection."
   under LANDMARKS.
 - `raid-pictures-loading`: the landmarks' frames "Loading picture…".
