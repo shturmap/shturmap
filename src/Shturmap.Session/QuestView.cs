@@ -210,7 +210,18 @@ public sealed record QuestDetails(QuestCardView Card, string State, QuestMark Ma
 
     /// <summary>A story chapter or step: the head shows the book glyph in the portrait's place (§7).</summary>
     public bool Story { get; init; }
+
+    /// <summary>"Its conditions are tracked by the game out of sight" where the quest has objectives but none to show, or is a story step without any
+    /// (a story step's game variables, <see cref="QuestCards.OutOfSight"/>); empty otherwise.</summary>
+    public string Unseen { get; init; } = "";
+
+    /// <summary>A story chapter's parts in their order, each with its objectives (§7); empty for any other quest.</summary>
+    public IReadOnlyList<QuestPart> Parts { get; init; } = [];
 }
+
+/// <summary>A part of a story chapter in the chapter's details: the step (its name and state; a click chooses it), its
+/// objectives' rows, and <see cref="QuestDetails.Unseen"/>'s line where it has none to show.</summary>
+public sealed record QuestPart(QuestLink Link, IReadOnlyList<CardObjective> Objectives, string Unseen);
 
 /// <summary>
 /// The quest view's list, search and details out of a raid (docs/QUESTVIEW.md §3, §4, §7), from the data and the quest
@@ -390,14 +401,28 @@ public static class QuestList
             facts.Add(SessionTexts.QuestForKappa);
         if (task.LightkeeperRequired)
             facts.Add(SessionTexts.QuestForLightkeeper);
+        // A story chapter lists its parts in order, each with its objectives (§7).
+        var parts = (task.Story?.Steps ?? []).Where(data.Tasks.ContainsKey)
+            .Select(id => (Step: data.Tasks[id], Card: QuestCards.Build(data, quests, id, sources: sources, ticks: ticks)!))
+            .Select(p => new QuestPart(new QuestLink(p.Step.Id, Label(data, p.Step), QuestCards.KindOf(p.Step), Mark(data, quests, p.Step)),
+                p.Card.Objectives, Unseen(p.Step, p.Card)))
+            .ToList();
         return new QuestDetails(card, StateLine(data, quests, task), Mark(data, quests, task), needs, string.Join(" · ", gates), opens,
             Unlocks(data, sources).Where(u => u.QuestId == questId).ToList())
         {
             Name = Label(data, task),
             Facts = string.Join(" · ", facts.Where(f => f.Length > 0)),
             Story = task.Story is not null,
+            Unseen = Unseen(task, card),
+            Parts = parts,
         };
     }
+
+    // The line in place of objectives where a quest has some but none to show, or a story step the data gives none
+    // (the game finishes it by itself); a chapter's are its parts.
+    private static string Unseen(ApiTask task, QuestCardView card) =>
+        card.Objectives.Count == 0 && ((task.Objectives ?? []).Count > 0 || task.Story is { Chapter: not null })
+            ? SessionTexts.QuestViewOutOfSight : "";
 
     /// <summary>
     /// The details' state line (§7): "Active · from the game log, 1 Jan", "Done · from the game log, 1 Jan", "Done ·

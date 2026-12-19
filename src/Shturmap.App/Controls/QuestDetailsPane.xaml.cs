@@ -12,6 +12,10 @@ namespace Shturmap.App.Controls;
 /// <summary>A quest named in the details, as its chip shows it: on an answer's longest remaining chain, its frame Amber.</summary>
 public sealed record QuestChipItem(QuestLink Link, bool OnChain);
 
+/// <summary>A story chapter's part in its details: the step's chip over its objectives' rows, or the line that the game
+/// keeps its conditions to itself.</summary>
+public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<CardObjective> Objectives, string Unseen);
+
 /// <summary>
 /// The chosen quest's details out of a raid (docs/QUESTVIEW.md §7): its head with the state and where it came from, its
 /// questions, its raid brief (§9), what it needs, its objectives with the wiki's pictures of their places (§10), what to
@@ -228,6 +232,9 @@ public sealed partial class QuestDetailsPane : UserControl
 
     public IReadOnlyList<QuestChipItem> Opens { get; private set; } = [];
 
+    /// <summary>A story chapter's parts, in order (§7); empty for any other quest.</summary>
+    public IReadOnlyList<QuestPartItem> Parts { get; private set; } = [];
+
     /// <summary>What do I still need? or What does it open? at the details' head: the question and its quest.</summary>
     public event Action<QuestQuestion, string>? Asked;
 
@@ -237,6 +244,7 @@ public sealed partial class QuestDetailsPane : UserControl
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
+        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true), p.Objectives, p.Unseen)).ToList();
     }
 
     /// <summary>The details' scroller: a new quest starts at its top, the same one keeps where it stood.</summary>
@@ -307,6 +315,10 @@ public sealed partial class QuestDetailsPane : UserControl
         },
         _ => null,
     };
+
+    /// <summary>OBJECTIVES shows where there are rows, a chapter's parts or the line in their place.</summary>
+    public Visibility ShownIfObjectives(QuestDetails details) =>
+        details.Card.Objectives.Count > 0 || details.Parts.Count > 0 || details.Unseen.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ShownIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 

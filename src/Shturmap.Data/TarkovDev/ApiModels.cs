@@ -183,7 +183,15 @@ public sealed record ApiObjective(
     List<string>? UsingWeapon = null,
     List<List<string>>? UsingWeaponMods = null,
     List<ApiItemRef>? NotWearing = null,
-    string? Condition = null);
+    string? Condition = null,
+    ApiConditionFacts? ConditionFacts = null);
+
+/// <summary>
+/// What a story step's condition is about, from the corrections file (ids and numbers only), so the app can word it:
+/// Target is a quest's, trader's or skill's key or a hideout area's number; Value the level or standing; Above where it
+/// must be more than Value rather than at least; States a quest's accepted states ("started", "completed", "failed").
+/// </summary>
+public sealed record ApiConditionFacts(string? Target, double? Value, bool Above, IReadOnlyList<string> States);
 
 /// <summary>
 /// What an objective asks, in the game's own keys rather than words: tarkov.dev translates these fields, so the

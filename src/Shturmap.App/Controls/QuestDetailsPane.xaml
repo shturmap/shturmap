@@ -35,6 +35,41 @@
         </StackPanel>
       </Button>
     </DataTemplate>
+
+    <!-- An objective's row: the quest card's, with its item cell, hand-over mark, several places and the wiki's pictures. -->
+    <DataTemplate x:Key="ObjectiveRow" x:DataType="session:CardObjective">
+      <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3" controls:Linked.Item="{x:Bind ItemId}">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestCard.GlyphBrush(Done)}" Margin="0,2,0,0" />
+        <StackPanel Grid.Column="1">
+          <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{x:Bind controls:QuestCard.TextBrush(Done)}" />
+          <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                     Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
+          <TextBlock Text="{x:Bind With}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
+                     Visibility="{x:Bind controls:QuestCard.ShownIf(With)}" />
+          <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,0,1" Visibility="{x:Bind controls:QuestCard.ShownIf(Possible)}">
+            <Border Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
+                    Padding="3,0" VerticalAlignment="Center">
+              <TextBlock Text="?" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" />
+            </Border>
+            <TextBlock Text="{x:Bind Possible}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+          </StackPanel>
+          <TextBlock Text="{x:Bind Ticked}" Style="{StaticResource StatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
+                     Visibility="{x:Bind controls:QuestCard.ShownIf(Ticked)}" />
+          <!-- The wiki's pictures of its place (§10), two to a row, filled from the details' shelf. -->
+          <StackPanel Tag="{x:Bind ObjectiveId}" Loaded="OnPicturesSlotLoaded" Spacing="8" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+          <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="30" Visibility="{x:Bind controls:QuestCard.ShownIf(ItemId)}" />
+          <controls:HandoverMark TraderId="{x:Bind HandoverTraderId}" Count="{x:Bind HandoverCount}" PortraitSize="22"
+                                 Tip="{x:Bind controls:QuestCard.HandoverTip(Handover)}" />
+        </StackPanel>
+      </Grid>
+    </DataTemplate>
   </UserControl.Resources>
 
   <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
@@ -109,42 +144,20 @@
 
       <!-- OBJECTIVES: the quest card's rows with their item cells, hand-over marks and several places; ticks show, and the
            card stays the one place to set them (§1). -->
-      <StackPanel Spacing="4" Visibility="{x:Bind ShownIfAny(Details.Card.Objectives)}">
+      <StackPanel Spacing="4" Visibility="{x:Bind ShownIfObjectives(Details)}">
         <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestsDetailsObjectives}" Margin="0,0,0,2" />
-        <ItemsControl ItemsSource="{x:Bind Details.Card.Objectives}" IsTabStop="False">
+        <ItemsControl ItemsSource="{x:Bind Details.Card.Objectives}" ItemTemplate="{StaticResource ObjectiveRow}" IsTabStop="False" />
+        <!-- A quest whose conditions the game keeps to itself: one line in place of its rows (§7). -->
+        <TextBlock Text="{x:Bind Details.Unseen}" Style="{StaticResource NoteText}" Visibility="{x:Bind ShownIf(Details.Unseen)}" />
+        <!-- A story chapter: its parts in order, each its chip (a click chooses it) over its objectives' rows (§7). -->
+        <ItemsControl ItemsSource="{x:Bind Parts}" IsTabStop="False" Visibility="{x:Bind ShownIfAny(Parts)}">
           <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="session:CardObjective">
-              <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3" controls:Linked.Item="{x:Bind ItemId}">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestCard.GlyphBrush(Done)}" Margin="0,2,0,0" />
-                <StackPanel Grid.Column="1">
-                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{x:Bind controls:QuestCard.TextBrush(Done)}" />
-                  <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
-                             Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
-                  <TextBlock Text="{x:Bind With}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
-                             Visibility="{x:Bind controls:QuestCard.ShownIf(With)}" />
-                  <StackPanel Orientation="Horizontal" Spacing="5" Margin="0,2,0,1" Visibility="{x:Bind controls:QuestCard.ShownIf(Possible)}">
-                    <Border Background="{StaticResource GroundBrush}" BorderBrush="{StaticResource AmberBrush}" BorderThickness="1"
-                            Padding="3,0" VerticalAlignment="Center">
-                      <TextBlock Text="?" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" />
-                    </Border>
-                    <TextBlock Text="{x:Bind Possible}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
-                  </StackPanel>
-                  <TextBlock Text="{x:Bind Ticked}" Style="{StaticResource StatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
-                             Visibility="{x:Bind controls:QuestCard.ShownIf(Ticked)}" />
-                  <!-- The wiki's pictures of its place (§10), two to a row, filled from the details' shelf. -->
-                  <StackPanel Tag="{x:Bind ObjectiveId}" Loaded="OnPicturesSlotLoaded" Spacing="8" />
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
-                  <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="30" Visibility="{x:Bind controls:QuestCard.ShownIf(ItemId)}" />
-                  <controls:HandoverMark TraderId="{x:Bind HandoverTraderId}" Count="{x:Bind HandoverCount}" PortraitSize="22"
-                                         Tip="{x:Bind controls:QuestCard.HandoverTip(Handover)}" />
-                </StackPanel>
-              </Grid>
+            <DataTemplate x:DataType="controls:QuestPartItem">
+              <StackPanel Spacing="4" Margin="0,0,0,10">
+                <ContentControl Content="{x:Bind Chip}" ContentTemplate="{StaticResource QuestChip}" IsTabStop="False" HorizontalAlignment="Left" />
+                <ItemsControl ItemsSource="{x:Bind Objectives}" ItemTemplate="{StaticResource ObjectiveRow}" IsTabStop="False" />
+                <TextBlock Text="{x:Bind Unseen}" Style="{StaticResource NoteText}" Visibility="{x:Bind controls:QuestCard.ShownIf(Unseen)}" />
+              </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>

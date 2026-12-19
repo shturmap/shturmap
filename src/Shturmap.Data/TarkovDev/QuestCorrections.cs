@@ -99,6 +99,10 @@ public static class QuestCorrections
             _ = objective["count"]?.GetValue<int>();
             _ = objective["foundInRaid"]?.GetValue<bool>();
             _ = objective["optional"]?.GetValue<bool>();
+            _ = objective["target"]?.GetValue<string>();
+            _ = objective["value"]?.GetValue<double>();
+            _ = objective["above"]?.GetValue<bool>();
+            Ids(objective["states"]);
             Ids(objective["items"]);
             Ids(objective["maps"]);
             Ids(objective["zones"]);
@@ -250,7 +254,9 @@ public static class QuestCorrections
         return new ApiObjective(o["id"]!.GetValue<string>(), o["type"]!.GetValue<string>(), null, o["optional"]?.GetValue<bool>() == true,
             o["maps"] is JsonArray maps ? Strings(maps) : null, zones, null, o["count"]?.GetValue<int>(), null,
             o["items"] is JsonArray items ? Strings(items) : null, null, null, null, o["foundInRaid"]?.GetValue<bool>() == true,
-            Condition: o["kind"]?.GetValue<string>());
+            Condition: o["kind"]?.GetValue<string>(),
+            ConditionFacts: o["target"] is null && o["value"] is null ? null : new ApiConditionFacts(o["target"]?.GetValue<string>(),
+                o["value"]?.GetValue<double>(), o["above"]?.GetValue<bool>() == true, o["states"] is JsonArray states ? Strings(states) : []));
     }
 
     private static string[] States(string state) => state switch

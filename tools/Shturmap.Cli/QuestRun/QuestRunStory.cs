@@ -711,6 +711,15 @@ internal static partial class QuestRunStory
             var entry = new JsonObject { ["id"] = o.Id, ["type"] = o.Type };
             if (o.Type == "condition")
                 entry["kind"] = o.Kind;
+            // What the app words a condition from (a quest and its states, a trader, a skill or hideout area, a level).
+            if (o.Target is { } target)
+                entry["target"] = target;
+            if (o.Value is { } value)
+                entry["value"] = value;
+            if (o.Above)
+                entry["above"] = true;
+            if (o.States is { Count: > 0 } states)
+                entry["states"] = new JsonArray([.. states.Select(x => (JsonNode)x)]);
             var other = new JsonObject();
             JsonNode? Decided(string kind, string field, JsonNode? spt)
             {

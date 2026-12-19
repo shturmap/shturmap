@@ -94,7 +94,7 @@ public sealed record QuestCardView(
     public IReadOnlyList<QuestNote> Notes { get; init; } = [];
 }
 
-public static class QuestCards
+public static partial class QuestCards
 {
     private const int ShownUnlocks = 5;
 
@@ -135,8 +135,9 @@ public static class QuestCards
             string.Join(" · ", facts.Where(f => f.Length > 0)),
             StatusText(status),
             status?.State ?? QuestState.NotStarted,
-            // A hand-over of what another objective gets is that objective's mark, not a row of its own.
-            objectives.Where(o => !Handovers.Folds(task, o.Id))
+            // A hand-over of what another objective gets is that objective's mark, not a row of its own; a condition the
+            // game keeps out of sight has none.
+            objectives.Where(o => !Handovers.Folds(task, o.Id) && !OutOfSight(o))
                 .Select(o => Objective(data, task, o, live?.Invoke(o.Id) ?? "", status?.State == QuestState.Active, ticks, sources)).ToList(),
             Needs(data, task, sources, quests, ticks),
             unlocks.Take(ShownUnlocks).ToList(),
@@ -194,7 +195,7 @@ public static class QuestCards
         var where = MapNames(data, MapIds(o));
         if (where.Length == 0 && QuestTaxonomy.WorksAnywhere(kind))
             where = SessionTexts.QuestAnyMap;
-        var text = string.IsNullOrWhiteSpace(o.Description) ? QuestTaxonomy.Label(kind) : o.Description!;
+        var text = string.IsNullOrWhiteSpace(o.Description) ? Words(data, task, o) : o.Description!;
         if (SaysWhere(data, text, where))
             where = "";
         if (Handovers.Optional(task, o))
@@ -221,6 +222,61 @@ public static class QuestCards
             PictureId = item is null ? null : ItemSources.PictureOf(sources, item),
         };
     }
+
+    /// <summary>
+    /// A condition the game keeps to itself (a story step's game variable): no words or place say anything of it to the
+    /// player, so it stands as no objective row (docs/QUESTVIEW.md §7).
+    /// </summary>
+    public static bool OutOfSight(ApiObjective o) =>
+        string.IsNullOrWhiteSpace(o.Description) && o is { Type: "condition", Condition: "GlobalVariableValue" };
+
+    /// <summary>
+    /// The words of an objective the data gives no text for (a story step's, from the corrections file's facts): what
+    /// to do, with its items, count, quest, trader, skill or level, the map left to the line under it ("Find Gas
+    /// analyzer ×2 in raid", "Complete Falling Skies · part 2", "Reach loyalty level 2 with Prapor"). Never a type word.
+    /// </summary>
+    internal static string Words(GameData data, ApiTask task, ApiObjective o)
+    {
+        var items = (o.Items ?? []).Distinct().Select(data.ItemName).ToList();
+        var item = items.Count == 0 ? null : Planning.Or(items);
+        if (item is not null && o.Count is > 1 and var n)
+            item = SessionTexts.ItemTimes(item: item, count: n.ToString("N0", UiLanguage.Culture));
+        var count = Math.Max(1, o.Count ?? 1);
+        var facts = o.ConditionFacts;
+        string Quest(string id) => data.Tasks.ContainsKey(id) ? QuestList.NameOf(data, id) : QuestList.MissingName(task, id);
+        string Level() => (facts?.Value ?? 0).ToString("0.##", UiLanguage.Culture);
+        return (o.Type, o.Condition) switch
+        {
+            ("visit", _) => SessionTexts.ObjectiveWordsVisit,
+            ("findItem", _) when item is not null => o.FoundInRaid ? SessionTexts.ObjectiveWordsFindInRaid(item: item) : SessionTexts.ObjectiveWordsFind(item: item),
+            ("giveItem", _) when item is not null => o.FoundInRaid ? SessionTexts.ObjectiveWordsHandOverInRaid(item: item) : SessionTexts.ObjectiveWordsHandOver(item: item),
+            ("plantItem", _) when item is not null => SessionTexts.ObjectiveWordsPlant(item: item),
+            ("useItem", _) => item is not null ? SessionTexts.ObjectiveWordsUse(item: item) : SessionTexts.ObjectiveWordsFlare,
+            ("shoot", _) => SessionTexts.ObjectiveWordsShoot(count: count),
+            ("extract", _) => SessionTexts.ObjectiveWordsExtract(count: count),
+            ("condition", "CompletableItem") when item is not null => SessionTexts.ObjectiveWordsGet(item: item),
+            ("condition", "Quest") when facts?.Target is { } quest => facts.States switch
+            {
+                var s when s.Contains("started") => SessionTexts.ObjectiveWordsQuestStart(quest: Quest(quest)),
+                var s when s.Contains("completed") && s.Contains("failed") => SessionTexts.ObjectiveWordsQuestEnd(quest: Quest(quest)),
+                var s when s.Contains("failed") => SessionTexts.ObjectiveWordsQuestFail(quest: Quest(quest)),
+                _ => SessionTexts.ObjectiveWordsQuestComplete(quest: Quest(quest)),
+            },
+            ("condition", "TraderLoyalty") when data.TraderName(facts?.Target) is { Length: > 0 } trader =>
+                SessionTexts.ObjectiveWordsLoyalty(level: Level(), trader: trader),
+            ("condition", "TraderStanding") when data.TraderName(facts?.Target) is { Length: > 0 } trader => facts!.Above
+                ? SessionTexts.ObjectiveWordsStandingAbove(standing: Level(), trader: trader)
+                : SessionTexts.ObjectiveWordsStanding(standing: Level(), trader: trader),
+            // The skill by the game's key, its words apart: "StressResistance" is the game's Stress Resistance.
+            ("condition", "Skill") when facts?.Target is { } skill =>
+                SessionTexts.ObjectiveWordsSkill(skill: SkillWords().Replace(skill, " "), level: Level()),
+            ("condition", "HideoutArea") when facts?.Value is not null => SessionTexts.ObjectiveWordsHideout(level: Level()),
+            _ => SessionTexts.ObjectiveNoDescription,
+        };
+    }
+
+    [System.Text.RegularExpressions.GeneratedRegex("(?<=[a-z])(?=[A-Z])")]
+    private static partial System.Text.RegularExpressions.Regex SkillWords();
 
     /// <summary>The item an objective is about, to picture beside it: what it finds, picks up, marks, uses or wears.</summary>
     public static string? ItemOf(ApiObjective o) =>

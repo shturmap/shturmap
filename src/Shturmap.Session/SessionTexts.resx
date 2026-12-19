@@ -956,6 +956,90 @@
     <value>an earlier story step</value>
     <comment>Quest view: names a story step the game data lacks, where a story step needs it (a need chip in the details, an answer's line "Needs an earlier story step done"). Lower case: it stands inside sentences.</comment>
   </data>
+  <data name="ObjectiveWordsVisit" xml:space="preserve">
+    <value>Visit the place</value>
+    <comment>Quest view and quest card: an objective to go somewhere, where the game data gives no text for it (a story step's); the map stands on the line under it.</comment>
+  </data>
+  <data name="ObjectiveWordsFind" xml:space="preserve">
+    <value>Find {item}</value>
+    <comment>Quest view and quest card: an objective to find an item, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Gas analyzer ×2'.</comment>
+  </data>
+  <data name="ObjectiveWordsFindInRaid" xml:space="preserve">
+    <value>Find {item} in raid</value>
+    <comment>Quest view and quest card: an objective to find an item during a raid (found in raid), where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Gas analyzer ×2'.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOver" xml:space="preserve">
+    <value>Hand over {item}</value>
+    <comment>Quest view and quest card: an objective to give an item to the trader, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Roubles ×2,000'.</comment>
+  </data>
+  <data name="ObjectiveWordsHandOverInRaid" xml:space="preserve">
+    <value>Hand over {item}, found in raid</value>
+    <comment>Quest view and quest card: an objective to give an item found during a raid to the trader, where the game data gives no text for it (a story step's). {item}: the item's name, 'A or B', or 'Gas analyzer ×2'.</comment>
+  </data>
+  <data name="ObjectiveWordsPlant" xml:space="preserve">
+    <value>Leave {item} at the place</value>
+    <comment>Quest view and quest card: an objective to leave an item somewhere, where the game data gives no text for it (a story step's); the map stands on the line under it. {item}: the item's name or 'A or B'.</comment>
+  </data>
+  <data name="ObjectiveWordsUse" xml:space="preserve">
+    <value>Use {item}</value>
+    <comment>Quest view and quest card: an objective to use an item, where the game data gives no text for it (a story step's). {item}: the item's name or 'A or B'.</comment>
+  </data>
+  <data name="ObjectiveWordsFlare" xml:space="preserve">
+    <value>Fire a signal flare</value>
+    <comment>Quest view and quest card: an objective to fire a flare, where the game data gives no text for it (a story step's).</comment>
+  </data>
+  <data name="ObjectiveWordsShoot" xml:space="preserve">
+    <value>{count, plural, one {Eliminate an enemy} other {Eliminate # enemies}}</value>
+    <comment>Quest view and quest card: an objective to kill, where the game data gives no text for it (a story step's); the map stands on the line under it. {count}: how many kills.</comment>
+  </data>
+  <data name="ObjectiveWordsExtract" xml:space="preserve">
+    <value>{count, plural, one {Survive and extract} other {Survive and extract # times}}</value>
+    <comment>Quest view and quest card: an objective to survive a raid and leave it, where the game data gives no text for it (a story step's); the map stands on the line under it. {count}: how many raids.</comment>
+  </data>
+  <data name="ObjectiveWordsGet" xml:space="preserve">
+    <value>Get {item}</value>
+    <comment>Quest view and quest card: an objective to obtain a quest item, where the game data gives no text for it (a story step's). {item}: the item's name or 'A or B'.</comment>
+  </data>
+  <data name="ObjectiveWordsQuestComplete" xml:space="preserve">
+    <value>Complete {quest}</value>
+    <comment>Quest view and quest card: an objective to complete another quest, where the game data gives no text for it (a story step's). {quest}: the quest's name, 'Falling Skies · part 2', or 'an earlier story step'.</comment>
+  </data>
+  <data name="ObjectiveWordsQuestStart" xml:space="preserve">
+    <value>Start {quest}</value>
+    <comment>Quest view and quest card: an objective to start another quest (completing it counts too), where the game data gives no text for it (a story step's). {quest}: the quest's name, 'Falling Skies · part 2', or 'an earlier story step'.</comment>
+  </data>
+  <data name="ObjectiveWordsQuestFail" xml:space="preserve">
+    <value>Fail {quest}</value>
+    <comment>Quest view and quest card: an objective met when another quest fails, where the game data gives no text for it (a story step's). {quest}: the quest's name, 'Falling Skies · part 2', or 'an earlier story step'.</comment>
+  </data>
+  <data name="ObjectiveWordsQuestEnd" xml:space="preserve">
+    <value>Complete or fail {quest}</value>
+    <comment>Quest view and quest card: an objective met when another quest is completed or fails, where the game data gives no text for it (a story step's). {quest}: the quest's name, 'Falling Skies · part 2', or 'an earlier story step'.</comment>
+  </data>
+  <data name="ObjectiveWordsLoyalty" xml:space="preserve">
+    <value>Reach loyalty level {level} with {trader}</value>
+    <comment>Quest view and quest card: an objective to reach a trader's loyalty level, where the game data gives no text for it (a story step's). {level}: the level, 2; {trader}: the trader's name.</comment>
+  </data>
+  <data name="ObjectiveWordsStanding" xml:space="preserve">
+    <value>Reach standing {standing} with {trader}</value>
+    <comment>Quest view and quest card: an objective to reach a standing with a trader, where the game data gives no text for it (a story step's). {standing}: the standing, 0.4; {trader}: the trader's name.</comment>
+  </data>
+  <data name="ObjectiveWordsStandingAbove" xml:space="preserve">
+    <value>Raise your standing with {trader} above {standing}</value>
+    <comment>Quest view and quest card: an objective to have more than a standing with a trader, where the game data gives no text for it (a story step's). {standing}: the standing, 0; {trader}: the trader's name.</comment>
+  </data>
+  <data name="ObjectiveWordsSkill" xml:space="preserve">
+    <value>Raise {skill} to level {level}</value>
+    <comment>Quest view and quest card: an objective to level a skill, where the game data gives no text for it (a story step's). {skill}: the skill's name as the game spells it, 'Stress Resistance'; {level}: the level, 10.</comment>
+  </data>
+  <data name="ObjectiveWordsHideout" xml:space="preserve">
+    <value>Build a hideout module to level {level}</value>
+    <comment>Quest view and quest card: an objective to upgrade one of the hideout's modules, where the game data gives no text for it and doesn't name the module Shturmap could show (a story step's). {level}: the level, 3.</comment>
+  </data>
+  <data name="QuestViewOutOfSight" xml:space="preserve">
+    <value>Its conditions are tracked by the game out of sight</value>
+    <comment>Quest view, a story step's details in place of its objectives: the game keeps every condition of this step to itself, so there is nothing to list.</comment>
+  </data>
   <data name="QuestViewCouldStart" xml:space="preserve">
     <value>Could start</value>
     <comment>Quest view: the state of a quest the logs haven't shown whose quest needs the logs show as met; an estimate from the quest data, never a claim that the trader offers it. In tooltips, a row's line under its name and an answer row's line.</comment>

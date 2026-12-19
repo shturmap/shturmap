@@ -103,6 +103,16 @@ web's edges may cut tiles where it scrolls.
   words on a line of their own, the tile as tall as they need.
 - `story-step`: Falling Skies · part 1 chosen: named so in the head, the row and the tile, "Story" in the trader's place;
   its need the data lacks named "an earlier story step", never an id.
+- `story-chapter-details`: Falling Skies chosen again, with the corrections file's own data: under OBJECTIVES its parts
+  in order, "Falling Skies · part 1", "part 2" …, each a chip with its type glyph over its objectives' rows, each row a
+  sentence ("Visit the place", "Find … in raid", "Complete Falling Skies · part …", "Reach loyalty level 2 with
+  Prapor") with its map under it where it has one; never "Trader", "Exploration" or another type word, never an id; a
+  part whose conditions the game keeps to itself says "Its conditions are tracked by the game out of sight".
+- `story-step-details`: Falling Skies · part 2 chosen: its objectives as sentences, an item's cell at the right of a
+  find, the visit's map under it; NEEDS and UNLOCKS name quests, never an id.
+- `detail-real-pictures`: Background Check, a trader quest, with the corrections file's brief under its head and the
+  wiki's pictures of its objectives' places, each credited, or their loading frames where the download is still under
+  way (never the demo's drawn ones).
 - `search`: "flare" typed, the caret at its end, the field's focus ring; "n quests and 0 unlocks match "flare"" over the
   matching groups; the first match chosen where the chosen quest doesn't match.
 - `search-unlock`: "lancer": one unlock; UNLOCKS lists it ("{trader} · loyalty n · after {quest}") and its quest is

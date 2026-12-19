@@ -205,4 +205,52 @@ public class QuestStoryTests
         // Its need met, it gets no estimate of whether it could start.
         Assert.Null(step.Gates);
     }
+
+    // A story step's objectives as the corrections file gives them: types, items, counts and a condition's facts, no words.
+    private static ApiObjective Bare(string id, string type, string? kind = null, List<string>? items = null, int? count = null,
+        bool fir = false, List<string>? maps = null, ApiConditionFacts? facts = null) =>
+        new(id, type, null, false, maps, null, null, count, null, items, null, null, null, fir, Condition: kind, ConditionFacts: facts);
+
+    [Fact]
+    public void A_story_steps_objectives_are_worded_from_their_facts_and_the_game_s_own_conditions_left_out()
+    {
+        var s1 = Quest("s1", "", Bosun, 0, story: new ApiStory("ch", null)) with
+        {
+            Objectives =
+            [
+                Bare("o1", "findItem", items: ["i-pump"], count: 2, fir: true),
+                Bare("o2", "condition", "Quest", facts: new("s2", null, false, ["completed"])),
+                Bare("o3", "condition", "GlobalVariableValue"),
+                Bare("o4", "condition", "TraderLoyalty", facts: new(Bosun, 2, false, [])),
+                Bare("o5", "condition", "TraderStanding", facts: new(Bosun, 0, true, [])),
+                Bare("o6", "condition", "Skill", facts: new("StressResistance", 10, false, [])),
+                Bare("o7", "condition", "Quest", facts: new("s-gone", null, false, ["started"])),
+                Bare("o8", "extract", count: 3, maps: ["m-harbour"]),
+            ],
+        };
+        var s2 = Quest("s2", "", Ghost, 0, needs: [new("s1", ["complete"])], story: new ApiStory("ch", null)) with
+        {
+            Objectives = [Bare("o9", "condition", "GlobalVariableValue")],
+        };
+        var data = Data(true, s1, s2);
+
+        var step = QuestList.Details(data, null, States(), "s1")!;
+        Assert.Equal(["Find Unknown item ×2 in raid", "Complete Long Road · part 1", "Reach loyalty level 2 with Bosun",
+            "Raise your standing with Bosun above 0", "Raise Stress Resistance to level 10", "Start an earlier story step",
+            "Survive and extract 3 times"], step.Card.Objectives.Select(o => o.Text));
+        Assert.Equal("", step.Unseen);
+        // Every condition of the second step is the game's own: one line in place of its rows.
+        var hidden = QuestList.Details(data, null, States(), "s2")!;
+        Assert.Empty(hidden.Card.Objectives);
+        Assert.Equal("Its conditions are tracked by the game out of sight", hidden.Unseen);
+
+        // The chapter lists its parts in its order, each with its objectives or that line.
+        var chapter = QuestList.Details(data, null, States(), "ch")!;
+        Assert.Equal(["Long Road · part 1", "Long Road · part 2"], chapter.Parts.Select(p => p.Link.Text));
+        Assert.Equal(["s2", "s1"], chapter.Parts.Select(p => p.Link.QuestId));
+        Assert.Equal(QuestMark.Active, chapter.Parts[1].Link.Mark);
+        Assert.Equal("Its conditions are tracked by the game out of sight", chapter.Parts[0].Unseen);
+        Assert.Equal(7, chapter.Parts[1].Objectives.Count);
+        Assert.Empty(QuestList.Details(data, null, States(), "q1")!.Parts);
+    }
 }

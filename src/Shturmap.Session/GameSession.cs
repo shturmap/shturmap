@@ -2218,7 +2218,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 fix is not null && projection is not null ? projection.ScreenHeadingDegrees(fix.Position, Bearing.YawTo(fix.Position, target)) : null;
             // A hand-over of what another objective gets is a mark on that objective's line, not a line of its own
             // (Handovers; owner, 2026-10-05).
-            var railObjectives = (railContent?.Objectives ?? []).Where(o => !Handovers.Folds(o.Quest, o.Objective.Id)).ToList();
+            var railObjectives = (railContent?.Objectives ?? []).Where(o => !Handovers.Folds(o.Quest, o.Objective.Id) && !QuestCards.OutOfSight(o.Objective)).ToList();
             // Each objective in a few words, for the raid card's lines (English data only).
             var shorts = Planning.ObjectiveSynopses(_data, railObjectives, sameArtwork);
             foreach (var o in railObjectives)
@@ -2238,7 +2238,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 }
                 var optional = Handovers.Optional(o.Quest, o.Objective);
                 objectives.Add(new ObjectiveView(o.Quest.Id, o.Quest.Name, _data.TraderName(o.Quest.Trader), o.Objective.Id,
-                    ObjectiveText(o.Objective, optional),
+                    ObjectiveText(o.Objective, optional, _data, o.Quest),
                     o.Done, o.Places.Count > 0, distance, direction, height,
                     QuestTaxonomy.Classify(o.Objective.Type), Planning.Needs(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0, _sources),
                     bearing, o.Quest.Trader, Planning.NeedKey(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0))
@@ -2247,7 +2247,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     Handover = QuestCards.HandoverText(_data, o.Quest, o.Objective.Id),
                     HandoverCount = QuestCards.HandoverCount(o.Quest, o.Objective.Id),
                     ItemId = QuestCards.ItemOf(o.Objective),
-                    Description = ObjectiveText(o.Objective, optional: false), Optional = optional,
+                    Description = ObjectiveText(o.Objective, optional: false, _data, o.Quest), Optional = optional,
                 });
             }
             var shownMap = railMap is null ? null : _data.Maps.GetValueOrDefault(railMap.Id);
@@ -2393,9 +2393,11 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     /// quest card says it (owner, 2026-10-03: optional places "might still be very relevant for a quest").
     /// </summary>
     /// <param name="optional">Whether it reads as optional, where that isn't the data's flag (<see cref="Handovers.Optional"/>).</param>
-    public static string ObjectiveText(ApiObjective objective, bool? optional = null)
+    /// <param name="data">With its quest, words an objective the data gives no text for (a story step's, <see cref="QuestCards"/>).</param>
+    public static string ObjectiveText(ApiObjective objective, bool? optional = null, GameData? data = null, ApiTask? quest = null)
     {
-        var text = string.IsNullOrWhiteSpace(objective.Description) ? SessionTexts.ObjectiveNoDescription : objective.Description!;
+        var text = !string.IsNullOrWhiteSpace(objective.Description) ? objective.Description!
+            : data is not null && quest is not null ? QuestCards.Words(data, quest, objective) : SessionTexts.ObjectiveNoDescription;
         return optional ?? objective.Optional ? SessionTexts.ObjectiveOptional(objective: text) : text;
     }
 

@@ -116,7 +116,10 @@ quests scroll top
 # Story (docs/QUESTVIEW.md §3, §7): the Story button after the portraits and the Story group under Active, its chapters
 # folded (story-button); the button held, only the Story group (story); Falling Skies opened, its steps under it
 # (story-open); Falling Skies chosen, a chapter's details (story-chapter); its first step chosen, named by its chapter
-# (story-step). The chapter closed, the button again lifts the filter, and Chemical - Part 4 is chosen again.
+# (story-step). Then the corrections file's own data, never the demo's: Falling Skies chosen again, its parts in order
+# with their objectives worded from the data (story-chapter-details); its second part, an item, a place and a quest
+# worded (story-step-details). The chapter closed, the button again lifts the filter; Background Check, a trader quest
+# with the corrections file's brief and the wiki's pictures (detail-real-pictures); Chemical - Part 4 is chosen again.
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\story-button
 quests story
@@ -131,8 +134,17 @@ snapshot %TEMP%\shturmap-qa\quest-view\story-chapter
 quests choose 68dfa85efdedf14d640a6ee0
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\story-step
+quests choose 68cbcdc4c964ab83cc0c928e
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\story-chapter-details
+quests choose 678f6bd1e8d46e40ff021605
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\story-step-details
 quests close 68cbcdc4c964ab83cc0c928e
 quests story
+quests choose 5936da9e86f7742d65037edf
+wait 5
+snapshot %TEMP%\shturmap-qa\quest-view\detail-real-pictures
 quests choose 597a0f5686f774273b74f676
 quests scroll top
 

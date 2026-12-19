@@ -12,9 +12,12 @@ internal sealed record SptFile(string? Path, string Commit, string Hash, DateTim
 /// <summary>An objective of a story step: one of the step's conditions for finishing, typed by Shturmap's words for
 /// objectives where one fits, else <c>condition</c> with SPT's condition type as its kind. Ids, numbers and yes or no
 /// only. Maps are the condition's own; Location is its step's map, where the step names one. Text is the condition's
-/// English words, held in memory only to match the wiki's lines (<see cref="QuestRunStory.TextMatches"/>), never written.</summary>
+/// English words, held in memory only to match the wiki's lines (<see cref="QuestRunStory.TextMatches"/>), never written.
+/// A condition the app words itself carries its facts: Target (a quest, a trader, a skill's key or a hideout area's
+/// number), Value (the level or standing), Above (more than Value, not at least) and States (a quest's accepted states).</summary>
 internal sealed record SptObjective(string Id, string Kind, string Type, int? Count, IReadOnlyList<string> Items, bool FoundInRaid,
-    IReadOnlyList<string> Maps, IReadOnlyList<string> Zones, string? Parent, string? Location = null, string? Text = null);
+    IReadOnlyList<string> Maps, IReadOnlyList<string> Zones, string? Parent, string? Location = null, string? Text = null,
+    string? Target = null, double? Value = null, bool Above = false, IReadOnlyList<string>? States = null);
 
 /// <summary>A story chapter (Chapter null, Steps in order) or one of its steps (Chapter set, Objectives in order).</summary>
 internal sealed record SptQuest(string Id, string? Name, string? Trader, string? Chapter, int? MinLevel,
@@ -218,9 +221,18 @@ internal static partial class QuestRunSpt
             int? count = type != "condition" && c["value"] is JsonValue value && value.TryGetValue<double>(out var number)
                 && number == Math.Floor(number) && number is >= 0 and <= int.MaxValue ? (int)number : null;
             var parent = c["parentId"]?.GetValue<string>() is { Length: > 0 } p ? p : null;
+            // The facts a condition is worded from in the app: whose, which and how much; ids and numbers only.
+            var worded = type == "condition" && kind is "Quest" or "TraderLoyalty" or "TraderStanding" or "Skill" or "HideoutArea";
+            var target = !worded ? null : kind == "HideoutArea"
+                ? c["areaType"] is JsonValue area && area.TryGetValue<int>(out var n) ? n.ToString(System.Globalization.CultureInfo.InvariantCulture) : null
+                : c["target"] is JsonValue t && t.TryGetValue<string>(out var s) && s.Length > 0 ? s : null;
+            double? amount = worded && kind != "Quest" && c["value"] is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
+            var above = worded && c["compareMethod"]?.GetValue<string>() is ">";
+            IReadOnlyList<string>? states = worded && kind == "Quest" ? States(c).ToList() : null;
             return new SptObjective(id, kind, type, count, items.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
                 c["onlyFoundInRaid"]?.GetValue<bool>() == true, maps.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList(),
-                zones, parent, location, step["localization"]?["en"]?[id]?.GetValue<string>() is { Length: > 0 } text ? text : null);
+                zones, parent, location, step["localization"]?["en"]?[id]?.GetValue<string>() is { Length: > 0 } text ? text : null,
+                target, amount, above, states);
         }
     }
 

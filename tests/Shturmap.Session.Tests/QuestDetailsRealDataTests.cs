@@ -1,0 +1,93 @@
+using System.Text.RegularExpressions;
+using Shturmap.Core;
+using Shturmap.Core.Logs;
+using Shturmap.Core.Quests;
+using Shturmap.Data.Http;
+using Shturmap.Data.TarkovDev;
+
+namespace Shturmap.Session.Tests;
+
+// The quest view's details over the real catalogue (docs/QUESTVIEW.md §7): tarkov.dev's quests from the local cache with
+// the repository's corrections file laid over them, story chapters and steps included. Every quest's details build,
+// every objective reads as a sentence, every need and unlock names a quest, and no section stands empty. Made-up story
+// quests passed while the real ones read "Trader" for each objective; this reads what the player gets. Skipped without
+// the cache; nothing of the data is printed but ids and the app's own words.
+public partial class QuestDetailsRealDataTests
+{
+    private sealed class Offline : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) =>
+            throw new HttpRequestException("offline: the test reads the cache only");
+    }
+
+    private static string RepositoryRoot()
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+            if (File.Exists(Path.Combine(dir.FullName, "Shturmap.slnx")))
+                return dir.FullName;
+        throw new DirectoryNotFoundException("Repository root not found from " + AppContext.BaseDirectory);
+    }
+
+    private static async Task<GameData> CachedData(GameMode mode)
+    {
+        var cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Shturmap", "cache", "tarkov-dev");
+        if (!File.Exists(Path.Combine(cache, GameData.Slug(mode) + "_tasks.json")))
+            Assert.Skip($"No tarkov.dev cache at {cache}: run Shturmap or shturmap-cli once to download it.");
+        // The repository's corrections file as the build's copy; a downloaded copy of an earlier run gives way to it.
+        var file = Path.Combine(RepositoryRoot(), "data", "quest-corrections.json");
+        try
+        {
+            return await new GameDataLoader(new CachedHttp(new HttpClient(new Offline()), cache), file).LoadAsync(mode, "en", TestContext.Current.CancellationToken);
+        }
+        catch (HttpRequestException e)
+        {
+            Assert.Skip("The tarkov.dev cache is incomplete: " + e.Message);
+            throw;
+        }
+    }
+
+    [GeneratedRegex("^[0-9a-f]{24}$")]
+    private static partial Regex GameId();
+
+    [Theory]
+    [InlineData(GameMode.Pve)]
+    [InlineData(GameMode.Pvp)]
+    public async Task On_the_real_data_every_quest_s_details_read_whole(GameMode mode)
+    {
+        var data = await CachedData(mode);
+        Assert.True(QuestList.HasStory(data), "The corrections file's story chapters didn't reach the catalogue.");
+        var kindWords = Enum.GetValues<ObjectiveKind>().Select(QuestTaxonomy.Label).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var problems = new List<string>();
+        var none = new Dictionary<string, QuestStatus>();
+        foreach (var task in data.Tasks.Values)
+        {
+            var name = $"{QuestList.NameOf(data, task.Id)} ({task.Id})";
+            if (QuestList.Details(data, null, none, task.Id) is not { } details)
+            {
+                problems.Add($"{name}: no details");
+                continue;
+            }
+            foreach (var o in details.Card.Objectives)
+                if (string.IsNullOrWhiteSpace(o.Text) || kindWords.Contains(o.Text.Trim()) || GameId().IsMatch(o.Text.Trim())
+                    || o.Text.Contains(SessionTexts.ObjectiveNoDescription, StringComparison.Ordinal))
+                    problems.Add($"{name}: objective {o.ObjectiveId} reads \"{o.Text}\"");
+            foreach (var link in details.Needs.Concat(details.Opens))
+                if (string.IsNullOrWhiteSpace(link.Text) || GameId().IsMatch(link.Text.Split(':')[0].Trim()))
+                    problems.Add($"{name}: a need or unlock reads \"{link.Text}\"");
+            // Objectives: a quest whose data has some shows them, or the line that its conditions are the game's own; a
+            // chapter shows its parts.
+            if (task.Story is { Steps.Count: > 0 })
+            {
+                if (details.Parts.Count == 0)
+                    problems.Add($"{name}: a chapter without its parts");
+            }
+            else if ((task.Objectives ?? []).Count > 0 && details.Card.Objectives.Count == 0 && details.Unseen.Length == 0)
+                problems.Add($"{name}: no objective shown");
+            foreach (var part in details.Parts)
+                if (string.IsNullOrWhiteSpace(part.Link.Text) || GameId().IsMatch(part.Link.Text)
+                    || part.Objectives.Count == 0 && part.Unseen.Length == 0)
+                    problems.Add($"{name}: part {part.Link.QuestId} reads \"{part.Link.Text}\" with {part.Objectives.Count} objectives");
+        }
+        Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
+    }
+}
