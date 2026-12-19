@@ -38,6 +38,46 @@ public sealed partial class MainWindow
                 QuestSearch.Focus(FocusState.Keyboard);
                 QuestSearch.Text = arg;
                 break;
+            case "plansearch":
+                // Plan's field at the top of its rail, typed into as the player types (§18).
+                PickView(Rules.WindowState.Plan, "dev");
+                PlanSearch.UpdateLayout();
+                PlanSearch.Focus(FocusState.Keyboard);
+                PlanSearch.Text = arg;
+                break;
+            case "suggestion":
+                var field = SearchSuggest.Field ?? (_questsChosen ? QuestSearch : PlanSearch);
+                switch (arg.ToLowerInvariant())
+                {
+                    case "down" or "up":
+                        if (!SearchSuggest.IsOpen)
+                            return $"quests suggestion {arg}: no suggestions open";
+                        SearchSuggest.Move(arg.Equals("down", StringComparison.OrdinalIgnoreCase) ? 1 : -1);
+                        break;
+                    case "enter":
+                        SuggestionEnter(field, "dev");
+                        break;
+                    case "tab":
+                        SearchSuggest.Hide();
+                        break;
+                    case "esc":
+                        if (field == PlanSearch)
+                            ClearPlanSearch("dev");
+                        else
+                            ClearQuestSearch();
+                        break;
+                    default:
+                        var kind = Enum.TryParse<QuestSuggestionKind>(arg, ignoreCase: true, out var k) && !int.TryParse(arg, out _) ? k : (QuestSuggestionKind?)null;
+                        if (!SearchSuggest.IsOpen || (kind is { } of ? SearchSuggest.Choices.FirstOrDefault(c => c.Kind == of)
+                                : SearchSuggest.Choices.ElementAtOrDefault(int.Parse(arg, CultureInfo.InvariantCulture) - 1)) is not { } row)
+                            return $"quests suggestion {arg}: no such row";
+                        ChooseSuggestion(row, field == PlanSearch, "dev");
+                        break;
+                }
+                break;
+            case "token":
+                RemoveQuestToken("dev");
+                break;
             case "chip":
                 var chip = Enum.Parse<QuestChip>(arg, ignoreCase: true);
                 SetQuestFilter(_questFilter.WithChip(chip));
@@ -165,7 +205,9 @@ public sealed partial class MainWindow
                 break;
         }
         var line = $"quests {act} {arg}".TrimEnd() + $": {State}, chosen {_questChosen ?? "none"}, "
-            + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} search \"{_questFilter.Search}\", "
+            + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} item {_questFilter.Item ?? "none"} search \"{_questFilter.Search}\", "
+            + (SearchSuggest.IsOpen ? $"suggestions [{string.Join(" | ", SearchSuggest.Choices.Select(c => $"{c.Kind} {c.Name}"))}] highlight {SearchSuggest.Highlighted?.Name ?? "none"}, " : "")
+            + $"focus {(Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Content.XamlRoot) is FrameworkElement { Name: { Length: > 0 } focused } ? focused : "elsewhere")}, "
             + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, {DevAnswer()}, web {DevWeb()}";
         AppLog.Info("Developer view: " + line);
         return line;

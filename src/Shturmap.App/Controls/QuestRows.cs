@@ -159,7 +159,9 @@ internal sealed partial class QuestRows : Grid
             keys.Add("line");
         if (view.Empty)
             keys.Add("empty");
-        if (view.Unlocks.Count > 0)
+        // An item chosen: Need {item} before Unlock {item} (§18); else the unlocks first (§4).
+        var unlocksLast = view.UnlockHead is not null;
+        if (view.Unlocks.Count > 0 && !unlocksLast)
         {
             keys.Add("head:unlocks");
             keys.AddRange(view.Unlocks.Select(UnlockKey));
@@ -168,6 +170,11 @@ internal sealed partial class QuestRows : Grid
         {
             keys.Add("head:" + group.Id);
             keys.AddRange(group.Rows.Select(r => RowKey(group.Id, r.QuestId)));
+        }
+        if (view.Unlocks.Count > 0 && unlocksLast)
+        {
+            keys.Add("head:unlocks");
+            keys.AddRange(view.Unlocks.Select(UnlockKey));
         }
         if (view.MapNote)
             keys.Add("mapnote");
@@ -379,7 +386,7 @@ internal sealed partial class QuestRows : Grid
             Set("line", e => ((TextBlock)e).Text = view.SearchLine ?? view.MapLine ?? "");
             Set("empty", e => ((TextBlock)e).Text = ViewTexts.QuestsNoMatch);
             Set("mapnote", e => ((TextBlock)e).Text = SessionTexts.QuestViewMapNote);
-            Set("head:unlocks", e => ((TextBlock)e).Text = ViewTexts.QuestsUnlocks);
+            Set("head:unlocks", e => ((TextBlock)e).Text = view.UnlockHead is { } head ? Caps.Of(head) : ViewTexts.QuestsUnlocks);
             foreach (var unlock in view.Unlocks)
                 Set(UnlockKey(unlock), e => ((UnlockLine)e).Fill(unlock));
             foreach (var group in view.Groups)

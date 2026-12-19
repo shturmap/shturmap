@@ -1424,4 +1424,44 @@
     <value>{previous} / {next}</value>
     <comment>Quest view in a raid, after the mode's word (NEAREST or PINNED) while global hotkeys are on: the combinations for the previous and the next quest. {previous}: e.g. Ctrl+Alt+K. {next}: e.g. Ctrl+Alt+J.</comment>
   </data>
+  <data name="SearchSuggestItems" xml:space="preserve">
+    <value>ITEMS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the items whose names hold the typed words (items the quests name or unlock). A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestMaps" xml:space="preserve">
+    <value>MAPS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the maps whose names hold the typed words. A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestQuests" xml:space="preserve">
+    <value>QUESTS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the quests whose names hold the typed words. A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestTraders" xml:space="preserve">
+    <value>TRADERS</value>
+    <comment>Quest view and Plan, the suggestions under the search field: the heading of the traders whose names hold the typed words. A section label in capitals.</comment>
+  </data>
+  <data name="SearchSuggestItem" xml:space="preserve">
+    <value>Item</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestMap" xml:space="preserve">
+    <value>Map</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestQuest" xml:space="preserve">
+    <value>Quest</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestTrader" xml:space="preserve">
+    <value>Trader</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader: the kind of the suggestion, read before its name.</comment>
+  </data>
+  <data name="SearchSuggestionName" xml:space="preserve">
+    <value>{group}: {name}, {info}</value>
+    <comment>Quest view and Plan, a suggestion under the search field, for a screen reader. {group}: its kind (Item, Map, Quest, Trader). {name}: its name. {info}: what the row shows beside it, e.g. the item's category or a map's number of quests.</comment>
+  </data>
+  <data name="SearchTokenRemove" xml:space="preserve">
+    <value>Remove {item} from the search</value>
+    <comment>Quest view, the × on an item chosen in the search field: its tooltip and its name for a screen reader. {item}: the item's name.</comment>
+  </data>
 </root>

@@ -1404,4 +1404,40 @@
     <value>none</value>
     <comment>Quest view, the details' Sources differ line: a source names nothing for the fact.</comment>
   </data>
+  <data name="QuestSuggestQuests" xml:space="preserve">
+    <value>{count, plural, one {# quest} other {# quests}}</value>
+    <comment>Quest view, a suggestion under the search field: beside a map or a trader, how many quests it has. {count}: the number of quests.</comment>
+  </data>
+  <data name="QuestSuggestAllText" xml:space="preserve">
+    <value>Search all text for "{text}"</value>
+    <comment>Quest view, the last suggestion under the search field: search the quests' names, objectives, raid briefs, items and places for the typed words. {text}: the words typed.</comment>
+  </data>
+  <data name="QuestViewNeedItem" xml:space="preserve">
+    <value>Need {item}</value>
+    <comment>Quest view, the heading of the list's group while an item is chosen in the search: the quests that hand it over, find it, place it or have the player bring it. Shown in capitals. {item}: the item's name.</comment>
+  </data>
+  <data name="QuestViewUnlockItem" xml:space="preserve">
+    <value>Unlock {item}</value>
+    <comment>Quest view, the heading of the list's group while an item is chosen in the search: the trader sales and barters of it that a quest unlocks. Shown in capitals. {item}: the item's name.</comment>
+  </data>
+  <data name="QuestMatchObjective" xml:space="preserve">
+    <value>Objective · {text}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in this objective (or the place it names). {text}: the objective's text.</comment>
+  </data>
+  <data name="QuestMatchBrief" xml:space="preserve">
+    <value>Raid brief · {text}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in this line of the quest's raid brief. {text}: the line.</comment>
+  </data>
+  <data name="QuestMatchItem" xml:space="preserve">
+    <value>Item · {item}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in an item the quest needs. {item}: the item's name.</comment>
+  </data>
+  <data name="QuestMatchMap" xml:space="preserve">
+    <value>Map · {map}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in a map the quest's objectives are on. {map}: the map's name.</comment>
+  </data>
+  <data name="QuestMatchUnlock" xml:space="preserve">
+    <value>Unlock · {item}</value>
+    <comment>Quest view, under a quest's name in the list while a search is typed: the search's words were found in a sale or barter the quest unlocks at a trader. {item}: the unlocked item's name.</comment>
+  </data>
 </root>

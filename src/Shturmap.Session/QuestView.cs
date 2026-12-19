@@ -43,9 +43,9 @@ public enum QuestMark
 }
 
 /// <summary>The list's filters: any number of chips (OR), one trader or <see cref="Story"/> (null for all), the search's
-/// text and a map (the key of <see cref="QuestMapChoice"/>, null for all maps); they combine with AND (docs/QUESTVIEW.md
-/// §3).</summary>
-public sealed record QuestFilter(IReadOnlySet<QuestChip> Chips, string? Trader, string Search, string? Map = null)
+/// text, a map (the key of <see cref="QuestMapChoice"/>, null for all maps) and an item chosen among the search's
+/// suggestions, its token (§18); they combine with AND (docs/QUESTVIEW.md §3).</summary>
+public sealed record QuestFilter(IReadOnlySet<QuestChip> Chips, string? Trader, string Search, string? Map = null, string? Item = null)
 {
     public static QuestFilter None { get; } = new(new HashSet<QuestChip>(), null, "");
 
@@ -77,9 +77,9 @@ public sealed record QuestFilter(IReadOnlySet<QuestChip> Chips, string? Trader, 
     public QuestFilter Cleared() => this with { Chips = new HashSet<QuestChip>(), Trader = null, Map = null };
 
     public bool Equals(QuestFilter? other) =>
-        other is not null && Chips.SetEquals(other.Chips) && Trader == other.Trader && Search == other.Search && Map == other.Map;
+        other is not null && Chips.SetEquals(other.Chips) && Trader == other.Trader && Search == other.Search && Map == other.Map && Item == other.Item;
 
-    public override int GetHashCode() => HashCode.Combine(Chips.Count, Trader, Search, Map);
+    public override int GetHashCode() => HashCode.Combine(Chips.Count, Trader, Search, Map, Item);
 }
 
 /// <summary>A map of the map menu (§3): every map an objective names, in the data's language; variants drawn with one
@@ -184,6 +184,9 @@ public sealed record QuestListView(
 
     /// <summary>A filter or a search leaves nothing: "No quests match. Clear search or filters to return."</summary>
     public bool Empty { get; init; }
+
+    /// <summary>The unlocks' head while an item is chosen: "Unlock {item}" (§18); null for today's UNLOCKS.</summary>
+    public string? UnlockHead { get; init; }
 }
 
 /// <summary>A quest named in the details (what it needs, what it opens), to choose.</summary>
@@ -238,6 +241,9 @@ public static class QuestList
     /// <summary>The Story group's id.</summary>
     public const string StoryGroup = "story";
 
+    /// <summary>The group of the quests that need a chosen item (§18).</summary>
+    public const string NeedGroup = "need";
+
     /// <summary>A trader's group's id.</summary>
     public static string TraderGroup(string traderId) => "trader:" + traderId;
 
@@ -268,21 +274,52 @@ public static class QuestList
         var unlocks = Unlocks(data, sources);
         var unlockNames = unlocks.ToLookup(u => u.QuestId, u => u.ItemName);
         var map = filter.Map is { } key ? QuestFacts.Of(data).Maps.FirstOrDefault(m => m.Key == key) : null;
+        var item = filter.Item is { } chosen && data.ItemNames.ContainsKey(chosen) ? chosen : null;
+        var needing = item is null ? null : QuestSearchSuggestions.Needing(data, item);
         var rows = data.Tasks.Values.Select(t => ListRow(data, quests, t, map)).ToList();
 
-        // A quest shows when it matches any chosen chip, the trader, the map and the search (§3). With a map, the quests
-        // active or that could start with an objective there.
+        // A quest shows when it matches any chosen chip, the trader, the map, the item and the search (§3, §18). With a
+        // map, the quests active or that could start with an objective there.
         bool Shows(QuestRow row) =>
             (filter.Chips.Count == 0 || filter.Chips.Any(c => Chip(c, row)))
             && (filter.Trader is null || Slot(row) == filter.Trader)
             && (map is null || row.Mark is QuestMark.Active or QuestMark.CouldStart && OnMap(data.Tasks[row.QuestId], map.Ids) > 0)
+            && (needing is null || needing.Contains(row.QuestId))
             && (pieces.Count == 0 || Matches(pieces, Haystack(data, data.Tasks[row.QuestId], unlockNames[row.QuestId])));
         var shown = rows.Where(Shows).ToList();
+        // Each match says what matched where its name doesn't (§18).
+        if (pieces.Count > 0)
+        {
+            var lines = shown.Select(r => (r.QuestId, Line: MatchLine(data, data.Tasks[r.QuestId], unlocks, pieces))).Where(x => x.Line is not null)
+                .ToDictionary(x => x.QuestId, x => x.Line!, StringComparer.Ordinal);
+            QuestRow WithLine(QuestRow r) => lines.TryGetValue(r.QuestId, out var line) ? r with { Notes = [.. r.Notes, line] } : r;
+            rows = rows.Select(WithLine).ToList();
+            shown = shown.Select(WithLine).ToList();
+        }
         // Counts take a quest as done where a later one that needs it completed is done or active (build ruling).
         var later = DoneByLater(data, quests);
         bool Done(QuestRow row) => row.Mark == QuestMark.Done || later.Contains(row.QuestId);
 
         var groups = new List<QuestGroup>();
+        // An item chosen: the quests that need it in one group, and the unlocks of its offers (§18).
+        if (item is not null)
+        {
+            var itemName = data.ItemName(item);
+            var need = ByLevel(data, shown);
+            if (need.Count > 0)
+                groups.Add(new QuestGroup(NeedGroup, SessionTexts.QuestViewNeedItem(item: itemName), need));
+            var offers = unlocks.Where(u => u.ItemId == item && (pieces.Count == 0 || Matches(pieces, $"{u.ItemName}\n{u.TraderName}\n{KindWord(u)}"))).ToList();
+            var itemLine = pieces.Count == 0 ? null : SessionTexts.QuestViewSearchCount(quests: shown.Count, unlocks: offers.Count, text: filter.Query);
+            return new QuestListView(groups, offers, shown.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal), need.FirstOrDefault()?.QuestId,
+                itemLine, Goal(rows.Where(r => r.Kappa && r.Mark != QuestMark.Story), Done), Goal(rows.Where(r => r.Lightkeeper && r.Mark != QuestMark.Story), Done),
+                null, QuestFacts.Of(data).KappaGoal)
+            {
+                MapLine = map is null || itemLine is not null ? null : SessionTexts.QuestViewMapCount(count: shown.Count, map: map.Name),
+                MapNote = map is not null && shown.Count > 0,
+                Empty = shown.Count == 0 && offers.Count == 0,
+                UnlockHead = SessionTexts.QuestViewUnlockItem(item: itemName),
+            };
+        }
         // The Story button shows only the Story group (§3).
         List<QuestRow> active = filter.Trader == QuestFilter.Story ? [] : ByLevel(data, shown.Where(r => r.Mark == QuestMark.Active));
         if (active.Count > 0)
@@ -372,6 +409,8 @@ public static class QuestList
         if (filter.Map is { } key && (row.Mark is not (QuestMark.Active or QuestMark.CouldStart)
                 || QuestFacts.Of(data).Maps.FirstOrDefault(m => m.Key == key) is not { } map || OnMap(task, map.Ids) == 0))
             filter = filter with { Map = null };
+        if (filter.Item is { } item && !QuestSearchSuggestions.Needing(data, item).Contains(questId))
+            filter = filter with { Item = null };
         var pieces = Pieces(filter.Query);
         if (pieces.Count > 0 && !Matches(pieces, Haystack(data, task, Unlocks(data, sources).Where(u => u.QuestId == questId).Select(u => u.ItemName))))
             filter = filter with { Search = "" };
@@ -775,29 +814,60 @@ public static class QuestList
         return pieces.All(p => compare.IndexOf(haystack, p, CompareOptions.IgnoreCase) >= 0);
     }
 
-    // What a quest's search looks in (§4): its name, its trader, its objectives' texts, maps and items, and what its
-    // completion unlocks; one field a line, so no piece spans two.
-    private static string Haystack(GameData data, ApiTask task, IEnumerable<string> unlockNames)
+    // What a quest's search looks in (§4, §18): its name, its trader, its objectives' texts and places, its raid brief,
+    // its objectives' and Bring's items, its maps, and what its completion unlocks; one field a line, so no piece spans two.
+    private static string Haystack(GameData data, ApiTask task, IEnumerable<string> unlockNames) =>
+        string.Join('\n', QuestSearchSuggestions.Fields(data, task).Select(f => f.Text).Concat(unlockNames));
+
+    /// <summary>
+    /// What matched in a quest the search shows, said under its name (§18): the first field, in the order objective, raid
+    /// brief, item, map, unlock, that holds a word its name and trader don't; null where they hold every word.
+    /// </summary>
+    internal static string? MatchLine(GameData data, ApiTask task, IReadOnlyList<QuestUnlock> unlocks, IReadOnlyList<string> pieces)
     {
-        var parts = new List<string> { task.Name, data.TraderName(task.Trader) };
-        // A story step by the name it shows, "{chapter} · part {number}", and a story quest by the Story word.
-        if (task.Story is not null)
-            parts.AddRange([Label(data, task), SessionTexts.QuestViewStory]);
-        var maps = new List<string>();
-        if (task.Map is { } map)
-            maps.Add(map);
-        foreach (var o in task.Objectives ?? [])
+        var compare = UiLanguage.Culture.CompareInfo;
+        var fields = QuestSearchSuggestions.Fields(data, task);
+        var name = string.Join('\n', fields.Where(f => f.Field == QuestSearchField.Name).Select(f => f.Text));
+        var left = pieces.Where(p => compare.IndexOf(name, p, CompareOptions.IgnoreCase) < 0).ToList();
+        if (left.Count == 0)
+            return null;
+        bool Holds(string text) => left.Any(p => compare.IndexOf(text, p, CompareOptions.IgnoreCase) >= 0);
+        foreach (var field in new[] { QuestSearchField.Objective, QuestSearchField.Brief, QuestSearchField.Item, QuestSearchField.Map })
         {
-            if (o.Description is { Length: > 0 } text)
-                parts.Add(text);
-            maps.AddRange(QuestCards.MapIds(o));
-            foreach (var item in (o.Items ?? []).Concat(o.UseAny ?? []).Concat(new[] { o.QuestItem, o.MarkerItem }.OfType<string>()))
-                if (data.ItemNames.TryGetValue(item, out var name))
-                    parts.Add(name);
+            if (fields.FirstOrDefault(f => f.Field == field && Holds(f.Text)) is { Text: { } text })
+            {
+                var line = Context(OneLine(text), left.First(p => compare.IndexOf(text, p, CompareOptions.IgnoreCase) >= 0));
+                return field switch
+                {
+                    QuestSearchField.Objective => SessionTexts.QuestMatchObjective(text: line),
+                    QuestSearchField.Brief => SessionTexts.QuestMatchBrief(text: line),
+                    QuestSearchField.Item => SessionTexts.QuestMatchItem(item: line),
+                    _ => SessionTexts.QuestMatchMap(map: line),
+                };
+            }
         }
-        parts.AddRange(QuestCards.MapNameList(data, maps));
-        parts.AddRange(unlockNames);
-        return string.Join('\n', parts);
+        return unlocks.FirstOrDefault(u => u.QuestId == task.Id && Holds(u.ItemName)) is { } unlock ? SessionTexts.QuestMatchUnlock(item: unlock.ItemName) : null;
+    }
+
+    private static string OneLine(string text) => string.Join(' ', text.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    /// <summary>The longest context a match line shows (§18: one line under a name in the rail at 100 %).</summary>
+    public const int MatchContext = 44;
+
+    /// <summary>The matched word with its context, at most <see cref="MatchContext"/> characters, cut at words with "…"
+    /// where the text is longer.</summary>
+    public static string Context(string text, string piece)
+    {
+        if (text.Length <= MatchContext)
+            return text;
+        var at = Math.Max(0, UiLanguage.Culture.CompareInfo.IndexOf(text, piece, CompareOptions.IgnoreCase));
+        var start = Math.Max(0, Math.Min(at - MatchContext / 4, text.Length - MatchContext));
+        if (start > 0 && text.IndexOf(' ', start) is var space and >= 0 && space < at)
+            start = space + 1;
+        var end = Math.Min(text.Length, start + MatchContext);
+        if (end < text.Length && text.LastIndexOf(' ', end) is var cut && cut > at + piece.Length)
+            end = cut;
+        return (start > 0 ? "…" : "") + text[start..end].Trim() + (end < text.Length ? "…" : "");
     }
 }
 

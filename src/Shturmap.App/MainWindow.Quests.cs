@@ -93,6 +93,7 @@ public sealed partial class MainWindow
             placeholder.TextWrapping = TextWrapping.Wrap;
         }
         QuestSearch.SizeChanged += WrapPlaceholder;
+        InstallSearch();
     }
 
     /// <summary>Shows the quest view or leaves it (to Plan, or the desk over it: SetDesk takes it from there).</summary>
@@ -103,6 +104,7 @@ public sealed partial class MainWindow
         if (_questsChosen == was)
             return;
         Study.Ui(_questsChosen ? "quests.open" : "quests.close", ("how", how));
+        SearchSuggest.Hide();
         AppLog.Info(_questsChosen ? $"Quest view up ({how})" : $"Quest view left ({how})");
         var focused = FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
         var focusInside = !_questsChosen && focused is not null && RailBodies(quests: true).Append(QuestPanel).Any(part => IsInside(focused, part));
@@ -264,6 +266,7 @@ public sealed partial class MainWindow
         ShowGoals(_questsList);
         ShowQuestMapMenu(data);
         ShowQuestChips();
+        ShowQuestToken();
         QuestCatalogue.Text = Session.QuestList.Catalogue(data);
         QuestAskNeeds.IsEnabled = QuestAskOpens.IsEnabled = _questChosen is not null;
         QuestListRows.MotionOnLeave = QuestsMotion;
@@ -741,6 +744,7 @@ public sealed partial class MainWindow
             _questsTyping = false;
         }
         ShowQuestChips();
+        ShowQuestToken();
         if (_snapshot is not { Data: { } data } s)
             return;
         // While an answer shows, the search keeps its text but changes neither the answer nor the chosen quest (§4).
@@ -758,33 +762,54 @@ public sealed partial class MainWindow
     // Typed: the list follows at once, the caret at the end (§4); while the input method composes, nothing until it commits.
     private void OnQuestSearchChanged(object sender, TextChangedEventArgs e)
     {
-        QuestClearSearch.Visibility = QuestSearch.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        QuestClearSearch.Visibility = QuestSearch.Text.Length > 0 || _questFilter.Item is not null ? Visibility.Visible : Visibility.Collapsed;
         if (_questsTyping || _questsComposing)
             return;
         if (QuestSearch.SelectionStart != QuestSearch.Text.Length)
             QuestSearch.SelectionStart = QuestSearch.Text.Length;
         SetQuestFilter(_questFilter with { Search = QuestSearch.Text });
+        // The suggestions follow the words typed (§18).
+        Suggest(QuestSearch);
     }
 
     // Clear search: the field emptied, the focus left in it (§4).
     private void OnQuestClearSearch(object sender, RoutedEventArgs e)
     {
         Study.Ui("quests.search.clear", ("how", "button"));
-        QuestSearch.Text = "";
+        ClearQuestSearch();
         QuestSearch.Focus(FocusState.Programmatic);
     }
 
-    // Esc in the field clears it and is the field's, even when empty; one the input method composes with is its own.
+    // The text, the token and the suggestions gone (§4, §18).
+    private void ClearQuestSearch()
+    {
+        SearchSuggest.Hide();
+        if (_questFilter.Item is not null)
+            SetQuestFilter(_questFilter with { Item = null });
+        QuestSearch.Text = "";
+    }
+
+    // Esc in the field clears it and its token and is the field's, even when empty; one the input method composes with is
+    // its own. Backspace at the field's start takes the token away; the suggestions' keys are theirs (§18).
     private void OnQuestSearchKeyDown(object sender, KeyRoutedEventArgs e)
     {
-        if (e.Key != Windows.System.VirtualKey.Escape || _questsComposing)
+        if (_questsComposing)
             return;
-        e.Handled = true;
-        if (QuestSearch.Text.Length > 0)
+        if (e.Key == Windows.System.VirtualKey.Back && _questFilter.Item is not null && QuestSearch.SelectionStart == 0 && QuestSearch.SelectionLength == 0)
         {
-            Study.Ui("quests.search.clear", ("how", "esc"));
-            QuestSearch.Text = "";
+            e.Handled = true;
+            RemoveQuestToken("backspace");
+            return;
         }
+        if (e.Key != Windows.System.VirtualKey.Escape)
+        {
+            e.Handled = SuggestionKey(QuestSearch, e);
+            return;
+        }
+        e.Handled = true;
+        if (QuestSearch.Text.Length > 0 || _questFilter.Item is not null)
+            Study.Ui("quests.search.clear", ("how", "esc"));
+        ClearQuestSearch();
     }
 
     // ---- the switch ----

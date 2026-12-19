@@ -1,0 +1,61 @@
+# QA replay of the search with suggestions (owner, 2026-12-19; docs/QUESTVIEW.md §18): typing an ammunition name, its
+# suggestions grouped with their icons, the highlight moved by Down and the round chosen by Enter (its token, Need and
+# Unlock); the start of a map's name and the map chosen (the map menu set, the text cleared); a free-text search over
+# the raid briefs with what matched under each row; Plan's field at the top of its rail with the same suggestions, a
+# quest chosen there opening Quests with it pinned. The quests and their briefs are tarkov.dev's and the corrections
+# file's; the states are made up through the fake game's log. How to run it, and what each still must show:
+# quest-search.md beside this file. Times are in seconds.
+
+tour end
+map customs
+wait 7
+
+# Debut done; Background Check active (made-up states).
+quest complete 5936d90786f7742b1420ba5b
+quest start 5936da9e86f7742d65037edf
+wait 5
+quests show
+wait 2
+
+# An ammunition name typed: ITEMS first, the round before its packs (ammo-typed); Down highlights the first row
+# (ammo-highlight); Enter chooses it: the token in the field, NEED and UNLOCK under it (ammo-chosen).
+quests search M80
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-search\ammo-typed
+quests suggestion down
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-search\ammo-highlight
+quests suggestion enter
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-search\ammo-chosen
+quests token clear
+wait 1
+
+# "Shor": MAPS with Shoreline first (shor-typed); chosen: the map menu on Shoreline, the field empty (shor-chosen).
+quests search Shor
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-search\shor-typed
+quests suggestion map
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-search\shor-chosen
+quests map all
+wait 1
+
+# Free text from a raid brief, Enter with nothing highlighted: the list closed, each row saying what matched (text-brief).
+quests search boiler roof
+wait 1
+quests suggestion enter
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-search\text-brief
+quests suggestion esc
+wait 1
+
+# Plan: its field at the top of the rail with the same suggestions (plan-typed); a quest chosen there opens Quests with
+# it pinned and the focus in Quests' field (plan-chosen).
+quests plansearch gunsm
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-search\plan-typed
+quests suggestion quest
+wait 3
+snapshot %TEMP%\shturmap-qa\quest-search\plan-chosen
+exit

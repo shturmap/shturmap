@@ -899,7 +899,7 @@
       </StackPanel>
     </Grid>
 
-    <Grid Grid.Row="1">
+    <Grid x:Name="MainBody" Grid.Row="1">
       <Grid.ColumnDefinitions>
         <!-- 384 DIP, and 440 in a raid, open or closed (docs/QUESTVIEW.md §8, layout A; MainWindow.RaidDetails). -->
         <ColumnDefinition x:Name="RailColumn" Width="384" />
@@ -973,6 +973,16 @@
           </Grid>
           <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3). -->
           <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
+            <!-- Plan's search (owner, 2026-12-19; docs/QUESTVIEW.md §18): Quests' field's look and placeholder, the rail's
+                 width less its padding, Plan only; a choice among its suggestions opens Quests with it (MainWindow.Search). -->
+            <Grid Margin="0,12,0,0" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanUp), Mode=OneWay}">
+              <TextBox x:Name="PlanSearch" MinHeight="32"
+                       PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
+                       Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
+                       BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
+              <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
+                        Margin="12,9,0,0" IsHitTestVisible="False" />
+            </Grid>
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
             <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
                  "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
@@ -1884,6 +1894,18 @@
                        PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
                        TextChanged="OnQuestSearchChanged" Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
                        BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
+              <!-- An item chosen among the suggestions: its token in the field, after the glyph, the typed words after it (§18). -->
+              <Border x:Name="QuestToken" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="32,0,0,0" Padding="4,1,0,1" MaxWidth="300"
+                      Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1" Visibility="Collapsed">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                  <controls:Picture x:Name="QuestTokenCell" Size="20" VerticalAlignment="Center" />
+                  <TextBlock x:Name="QuestTokenName" VerticalAlignment="Center" FontSize="13" TextTrimming="CharacterEllipsis" MaxWidth="220" />
+                  <Button x:Name="QuestTokenRemove" Click="OnQuestTokenRemove" Padding="6,0" MinWidth="0" MinHeight="0" Background="Transparent"
+                          BorderThickness="0" VerticalAlignment="Stretch">
+                    <TextBlock Text="×" FontSize="15" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" />
+                  </Button>
+                </StackPanel>
+              </Border>
               <Button x:Name="QuestClearSearch" Grid.Column="1" Click="OnQuestClearSearch" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5"
                       FontSize="12.5" VerticalAlignment="Stretch" Visibility="Collapsed">
                 <TextBlock Text="{x:Bind local:ViewTexts.QuestsClearSearch}" TextWrapping="Wrap" />
@@ -2272,6 +2294,9 @@
           <controls:PinnedPane x:Name="PlanPinPane" Grid.Column="1" />
         </Grid>
       </Grid>
+      <!-- The search's suggestions under Quests' or Plan's field, over what is under them (docs/QUESTVIEW.md §18;
+           MainWindow.Search places it). -->
+      <controls:SearchSuggestions x:Name="SearchSuggest" Grid.ColumnSpan="2" Canvas.ZIndex="5" />
     </Grid>
 
     <!-- The tour (owner, 2026-10-09; docs/DESIGN.md §4, "Screen anatomy", *The tour*): the window dimmed around the parts a

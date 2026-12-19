@@ -92,7 +92,7 @@ public static class DevScript
             + "| trader [<trader's name or id>] | map <map's name>|all | filters clear "
             + "| scroll top|end|<dip> | details top|end|<dip> | tile <quest id or name> | focus <quest id or name> | web left|right|top|end|<x> <y> | esc "
             + "| pointer on|off | ask needs|opens [<quest id or name>] | ask kappa | ask unlock [<n>] | answer clear | later | done | graph first|goal "
-            + "| picture <n>|close | pin <quest id or name> | unpin: "
+            + "| picture <n>|close | pin <quest id or name> | unpin | plansearch [<text>] | suggestion <n>|item|map|quest|trader|down|up|enter|tab|esc | token clear: "
             + "the quest view (docs/QUESTVIEW.md): QUESTS at the rail's head, or PLAN; "
             + "a quest chosen as a click on its row does; card, a quest card's IN THE QUEST WEB → clicked (the filters that would hide it cleared, its row focused); "
             + "search, the words typed into its field (alone, the field emptied); chip, a filter clicked; trader, a portrait clicked (alone, the trader filter lifted); "
@@ -105,7 +105,10 @@ public static class DevScript
             + "Clear answer clicked; later, Show or Hide later quests clicked; done, the goal graph's done quests shown or folded; graph, First steps or Go to "
             + "goal → clicked (slice 3, 2026-12-18); picture, the details' n-th picture thumbnail clicked (the quest's pictures over the middle, §16), "
             + "or the pictures closed; "
-            + "pin, a click on the quest as a row's, a marker's or a tile's pins it (on the pinned one, unpins it; §15); unpin, the pane's Unpin",
+            + "pin, a click on the quest as a row's, a marker's or a tile's pins it (on the pinned one, unpins it; §15); unpin, the pane's Unpin; "
+            + "plansearch, Plan shown and the words typed into the search field at the top of its rail (alone, the field emptied); suggestion, the n-th "
+            + "row of the search's suggestions clicked (from 1, heads not counted) or the first item's, map's, quest's or trader's, or Down, Up, Enter, Tab or Esc pressed in the field they stand under "
+            + "(§18); token clear, the item token's × clicked",
         ["pane"] = "width <dip> | step <quest or item, id or name> | back | crumb <n> | unpin: the pinned quest's pane (docs/QUESTVIEW.md §15) "
             + "in Plan or Quests: width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
             + "or an item in the pane clicked, its element opened as a step; back, ← Back; crumb, the breadcrumb's n-th part clicked (0, the pinned "
@@ -173,7 +176,10 @@ public static class DevScript
     {
         "show" or "plan" or "esc" => step.Args.Count <= 1,
         "choose" or "card" or "tile" or "focus" or "open" or "close" => step.Args.Count >= 2,
-        "search" or "trader" => true,
+        "search" or "trader" or "plansearch" => true,
+        "suggestion" => step.Args.Count == 2 && (step.Arg(1).ToLowerInvariant() is "down" or "up" or "enter" or "tab" or "esc" or "item" or "map" or "quest" or "trader"
+            || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var row) && row >= 1),
+        "token" => step.Args.Count == 2 && step.Arg(1).Equals("clear", StringComparison.OrdinalIgnoreCase),
         "story" or "unpin" => step.Args.Count == 1,
         "pin" => step.Args.Count >= 2,
         "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "couldstart" or "done" or "kappa",
@@ -604,7 +610,7 @@ public static class DevScript
                 errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, open|close <chapter>, "
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
                     + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal, picture <n>|close, "
-                    + "pin <quest> or unpin");
+                    + "pin <quest>, unpin, plansearch [<text>], suggestion <n>|item|map|quest|trader|down|up|enter|tab|esc or token clear");
                 continue;
             }
             if (verb == "pictures" && !PicturesReads(step))

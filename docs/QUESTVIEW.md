@@ -124,6 +124,23 @@ by a hotkey says what it did as its control's click does, nothing naming the key
 under the desk, under pictures over the map, or in Quests' middle without its map). The layout's character comes from
 Windows (`ToUnicodeEx` with a made-up key state), never from a key read.
 
+**Built: search with suggestions, slice D** *(build ruling, 2026-12-19)*: §18 whole: the suggestions under Quests'
+field and under Plan's field at the top of its rail, their keys, choosing each kind, the item's token with `NEED {item}`
+and `UNLOCK {item}`, free text over briefs, Bring and places with the line of what matched, Plan's choice opening Quests.
+Rulings made in building: the typed text always searches all text (§4 with §18's additions), so `Search all text` and
+Enter with nothing highlighted close the list and keep the text; a name that starts with the text ranks first, then one
+in which each word of the text starts a word, then any other, ties in catalogue order, among items the shorter
+name first (the round before its ammo packs); ITEMS are the objectives' items and Bring's (keys, gear, weapons, what is placed
+or left at an exit) and the unlocked offers' items, never a sale objective's list of what a trader takes (thousands of
+items), which neither makes a quest need an item nor is searched; an item's category is its most specific one, named
+as the data names items, none for a quest item; a map's `{n} quests` counts quests with an objective there; the
+corrections file's places are its pictures' captions, said as `Objective · {caption}`; `Unlock · {item}` names the
+unlocked item; a match line is the first field, in §18's order, that holds a word the name and trader don't, cut to
+44 characters around the word with `…`; with a token, typed words narrow its list; a link to a quest that doesn't need
+the token's item lifts the token as it lifts other filters (§2); the list stands in the window's own tree over what it
+covers (the layout check's deliberate layer), and the highlight is announced as a notification of the field; Plan's
+field shows only in Plan (not under the desk), and a choice there empties it.
+
 ## 1. What it is, and why
 
 - **An exception beside §1's three questions** (owner, 2026-12-11; approved 2026-12-12): players plan by quest lines,
