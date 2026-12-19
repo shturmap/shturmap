@@ -1336,6 +1336,10 @@
     <value>Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well.</value>
     <comment>Settings, global hotkeys: the note under the tick, what switching them on means for the player's keyboard and the game.</comment>
   </data>
+  <data name="SettingsHotkeysModifiersNote" xml:space="preserve">
+    <value>The game still sees Ctrl and Alt being pressed. In its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath.</value>
+    <comment>Settings, global hotkeys: a second note under the tick. Windows keeps the shortcut's last key from the game, not Ctrl and Alt; "Hold breath" is the game's own name for the action it binds to Alt in its default controls.</comment>
+  </data>
   <data name="SettingsHotkeysReset" xml:space="preserve">
     <value>Reset</value>
     <comment>Settings, global hotkeys: the button beside a combination that puts its default back. A verb.</comment>
@@ -1393,8 +1397,8 @@
     <comment>A global hotkey's action: zooms the map out.</comment>
   </data>
   <data name="HotkeyGameClash" xml:space="preserve">
-    <value>The game uses {key} too ({gameKeys}). Check your game's controls.</value>
-    <comment>Settings, global hotkeys: a warning under a row whose combination the game binds too. {key}: the key, e.g. K. {gameKeys}: the game's bindings with it, as the game names keys, e.g. K, Ctrl+Alt+K.</comment>
+    <value>The game uses {combination} too. Check your game's controls.</value>
+    <comment>Settings, global hotkeys: a warning under a row whose exact combination the game binds too. {combination}: the combination as the game names keys, e.g. Ctrl+Alt+K.</comment>
   </data>
   <data name="HotkeyTypes" xml:space="preserve">
     <value>On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program.</value>

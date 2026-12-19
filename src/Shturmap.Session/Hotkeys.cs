@@ -181,9 +181,9 @@ public static class Hotkeys
         map.Where(p => p.Key != action && p.Value == combination).Select(p => (HotkeyAction?)p.Key).FirstOrDefault();
 
     /// <summary>
-    /// The game's bindings that clash with <paramref name="combination"/> (owner, 2026-12-19): those of its key with the
-    /// same modifiers, or its key alone, the game reacting to the key whatever else is held. Mouse buttons and
-    /// combinations of two other keys never clash.
+    /// The game's bindings that clash with <paramref name="combination"/> (owner, 2026-12-19): the same key with the same
+    /// modifiers, either side's. A binding of the key alone, or with other modifiers, does not: Windows takes the whole
+    /// registered combination before the game sees its key. Mouse buttons and combinations of two other keys never clash.
     /// </summary>
     public static IReadOnlyList<GameKey> Clashes(HotkeyCombination combination, IReadOnlyList<GameKey> bound)
     {
@@ -199,7 +199,7 @@ public static class Hotkeys
                 else
                     others.Add(code);
             }
-            if (others.Count == 1 && others[0] == combination.KeyCode && (mods == HotkeyModifiers.None || mods == combination.Modifiers))
+            if (others.Count == 1 && others[0] == combination.KeyCode && mods == combination.Modifiers)
                 clashes.Add(key);
         }
         return clashes;

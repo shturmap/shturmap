@@ -115,7 +115,7 @@ focus stays on the step button pressed while it can still be pressed.
 `src/Shturmap.App/GlobalHotkeys.cs` through a subclass of the main window, the Settings section, the warnings, the
 refusal's line and start notice, the key hints, help, the diagnostics and the README's sentences. Rulings made in
 building: a combination is kept in shturmap.db and named as the game writes and names keys (`LeftControl+LeftAlt+K`,
-shown `Ctrl+Alt+K`, Page Up as `PageUp`), and `{gameKeys}` lists the clashing bindings so; the clash warning shows only
+shown `Ctrl+Alt+K`, Page Up as `PageUp`), and `{combination}` names the clashing binding so; the clash warning shows only
 while the hotkeys are on (the README reads the game's bindings then), the layout's character always; a refused
 combination has no key hint; with several refused at a start, the notice names the first and Settings each; while a box
 records nothing is registered, a combination without Ctrl or Alt leaves it waiting, Esc or the focus leaving cancels;
@@ -1413,9 +1413,15 @@ the balanced grid chosen the same day over one row).
     then a combination pressed in Shturmap's window (Ctrl, Alt or both, Shift if wanted, and one other key) sets it; Esc
     cancels. Kept as `hotkeys.<action>`. A combination another action has is refused in place: `Already used for
     {action}.`; at the row's right its state in status words: `Off`, `Registered` or `Windows refused it`;
-  - **a clash with the game** (owner, 2026-12-19): from `Control.ini`, read-only as today, under a row whose
-    combination the game binds, with the same modifiers or its key alone: `The game uses {key} too ({gameKeys}). Check
-    your game's controls.` (`NoteText`, a dotted 2 DIP `Amber` rule at its left, as §6's state need);
+  - **a clash with the game** (owner, 2026-12-19; narrowed the same day): from `Control.ini`, read-only as today,
+    under a row whose exact combination the game binds (the same key with the same modifiers, either side's): `The game
+    uses {combination} too. Check your game's controls.` (`NoteText`, a dotted 2 DIP `Amber` rule at its left, as §6's
+    state need). The game's binding of the key alone, or with other modifiers, is no clash: Windows takes the whole
+    registered combination before the game sees its key;
+  - **the modifiers** (2026-12-19): a second note under the tick's: `The game still sees Ctrl and Alt being pressed. In
+    its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath.` Windows keeps only the
+    combination's last key from the game; the game's default controls bind Alt alone to Hold breath (and Alt with the
+    wheel to the scope's zoom), Ctrl alone to nothing;
   - **a character the combination types** *(build ruling)*: where the current keyboard layout types a character with
     that combination (Ctrl+Alt stands for AltGr on many layouts), under the row: `On your keyboard this combination
     types {character}. While it's registered, {character} can't be typed in any program.`;
@@ -1555,9 +1561,9 @@ are reused.
 | a thumbnail | tooltip: Show the pictures (Enter) |
 | pictures | All {count, plural, one {# picture} other {# pictures}} · Picture {k} of {n} · ← Back to map · ← Back to the goal graph · ← Back to the web · ← Back to the details · Esc · All pictures · One large · Choose a picture to see it large · Left and right arrows: previous and next · ← Previous · {k} / {n} · Next → · {k} · {caption} · accessible name: Picture {k} of {n}: {caption} |
 | Plan, search field | the placeholder and accessible name of §4 |
-| Settings, hotkeys | GLOBAL HOTKEYS · Shortcuts that work while the game has the focus · Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well. · Reset · Off · Registered · Windows refused it · Already used for {action}. · Press a combination with Ctrl or Alt (box, while recording) |
+| Settings, hotkeys | GLOBAL HOTKEYS · Shortcuts that work while the game has the focus · Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well. · The game still sees Ctrl and Alt being pressed. In its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath. · Reset · Off · Registered · Windows refused it · Already used for {action}. · Press a combination with Ctrl or Alt (box, while recording) |
 | hotkey actions | Previous quest · Next quest · Pin or unpin · Pictures · Details · Zoom in · Zoom out |
-| hotkey warnings | The game uses {key} too ({gameKeys}). Check your game's controls. · On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program. · Another program uses this combination. Choose another; the other shortcuts still work. · notice: Windows refused {combination} for {action}. Choose another in Settings. |
+| hotkey warnings | The game uses {combination} too. Check your game's controls. · On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program. · Another program uses this combination. Choose another; the other shortcuts still work. · notice: Windows refused {combination} for {action}. Choose another in Settings. |
 | help | GLOBAL HOTKEYS · WHILE THE GAME HAS THE FOCUS · Global hotkeys are off; Settings can switch them on. |
 | search suggestions | ITEMS · MAPS · QUESTS · TRADERS · Search all text for "{text}" · {count, plural, one {# quest} other {# quests}} · Need {item} · Unlock {item} · Objective · {text} · Raid brief · {text} · Item · {item} · Map · {map} · Unlock · {kind} · accessible name: {group}: {name}, {info} |
 | story, a chapter's line | From your screenshot · {age} · From your screenshot · {age} · {count, plural, one {# raid since} other {# raids since}} · POSSIBLY OUT OF DATE · Not read yet: open the chapter in the game and take a screenshot. · The game shows progress your last screenshot doesn't: take a new one. |
@@ -1565,4 +1571,4 @@ are reused.
 | story, after a reading | {chapter}: {changes} · parts {first}–{last} done · part {number} done · part {number} now active · nothing new · Part {number} couldn't be read; it keeps its last state. · Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view. · UNDO (today's) |
 | story, overview | Story · {fresh} up to date · {stale} possibly out of date · {unread} not read yet · To update a chapter, open it in the game's story screen and take a screenshot. |
 
-`{age}` as the status bar's last fix says it; `{key}` and `{gameKeys}` as the game names keys today (`GameKey.Name`).
+`{age}` as the status bar's last fix says it; `{combination}` as the game names keys today (`GameKey.Name`).

@@ -333,8 +333,7 @@ public sealed partial class MainWindow
                 row.Lines.Children.Add(HotkeyNote(ViewTexts.HotkeyRefusedNote, "InkBrush"));
             // The game's bindings are looked at only while the hotkeys are on (README, what it reads).
             if (ViewModel.HotkeysOn && Hotkeys.Clashes(combination, bound) is { Count: > 0 } clashes)
-                row.Lines.Children.Add(HotkeyWarning(ViewTexts.HotkeyGameClash(key: new GameKey(combination.KeyCode).Name,
-                    gameKeys: string.Join(", ", clashes.Select(k => k.Name)))));
+                row.Lines.Children.Add(HotkeyWarning(ViewTexts.HotkeyGameClash(combination: clashes[0].Name)));
             if (_keyboardLayout.Types(combination) is { } typed)
                 row.Lines.Children.Add(HotkeyWarning(ViewTexts.HotkeyTypes(character: typed)));
             row.Lines.Visibility = row.Lines.Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;

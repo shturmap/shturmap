@@ -77,7 +77,8 @@ public class HotkeysTests
     private static readonly IReadOnlyList<GameKey> Bound = GameKeys("""
         { "keyBindings": [
           { "keyName": "MadeUpLean", "variants": [ { "keyCode": ["K"] }, { "keyCode": [] } ] },
-          { "keyName": "MadeUpMenu", "variants": [ { "keyCode": ["LeftControl", "LeftAlt", "P"] } ] },
+          { "keyName": "MadeUpMenu", "variants": [ { "keyCode": ["LeftControl", "LeftAlt", "P"] }, { "keyCode": ["P", "RightAlt", "RightControl"] } ] },
+          { "keyName": "MadeUpCrouch", "variants": [ { "keyCode": ["J", "LeftControl"] } ] },
           { "keyName": "MadeUpShout", "variants": [ { "keyCode": ["LeftShift", "O"] } ] },
           { "keyName": "MadeUpFire", "variants": [ { "keyCode": ["Mouse0"] } ] },
           { "keyName": "MadeUpChord", "variants": [ { "keyCode": ["D", "F"] } ] }
@@ -99,16 +100,18 @@ public class HotkeysTests
     }
 
     [Fact]
-    public void The_game_binding_the_key_alone_or_with_the_same_modifiers_clashes()
+    public void Only_the_game_binding_the_same_combination_clashes()
     {
-        // K alone: the game reacts to K whatever else is held.
-        Assert.Equal(["K"], Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Previous), Bound).Select(k => k.Codes));
-        // Ctrl+Alt+P bound as it is.
-        Assert.Equal(["LeftControl+LeftAlt+P"], Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Pin), Bound).Select(k => k.Codes));
-        // Shift+O is other modifiers; D is only half of a chord; J is unbound.
+        // Ctrl+Alt+P bound as it is, and with the right-hand modifiers.
+        Assert.Equal(["LeftControl+LeftAlt+P", "P+RightAlt+RightControl"],
+            Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Pin), Bound).Select(k => k.Codes));
+        // K alone is no clash: Windows takes Ctrl+Alt+K before the game sees the K.
+        Assert.Empty(Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Previous), Bound));
+        // Shift+O is other modifiers; Ctrl+J only one of the two; D is only half of a chord.
         Assert.Empty(Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Pictures), Bound));
-        Assert.Empty(Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Details), Bound));
         Assert.Empty(Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Next), Bound));
+        Assert.Empty(Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Details), Bound));
+        Assert.Equal(["J+LeftControl"], Hotkeys.Clashes(new HotkeyCombination(HotkeyModifiers.Ctrl, 'J'), Bound).Select(k => k.Codes));
         Assert.Empty(Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Next), []));
     }
 

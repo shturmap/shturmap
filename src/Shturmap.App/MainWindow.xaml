@@ -603,6 +603,7 @@
                   </Grid>
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysNote}" />
+                <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysModifiersNote}" />
                 <StackPanel x:Name="HotkeyRows" Spacing="6" Margin="0,4,0,0" />
                 <!-- The screenshot taps' close-up (owner, 2026-11-04: "Near should be a fixed close up value that should be able
                      to set in the settings. But it should be really close per default"; docs/DESIGN.md §4, *Screenshot taps*):

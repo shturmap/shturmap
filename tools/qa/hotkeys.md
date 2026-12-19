@@ -33,8 +33,8 @@ Every still: no layout file reports a problem, a sideways scroller included; no 
 - `settings-refused`: Zoom out `WINDOWS REFUSED IT` in Amber, `Another program uses this combination. …` under it; in the
   window no hint under the map's −.
 - `settings-recording`: Details' box in an Amber frame saying `Press a combination with Ctrl or Alt`.
-- `settings-warnings`: Previous quest `The game uses K too (K). …` and Pin or unpin `The game uses P too (Ctrl+Alt+P). …`
-  beside a dotted Amber rule; Zoom in on Ctrl+Alt+Q with `On your keyboard this combination types @. …` on a German
+- `settings-warnings`: under the tick, the two notes (the second `The game still sees Ctrl and Alt being pressed. …`);
+  Pin or unpin `The game uses Ctrl+Alt+P too. …` beside a dotted Amber rule, Previous quest (the game's K alone) without one; Zoom in on Ctrl+Alt+Q with `On your keyboard this combination types @. …` on a German
   layout (no line on a US one); Details still Ctrl+Alt+D with `Already used for Pin or unpin.` under it.
 - `start-notice`: the notice `Windows refused Ctrl+Alt+PageDown for Zoom out. Choose another in Settings.`
 - `plan-hints`: Background Check pinned in Plan: Ctrl+Alt+P under the pane's `Unpin`.

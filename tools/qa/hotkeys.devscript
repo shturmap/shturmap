@@ -33,8 +33,8 @@ hotkey refuse zoomOut
 wait 1
 snapshot %TEMP%\shturmap-qa\hotkeys\settings-refused
 # Details' box clicked: it waits for a combination (settings-recording); Ctrl+Alt+P pressed, Pin or unpin's: refused in
-# place, Details keeps Ctrl+Alt+D. Made-up game bindings K alone, Ctrl+Alt+P and Shift+O: Previous quest and Pin or unpin
-# warn of the clash, Pictures (Shift+O) not. Zoom in on Ctrl+Alt+Q: on a German layout it types @, and its row says so; on a US one
+# place, Details keeps Ctrl+Alt+D. Made-up game bindings K alone, Ctrl+Alt+P and Shift+O: only Pin or unpin warns of the
+# clash, Previous quest (K alone) and Pictures (Shift+O) not. Zoom in on Ctrl+Alt+Q: on a German layout it types @, and its row says so; on a US one
 # no line (settings-warnings).
 hotkey record details
 wait 1
