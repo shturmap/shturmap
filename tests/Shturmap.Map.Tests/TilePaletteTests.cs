@@ -3,70 +3,104 @@ using Shturmap.Core.Maps;
 
 namespace Shturmap.Map.Tests;
 
-// The Lab's tiles in the community SVG maps' palette (owner, 2026-12-20; docs/DESIGN.md §4, "Map drawing", *Tile maps
-// in the SVG maps' colours*).
+// The Lab's tiles drawn flat in the community SVG maps' palette (owner, 2026-12-20; docs/DESIGN.md §4, "Map drawing",
+// *Tile maps in the SVG maps' colours*).
 public class TilePaletteTests
 {
     private static SKColor Grey(byte v) => new(v, v, v);
 
-    [Fact]
-    public void Greys_at_the_lightness_stops_take_the_stops_palette_colours()
-    {
-        Assert.Equal(TilePalette.Building, TilePalette.Map(Grey(0)));
-        Assert.Equal(TilePalette.Building, TilePalette.Map(Grey(30)));
-        Assert.Equal(TilePalette.Locked, TilePalette.Map(Grey(76)));
-        Assert.Equal(TilePalette.Floor, TilePalette.Map(Grey(128)));
-        Assert.Equal(TilePalette.Cement, TilePalette.Map(Grey(200)));
-        Assert.Equal(TilePalette.Cement, TilePalette.Map(Grey(255)));
-    }
+    private static readonly SKColor FloorGrey = Grey(128);
+    private static readonly SKColor LightGrey = Grey(200);
+    private static readonly SKColor DarkGrey = Grey(80);
+    private static readonly SKColor WallBlack = Grey(20);
 
-    [Fact]
-    public void Between_two_stops_the_colours_are_blended_so_textures_dont_break_into_patches()
+    // A picture to flatten, outside (transparent) unless painted.
+    private sealed class Picture(int width, int height)
     {
-        // Grey 102 lies halfway between the dark floors' stop (76) and the floors' (128).
-        var mid = TilePalette.Map(Grey(102));
-        Assert.InRange(mid.Red, 83, 84);
-        Assert.InRange(mid.Green, 91, 93);
-        Assert.InRange(mid.Blue, 101, 102);
-        // From black to white the result never gets darker.
-        var last = -1.0;
-        for (var v = 0; v <= 255; v++)
+        public readonly SKColor[] Pixels = new SKColor[width * height];
+
+        public Picture Fill(int x, int y, int w, int h, SKColor color)
         {
-            var c = TilePalette.Map(Grey((byte)v));
-            var luma = 0.2126 * c.Red + 0.7152 * c.Green + 0.0722 * c.Blue;
-            Assert.True(luma >= last, $"grey {v}");
-            last = luma;
+            for (var yy = y; yy < y + h; yy++)
+                for (var xx = x; xx < x + w; xx++)
+                    Pixels[yy * width + xx] = color;
+            return this;
         }
+
+        public SKColor[] Flat() => TilePalette.Flatten(Pixels, width, height);
+
+        public SKColor At(SKColor[] flat, int x, int y) => flat[y * width + x];
     }
 
     [Theory]
+    [InlineData(20, 20, 20, "building")]
+    [InlineData(80, 80, 80, "locked")]
+    [InlineData(128, 128, 128, "floor")]
+    [InlineData(125, 128, 135, "floor")]     // a faint tint is still grey
+    [InlineData(200, 200, 200, "cement")]
     [InlineData(40, 90, 190, "water")]
-    [InlineData(20, 80, 50, "trees")]      // a dark green is still green: the hue band goes by chroma, not lightness
-    [InlineData(60, 170, 70, "trees")]
+    [InlineData(20, 80, 50, "trees")]
     [InlineData(170, 110, 50, "wood")]
-    [InlineData(150, 40, 40, "wood")]
-    public void Colours_take_the_palette_colour_of_their_hue(byte r, byte g, byte b, string expected)
+    public void Sample_colours_take_their_class_colour(byte r, byte g, byte b, string expected)
     {
-        var want = expected switch { "water" => TilePalette.Water, "trees" => TilePalette.Trees, _ => TilePalette.Wood };
-        Assert.Equal(want, TilePalette.Map(new SKColor(r, g, b)));
+        var want = expected switch
+        {
+            "building" => TilePalette.Building, "locked" => TilePalette.Locked, "floor" => TilePalette.Floor,
+            "cement" => TilePalette.Cement, "water" => TilePalette.Water, "trees" => TilePalette.Trees, _ => TilePalette.Wood,
+        };
+        Assert.Equal(want, TilePalette.Classify(new SKColor(r, g, b)));
+        Assert.Equal(SKColors.Transparent, TilePalette.Classify(new SKColor(r, g, b, 0)));
     }
 
     [Fact]
-    public void A_faint_tint_stays_mostly_grey()
+    public void A_room_with_furniture_becomes_one_colour_with_a_dark_edge()
     {
-        // Chroma 10, under the grey limit: the lightness stop's colour alone.
-        Assert.Equal(TilePalette.Cement, TilePalette.Map(new SKColor(200, 203, 210)));
+        // A 120 × 80 floor with desks, a crate, a blue bin and a black cabinet on it.
+        var room = new Picture(140, 100).Fill(10, 10, 120, 80, FloorGrey)
+            .Fill(25, 20, 12, 6, DarkGrey).Fill(60, 30, 6, 6, LightGrey).Fill(90, 60, 5, 5, new SKColor(40, 90, 190))
+            .Fill(40, 60, 8, 8, WallBlack).Fill(100, 20, 10, 4, new SKColor(170, 110, 50));
+        var flat = room.Flat();
+        for (var y = 11; y < 89; y++)
+            for (var x = 11; x < 129; x++)
+                Assert.True(room.At(flat, x, y) == TilePalette.Floor, $"{x},{y}: {room.At(flat, x, y)}");
+        Assert.Equal(TilePalette.Building, room.At(flat, 10, 50));    // the room's edge
+        Assert.Equal(TilePalette.Building, room.At(flat, 70, 89));
+        Assert.Equal(0, room.At(flat, 5, 5).Alpha);                   // outside stays outside
     }
 
     [Fact]
-    public void Transparency_stays()
+    public void A_thin_wall_survives()
     {
-        Assert.Equal(SKColors.Transparent, TilePalette.Map(SKColors.Transparent));
-        Assert.Equal(TilePalette.Floor.WithAlpha(90), TilePalette.Map(Grey(128).WithAlpha(90)));
+        // A 2 px wall down the middle of a long room, a doorway left in it.
+        var room = new Picture(160, 80).Fill(0, 0, 160, 80, FloorGrey).Fill(80, 0, 2, 30, WallBlack).Fill(80, 45, 2, 35, WallBlack);
+        var flat = room.Flat();
+        foreach (var y in new[] { 5, 20, 50, 70 })
+        {
+            Assert.Equal(TilePalette.Building, room.At(flat, 80, y));
+            Assert.Equal(TilePalette.Building, room.At(flat, 81, y));
+            Assert.Equal(TilePalette.Floor, room.At(flat, 78, y));
+            Assert.Equal(TilePalette.Floor, room.At(flat, 84, y));
+        }
+        Assert.Equal(TilePalette.Floor, room.At(flat, 80, 38));       // the doorway
     }
 
     [Fact]
-    public void Only_the_Lab_is_recoloured()
+    public void Two_small_rooms_separated_by_a_wall_stay_separate()
+    {
+        // Two closets of 24 × 24 px (3.6 m), a light one and a dark one, a 2 px wall between them, beside a big hall.
+        var plan = new Picture(200, 60).Fill(0, 0, 200, 60, FloorGrey)
+            .Fill(10, 10, 24, 24, LightGrey).Fill(34, 10, 2, 24, WallBlack).Fill(36, 10, 24, 24, DarkGrey)
+            .Fill(8, 8, 54, 2, WallBlack).Fill(8, 34, 54, 2, WallBlack).Fill(8, 8, 2, 28, WallBlack).Fill(60, 8, 2, 28, WallBlack);
+        var flat = plan.Flat();
+        Assert.Equal(TilePalette.Cement, plan.At(flat, 20, 22));
+        Assert.Equal(TilePalette.Locked, plan.At(flat, 48, 22));
+        Assert.Equal(TilePalette.Building, plan.At(flat, 34, 22));
+        Assert.Equal(TilePalette.Building, plan.At(flat, 35, 22));
+        Assert.Equal(TilePalette.Floor, plan.At(flat, 120, 30));
+    }
+
+    [Fact]
+    public void Only_the_Lab_is_drawn_flat()
     {
         static MapDefinition Tiled(string key) => new() { Key = key, Transform = [1, 0, 1, 0], Bounds = new WorldBox(0, 0, 1, 1), TilePath = "x" };
         Assert.True(TilePalette.AppliesTo(Tiled("the-lab")));
@@ -74,81 +108,79 @@ public class TilePaletteTests
         Assert.False(TilePalette.AppliesTo(Tiled("icebreaker")));
     }
 
-    // A small tile in four quarters: a wall, a floor, a blue and nothing (outside the render).
-    private static byte[] QuarterTile()
+    // ---- through MapTiles: a floor is flattened whole, so its tiles agree at their borders
+
+    private const string Template = "https://assets.tarkov.dev/maps/test/1st/{z}/{x}/{y}.png";
+    private const int Px = 64;
+
+    // Two tiles side by side at the flat zoom (tile size 256: 32 map units each): one room across both, its floor
+    // bare on the left and crowded with dark furniture on the right, so a room's colour decided per tile would differ.
+    private static MapDefinition Map(string key) => new()
     {
-        using var bitmap = new SKBitmap(new SKImageInfo(64, 64, SKColorType.Rgba8888, SKAlphaType.Unpremul));
+        Key = key, Transform = [1, 0, 1, 0], Bounds = new WorldBox(0, 0, 64, -32), TilePath = Template, TileSize = 256, MinZoom = 2, MaxZoom = 6,
+    };
+
+    private static readonly MapRect Bounds = new(0, 0, 64, 32);
+
+    private static byte[] Tile(int x)
+    {
+        using var bitmap = new SKBitmap(new SKImageInfo(Px, Px, SKColorType.Rgba8888, SKAlphaType.Premul));
         using (var canvas = new SKCanvas(bitmap))
         {
             canvas.Clear(SKColors.Transparent);
-            using var paint = new SKPaint();
-            paint.Color = Grey(30);
-            canvas.DrawRect(0, 0, 32, 32, paint);
-            paint.Color = Grey(128);
-            canvas.DrawRect(32, 0, 32, 32, paint);
-            paint.Color = new SKColor(40, 90, 190);
-            canvas.DrawRect(0, 32, 32, 32, paint);
+            using var paint = new SKPaint { Color = FloorGrey };
+            canvas.DrawRect(x == 0 ? 8 : 0, 8, x == 0 ? Px - 8 : Px - 8, Px - 16, paint);
+            if (x == 1)
+            {
+                paint.Color = DarkGrey;
+                for (var k = 0; k < 6; k++)
+                    canvas.DrawRect(4 + k * 9, 12, 6, 40, paint);
+            }
         }
         using var image = SKImage.FromBitmap(bitmap);
         using var data = image.Encode(SKEncodedImageFormat.Png, 100);
         return data.ToArray();
     }
 
-    private static SKColor Pixel(SKImage image, int x, int y)
+    private static SKColor[] Column(SKImage image, int x)
     {
         using var bitmap = SKBitmap.FromImage(image);
-        return bitmap.GetPixel(x, y);
+        return Enumerable.Range(0, image.Height).Select(y => bitmap.GetPixel(x, y)).ToArray();
+    }
+
+    // Loaded at 8 px a map unit (zoom 3 while the tiles' size isn't known), drawn at drawPerUnit.
+    private static async Task<Dictionary<int, SKImage>> Drawn(MapTiles tiles, double drawPerUnit)
+    {
+        await tiles.LoadAsync(Template, Bounds, Bounds, 8);
+        var drawn = new Dictionary<int, SKImage>();
+        tiles.Draw(Template, Bounds, Bounds, drawPerUnit, (image, _, target) => drawn[(int)(target.Left / 32)] = image);
+        return drawn;
     }
 
     [Fact]
-    public void A_tile_is_recoloured_pixel_by_pixel_and_keeps_its_size()
+    public async Task Tiles_of_a_flat_floor_agree_at_their_borders_and_come_from_one_zoom_at_every_scale()
     {
-        using var data = SKData.CreateCopy(QuarterTile());
-        using var image = TilePalette.Recolour(data)!;
-        Assert.Equal((64, 64), (image.Width, image.Height));
-        Assert.Equal(TilePalette.Building, Pixel(image, 16, 16));
-        Assert.Equal(TilePalette.Floor, Pixel(image, 48, 16));
-        Assert.Equal(TilePalette.Water, Pixel(image, 16, 48));
-        Assert.Equal(0, Pixel(image, 48, 48).Alpha);
+        var asked = new List<TileKey>();
+        using var tiles = new MapTiles(Map("the-lab"), (key, _) =>
+        {
+            lock (asked)
+                asked.Add(key);
+            return Task.FromResult<byte[]?>(key.Z == TilePalette.FlatZoom && key.Y == 0 && key.X <= 1 ? Tile(key.X) : null);
+        });
+        var drawn = await Drawn(tiles, 32);    // a close view: zoom 6 for a map drawn as it is
+        Assert.Equal(2, drawn.Count);
+        Assert.Equal(Column(drawn[0], Px - 1), Column(drawn[1], 0));
+        // The room is one colour on both sides of the border (row 30, away from its edges).
+        Assert.Equal(Column(drawn[0], Px - 10)[30], Column(drawn[1], 6)[30]);
+        Assert.All(asked, key => Assert.Equal(TilePalette.FlatZoom, key.Z));
     }
 
     [Fact]
-    public void A_file_that_isnt_an_image_gives_nothing()
+    public async Task Tiles_of_other_maps_are_drawn_as_tarkov_dev_serves_them()
     {
-        using var data = SKData.CreateCopy(new byte[] { 1, 2, 3 });
-        Assert.Null(TilePalette.Recolour(data));
-    }
-
-    [Fact]
-    public async Task The_Lab_s_tiles_are_recoloured_as_they_load_and_other_maps_tiles_are_not()
-    {
-        const string template = "https://assets.tarkov.dev/maps/test/base/{z}/{x}/{y}.png";
-        static MapDefinition Map(string key) => new()
-        {
-            Key = key, Transform = [1, 0, 1, 0], Bounds = new WorldBox(0, 0, 64, -64), TilePath = template, TileSize = 64, MinZoom = 0, MaxZoom = 0,
-        };
-        var bounds = new MapRect(0, 0, 64, 64);
-        var tile = QuarterTile();
-        async Task<SKColor> Floor(string key)
-        {
-            using var tiles = new MapTiles(Map(key), (_, _) => Task.FromResult<byte[]?>(tile));
-            await tiles.LoadAsync(template, bounds, bounds, 1);
-            var color = SKColors.Empty;
-            tiles.Draw(template, bounds, bounds, 1, (image, _, _) => color = Pixel(image, 48, 16));
-            return color;
-        }
-
-        // Both then go through the artwork's own treatment, as an SVG map's colours do.
-        static SKColor Treated(SKColor c)
-        {
-            using var surface = SKSurface.Create(new SKImageInfo(1, 1, SKColorType.Rgba8888, SKAlphaType.Premul));
-            using var paint = new SKPaint { Color = c, ColorFilter = ArtworkColors.Filter };
-            surface.Canvas.DrawRect(0, 0, 1, 1, paint);
-            using var image = surface.Snapshot();
-            return Pixel(image, 0, 0);
-        }
-
-        Assert.Equal(Treated(TilePalette.Floor), await Floor("the-lab"));
-        Assert.Equal(Treated(Grey(128)), await Floor("test"));
+        using var tiles = new MapTiles(Map("test"), (key, _) => Task.FromResult<byte[]?>(key.Y == 0 && key.X <= 1 ? Tile(key.X) : null));
+        var drawn = await Drawn(tiles, 2);     // zoom 3 for 64 px tiles
+        Assert.Equal(2, drawn.Count);
+        Assert.NotEqual(Column(drawn[0], Px - 10)[30], Column(drawn[1], 6)[30]);
     }
 }

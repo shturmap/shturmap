@@ -69,9 +69,15 @@ public sealed class MapTiles : IDisposable
         _capacity = Math.Max(16, capacity);
         _retryAfter = retryAfter ?? RetryAfter;
         _undecodable = undecodable;
+        _flat = TilePalette.AppliesTo(definition);
     }
 
     private readonly Action<TileKey>? _undecodable;
+    private readonly bool _flat;
+    // A flat map's floors (by layer template), each flattened whole once: its tiles' flat pictures by column and row.
+    private readonly Dictionary<string, Task<Dictionary<(int X, int Y), SKBitmap>>> _floors = new(StringComparer.Ordinal);
+    // The map's bounds in map units, as the view gives them: where a flat floor's tiles lie.
+    private MapRect _bounds;
 
     public MapDefinition Definition { get; }
 
@@ -89,9 +95,10 @@ public sealed class MapTiles : IDisposable
 
     public int TileSize => Definition.TileSize > 0 ? Definition.TileSize : 256;
 
-    private int MinZoom => (int)Math.Ceiling(Definition.MinZoom);
+    // A map drawn flat (TilePalette) is drawn from one zoom level at every scale.
+    private int MinZoom => _flat ? TilePalette.FlatZoom : (int)Math.Ceiling(Definition.MinZoom);
 
-    private int MaxZoom => (int)Math.Floor(Definition.MaxZoom);
+    private int MaxZoom => _flat ? TilePalette.FlatZoom : (int)Math.Floor(Definition.MaxZoom);
 
     /// <summary>How many decoded tiles are in memory now.</summary>
     public int Cached
@@ -128,6 +135,7 @@ public sealed class MapTiles : IDisposable
         var wanted = new HashSet<TileKey>();
         lock (_gate)
         {
+            _bounds = bounds;
             foreach (var (x, y) in TileGrid.Visible(view, bounds, TileSize, z))
             {
                 var key = new TileKey(template, z, x, y);
@@ -191,6 +199,7 @@ public sealed class MapTiles : IDisposable
         var wanted = new HashSet<TileKey>();
         lock (_gate)
         {
+            _bounds = bounds;
             foreach (var (x, y) in TileGrid.Visible(view, bounds, TileSize, z))
             {
                 var key = new TileKey(template, z, x, y);
@@ -281,23 +290,13 @@ public sealed class MapTiles : IDisposable
             await _slots.WaitAsync(ct);
             try
             {
-                var bytes = await _fetch(key, ct);
+                // Decoded here, off the drawing thread (an encoded image would decode on its first draw), with the
+                // artwork's colour treatment (ArtworkColors: receded, amber-like colours muted) applied once, so a
+                // frame only copies pixels. A flat map's tile is cut from its floor, flattened whole (TilePalette).
                 SKImage? image = null;
-                if (bytes is not null)
+                using var encoded = _flat ? await FlatTileAsync(key, ct) : await DecodedAsync(key, ct);
+                if (encoded is not null)
                 {
-                    // Decoded here, off the drawing thread (an encoded image would decode on its first draw), with the
-                    // artwork's colour treatment (ArtworkColors: receded, amber-like colours muted) applied once, so a
-                    // frame only copies pixels. A map flagged for it is first recoloured to the SVG maps' palette
-                    // (TilePalette), here too: once per tile, not in every frame.
-                    using var data = SKData.CreateCopy(bytes);
-                    using var encoded = TilePalette.AppliesTo(Definition) ? TilePalette.Recolour(data) : SKImage.FromEncodedData(data);
-                    if (encoded is null)
-                    {
-                        // A file that isn't an image (a download cut short) is a failure to try again, not a tile
-                        // tarkov.dev doesn't have: counted as missing, it left a hole there for the whole session.
-                        _undecodable?.Invoke(key);
-                        throw new InvalidDataException($"Tile {key.Z}/{key.X}/{key.Y} is not an image.");
-                    }
                     using var surface = SKSurface.Create(new SKImageInfo(encoded.Width, encoded.Height, SKColorType.Rgba8888, SKAlphaType.Premul));
                     using var paint = new SKPaint { ColorFilter = ArtworkColors.Filter };
                     surface.Canvas.Clear(SKColors.Transparent);
@@ -359,6 +358,107 @@ public sealed class MapTiles : IDisposable
             Changed?.Invoke();
     }
 
+    // The tile as tarkov.dev serves it, or null when it has none there.
+    private async Task<SKImage?> DecodedAsync(TileKey key, CancellationToken ct)
+    {
+        var bytes = await _fetch(key, ct);
+        if (bytes is null)
+            return null;
+        using var data = SKData.CreateCopy(bytes);
+        return SKImage.FromEncodedData(data) ?? throw Undecodable(key);
+    }
+
+    // A file that isn't an image (a download cut short) is a failure to try again, not a tile tarkov.dev doesn't have:
+    // counted as missing, it left a hole there for the whole session.
+    private InvalidDataException Undecodable(TileKey key)
+    {
+        _undecodable?.Invoke(key);
+        return new InvalidDataException($"Tile {key.Z}/{key.X}/{key.Y} is not an image.");
+    }
+
+    // A flat map's tile: its part of the floor, flattened whole. A floor that failed (a tile that couldn't be had) is
+    // built again when one of its tiles is asked for again.
+    private async Task<SKImage?> FlatTileAsync(TileKey key, CancellationToken ct)
+    {
+        Task<Dictionary<(int X, int Y), SKBitmap>> floor;
+        lock (_gate)
+        {
+            if (!_floors.TryGetValue(key.Template, out floor!) || floor.IsFaulted || floor.IsCanceled)
+            {
+                var bounds = _bounds;
+                _floors[key.Template] = floor = Task.Run(() => FlattenFloorAsync(key.Template, bounds, ct), ct);
+            }
+        }
+        var tiles = await floor;
+        return tiles.TryGetValue((key.X, key.Y), out var flat) ? SKImage.FromBitmap(flat) : null;
+    }
+
+    // Every tile of a floor at TilePalette.FlatZoom within the bounds, four downloads at a time, stitched, flattened
+    // (TilePalette.Flatten) and cut into tiles again: rooms span tiles, so only the whole floor gives each room one
+    // colour on both sides of a tile border. For The Lab: at most 48 tiles a floor (0.8–2 MB), a picture of 2048 px.
+    private async Task<Dictionary<(int X, int Y), SKBitmap>> FlattenFloorAsync(string template, MapRect bounds, CancellationToken ct)
+    {
+        var z = TilePalette.FlatZoom;
+        var keys = TileGrid.Visible(bounds, bounds, TileSize, z).Select(t => new TileKey(template, z, t.X, t.Y)).ToList();
+        var sources = new SKBitmap?[keys.Count];
+        try
+        {
+            using var downloads = new SemaphoreSlim(4);
+            await Task.WhenAll(keys.Select(async (key, k) =>
+            {
+                await downloads.WaitAsync(ct);
+                try
+                {
+                    if (await _fetch(key, ct) is { } bytes)
+                        sources[k] = SKBitmap.Decode(bytes) ?? throw Undecodable(key);
+                }
+                finally
+                {
+                    downloads.Release();
+                }
+            }));
+            var tiles = new Dictionary<(int X, int Y), SKBitmap>();
+            if (keys.Count == 0 || sources.All(b => b is null))
+                return tiles;
+            var size = sources.First(b => b is not null)!.Width;
+            int left = keys.Min(k => k.X), top = keys.Min(k => k.Y);
+            int columns = keys.Max(k => k.X) - left + 1, rows = keys.Max(k => k.Y) - top + 1;
+            using var mosaic = new SKBitmap(new SKImageInfo(columns * size, rows * size, SKColorType.Rgba8888, SKAlphaType.Premul));
+            using (var canvas = new SKCanvas(mosaic))
+            {
+                canvas.Clear(SKColors.Transparent);
+                for (var k = 0; k < keys.Count; k++)
+                {
+                    if (sources[k] is not { } source)
+                        continue;
+                    using var image = SKImage.FromBitmap(source);
+                    canvas.DrawImage(image, SKRect.Create((keys[k].X - left) * size, (keys[k].Y - top) * size, size, size));
+                }
+            }
+            using var flat = new SKBitmap(mosaic.Info);
+            flat.Pixels = TilePalette.Flatten(mosaic.Pixels, mosaic.Width, mosaic.Height);
+            using var flatImage = SKImage.FromBitmap(flat);
+            for (var k = 0; k < keys.Count; k++)
+            {
+                if (sources[k] is null)
+                    continue;
+                var tile = new SKBitmap(new SKImageInfo(size, size, SKColorType.Rgba8888, SKAlphaType.Premul));
+                using (var canvas = new SKCanvas(tile))
+                {
+                    canvas.Clear(SKColors.Transparent);
+                    canvas.DrawImage(flatImage, SKRect.Create((keys[k].X - left) * size, (keys[k].Y - top) * size, size, size), SKRect.Create(size, size));
+                }
+                tiles[(keys[k].X, keys[k].Y)] = tile;
+            }
+            return tiles;
+        }
+        finally
+        {
+            foreach (var source in sources)
+                source?.Dispose();
+        }
+    }
+
     public void Dispose()
     {
         _stop.Cancel();
@@ -368,6 +468,10 @@ public sealed class MapTiles : IDisposable
                 image.Dispose();
             _order.Clear();
             _images.Clear();
+            foreach (var floor in _floors.Values.Where(f => f.IsCompletedSuccessfully))
+                foreach (var tile in floor.Result.Values)
+                    tile.Dispose();
+            _floors.Clear();
         }
     }
 }

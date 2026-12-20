@@ -1149,7 +1149,7 @@ quoting it anywhere new.
   no code taken). Checked by eye on 2026-10-03: The Lab's extracts land in their rooms on its levels (the medical
   block's elevator room on Technical, the hangar's floor), its room names on their rooms on both floors, Labyrinth's
   and Icebreaker's loot spots on their decks and rooms. Like SVG artwork the renders recede, the colour treatment
-  baked into each tile when it is decoded (The Lab's first recoloured to the SVG maps' palette, owner, 2026-12-20: §4,
+  baked into each tile when it is decoded (The Lab's drawn flat in the SVG maps' palette first, owner, 2026-12-20: §4,
   "Map drawing"), so a frame only copies pixels (on the CPU, 16–45 ms a frame for The Lab,
   3–11 ms for Icebreaker and Labyrinth); they are clipped to maps.json's bounds (Labyrinth's render runs on with a
   border line and an opaque background). The Icebreaker render is stretched 1.75× along one axis, so these maps keep
@@ -4254,23 +4254,34 @@ spawns below).
   view (*Room for labels on the right*); a change redraws at once. At 150 % the symbols keep their places, a little
   more crowded.
 
-- **Tile maps in the SVG maps' colours** (owner, 2026-12-20). The Lab keeps tarkov.dev's tile render (`labs_v4`: 1st,
-  2nd and technical), so its geometry and placement stay tarkov.dev's exactly, and each tile is recoloured as it is
-  decoded to the community SVG maps' palette, so the Lab reads like the other maps. The svg-maps repository's
-  `Labs.svg` stays unused (§3, "Maps without SVG artwork": out of date, Parking and the sewage branch missing). The rule
-  (`TilePalette`) is fixed and runs on whatever tiles tarkov.dev serves; nothing is painted by hand:
-  - each pixel is taken from the mean colour of the 5 × 5 tile pixels around it (those with alpha): the render's grime
-    and scattered props speckled otherwise, where the SVG maps are flat;
-  - its Rec. 709 luma runs through four stops, `.building` #1a2632 at 32 and below, `.locked` #37414c at 76, `.floor`
-    #70777f at 128 and `.cement` #c6c2c2 at 184 and above, blended straight between two stops (hard bands broke the
-    floors into patches);
-  - its chroma (largest channel less smallest) blends that toward its hue's colour from 20 to 44: blue `.water`
-    #4a6b96, green `.trees` #144043, red `.wood` #593700. Transparent pixels stay so.
+- **Tile maps in the SVG maps' colours** (owner, 2026-12-20; drawn flat, owner, 2026-12-20, L2, after a recolour
+  alone still showed the render's furniture and texture). The Lab keeps tarkov.dev's tile render (`labs_v4`: 1st, 2nd
+  and technical), so its geometry and placement stay tarkov.dev's exactly, but each floor is drawn as the community SVG
+  maps draw theirs: every area one flat colour of their palette, walls and room edges dark, furniture and texture gone.
+  The svg-maps repository's `Labs.svg` stays unused (§3, "Maps without SVG artwork": out of date, Parking and the
+  sewage branch missing). The rule (`TilePalette`) is fixed, runs on whatever tiles tarkov.dev serves, and nothing is
+  painted by hand. On the floor's 3 × 3 pixel means at zoom 3 (0.15 m a pixel):
+  1. each pixel's class by its Rec. 709 luma: `.building` #1a2632 below 54, `.locked` #37414c below 102, `.floor`
+     #70777f below 156, `.cement` #c6c2c2 above; from a chroma (largest channel less smallest) of 32 its hue's
+     instead: blue `.water` #4a6b96, green `.trees` #144043, red `.wood` #593700;
+  2. walls: dark pixels (luma below 60) in a straight run of 20 px or more one way and at most 3 px the other, and the
+     dark pixels of long runs where two walls meet;
+  3. furniture goes: each pixel takes the class most pixels within 12 px across it have, then down it, twice; dark
+     pixels don't vote, and walls and the outside end the count, so a colour reaches another room only through a
+     doorway;
+  4. areas under 144 px (slivers along walls) take the class they border most; then, twice, areas under 3000 px
+     (68 m²) do too unless walls are most of their border, so a closet keeps its colour;
+  5. walls, and an area's edge where it meets a darker class or the outside, in `.building`, one pixel.
   The colours are `style_common.css`'s at commit c61a7eec7e62 of the-hideout/tarkov-dev-svg-maps, read once, neither
-  shipped nor downloaded. The artwork then recedes as on every map ("Visual language", *Map artwork recedes*). The tiles
-  stay in the shared cache as tarkov.dev serves them: recolouring as a tile is decoded costs once per tile, at draw time
-  it would cost every frame. Which maps take it is a list (`TilePalette.Maps`: The Lab); Labyrinth and Icebreaker keep
-  the render's colours. The credit stays tarkov.dev's.
+  shipped nor downloaded. A room spans tiles, so a floor is flattened whole, never tile by tile (its colour would
+  change at the tile borders): `MapTiles` downloads every tile of the floor at zoom 3 (at most 48 requests a floor,
+  0.8–2.1 MB, through the same month-long cache), stitches them (2048 px square), flattens the picture (0.3–0.6 s on
+  the PC, once a floor and session, in the background; about 12 MB of tiles kept a floor) and cuts it into tiles
+  again, which are drawn at every scale: a flat picture gains nothing from finer tiles, and the finer levels are no
+  longer downloaded. The artwork then recedes as on every map ("Visual language", *Map artwork recedes*). The tiles
+  stay in the shared cache as tarkov.dev serves them. Which maps are drawn flat is a list (`TilePalette.Maps`: The
+  Lab); Labyrinth and Icebreaker keep the render. The credit stays tarkov.dev's. The main working area's dense
+  equipment still leaves darker patches on its floor: they are larger than an area the rule merges.
 
 - **Four levels, the rule for every symbol.** A reader takes in the map in order of importance; each level differs
   from the next in size, contrast or colour, and there are few things at the top.

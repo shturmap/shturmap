@@ -4,131 +4,316 @@ using Shturmap.Core.Maps;
 namespace Shturmap.Map;
 
 /// <summary>
-/// Recolours a tile render to the palette of the community SVG maps, so a map tarkov.dev publishes only as tiles looks
-/// like the maps drawn from SVG (owner, 2026-12-20; docs/DESIGN.md §4, "Map drawing", *Tile maps in the SVG maps'
-/// colours*). Only each pixel's colour changes, by a fixed rule of its lightness and hue, so the geometry and placement
-/// stay tarkov.dev's exactly, whatever tiles it serves. Applied once per tile as it is decoded (<see cref="MapTiles"/>),
-/// before the artwork's own treatment (<see cref="ArtworkColors"/>), as an SVG map's colours go through it.
+/// Redraws a floor of a tile render in the manner of the community SVG maps, so a map tarkov.dev publishes only as
+/// tiles looks like the maps drawn from SVG (owner, 2026-12-20; docs/DESIGN.md §4, "Map drawing", *Tile maps in the
+/// SVG maps' colours*): each area one flat colour of their palette, walls and room edges dark, furniture and texture
+/// gone. A fixed rule on the pixels of whatever tiles tarkov.dev serves, so the geometry and placement stay its own.
+/// It runs once per floor on the whole floor at <see cref="FlatZoom"/>, stitched (<see cref="MapTiles"/>): rooms span
+/// tiles, and a room's colour decided tile by tile would change at the tile borders.
 /// </summary>
 public static class TilePalette
 {
-    /// <summary>The maps (<see cref="MapDefinition.Key"/>) whose tiles are recoloured; others keep the render's colours.</summary>
+    /// <summary>The maps (<see cref="MapDefinition.Key"/>) drawn flat; others keep the render as it is.</summary>
     public static IReadOnlySet<string> Maps { get; } = new HashSet<string>(StringComparer.Ordinal) { "the-lab" };
 
     public static bool AppliesTo(MapDefinition definition) => Maps.Contains(definition.Key);
 
+    /// <summary>
+    /// The one zoom level a flat map is drawn from, at every scale: The Lab's 256 px tiles are 0.15 m a pixel there,
+    /// fine enough for its walls; a flat picture gains nothing from finer tiles. Its whole floor is 48 tiles at most.
+    /// </summary>
+    public const int FlatZoom = 3;
+
     // The palette: fills of style_common.css in github.com/the-hideout/tarkov-dev-svg-maps at commit c61a7eec7e62
     // (2024-01-30), by class. Read once; the file isn't shipped or downloaded.
 
-    /// <summary><c>.building</c>: walls and the darkest parts.</summary>
+    /// <summary><c>.building</c>: walls and room edges.</summary>
     public static readonly SKColor Building = new(0x1a, 0x26, 0x32);
 
-    /// <summary><c>.locked</c>: dark floors (corridors, carpets, the technical level's concrete).</summary>
+    /// <summary><c>.locked</c>: dark floors (corridors, the technical level's concrete).</summary>
     public static readonly SKColor Locked = new(0x37, 0x41, 0x4c);
 
     /// <summary><c>.floor</c>: the rooms' floors.</summary>
     public static readonly SKColor Floor = new(0x70, 0x77, 0x7f);
 
-    /// <summary><c>.cement</c>: the lightest parts.</summary>
+    /// <summary><c>.cement</c>: light floors.</summary>
     public static readonly SKColor Cement = new(0xc6, 0xc2, 0xc2);
 
-    /// <summary><c>.water</c>: blues.</summary>
+    /// <summary><c>.water</c>: blue floors.</summary>
     public static readonly SKColor Water = new(0x4a, 0x6b, 0x96);
 
-    /// <summary><c>.trees</c>: greens (the plants).</summary>
+    /// <summary><c>.trees</c>: green (planted) areas.</summary>
     public static readonly SKColor Trees = new(0x14, 0x40, 0x43);
 
-    /// <summary><c>.wood</c>: browns, oranges and reds.</summary>
+    /// <summary><c>.wood</c>: brown, orange and red floors.</summary>
     public static readonly SKColor Wood = new(0x59, 0x37, 0x00);
 
-    // The lightness stops, on the pixel's Rec. 709 luma (0–255): Building at WallAt and below, Locked at DarkFloorAt,
-    // Floor at FloorAt, Cement at CementAt and above, and between two stops a straight blend of their colours, so a
-    // texture doesn't break into patches of one colour and the next. Picked from the Lab's tiles: their walls and
-    // shadows lie below 50, the dark floors around 64–96, the rooms' floors around 112–144, light props above 160.
-    public const float WallAt = 32;
-    public const float DarkFloorAt = 76;
-    public const float FloorAt = 128;
-    public const float CementAt = 184;
+    // The classes a pixel can take; 0 is outside the render (transparent).
+    private const byte Outside = 0, Dark = 1, LockedClass = 2, FloorClass = 3, CementClass = 4, WaterClass = 5, TreesClass = 6, WoodClass = 7;
 
-    // The hue bands, on the pixel's chroma (its largest channel less its smallest, 0–255): grey (the lightness stops'
-    // colour) up to GreyChroma, the hue's colour from FullChroma, blended between. The hue is the largest channel:
-    // blue Water, green Trees, red Wood.
-    public const float GreyChroma = 20;
-    public const float FullChroma = 44;
+    private static readonly SKColor[] ClassColors = [SKColors.Transparent, Building, Locked, Floor, Cement, Water, Trees, Wood];
 
-    /// <summary>The palette colour of one pixel of a tile (unpremultiplied); its alpha stays.</summary>
-    public static SKColor Map(SKColor c)
+    // 1. Each pixel's class, from the mean colour of the 3 × 3 pixels around it: by its Rec. 709 luma (0–255), dark
+    //    below DarkBelow, Locked below LockedBelow, Floor below FloorBelow, Cement above; a chroma (largest channel less
+    //    smallest) from HueChroma on makes it its hue's class instead (blue Water, green Trees, red Wood). Picked from
+    //    the Lab's tiles: walls and shadows lie below 50, the dark floors around 64–96, the rooms' floors 112–144.
+    public const float DarkBelow = 54;
+    public const float LockedBelow = 102;
+    public const float FloorBelow = 156;
+    public const float HueChroma = 32;
+
+    // 2. Furniture goes: each pixel takes the class most of the pixels within MajorityRadius across it have, then the
+    //    same down it, MajorityPasses times; dark pixels don't vote (furniture and shadows aren't floor), and walls
+    //    (step 3) and the outside end the count, so a room's colour doesn't reach through its walls into the next
+    //    room: only round a wall's end, through a doorway. 12 px is 1.8 m at FlatZoom.
+    public const int MajorityRadius = 12;
+    public const int MajorityPasses = 2;
+
+    // 3. Walls: dark pixels (luma below WallLuma) in a straight run of at least WallRun pixels across or down that is at
+    //    most WallThickness thick the other way, as the render's walls are (3 m and 0.45 m at FlatZoom), and where
+    //    walls meet, the dark pixels of long runs next to them. Cables and dark furniture are curved or thick, and go
+    //    with step 2.
+    public const float WallLuma = 60;
+    public const int WallRun = 20;
+    public const int WallThickness = 3;
+
+    // 4. Areas of one class smaller than MinSliver pixels (3.2 m² at FlatZoom: slivers step 2 leaves along walls, its
+    //    window reaching past them) take the class they border most. Then, twice, areas smaller than MinRegion pixels
+    //    (68 m²) do too, unless walls make up most of their border: a closet keeps its own colour.
+    public const int MinSliver = 144;
+    public const int MinRegion = 3000;
+
+    // 5. Walls, and the edge of an area where it meets a darker class or the outside, are drawn in Building, one pixel.
+
+    /// <summary>The class colour a single colour takes in step 1 (unpremultiplied); transparent stays transparent.</summary>
+    public static SKColor Classify(SKColor c) => c.Alpha < 128 ? SKColors.Transparent : ClassColors[ClassOf(c.Red, c.Green, c.Blue)];
+
+    private static byte ClassOf(float r, float g, float b)
     {
-        if (c.Alpha == 0)
-            return c;
-        float r = c.Red, g = c.Green, b = c.Blue;
-        var luma = 0.2126f * r + 0.7152f * g + 0.0722f * b;
-        var grey = luma < DarkFloorAt ? Mix(Building, Locked, Between(luma, WallAt, DarkFloorAt))
-            : luma < FloorAt ? Mix(Locked, Floor, Between(luma, DarkFloorAt, FloorAt))
-            : Mix(Floor, Cement, Between(luma, FloorAt, CementAt));
         var chroma = Math.Max(r, Math.Max(g, b)) - Math.Min(r, Math.Min(g, b));
-        var hue = b >= r && b >= g ? Water : g >= r ? Trees : Wood;
-        var mixed = Mix(grey, hue, Math.Clamp((chroma - GreyChroma) / (FullChroma - GreyChroma), 0, 1));
-        return mixed.WithAlpha(c.Alpha);
+        if (chroma >= HueChroma)
+            return b >= r && b >= g ? WaterClass : g >= r ? TreesClass : WoodClass;
+        var luma = Luma(r, g, b);
+        return luma < DarkBelow ? Dark : luma < LockedBelow ? LockedClass : luma < FloorBelow ? FloorClass : CementClass;
     }
 
-    // Each pixel is mapped from the mean colour of the pixels around it, SmoothRadius either way (the render's own
-    // pixels, those with any alpha): the render's fine texture (grime, cables, scattered props) would otherwise
-    // speckle in the palette's colours, where the SVG maps are flat.
-    public const int SmoothRadius = 2;
+    private static float Luma(float r, float g, float b) => 0.2126f * r + 0.7152f * g + 0.0722f * b;
 
-    /// <summary>Decodes a tile and recolours it (<see cref="Map"/> of each pixel's surroundings); null when the file
-    /// isn't an image.</summary>
-    public static SKImage? Recolour(SKData encoded)
+    /// <summary>
+    /// A whole floor, flattened (steps 1 to 5 above): unpremultiplied pixels in, row by row, the same size out.
+    /// Pixels with alpha below 128 are outside the render and come out transparent.
+    /// </summary>
+    public static SKColor[] Flatten(SKColor[] pixels, int width, int height)
     {
-        using var bitmap = SKBitmap.Decode(encoded);
-        if (bitmap is null)
-            return null;
-        var pixels = bitmap.Pixels;
-        int w = bitmap.Width, h = bitmap.Height, stride = w + 1;
-        // Summed-area tables of red, green, blue and the count of pixels with alpha.
-        var sums = new long[4][];
-        for (var k = 0; k < 4; k++)
-            sums[k] = new long[stride * (h + 1)];
+        int w = width, h = height, n = w * h;
+        var cls = new byte[n];
         for (var y = 0; y < h; y++)
         {
             for (var x = 0; x < w; x++)
             {
-                var c = pixels[y * w + x];
-                var on = c.Alpha > 0;
-                long[] add = [on ? c.Red : 0, on ? c.Green : 0, on ? c.Blue : 0, on ? 1 : 0];
-                var at = (y + 1) * stride + x + 1;
-                for (var k = 0; k < 4; k++)
-                    sums[k][at] = add[k] + sums[k][at - 1] + sums[k][at - stride] - sums[k][at - stride - 1];
+                if (pixels[y * w + x].Alpha < 128)
+                    continue;
+                float r = 0, g = 0, b = 0;
+                var k = 0;
+                for (var yy = Math.Max(0, y - 1); yy <= Math.Min(h - 1, y + 1); yy++)
+                {
+                    for (var xx = Math.Max(0, x - 1); xx <= Math.Min(w - 1, x + 1); xx++)
+                    {
+                        var c = pixels[yy * w + xx];
+                        if (c.Alpha < 128)
+                            continue;
+                        r += c.Red;
+                        g += c.Green;
+                        b += c.Blue;
+                        k++;
+                    }
+                }
+                cls[y * w + x] = ClassOf(r / k, g / k, b / k);
             }
         }
-        var mapped = new SKColor[pixels.Length];
+        var walls = Walls(pixels, w, h);
+        for (var pass = 0; pass < MajorityPasses; pass++)
+        {
+            cls = Majority(cls, walls, w, h, across: true);
+            cls = Majority(cls, walls, w, h, across: false);
+        }
+        Absorb(cls, walls, w, h, MinSliver, keepWalled: false);
+        for (var pass = 0; pass < 2; pass++)
+            Absorb(cls, walls, w, h, MinRegion, keepWalled: true);
+
+        var result = new SKColor[n];
         for (var y = 0; y < h; y++)
         {
             for (var x = 0; x < w; x++)
             {
-                var c = pixels[y * w + x];
-                if (c.Alpha == 0)
+                var i = y * w + x;
+                var c = cls[i];
+                if (c == Outside)
+                    continue;
+                var edge = walls[i]
+                           || (x + 1 < w && Darker(cls[i + 1], c)) || (x > 0 && Darker(cls[i - 1], c))
+                           || (y + 1 < h && Darker(cls[i + w], c)) || (y > 0 && Darker(cls[i - w], c))
+                           || x == 0 || y == 0 || x == w - 1 || y == h - 1;
+                result[i] = edge ? Building : ClassColors[c];
+            }
+        }
+        return result;
+    }
+
+    // The neighbour's area meets this one at an edge drawn on this side: outside, or a class later in the list (so an
+    // edge between two areas is one pixel, on one side).
+    private static bool Darker(byte neighbour, byte self) => neighbour == Outside || (neighbour != self && neighbour > self);
+
+    // Step 2 along each row (across) or each column: the votes of the line's pixels within MajorityRadius, counted
+    // only up to a wall or the outside.
+    private static byte[] Majority(byte[] cls, bool[] walls, int w, int h, bool across)
+    {
+        var result = (byte[])cls.Clone();
+        int lines = across ? h : w, length = across ? w : h;
+        var prefix = new int[WoodClass + 1, length + 1];
+        for (var line = 0; line < lines; line++)
+        {
+            int At(int k) => across ? line * w + k : k * w + line;
+            bool Barrier(int k) => walls[At(k)] || cls[At(k)] == Outside;
+            for (var k = 0; k < length; k++)
+            {
+                var c = Barrier(k) ? Outside : cls[At(k)];
+                for (var v = LockedClass; v <= WoodClass; v++)
+                    prefix[v, k + 1] = prefix[v, k] + (c == v ? 1 : 0);
+            }
+            for (var k = 0; k < length;)
+            {
+                if (Barrier(k))
                 {
-                    mapped[y * w + x] = c;
+                    k++;
                     continue;
                 }
-                int x0 = Math.Max(0, x - SmoothRadius), x1 = Math.Min(w, x + SmoothRadius + 1);
-                int y0 = Math.Max(0, y - SmoothRadius), y1 = Math.Min(h, y + SmoothRadius + 1);
-                long Box(long[] s) => s[y1 * stride + x1] - s[y0 * stride + x1] - s[y1 * stride + x0] + s[y0 * stride + x0];
-                var n = Box(sums[3]);
-                var mean = new SKColor((byte)(Box(sums[0]) / n), (byte)(Box(sums[1]) / n), (byte)(Box(sums[2]) / n), c.Alpha);
-                mapped[y * w + x] = Map(mean);
+                var start = k;
+                while (k < length && !Barrier(k))
+                    k++;
+                // A stretch between barriers: [start, k).
+                for (var p = start; p < k; p++)
+                {
+                    int from = Math.Max(start, p - MajorityRadius), to = Math.Min(k, p + MajorityRadius + 1), best = 0;
+                    for (var v = LockedClass; v <= WoodClass; v++)
+                    {
+                        var count = prefix[v, to] - prefix[v, from];
+                        if (count > best)
+                        {
+                            best = count;
+                            result[At(p)] = v;
+                        }
+                    }
+                }
             }
         }
-        bitmap.Pixels = mapped;
-        return SKImage.FromBitmap(bitmap);
+        return result;
     }
 
-    private static float Between(float luma, float from, float to) => Math.Clamp((luma - from) / (to - from), 0, 1);
+    private static bool[] Walls(SKColor[] pixels, int w, int h)
+    {
+        int n = w * h;
+        var dark = new bool[n];
+        for (var i = 0; i < n; i++)
+            dark[i] = pixels[i].Alpha >= 128 && Luma(pixels[i].Red, pixels[i].Green, pixels[i].Blue) < WallLuma;
+        // The length of the dark run each pixel is in, across and down.
+        var across = new ushort[n];
+        var down = new ushort[n];
+        for (var y = 0; y < h; y++)
+        {
+            for (var x = 0; x < w;)
+            {
+                if (!dark[y * w + x]) { x++; continue; }
+                var start = x;
+                while (x < w && dark[y * w + x])
+                    x++;
+                for (var k = start; k < x; k++)
+                    across[y * w + k] = (ushort)Math.Min(x - start, ushort.MaxValue);
+            }
+        }
+        for (var x = 0; x < w; x++)
+        {
+            for (var y = 0; y < h;)
+            {
+                if (!dark[y * w + x]) { y++; continue; }
+                var start = y;
+                while (y < h && dark[y * w + x])
+                    y++;
+                for (var k = start; k < y; k++)
+                    down[k * w + x] = (ushort)Math.Min(y - start, ushort.MaxValue);
+            }
+        }
+        var walls = new bool[n];
+        for (var i = 0; i < n; i++)
+            walls[i] = dark[i] && ((across[i] >= WallRun && down[i] <= WallThickness) || (down[i] >= WallRun && across[i] <= WallThickness));
+        // Where two walls meet, the corner is in two long runs and thin in neither: dark pixels of a long run next to a
+        // wall join it, WallThickness rounds.
+        for (var round = 0; round < WallThickness; round++)
+        {
+            var grown = (bool[])walls.Clone();
+            for (var i = 0; i < n; i++)
+            {
+                if (walls[i] || !dark[i] || (across[i] < WallRun && down[i] < WallRun))
+                    continue;
+                int x = i % w, y = i / w;
+                grown[i] = (x > 0 && walls[i - 1]) || (x + 1 < w && walls[i + 1]) || (y > 0 && walls[i - w]) || (y + 1 < h && walls[i + w]);
+            }
+            walls = grown;
+        }
+        return walls;
+    }
 
-    private static SKColor Mix(SKColor from, SKColor to, float t) => t <= 0 ? from : t >= 1 ? to : new SKColor(
-        (byte)Math.Round(from.Red + (to.Red - from.Red) * t),
-        (byte)Math.Round(from.Green + (to.Green - from.Green) * t),
-        (byte)Math.Round(from.Blue + (to.Blue - from.Blue) * t));
+    private static void Absorb(byte[] cls, bool[] walls, int w, int h, int below, bool keepWalled)
+    {
+        var n = w * h;
+        var seen = new bool[n];
+        var queue = new int[n];
+        var border = new int[8];
+        for (var start = 0; start < n; start++)
+        {
+            if (cls[start] < LockedClass || walls[start] || seen[start])
+                continue;
+            var c = cls[start];
+            int head = 0, tail = 0, wallBorder = 0;
+            Array.Clear(border);
+            queue[tail++] = start;
+            seen[start] = true;
+            while (head < tail)
+            {
+                var i = queue[head++];
+                int x = i % w, y = i / w;
+                for (var d = 0; d < 4; d++)
+                {
+                    int xx = x + (d == 0 ? 1 : d == 1 ? -1 : 0), yy = y + (d == 2 ? 1 : d == 3 ? -1 : 0);
+                    if (xx < 0 || yy < 0 || xx >= w || yy >= h)
+                        continue;
+                    var j = yy * w + xx;
+                    if (walls[j])
+                        wallBorder++;
+                    else if (cls[j] == c && !seen[j])
+                    {
+                        seen[j] = true;
+                        queue[tail++] = j;
+                    }
+                    else if (cls[j] != c)
+                        border[cls[j]]++;
+                }
+            }
+            if (tail >= below)
+                continue;
+            int others = 0, mostCount = 0;
+            byte most = Outside;
+            for (var k = LockedClass; k <= WoodClass; k++)
+            {
+                others += border[k];
+                if (border[k] > mostCount)
+                    (most, mostCount) = (k, border[k]);
+            }
+            // Walled in (a closet), or nothing to merge with: it keeps its colour.
+            if (most < LockedClass || (keepWalled && wallBorder >= others))
+                continue;
+            for (var k = 0; k < tail; k++)
+                cls[queue[k]] = most;
+        }
+    }
 }
