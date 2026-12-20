@@ -1149,7 +1149,8 @@ quoting it anywhere new.
   no code taken). Checked by eye on 2026-10-03: The Lab's extracts land in their rooms on its levels (the medical
   block's elevator room on Technical, the hangar's floor), its room names on their rooms on both floors, Labyrinth's
   and Icebreaker's loot spots on their decks and rooms. Like SVG artwork the renders recede, the colour treatment
-  baked into each tile when it is decoded, so a frame only copies pixels (on the CPU, 16–45 ms a frame for The Lab,
+  baked into each tile when it is decoded (The Lab's first recoloured to the SVG maps' palette, owner, 2026-12-20: §4,
+  "Map drawing"), so a frame only copies pixels (on the CPU, 16–45 ms a frame for The Lab,
   3–11 ms for Icebreaker and Labyrinth); they are clipped to maps.json's bounds (Labyrinth's render runs on with a
   border line and an opaque background). The Icebreaker render is stretched 1.75× along one axis, so these maps keep
   tarkov.dev's transform (`MapProjection.For`). The svg-maps repository's `Labs.svg` (Shebuka, CC BY-NC-SA 4.0, last
@@ -4252,6 +4253,24 @@ spawns below).
   (*Labels by priority*) and a framing's label room share the factor, and so does the label room's cap, a fifth of the
   view (*Room for labels on the right*); a change redraws at once. At 150 % the symbols keep their places, a little
   more crowded.
+
+- **Tile maps in the SVG maps' colours** (owner, 2026-12-20). The Lab keeps tarkov.dev's tile render (`labs_v4`: 1st,
+  2nd and technical), so its geometry and placement stay tarkov.dev's exactly, and each tile is recoloured as it is
+  decoded to the community SVG maps' palette, so the Lab reads like the other maps. The svg-maps repository's
+  `Labs.svg` stays unused (§3, "Maps without SVG artwork": out of date, Parking and the sewage branch missing). The rule
+  (`TilePalette`) is fixed and runs on whatever tiles tarkov.dev serves; nothing is painted by hand:
+  - each pixel is taken from the mean colour of the 5 × 5 tile pixels around it (those with alpha): the render's grime
+    and scattered props speckled otherwise, where the SVG maps are flat;
+  - its Rec. 709 luma runs through four stops, `.building` #1a2632 at 32 and below, `.locked` #37414c at 76, `.floor`
+    #70777f at 128 and `.cement` #c6c2c2 at 184 and above, blended straight between two stops (hard bands broke the
+    floors into patches);
+  - its chroma (largest channel less smallest) blends that toward its hue's colour from 20 to 44: blue `.water`
+    #4a6b96, green `.trees` #144043, red `.wood` #593700. Transparent pixels stay so.
+  The colours are `style_common.css`'s at commit c61a7eec7e62 of the-hideout/tarkov-dev-svg-maps, read once, neither
+  shipped nor downloaded. The artwork then recedes as on every map ("Visual language", *Map artwork recedes*). The tiles
+  stay in the shared cache as tarkov.dev serves them: recolouring as a tile is decoded costs once per tile, at draw time
+  it would cost every frame. Which maps take it is a list (`TilePalette.Maps`: The Lab); Labyrinth and Icebreaker keep
+  the render's colours. The credit stays tarkov.dev's.
 
 - **Four levels, the rule for every symbol.** A reader takes in the map in order of importance; each level differs
   from the next in size, contrast or colour, and there are few things at the top.

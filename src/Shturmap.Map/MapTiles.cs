@@ -287,9 +287,10 @@ public sealed class MapTiles : IDisposable
                 {
                     // Decoded here, off the drawing thread (an encoded image would decode on its first draw), with the
                     // artwork's colour treatment (ArtworkColors: receded, amber-like colours muted) applied once, so a
-                    // frame only copies pixels.
+                    // frame only copies pixels. A map flagged for it is first recoloured to the SVG maps' palette
+                    // (TilePalette), here too: once per tile, not in every frame.
                     using var data = SKData.CreateCopy(bytes);
-                    using var encoded = SKImage.FromEncodedData(data);
+                    using var encoded = TilePalette.AppliesTo(Definition) ? TilePalette.Recolour(data) : SKImage.FromEncodedData(data);
                     if (encoded is null)
                     {
                         // A file that isn't an image (a download cut short) is a failure to try again, not a tile
