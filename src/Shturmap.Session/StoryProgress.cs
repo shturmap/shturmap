@@ -82,7 +82,8 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
 
     public string? Words(GameData data, ApiTask task, string objectiveId) =>
         task.Story?.Chapter is not null && QuestFacts.Of(data).ChapterOf.GetValueOrDefault(task.Id) is { } chapter
-            && Of(chapter).Record?.ObjectiveWords.GetValueOrDefault(objectiveId) is { } words && !string.IsNullOrWhiteSpace(words) ? words : null;
+            && Of(chapter).Record?.ObjectiveWords.GetValueOrDefault(objectiveId) is { } words
+            && StoryChapterReader.CleanObjectiveWords(words) is { Length: > 0 } clean ? clean : null;
 
     public string Name(GameData data, ApiTask task)
     {

@@ -550,18 +550,12 @@ public static class Planning
         foreach (var q in section)
         {
             var group = QuestEffort.Of(q).Group;
-            var words = "";
-            if (story is not null && data.Tasks.GetValueOrDefault(q.Quest.Id) is { } task
-                && q.Objectives.Any(o => story.Words(data, task, o.Id) is not null))
-                words = string.Join(" · ", q.Objectives.Select(o =>
-                {
-                    var objective = task.Objectives!.First(x => x.Id == o.Id);
-                    return story.Words(data, task, o.Id) ?? (string.IsNullOrWhiteSpace(objective.Description)
-                        ? QuestCards.Words(data, task, objective) : objective.Description);
-                }));
+            // A story title already carries its read objective; leave its second line empty.
+            var ownWords = story is not null && data.Tasks.GetValueOrDefault(q.Quest.Id) is { } task
+                && (task.Objectives ?? []).Any(o => story.Words(data, task, o.Id) is not null);
             rows.Add(QuestView(data, q.Quest, story) with
             {
-                Synopsis = words.Length > 0 ? words : Synopsis(data, q, map)?.Text ?? "",
+                Synopsis = ownWords ? "" : Synopsis(data, q, map)?.Text ?? "",
                 Group = group,
                 StartsGroup = rows.Count > 0 && rows[^1].Group != group,
                 Note = progress ? ProgressNote(q) : "",

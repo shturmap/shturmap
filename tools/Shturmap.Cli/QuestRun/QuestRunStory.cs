@@ -40,11 +40,18 @@ internal static partial class QuestRunStory
     private sealed record Line(int Index, string? Type, IReadOnlyList<string> Maps, WikiObjectiveLine Text, int? Count, bool Fir);
 
     /// <summary>An objective's maps: its condition's own; else its place's map in the game's files; else, for an
-    /// objective done on a map, its step's map.</summary>
-    public static List<string> MapsOf(SptObjective o, JsonObject? place) =>
-        o.Maps.Count > 0 ? [.. o.Maps]
-        : place?["map"]?.GetValue<string>() is { } map ? [map]
-        : o.Location is { } location && o.Type is "visit" or "plantItem" or "shoot" or "extract" ? [location] : [];
+    /// objective done on a map, its step's map; else the maps of its named zone volumes.</summary>
+    public static List<string> MapsOf(SptObjective o, JsonObject? place, IReadOnlyDictionary<string, List<GameZone>>? zones = null)
+    {
+        if (o.Maps.Count > 0)
+            return [.. o.Maps];
+        if (place?["map"]?.GetValue<string>() is { } map)
+            return [map];
+        if (o.Location is { } location && o.Type is "visit" or "plantItem" or "shoot" or "extract")
+            return [location];
+        var named = o.Zones.SelectMany(z => zones?.GetValueOrDefault(z) ?? []).Select(z => z.Map).Distinct().Order(StringComparer.Ordinal).ToList();
+        return o.Location is { } on && named.Contains(on) ? [on] : named;
+    }
 
     /// <summary>The wiki's verbs for the objective types SPT's conditions map to.</summary>
     internal static string? Verb(string plain)
@@ -141,7 +148,7 @@ internal static partial class QuestRunStory
             var objectives = chapter.Steps.Select(s => story.Steps[s]).SelectMany(s => s.Objectives.Select(o =>
             {
                 var place = places[o.Id] = PlaceOf(o, zones);
-                return (Step: s, O: o with { Maps = MapsOf(o, place) });
+                return (Step: s, O: o with { Maps = MapsOf(o, place, zones) });
             })).ToList();
             conditions += objectives.Count(x => x.O.Type == "condition");
             var typed = objectives.Where(x => x.O.Type != "condition").ToList();
@@ -186,12 +193,6 @@ internal static partial class QuestRunStory
                 var ls = group.ToList();
                 var os = textOf[ls[0].Index];
                 byText += ls.Count;
-                if (os.All(i => objectiveOf[i].Type == "condition"))
-                {
-                    // Words of an objective Shturmap shows without progress (talking to a trader): not compared.
-                    used.UnionWith(ls.Select(l => l.Index));
-                    continue;
-                }
                 if (os.Count == 1)
                 {
                     // Lines repeating one objective's words are its words; the one with its count is compared.
@@ -319,7 +320,7 @@ internal static partial class QuestRunStory
                 }
             }
             var index = 0;
-            foreach (var (step, o) in typed)
+            foreach (var (step, o) in objectives.Where(x => x.O.Type != "condition" || matchOf.ContainsKey(x.O.Id)))
             {
                 matchOf.TryGetValue(o.Id, out var line);
                 if (line is not null)
@@ -328,6 +329,10 @@ internal static partial class QuestRunStory
                 // A line matched by its words repeats the objective's text, so it has the objective's type, whatever its verb.
                 var wikiType = line is null ? null : textOf.ContainsKey(line.Index) ? o.Type : line.Type;
                 facts.Add(Make(chapter, page, step.Id, Objective, o.Id, index, JsonValue.Create(o.Type), wikiType is null ? null : JsonValue.Create(wikiType), true, at));
+                if (o.Maps.Count > 0 || line is { Maps.Count: > 0 })
+                    facts.Add(Make(chapter, page, step.Id, Maps, o.Id, index, Set(o.Maps),
+                        line is { Maps.Count: > 0 } ? Set(line.Maps) : null, line is { Maps.Count: > 0 }, at,
+                        equivalent: line is not null && SameMaps(o.Maps, cat).SetEquals(line.Maps)));
                 // Only a line matched by its items or maps is compared: one matched by its count alone says nothing more.
                 var compared = line is not null && byItems.Contains(o.Id);
                 if (compared && o.Count is { } count)
@@ -415,7 +420,7 @@ internal static partial class QuestRunStory
             }
             if (page is not null)
             {
-                var sptMaps = new JsonArray([.. SameMaps(typed.SelectMany(x => x.O.Maps), cat).Order(StringComparer.Ordinal).Select(m => (JsonNode)m)]);
+                var sptMaps = new JsonArray([.. SameMaps(objectives.SelectMany(x => x.O.Maps), cat).Order(StringComparer.Ordinal).Select(m => (JsonNode)m)]);
                 var wikiMaps = new JsonArray([.. lines.SelectMany(l => l.Maps).Distinct().Order(StringComparer.Ordinal).Select(m => (JsonNode)m)]);
                 var maps = Make(chapter, page, chapter.Id, Maps, null, 0, sptMaps, wikiMaps.Count > 0 ? wikiMaps : null, wikiMaps.Count > 0, null);
                 maps.MarkOnly = true;
@@ -678,7 +683,8 @@ internal static partial class QuestRunStory
     /// with the wiki's as <c>other</c>.
     /// </summary>
     public static List<JsonObject> Entries(SptStory story, IReadOnlyList<QuestFact> facts, IReadOnlyDictionary<string, List<GameZone>> zones,
-        IReadOnlySet<string> traders)
+        IReadOnlySet<string> traders, IReadOnlyList<WikiQuest>? wikiParts = null,
+        IReadOnlyDictionary<string, List<GameZone>>? itemPlaces = null)
     {
         var byFact = facts.Where(f => IsStory(f.Kind)).ToDictionary(f => f.Fact, StringComparer.Ordinal);
         QuestFact? Find(string quest, string kind, string? target) => byFact.GetValueOrDefault($"{quest}|{kind}|{target}|story");
@@ -701,6 +707,12 @@ internal static partial class QuestRunStory
                 var step = story.Steps[stepId];
                 var stepEntry = Quest(step, step.Trader is { } t && traders.Contains(t) ? t : null);
                 stepEntry["chapter"] = chapter.Id;
+                if (entry["wiki"] is JsonObject chapterWiki)
+                {
+                    stepEntry["wiki"] = chapterWiki.DeepClone();
+                    if (wikiParts?.FirstOrDefault(p => p.Id == stepId)?.Anchor is { } anchor)
+                        stepEntry["wiki"]!["anchor"] = anchor;
+                }
                 stepEntry["objectives"] = new JsonArray([.. step.Objectives.Select(o => (JsonNode)ObjectiveEntry(step, o))]);
                 entries.Add(stepEntry);
             }
@@ -737,14 +749,31 @@ internal static partial class QuestRunStory
             entry["items"] = Decided(Items, "items", Set(o.Items));
             entry["foundInRaid"] = Decided(Fir, "foundInRaid", JsonValue.Create(o.FoundInRaid));
             var place = PlaceOf(o, zones);
-            entry["maps"] = Set(MapsOf(o, place));
-            entry["zones"] = new JsonArray([.. o.Zones.Select(z => (JsonNode)z)]);
-            // A place a model inferred from the wiki's line is recorded as such.
-            if (place is null && Find(step.Id, Place, o.Id) is { Result: { By: "model", Value: JsonObject inferred } })
+            var sourceMaps = MapsOf(o, place, zones);
+            // A place inferred from the wiki's line keeps who supplied it.
+            if (place is null && Find(step.Id, Place, o.Id) is { Result: { By: "model" or "person", Value: JsonObject inferred } } placeFact)
             {
                 place = (JsonObject)inferred.DeepClone();
-                place["by"] = "model";
+                place["by"] = placeFact.Result.By;
             }
+            var maps = Find(step.Id, Maps, o.Id)?.Result.Value is JsonArray decidedMaps ? decidedMaps.DeepClone() : Set(MapsOf(o, place, zones));
+            entry["maps"] = maps;
+            if (Find(step.Id, Maps, o.Id) is { Differ: true, Rule: "R3 wiki" })
+                other["maps"] = Set(sourceMaps);
+            if (place?["map"]?.GetValue<string>() is { } placeMap && maps is JsonArray { Count: > 0 } mapIds
+                && !mapIds.Any(m => m!.GetValue<string>() == placeMap))
+            {
+                other["place"] = place;
+                place = null;
+            }
+            var positions = ItemPlaces(o, (maps as JsonArray ?? []).Select(m => m!.GetValue<string>()).ToList(), itemPlaces);
+            if (positions.Count > 0)
+            {
+                entry["possibleLocations"] = positions;
+                if (maps is JsonArray { Count: 0 })
+                    entry["maps"] = Set(positions.Select(p => p!["map"]!.GetValue<string>()));
+            }
+            entry["zones"] = new JsonArray([.. o.Zones.Select(z => (JsonNode)z)]);
             entry["place"] = place;
             entry["optional"] = false;
             if (o.Parent is { } parent)
@@ -780,6 +809,8 @@ internal static partial class QuestRunStory
             + $"wiki cross-check agree {Of("story agree")}, differ {Of("story differ")}, only SPT {Of("story only SPT")}, "
             + $"only the wiki {Of("story only the wiki")}; judgements pending: match {Of("judgements pending match")}, zone {Of("judgements pending zone")}; "
             + $"lines matched by text {Of("story lines matched by text")} (tied {Of("story lines tied by text")}), "
-            + $"by a model {Of("story lines matched by a model")}";
+            + $"by a model {Of("story lines matched by a model")}; "
+            + $"parts without a map {Of("story parts without a map")}, without a place {Of("story parts without a place")}; "
+            + $"brief questions {Of("story brief questions")}";
     }
 }

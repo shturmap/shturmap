@@ -956,7 +956,11 @@ opens a chapter in the game's story screen and takes a screenshot with the game'
   never produce per-part failure notices.
 - **What is kept:** the chapter it names, each part's state as read (done, active, not started, or unread) and the
   file's time, per game mode (`story.<mode>`). Successfully matched objective lines are kept locally by objective id
-  for the part's title and objective wording (owner, 2026-12-20). No pixels, flavour text or unmatched words are kept;
+  for the part's title and objective wording (owner, 2026-12-20). OCR words overlapping the located checkbox's
+  horizontal range are removed before matching or keeping a line. Without word positions, a leading one- or
+  two-character non-word token is removed; this also cleans older kept words when displayed. English A, I and
+  two-letter words stay. Plan rows with these words in their title leave the second line empty.
+  No pixels, flavour text or unmatched words are kept;
   objective words never enter logs or reports. Diagnostics and the study log retain counts only.
 - **How:** as the other menu readings: opened for reading, shared, once written to its end; Windows' own text
   recognition, on the PC, nothing sent. Bundled PaddleOCR is not used for it unless the owner decides so.
@@ -1393,6 +1397,14 @@ quoting it anywhere new.
   headings' anchors, and picture candidates are the part's objectives with a map. Story gallery maps contribute
   known picture answers only where every mark is settled by the game's zone boxes to the same objective;
   readable SPT objective text is never exported in these questions.
+  Story map facts are exported per matched objective as well as per chapter (build ruling, 2026-12-20). A map linked
+  by its wiki line takes the normal wiki rule; SPT's maps and named zones stand in where the line names none. Item
+  spawn positions already in the run's tarkov.dev snapshot become `possibleLocations`, preserving alternatives and
+  restricted to the objective's known maps. Each location is `{map: id, positions: [{x: number, y: number, z: number}]}`;
+  all coordinates must be finite. No extra download is made. Story `wiki` records carry positive integer `page` and
+  `rev` and, where matched, a string section `anchor`; parts without a section use their chapter's page. Matched condition objectives
+  supply brief sections too, including parts with no map. Each slash-separated guide heading fragment may match an
+  objective line or that line's heading; ambiguous sequential parts still supply no section.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.

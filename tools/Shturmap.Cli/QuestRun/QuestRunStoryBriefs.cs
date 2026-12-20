@@ -99,8 +99,8 @@ internal static class QuestRunStoryBriefs
                         ? WikiText.ObjectiveLines(section.Body).Select((l, i) => (Line: i, Text: l.Plain)).ToList()
                         : section.Heading.Split('/').Select((text, i) => (Line: i, Text: text)).ToList();
                     var matches = QuestRunStory.TextMatches(fragments, candidates);
-                    if (matches.Count == 0)
-                        matches = QuestRunStory.TextMatches(fragments, headingCandidates);
+                    foreach (var (fragment, ids) in QuestRunStory.TextMatches(fragments.Where(f => !matches.ContainsKey(f.Line)).ToList(), headingCandidates))
+                        matches[fragment] = ids;
                     var targetsOf = matches.Values.Select(ids => ids.Select(id => owners[int.Parse(id, CultureInfo.InvariantCulture)]).ToList()).ToList();
                     foreach (var targets in targetsOf)
                     {
@@ -132,24 +132,29 @@ internal static class QuestRunStoryBriefs
                 };
                 var scoped = selected.GetValueOrDefault(step.Id) ?? [];
                 sections.AddRange(scoped.Where(s => Guide(s.Root)).Select(s => (s.Anchor, Text: QuestRunBriefs.SectionText(s.Body))).Where(s => s.Text.Length >= 20));
-                var objectives = step.Objectives.Where(o => QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones)).Count > 0)
+                IReadOnlyList<string> MapsOf(SptObjective o) => facts.FirstOrDefault(f => f.Quest == step.Id && f.Kind == QuestRunStory.Maps && f.Target == o.Id)
+                    ?.Result.Value is JsonArray decided ? decided.Select(m => m!.GetValue<string>()).ToList()
+                    : QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones), zones);
+                var objectives = step.Objectives.Where(o => MapsOf(o).Count > 0)
                     .Select(o => new JsonObject
                     {
                         ["id"] = o.Id,
                         // SPT's readable objective text stays in memory; the question uses the matched wiki line.
                         ["text"] = group.FirstOrDefault(m => m.Fact.Target == o.Id).Fact is { } f
                             ? lines[int.Parse(f.Values.Wiki!.Display![5..], CultureInfo.InvariantCulture) - 1].Plain : o.Type,
-                        ["maps"] = new JsonArray([.. QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones)).Select(m => (JsonNode)(maps.GetValueOrDefault(m) ?? m))]),
+                        ["maps"] = new JsonArray([.. MapsOf(o).Select(m => (JsonNode)(maps.GetValueOrDefault(m) ?? m))]),
                     }).ToList();
                 var chapter = story.Chapters.First(c => c.Steps.Contains(step.Id));
                 parts.Add(new WikiQuest(step.Id, step.Name ?? chapter.Name ?? step.Id, step.Trader is { } t ? traders.GetValueOrDefault(t) ?? t : "",
                     page.Page, page.Revision, page.Title, "", objectives)
                 {
                     Story = true, OnlyObjectives = onlyObjectives,
+                    Anchor = scoped.FirstOrDefault(s => Guide(s.Root))?.Anchor
+                        ?? scoped.FirstOrDefault(s => Objectives(s.Root) && s.Level > 2)?.Anchor,
                     Steps = [.. myLines.Select(i => lines[i].Plain)], BriefSections = sections,
                     Pictures = scoped.SelectMany(Pictures).DistinctBy(g => g.Picture.File).ToList(),
                     ZoneCandidates = chapter.Steps.SelectMany(id => story.Steps[id].Objectives).SelectMany(o =>
-                        QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones)).SelectMany(m => o.Zones.Select(z =>
+                        QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones), zones).SelectMany(m => o.Zones.Select(z =>
                             (Map: m, Candidate: new MarkCandidate(z, "zone", o.Id, o.Type, null)))))
                         .GroupBy(c => c.Map).ToDictionary(g => g.Key, g => g.Select(c => c.Candidate).ToList(), StringComparer.Ordinal),
                 });

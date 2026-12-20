@@ -30,6 +30,54 @@ public sealed class StoryChapterReaderTests
         Assert.Empty(failed.ObjectiveWords);
     }
 
+    [Theory]
+    [InlineData("Ü")]
+    [InlineData("[3")]
+    [InlineData("O")]
+    [InlineData("□")]
+    [InlineData("0")]
+    public void Checkbox_tokens_are_removed_before_matching_and_keeping_objective_words(string glyph)
+    {
+        const string text = "Locate the copper antenna on Test Coast";
+        var lines = Lines();
+        lines[^1] = lines[^1] with { Text = glyph + " " + text, X = 257 };
+        var read = Read(lines, Part("one", text));
+        Assert.Null(read.Failure);
+        Assert.Equal(text, read.ObjectiveWords["test-objective-one"]);
+    }
+
+    [Theory]
+    [InlineData("Ü")]
+    [InlineData("[3")]
+    [InlineData("NotAWord")]
+    [InlineData("Go")]
+    public void Anything_overlapping_the_located_box_is_removed_even_when_it_looks_like_a_word(string glyph)
+    {
+        const string text = "Locate copper antenna";
+        var lines = Lines();
+        lines[^1] = Line(glyph + " " + text, 250, 535) with
+        {
+            Words = [new(glyph, 250, 535, 35, 24), new("Locate", 297, 535, 70, 24),
+                new("copper", 380, 535, 70, 24), new("antenna", 460, 535, 90, 24)],
+        };
+        var read = Read(lines, Part("one", text));
+        Assert.Null(read.Failure);
+        Assert.Equal(text, read.ObjectiveWords["test-objective-one"]);
+    }
+
+    [Theory]
+    [InlineData("A copper antenna")]
+    [InlineData("I need copper antenna")]
+    [InlineData("Go to copper antenna")]
+    [InlineData("Do locate copper antenna")]
+    [InlineData("Be near copper antenna")]
+    public void Short_words_at_the_start_of_an_objective_are_kept(string text)
+    {
+        var lines = Lines();
+        lines[^1] = lines[^1] with { Text = text };
+        Assert.Equal(text, Read(lines, Part("one", text)).ObjectiveWords["test-objective-one"]);
+    }
+
     [Fact]
     public void Ocr_dump_json_round_trips_original_image_dimensions_and_line_and_word_boxes()
     {

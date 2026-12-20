@@ -54,16 +54,19 @@ internal static class QuestRunCorrections
         var repository = RepositoryRoot();
         var published = repository is null ? null : Path.Combine(repository, "data", "quest-corrections.json");
         var list = facts as IReadOnlyList<QuestFact> ?? facts.ToList();
+        var wikiQuests = QuestRunPictures.Quests(manifest, list);
         List<JsonObject>? quests = null;
         if (QuestRunFacts.StorySource(manifest) is { } spt)
         {
             var story = QuestRunSpt.Read(spt.Path, spt.Hash, QuestRunFacts.MapIds(manifest));
             var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
-            quests = QuestRunStory.Entries(story, list, zones, QuestRunFacts.TraderIds(manifest));
+            quests = QuestRunStory.Entries(story, list, zones, QuestRunFacts.TraderIds(manifest), wikiQuests, QuestRunStory.ReadItemPlaces(manifest));
+            var parts = quests.Where(q => q["chapter"] is not null).ToList();
+            manifest.Counts["story parts without a map"] = parts.Count(q => !q["objectives"]!.AsArray().Any(o => o!["maps"] is JsonArray { Count: > 0 }));
+            manifest.Counts["story parts without a place"] = parts.Count(q => !q["objectives"]!.AsArray().Any(o => o!["place"] is JsonObject || o["possibleLocations"] is JsonArray { Count: > 0 }));
         }
         // The raid briefs and the pictures, from the answers the run's snapshot counts (docs/QUESTVIEW.md §9, §10).
         var book = QuestRunJudge.Read(manifest);
-        var wikiQuests = QuestRunPictures.Quests(manifest, list);
         var (site, credits) = QuestRunPictures.Credits(manifest);
         var briefs = QuestRunBriefs.Records(wikiQuests, book, site);
         var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book), site, credits);

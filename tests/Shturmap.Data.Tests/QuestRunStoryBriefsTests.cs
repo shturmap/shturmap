@@ -90,6 +90,76 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
     };
 
     [Fact]
+    public void An_item_condition_keeps_its_matched_wiki_map_and_guide_without_an_spt_map()
+    {
+        var story = Story();
+        var step = story.Steps[First];
+        story = story with { Steps = new Dictionary<string, SptQuest>(story.Steps)
+        {
+            [First] = step with { Objectives = [step.Objectives[0] with { Type = "condition", Kind = "CompletableItem", Maps = [], Zones = [] }] },
+        } };
+        var page = Wiki(Page.Replace("on Test Harbour", "on [[Test Harbour]]"));
+        var zones = new Dictionary<string, List<GameZone>>();
+        var facts = QuestRunStory.Facts(story, Source, [page], Cat(), zones, new QuestRunManifest()).Select(QuestRunRules.Decide).ToList();
+        var map = Assert.Single(facts, f => f.Quest == First && f.Kind == QuestRunStory.Maps);
+        Assert.Equal("R3 wiki", map.Rule);
+        var parts = QuestRunStoryBriefs.Parts(story, [page], facts, Cat().MapTitles, Cat().TraderNames, zones);
+        var first = Assert.Single(parts, p => p.Id == First);
+        Assert.NotNull(QuestRunBriefs.Question(first));
+        Assert.Equal("Test Harbour", Assert.Single(first.Objectives)["maps"]![0]!.GetValue<string>());
+        var entry = Assert.Single(QuestRunStory.Entries(story, facts, zones, new HashSet<string>(), parts), q => q["id"]!.GetValue<string>() == First);
+        Assert.Equal(Map, entry["objectives"]![0]!["maps"]![0]!.GetValue<string>());
+        Assert.Equal("Find the crate on Test Harbour", entry["wiki"]!["anchor"]!.GetValue<string>());
+        var draft = QuestRunCorrections.Build(1, facts, new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), quests:
+            QuestRunStory.Entries(story, facts, zones, new HashSet<string>(), parts));
+        var tasks = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), draft.Json, GameMode.Pve).Tasks;
+        Assert.EndsWith("?curid=501#Find_the_crate_on_Test_Harbour", tasks[First].WikiLink, StringComparison.Ordinal);
+        Assert.EndsWith("?curid=501", tasks[Chapter].WikiLink, StringComparison.Ordinal);
+        var noMaps = Assert.Single(Parts(story: story), p => p.Id == First);
+        Assert.Empty(noMaps.Objectives);
+        Assert.NotNull(QuestRunBriefs.Question(noMaps));
+    }
+
+    [Fact]
+    public void An_unmatched_part_still_links_to_its_chapters_page()
+    {
+        var story = Story();
+        var facts = QuestRunStory.Facts(story, Source, [Wiki("== Objectives ==\n* Unrelated objective")], Cat(),
+            new Dictionary<string, List<GameZone>>(), new QuestRunManifest()).Select(QuestRunRules.Decide).ToList();
+        var entries = QuestRunStory.Entries(story, facts, new Dictionary<string, List<GameZone>>(), new HashSet<string>());
+        Assert.All(entries, q => Assert.Equal(501, q["wiki"]!["page"]!.GetValue<long>()));
+        Assert.All(entries, q => Assert.Null(q["wiki"]!["anchor"]));
+        foreach (var q in entries.Where(q => q["chapter"] is not null))
+            q.Remove("wiki");
+        var draft = QuestRunCorrections.Build(1, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), quests: entries);
+        var loaded = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), draft.Json, GameMode.Pve).Tasks;
+        Assert.Equal(loaded[Chapter].WikiLink, loaded[First].WikiLink);
+        entries[0]["wiki"]!["anchor"] = 12;
+        Assert.Throws<JsonException>(() => QuestRunCorrections.Build(1, [],
+            new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), quests: entries));
+    }
+
+    [Fact]
+    public void A_wiki_map_disagreement_keeps_the_spt_map_as_other_and_no_mark_on_the_wrong_map()
+    {
+        var story = Story();
+        var step = story.Steps[First];
+        story = story with { Steps = new Dictionary<string, SptQuest>(story.Steps)
+        {
+            [First] = step with { Objectives = [step.Objectives[0] with { Maps = ["wrong-map"] }] },
+        } };
+        var zones = new Dictionary<string, List<GameZone>> { ["crate-zone"] = [new("wrong-map", 1, 2, 3)] };
+        var page = Wiki(Page.Replace("on Test Harbour", "on [[Test Harbour]]"));
+        var facts = QuestRunStory.Facts(story, Source, [page], Cat(), zones, new QuestRunManifest()).Select(QuestRunRules.Decide).ToList();
+        var entry = Assert.Single(QuestRunStory.Entries(story, facts, zones, new HashSet<string>()), q => q["id"]!.GetValue<string>() == First);
+        var objective = entry["objectives"]![0]!;
+        Assert.Equal(Map, objective["maps"]![0]!.GetValue<string>());
+        Assert.Equal("wrong-map", objective["other"]!["maps"]![0]!.GetValue<string>());
+        Assert.Null(objective["place"]);
+        Assert.Equal("wrong-map", objective["other"]!["place"]!["map"]!.GetValue<string>());
+    }
+
+    [Fact]
     public void Story_briefs_use_the_same_import_checks_and_draft_under_the_part_id()
     {
         var part = Assert.Single(Parts(), p => p.Id == First);
@@ -157,6 +227,16 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
     }
 
     [Fact]
+    public void Each_fragment_of_a_guide_heading_can_use_an_objective_or_its_heading()
+    {
+        var page = Page.Replace("* Find the crate on Test Harbour", "=== Crate errand ===\n* Find the crate on Test Harbour")
+            .Replace("=== Find the crate on Test Harbour ===", "=== Crate errand / Locate the shed on Test Harbour ===");
+        var first = Assert.Single(Parts(page), p => p.Id == First);
+        Assert.Contains("Crate errand / Locate the shed on Test Harbour", QuestRunBriefs.Question(first)!.Input["sections"]!.AsArray()
+            .Select(s => s!["section"]!.GetValue<string>()));
+    }
+
+    [Fact]
     public void Objective_section_galleries_follow_the_matched_lines_and_extra_prose_is_not_a_known_none()
     {
         const string page = """
@@ -202,6 +282,51 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
             WikiIndex = new WikiIndex([new WikiCategory(WikiMissing.StoryCategory, [new WikiMember(501, "Test Chapter", false)])], []),
             Items = [new SourceItem("wiki", "page:501", "601", "hash", path, DateTimeOffset.UnixEpoch, 1)],
         };
+    }
+
+    [Fact]
+    public void Item_positions_reuse_the_snapshot_and_keep_alternatives_on_the_objectives_maps()
+    {
+        var manifest = Manifest();
+        var path = Path.Combine(_root, "maps.json");
+        File.WriteAllText(path, """
+            {"data":{"maps":[
+              {"id":"aaaaaaaaaaaaaaaaaaaa0120","lootLoose":[
+                {"position":{"x":1,"y":2,"z":3},"items":["test-item"]},
+                {"position":{"x":4,"y":5,"z":6},"items":["test-item"]}]},
+              {"id":"other-map","lootLoose":[{"position":{"x":7,"y":8,"z":9},"items":["test-item"]}]}
+            ]}}
+            """);
+        manifest.Items.Add(new SourceItem("tarkov.dev", "pve/maps", "test", "hash", path, DateTimeOffset.UnixEpoch, 1));
+        var taskPath = Path.Combine(_root, "tasks.json");
+        File.WriteAllText(taskPath, """
+            {"data":{"tasks":[{"id":"test-quest","objectives":[
+              {"type":"findQuestItem","questItem":"quest-item","possibleLocations":[
+                {"map":"quest-map","positions":[{"x":10,"y":11,"z":12}]}]}
+            ]}]}}
+            """);
+        manifest.Items.Add(new SourceItem("tarkov.dev", "pve/tasks", "test", "hash", taskPath, DateTimeOffset.UnixEpoch, 1));
+        var itemPlaces = QuestRunStory.ReadItemPlaces(manifest);
+        Assert.Equal(3, itemPlaces["test-item"].Count);
+        Assert.Equal("quest-map", Assert.Single(itemPlaces["quest-item"]).Map);
+        var story = Story();
+        var step = story.Steps[First];
+        story = story with { Steps = new Dictionary<string, SptQuest>(story.Steps)
+        {
+            [First] = step with { Objectives = [step.Objectives[0] with { Items = ["test-item"], Zones = [] }] },
+        } };
+        var entries = QuestRunStory.Entries(story, [], new Dictionary<string, List<GameZone>>(), new HashSet<string>(), itemPlaces: itemPlaces);
+        var draft = QuestRunCorrections.Build(1, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), quests: entries);
+        var task = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), draft.Json, GameMode.Pve).Tasks[First];
+        var location = Assert.Single(Assert.Single(task.Objectives!).PossibleLocations!);
+        Assert.Equal(Map, location.Map);
+        Assert.Equal([1d, 4d], location.Positions!.Select(p => p.X));
+        Assert.Null(Assert.Single(task.Objectives!).Zones);
+        Assert.Empty(QuestRunStory.ItemPlaces(step.Objectives[0] with { Type = "giveItem" }, [], itemPlaces));
+        var first = entries.First(q => q["id"]!.GetValue<string>() == First);
+        first["objectives"]![0]!["possibleLocations"]![0]!["positions"]![0]!["x"] = null;
+        Assert.Throws<JsonException>(() => QuestRunCorrections.Build(1, [],
+            new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), quests: entries));
     }
 
     [Fact]

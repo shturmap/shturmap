@@ -239,6 +239,7 @@ public sealed record QuestDetails(QuestCardView Card, string State, QuestMark Ma
 /// objectives' rows, and <see cref="QuestDetails.Unseen"/>'s line where it has none to show.</summary>
 public sealed record QuestPart(QuestLink Link, IReadOnlyList<CardObjective> Objectives, string Unseen)
 {
+    public string MapNote { get; init; } = "";
     /// <summary>The part's state beside its chip (§19): "Done", "Active", "Probably active · last seen 2 h ago", "Done (a
     /// later quest shows it)"; empty where unknown or where the logs show its state (its mark says it).</summary>
     public string State { get; init; } = "";
@@ -463,7 +464,7 @@ public static class QuestList
         var parts = (task.Story?.Steps ?? []).Where(data.Tasks.ContainsKey)
             .Select(id => (Step: data.Tasks[id], Card: QuestCards.Build(data, quests, id, sources: sources, ticks: ticks, story: story)!))
             .Select(p => new QuestPart(new QuestLink(p.Step.Id, story.Name(data, p.Step), QuestCards.KindOf(p.Step), Mark(data, quests, p.Step)),
-                p.Card.Objectives, Unseen(p.Step, p.Card)) { State = PartState(data, quests, p.Step, story) })
+                p.Card.Objectives, Unseen(p.Step, p.Card)) { State = PartState(data, quests, p.Step, story), MapNote = p.Card.MapNote })
             .ToList();
         if (parts.Any(p => p.Objectives.Any(o => o.Typed.Length > 0)))
             card = card with { OwnWords = SessionTexts.StoryAsYourGame };

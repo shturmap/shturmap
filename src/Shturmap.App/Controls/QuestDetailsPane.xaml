@@ -172,6 +172,7 @@
         <ItemsControl ItemsSource="{x:Bind Details.Card.Objectives}" ItemTemplate="{StaticResource ObjectiveRow}" IsTabStop="False" />
         <!-- A quest whose conditions the game keeps to itself: one line in place of its rows (§7). -->
         <TextBlock Text="{x:Bind Details.Unseen}" Style="{StaticResource NoteText}" Visibility="{x:Bind ShownIf(Details.Unseen)}" />
+        <TextBlock Text="{x:Bind Details.Card.MapNote}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind ShownIf(Details.Card.MapNote)}" />
         <!-- A story chapter: its parts in order, each its chip (a click chooses it) over its objectives' rows (§7). -->
         <ItemsControl ItemsSource="{x:Bind Parts}" IsTabStop="False" Visibility="{x:Bind ShownIfAny(Parts)}">
           <ItemsControl.ItemTemplate>
@@ -182,6 +183,7 @@
                 <TextBlock Text="{x:Bind State}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind controls:QuestCard.ShownIf(State)}" />
                 <ItemsControl ItemsSource="{x:Bind Objectives}" ItemTemplate="{StaticResource ObjectiveRow}" IsTabStop="False" />
                 <TextBlock Text="{x:Bind Unseen}" Style="{StaticResource NoteText}" Visibility="{x:Bind controls:QuestCard.ShownIf(Unseen)}" />
+                <TextBlock Text="{x:Bind MapNote}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind controls:QuestCard.ShownIf(MapNote)}" />
               </StackPanel>
             </DataTemplate>
           </ItemsControl.ItemTemplate>

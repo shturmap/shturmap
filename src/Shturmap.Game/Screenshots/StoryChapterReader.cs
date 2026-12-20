@@ -140,8 +140,11 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
                     uncertain = true;
                 continue;
             }
+            var text = CleanObjectiveWords(line.Words.Count > 0
+                ? string.Join(" ", line.Words.Where(w => w.X + w.W <= box.Left || w.X >= box.Right).Select(w => w.Text))
+                : line.Text);
             var candidates = chapter.Parts.SelectMany((p, i) => p.Objectives.Where(o => o.Optional == isOptional)
-                .Select(o => (Part: i, Objective: o, Score: Score(line.Text, o)))).Where(c => c.Score.Overlap > 0).ToList();
+                .Select(o => (Part: i, Objective: o, Score: Score(text, o)))).Where(c => c.Score.Overlap > 0).ToList();
             var best = candidates.Count == 0 ? (Overlap: 0.0, Facts: 0) : candidates.Max(c => c.Score);
             var winners = candidates.Where(c => c.Score == best).ToList();
             if (winners.Count != 1)
@@ -151,7 +154,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             }
             else
             {
-                words[winners[0].Objective.Id] = line.Text;
+                words[winners[0].Objective.Id] = text;
                 boxes[^1] = boxes[^1] with { ObjectiveId = winners[0].Objective.Id, Part = winners[0].Part + 1 };
                 if (!isOptional)
                     matches.Add((winners[0].Part, winners[0].Objective, tick.Value));
@@ -172,6 +175,16 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             parts[i] = seen.All(m => m.Ticked) && required.SetEquals(seen.Select(m => m.Objective.Id)) ? StoryPartState.Done : StoryPartState.Active;
         }
         return new StoryChapterReading(chapter.Id, parts) { State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Select(i => i + 1).ToList() };
+    }
+
+    /// <summary>Remove a short OCR checkbox token where word positions are unavailable, including older kept readings.</summary>
+    public static string CleanObjectiveWords(string text)
+    {
+        text = text.Trim();
+        var token = Regex.Match(text, @"^\S{1,2}(?=\s|$)");
+        // Preserve English one-letter words and two-letter words such as Go, Do, Be, In and To.
+        return token.Success && !Regex.IsMatch(token.Value, @"^(?:[aAiI]|[A-Za-z]{2})$")
+            ? text[token.Length..].TrimStart() : text;
     }
 
     private static (double Overlap, int Facts) Score(string text, StoryObjectiveCandidate objective)

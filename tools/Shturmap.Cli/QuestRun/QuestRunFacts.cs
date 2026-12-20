@@ -11,7 +11,7 @@ namespace Shturmap.Cli.QuestRun;
 /// <summary>S6 and S8 read only the inputs named by the manifest. No HTTP, database or game access.</summary>
 internal static class QuestRunFacts
 {
-    public const int ParserVersion = 4;
+    public const int ParserVersion = 5;
 
     internal static string ReadSource(SourceItem item)
     {
@@ -181,6 +181,7 @@ internal static class QuestRunFacts
         }
         // The raid briefs and the pictures' places (docs/QUESTVIEW.md §9, §10): questions for a model.
         var wikiQuests = QuestRunPictures.Quests(manifest, facts);
+        manifest.Counts["story brief questions"] = wikiQuests.Count(q => q.Story && QuestRunBriefs.Question(q) is not null);
         var site = QuestRunPictures.Credits(manifest).Site;
         manifest.Counts["briefs answered"] = QuestRunBriefs.Records(wikiQuests, book, site).Count;
         manifest.Counts["pictures placed"] = QuestRunPictures.Place(wikiQuests, book).Count;

@@ -133,6 +133,14 @@ public sealed class QuestRunStoryTests
         Assert.Single(facts, f => f.Fact == $"{quest}|{kind}|{target}|story");
 
     [Fact]
+    public void Named_zones_supply_maps_even_when_their_volumes_do_not_identify_one_place()
+    {
+        var objective = new SptObjective(C(99), "VisitPlace", "visit", 1, [], false, [], ["zone_two"], null);
+        Assert.Null(QuestRunStory.PlaceOf(objective, Zones()));
+        Assert.Equal([MapA, MapC], QuestRunStory.MapsOf(objective, null, Zones()));
+    }
+
+    [Fact]
     public void Each_condition_type_becomes_a_typed_objective_or_a_condition_of_its_kind()
     {
         var story = QuestRunSpt.Parse(Templates(), MapIds);
@@ -219,7 +227,7 @@ public sealed class QuestRunStoryTests
         Assert.Equal("zone", place.Values.Judgement!["type"]!.GetValue<string>());
         Assert.Equal(1, manifest.Counts["judgements pending zone"]);
         Assert.Equal(2, manifest.Counts["story places without a zone or wiki line"]);
-        Assert.Equal((10, 2, 10, 1), (manifest.Counts["story agree"], manifest.Counts["story differ"], manifest.Counts["story only SPT"], manifest.Counts["story only the wiki"]));
+        Assert.Equal((13, 2, 13, 1), (manifest.Counts["story agree"], manifest.Counts["story differ"], manifest.Counts["story only SPT"], manifest.Counts["story only the wiki"]));
         Assert.Equal(1, manifest.Counts["story wiki lines without a verb"]);
         Assert.Equal(1, manifest.Counts["story chapters without a wiki page"]);
         // Conditions Shturmap shows without progress are not cross-checked.

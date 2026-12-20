@@ -88,6 +88,12 @@ public static class QuestCorrections
         _ = quest["trader"]?.GetValue<string>();
         _ = quest["chapter"]?.GetValue<string>();
         _ = quest["minLevel"]?.GetValue<int>();
+        if (quest["wiki"] is { } source)
+        {
+            if (source is not JsonObject wiki || wiki["page"]?.GetValue<long>() is not > 0 || wiki["rev"]?.GetValue<long>() is not > 0)
+                throw new JsonException("Invalid story wiki source.");
+            _ = wiki["anchor"]?.GetValue<string>();
+        }
         Validate("unlockedBy", quest["unlockedBy"] ?? new JsonArray());
         Ids(quest["steps"]);
         foreach (var o in quest["objectives"] as JsonArray ?? [])
@@ -107,6 +113,25 @@ public static class QuestCorrections
             Ids(objective["maps"]);
             Ids(objective["zones"]);
             Ids(objective["wordHashes"]);
+            if (objective["possibleLocations"] is { } locations)
+            {
+                if (locations is not JsonArray list)
+                    throw new JsonException("Invalid item places.");
+                foreach (var location in list)
+                {
+                    if (location is not JsonObject l || l["map"]?.GetValue<string>() is not { Length: > 0 }
+                        || l["positions"] is not JsonArray { Count: > 0 } positions)
+                        throw new JsonException("Invalid item place.");
+                    foreach (var position in positions)
+                    {
+                        if (position is not JsonObject p || p["x"] is null || p["y"] is null || p["z"] is null)
+                            throw new JsonException("Invalid item position.");
+                        foreach (var axis in new[] { "x", "y", "z" })
+                            if (!double.IsFinite(p[axis]!.GetValue<double>()))
+                                throw new JsonException("Invalid item position.");
+                    }
+                }
+            }
             if (objective["wordHashes"] is JsonArray hashes && hashes.Any(h =>
                 h!.GetValue<string>() is not { Length: 8 } hash || hash.Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f'))))
                 throw new JsonException("Invalid story objective fingerprint.");
@@ -231,18 +256,24 @@ public static class QuestCorrections
                 done.Add(new(quest, "no longer needed"));
                 continue;
             }
-            result[id] = Task(quest);
+            result[id] = Task(quest, quest["wiki"] as JsonObject
+                ?? document.Quests.FirstOrDefault(q => q["id"]?.GetValue<string>() == quest["chapter"]?.GetValue<string>())?["wiki"] as JsonObject);
             done.Add(new(quest, "added"));
         }
         return new(result, done, document.Run) { Briefs = document.Briefs, Pictures = document.Pictures };
     }
 
-    private static ApiTask Task(JsonObject quest) => new(
+    private static ApiTask Task(JsonObject quest, JsonObject? wiki) => new(
         quest["id"]!.GetValue<string>(), quest["name"]?.GetValue<string>() ?? "", null, quest["trader"]?.GetValue<string>(), null,
-        quest["minLevel"]?.GetValue<int>(), quest["kappa"]?.GetValue<bool>() == true, false, null, null, null, false,
+        quest["minLevel"]?.GetValue<int>(), quest["kappa"]?.GetValue<bool>() == true, false, WikiLink(wiki), null, null, false,
         Requirements(quest["unlockedBy"] as JsonArray ?? []),
         (quest["objectives"] as JsonArray ?? []).OfType<JsonObject>().Select(Objective).ToList(), null,
         new ApiStory(quest["chapter"]?.GetValue<string>(), quest["steps"] is JsonArray steps ? Strings(steps) : null));
+
+    private static string? WikiLink(JsonObject? wiki) => wiki?["page"]?.GetValue<long>() is { } page
+        ? "https://escapefromtarkov.fandom.com/?curid=" + page.ToString(System.Globalization.CultureInfo.InvariantCulture)
+            + (wiki["anchor"]?.GetValue<string>() is { Length: > 0 } anchor ? "#" + Uri.EscapeDataString(anchor.Replace(' ', '_')) : "")
+        : null;
 
     private static List<ApiTaskRequirement> Requirements(JsonArray pairs) => pairs.GroupBy(p => p![0]!.GetValue<string>())
         .Select(g => new ApiTaskRequirement(g.Key, g.SelectMany(p => States(p![1]!.GetValue<string>())).Distinct().ToList())).ToList();
@@ -256,7 +287,10 @@ public static class QuestCorrections
                 new ApiPosition(c[0]!.GetValue<double>(), c[1]!.GetValue<double>(), c[2]!.GetValue<double>()), null, null, null) }
             : null;
         return new ApiObjective(o["id"]!.GetValue<string>(), o["type"]!.GetValue<string>(), null, o["optional"]?.GetValue<bool>() == true,
-            o["maps"] is JsonArray maps ? Strings(maps) : null, zones, null, o["count"]?.GetValue<int>(), null,
+            o["maps"] is JsonArray maps ? Strings(maps) : null, zones,
+            (o["possibleLocations"] as JsonArray)?.OfType<JsonObject>().Select(l => new ApiPossibleLocation(l["map"]!.GetValue<string>(),
+                l["positions"]!.AsArray().OfType<JsonObject>().Select(p => new ApiPosition(p["x"]!.GetValue<double>(), p["y"]!.GetValue<double>(), p["z"]!.GetValue<double>())).ToList())).ToList(),
+            o["count"]?.GetValue<int>(), null,
             o["items"] is JsonArray items ? Strings(items) : null, null, null, null, o["foundInRaid"]?.GetValue<bool>() == true,
             Condition: o["kind"]?.GetValue<string>(),
             ConditionFacts: o["target"] is null && o["value"] is null ? null : new ApiConditionFacts(o["target"]?.GetValue<string>(),

@@ -203,7 +203,17 @@ public sealed class QuestCorrectionsTests
         static void Short(JsonNode? node)
         {
             if (node is JsonObject obj)
-                foreach (var (_, value) in obj) Short(value);
+                foreach (var (key, value) in obj)
+                {
+                    // A wiki fragment identifies the source section; it can repeat its heading's words.
+                    if (key == "wiki" && value is JsonObject wiki)
+                    {
+                        if (wiki["anchor"]?.GetValue<string>() is { } anchor)
+                            Assert.DoesNotContain('\n', anchor);
+                    }
+                    else
+                        Short(value);
+                }
             else if (node is JsonArray array)
                 foreach (var value in array) Short(value);
             else if (node is JsonValue v && v.TryGetValue<string>(out var text))

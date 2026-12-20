@@ -14,6 +14,7 @@ namespace Shturmap.Cli.QuestRun;
 internal sealed record WikiQuest(string Id, string Name, string Trader, long Page, long Rev, string Title, string Content, List<JsonObject> Objectives)
 {
     public bool Story { get; init; }
+    public string? Anchor { get; init; }
     public bool OnlyObjectives { get; init; } = true;
     public List<(string Section, string Text)>? BriefSections { get; init; }
     public List<(string Section, GalleryPicture Picture)>? Pictures { get; init; }

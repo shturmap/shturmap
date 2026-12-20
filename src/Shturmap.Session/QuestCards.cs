@@ -94,6 +94,7 @@ public sealed record QuestCardView(
     string? WikiLink)
 {
     public string OwnWords { get; init; } = "";
+    public string MapNote { get; init; } = "";
 
     public IReadOnlyList<string> QuestIds => [QuestId];
 
@@ -166,6 +167,8 @@ public static partial class QuestCards
         {
             Notes = notes?.GetValueOrDefault(questId) ?? [],
             OwnWords = ownWords ? SessionTexts.StoryAsYourGame : "",
+            MapNote = task.Story is { Chapter: not null } && objectives.All(OutOfSight) && !objectives.SelectMany(MapIds).Any()
+                ? SessionTexts.StoryMapMissing : "",
         };
     }
 
@@ -216,6 +219,8 @@ public static partial class QuestCards
         var text = string.IsNullOrWhiteSpace(o.Description) ? Words(data, task, o) : o.Description!;
         if (SaysWhere(data, text, where))
             where = "";
+        if (task.Story is not null && !MapIds(o).Any())
+            where = SessionTexts.StoryMapMissing;
         if (Handovers.Optional(task, o))
             text = SessionTexts.ObjectiveOptional(objective: text);
         // More than three items will do: no one item's cell, which with the hand-over's count would read as that many of

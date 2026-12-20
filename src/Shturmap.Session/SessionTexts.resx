@@ -1561,5 +1561,6 @@
     <comment>A story screenshot's age from a day on: 3 days. {days}: whole days.</comment>
   </data>
   <data name="StoryAsYourGame" xml:space="preserve"><value>As your game shows it</value></data>
+  <data name="StoryMapMissing" xml:space="preserve"><value>Map: not in the data · see the wiki</value><comment>A story part's objective with no known map.</comment></data>
   <data name="StoryUpToDate" xml:space="preserve"><value>Up to date</value></data>
 </root>

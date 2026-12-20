@@ -9,7 +9,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly DateTimeOffset At = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null);
+    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null, string[]? ObjectiveWords = null);
 
     [Fact]
     public async Task Local_story_dumps_recognise_every_screen_and_read_all_visible_boxes_as_unticked()
@@ -19,6 +19,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
         if (!File.Exists(truthPath))
             Assert.Skip("Local story screenshots and truths are absent (tests/fixtures/ocr/story).");
         var truths = JsonSerializer.Deserialize<List<Truth>>(await File.ReadAllTextAsync(truthPath), Json)!;
+        Assert.Equal(Directory.EnumerateFiles(folder, "*.png").Select(Path.GetFileName).Order(), truths.Select(t => t.File).Order());
         if (!truths.Any(t => File.Exists(Path.Combine(folder, Path.ChangeExtension(t.File, ".json")))))
             Assert.Skip("Run ocr-dump on the local story fixtures to supply Windows OCR JSON.");
         var errors = new List<string>();
@@ -140,6 +141,8 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
         {
             Check("current parts", truth.CurrentParts, read?.CurrentParts.ToArray() ?? []);
             Check("failure", truth.Failure, read?.Failure);
+            if (truth.ObjectiveWords is not null)
+                Check("objective words", truth.ObjectiveWords, read?.ObjectiveWords.Values.ToArray() ?? []);
             if (truth.Failure == "current part not identified" && read is not null)
                 Check("all parts unread", true, read.Parts.All(p => p == StoryPartState.Unread));
             if (truth.Story && truth.Failure is null && truth.CurrentParts.Length > 0 && read is not null)

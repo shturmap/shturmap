@@ -51,6 +51,7 @@ public sealed class StoryActiveTests
         var part = Assert.Single(plan.Finish.Concat(plan.Progress));
         Assert.Equal("test-part", part.QuestId);
         Assert.Equal("Copper Trail · Locate the copper test beacon", part.Name);
+        Assert.Empty(part.Synopsis);
         Assert.Contains("From your screenshot", Planning.StoryLine(data, part.QuestId, story));
         Assert.Equal(days >= 7, Planning.StoryLine(data, part.QuestId, story).Contains("Possibly out of date", StringComparison.OrdinalIgnoreCase));
         var map = MapContentBuilder.Build(data, "map-customs", active, new HashSet<string>());
@@ -59,6 +60,33 @@ public sealed class StoryActiveTests
         Assert.Contains("test-placed", mark.Id);
         Assert.Empty(map.Objectives.Single(o => o.Objective.Id == "test-unplaced").Places);
         Assert.DoesNotContain(map.Markers, m => m.Group == "test-later");
+    }
+
+    [Theory]
+    [InlineData("Ü")]
+    [InlineData("[3")]
+    [InlineData("O")]
+    [InlineData("□")]
+    [InlineData("0")]
+    public void Stored_objective_words_are_cleaned_for_titles_cards_and_plan_rows(string glyph)
+    {
+        var data = Data();
+        const string words = "Locate the copper test beacon";
+        // A record from an older build, without going through a new screenshot reading.
+        var record = new StoryRecord(At, new Dictionary<string, StoryPartState> { ["test-part"] = StoryPartState.Active })
+        {
+            ObjectiveWords = new Dictionary<string, string> { ["test-placed"] = glyph + " " + words },
+        };
+        var story = StoryProgress.View(data, new Dictionary<string, StoryRecord> { ["test-chapter"] = record },
+            new Dictionary<string, QuestStatus>(), new Dictionary<string, DateTime>(), [], At);
+        Assert.Equal(words, story.Words(data, data.Tasks["test-part"], "test-placed"));
+        Assert.Equal("Copper Trail · " + words, story.Name(data, data.Tasks["test-part"]));
+        var card = QuestCards.Build(data, new Dictionary<string, QuestStatus>(), "test-part", story: story)!;
+        Assert.Equal(words, card.Objectives.Single(o => o.ObjectiveId == "test-placed").Text);
+        var plan = Assert.Single(Planning.Suggest(data, ["test-part"], story: story));
+        var row = Assert.Single(plan.Finish.Concat(plan.Progress));
+        Assert.Equal("Copper Trail · " + words, row.Name);
+        Assert.Empty(row.Synopsis);
     }
 
     [Fact]

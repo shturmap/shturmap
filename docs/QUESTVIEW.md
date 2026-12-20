@@ -1617,6 +1617,10 @@ the game wrote and updates that chapter. It never shows a story state as certain
   keeps the logs' state and carries no screenshot line; the chapter's details say `Done (a later quest shows it)` beside
   such a part's chip. A part read as done is done everywhere, the Done mark and every count included; one read active joins the Active state and group with its screenshot provenance (owner, 2026-12-20). A not-started
   or unknown part contributes no active work.
+- *Story sources* (build ruling, 2026-12-20): every chapter and part's details offer `Wiki page ↗` from the corrections
+  file's chapter page, with its matched section anchor where available. An objective without a known map says
+  `Map: not in the data · see the wiki` on its map line. A part without visible objectives shows that line below its
+  out-of-sight conditions note. Item spawn alternatives use the existing possible-location marks.
 - *Freshness*: a story-related log event includes a start, completion or failure of the chapter's own parts and of the
   chapter itself. The raids are those whose end the logs show, live or read back at start, a load cancelled before its
   raid not. With no raid since, the line possibly out of date is `From your screenshot · {age}`. `{age}` is the status

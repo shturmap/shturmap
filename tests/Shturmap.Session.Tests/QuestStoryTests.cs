@@ -50,6 +50,18 @@ public class QuestStoryTests
         QuestList.Build(Data(), null, States(), filter ?? QuestFilter.None, open.ToHashSet());
 
     [Fact]
+    public void A_story_objective_without_a_map_says_so_and_does_not_change_trader_objectives()
+    {
+        var data = Data();
+        Assert.Equal("Map: not in the data · see the wiki", Assert.Single(QuestCards.Build(data, States(), "s1")!.Objectives).Where);
+        Assert.Equal("any map", Assert.Single(QuestCards.Build(data, States(), "q1")!.Objectives).Where);
+        var hidden = data.Tasks["s1"] with { Objectives = [] };
+        data = Data(true, hidden);
+        Assert.Equal("Map: not in the data · see the wiki", QuestList.Details(data, null, States(), "s1")!.Card.MapNote);
+        Assert.Equal("Map: not in the data · see the wiki", Assert.Single(QuestList.Details(data, null, States(), "ch")!.Parts, p => p.Link.QuestId == "s1").MapNote);
+    }
+
+    [Fact]
     public void Story_stands_after_active_and_before_the_traders_each_chapter_heading_its_steps_in_its_order()
     {
         var view = List(null, "ch");
