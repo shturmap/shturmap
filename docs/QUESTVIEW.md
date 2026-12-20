@@ -792,10 +792,10 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
   back, and `Quest details` on the map.
 - **The mode band** (36 DIP high, padding 4 × 12, `Rail`, a 1 DIP `Line` rule under it): the mode at the left, a
   15 DIP mark and its word in the status word's style: the proximity mark and `Nearest` (tooltip `Changes only when
-  another objective is at least 15 m and 15% nearer; handovers excluded`), or the pin mark and `Pinned` (tooltip
-  `Stays until unpinned or raid end`); at the right `Pin` (tooltip `Keep this quest until unpinned or raid end`) or
-  `Unpin` (tooltip `Return to Nearest at your current position`), then `Close details`. Pinned, the band stands on
-  `Raised` with a 3 DIP `Ink` bar at its left and the quest's name turns bold (700). No mode colour.
+  another objective is at least 15 m and 15% nearer; handovers excluded`); at the right `Pin` (tooltip `Open this
+  quest in the pane at the right until unpinned or raid end`), then `Close details`. The rail always shows Nearest
+  (owner, 2026-12-20): a pin never changes it, and the rail has no Unpin, the pane's `Unpin` closing the pin. No mode
+  colour.
 - **The quest strip** (`Rail`, a 1 DIP `Line` rule under it, padding 0 × 12, tabs 10 DIP apart sharing the width;
   when they don't fit, a second row and more, never scrolling sideways; owner, 2026-12-18):
   every picked quest not yet complete, also one with no map objective left; the shown quest first if it isn't picked;
@@ -823,9 +823,9 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
      once), as 64 DIP high thumbnails two to a row, each with its caption (11) and credit (9.5);
   6. `Done objectives · {n}`, folded (a 28 DIP summary row); unfolded, each done objective with its done line.
   Groups 8 DIP apart; the brief 10 DIP above and below.
-- **No map objective left**, across the raid, with no pin: `No map objectives left` over `Your map and the way out
-  stay in view.` replaces the quest content scroller, not the mode band, strip or map. A pin keeps that quest's
-  details even with no remaining map work. A log-completed pinned quest says `Done`, has no open objectives and
+- **No map objective left**, across the raid: `No map objectives left` over `Your map and the way out
+  stay in view.` replaces the quest content scroller, not the mode band, strip or map. A pinned quest's details stay
+  in the pane even with no remaining map work. A log-completed pinned quest says `Done`, has no open objectives and
   folds all its objectives under Done objectives; cleared ticks are not reported as fresh player ticks. Omit the
   Done objectives group when its count is zero.
   Omit Open objectives when it is empty, including for a pinned completed quest. With neither a pin nor a shown
@@ -861,21 +861,22 @@ anatomy", *Rail* (384 DIP) and *Raid* (the raid card's lists in the rail through
   without the margin. A pin keeps its last accepted quest details if the catalogue removes its id; only still-valid
   map objectives receive live readouts. Its lifetime remains Unpin or raid end. Reject late data from another
   mode/language or map lifetime *(build ruling)*.
-- **Pinned**: a quest's book in the raid card, a strip tab or `Pin` pins that quest. Its name holds the original
-  tickable card (§2's build ruling); a quest marker on the map still opens that card while the details are open.
-  Positions, ticks and the log leave it shown, also when it completes (it then says `Done`). `Unpin` returns to
-  Nearest at once, decided afresh
-  at the current position, without the margin. **A pin lasts until Unpin or the raid's end**, whichever comes first;
-  every raid starts in Nearest.
+- **Pinned** (owner, 2026-12-20): a quest's book in the raid card, a strip tab or `Pin` pins that quest into the
+  right-hand pane, the one Plan uses for a pinned quest (§15: resizable splitter, slide-in, `Unpin`, the same
+  sections). The rail stays as it is (head, NEXT, EXIT, Nearest's details, the strip, Landmarks). With nothing pinned
+  there is no pane in a raid and the map keeps its width. A pin replaces the quest in the pane; `Unpin` in the pane
+  closes it. The pane's objective rows show no distance or direction (the live readouts are the rail's).
+  Positions, ticks and the log leave the quest shown, also when it completes. **A pin lasts until Unpin or the raid's
+  end**, whichever comes first; every raid starts with none. `Close details` closes the rail only; the pane stays.
 - **Opening and closing**: the details open by themselves as soon as the raid has a map objective (at the raid's start,
   or later when one appears). `Close details` or Esc (with no card, flyout or picture open) closes them,
-  and they stay closed through every later event of that raid; a pin is kept. `Quest details` reopens them on the
-  pinned or nearest quest; a quest's book in the restored lists reopens them pinned to that quest. The next raid
+  and they stay closed through every later event of that raid; a pin and its pane are kept. `Quest details` reopens them
+  on the nearest quest; a quest's book in the restored lists pins that quest into the pane. The next raid
   opens them by itself again. A cancelled loading returns to Plan at once, as today's automatic return from Raid
   (DESIGN.md §4 principle 3) *(spec ruling, 2026-12-18)*.
 - **Nothing needs input**: the details change by themselves; pin, unpin and close are optional (principle 1).
 
-**Transit** *(build ruling)*: a map transit without a raid-end event keeps the pin and manual-close flag: their
+**Transit** *(build ruling)*: a map transit without a raid-end event keeps the pin (and its pane) and manual-close flag: their
 lifetime is the continuing raid, not the map. Rebuild map candidates and reset the Nearest incumbent for the new
 map. Loading clears the old fix even on a return to the same map; no previous raid/map fix supplies distances,
 directions or Fix age. A pinned quest with no work on the new map remains shown, subject to the objective-content
@@ -1307,7 +1308,10 @@ look's reference; where they and this text differ, this text wins. Where §§2�
   (owner, 2026-12-20), so exploring a stable shape cannot dismiss it. A preview card open from that quest closes. `Unpin` at the pane's head
   does the same for the keyboard. Esc never unpins. **Departs from DESIGN.md**, "Quest cards", item 2 (a click on the
   quest holds its card): out of a raid the click on the quest pins; a click on a card itself still holds it, and in a
-  raid a click on a quest's name or marker still holds its card (§2, §8). The pen's click picks, as today.
+  raid a click on a quest's name or marker still holds its card (§2, §8). **In a raid** (owner, 2026-12-20) the same
+  pane opens at the map's right for a quest pinned there (§8, *Pinned*): the rail's `Pin`, a quest's book in the raid
+  card and a strip tab pin into it, `Unpin` closes it, nothing pinned means no pane; the pin is the raid's own, not
+  Quests' chosen quest, and ends with the raid. The pen's click picks, as today.
 - **One pin for Plan and Quests** *(build ruling)*: the pinned quest is Quests' chosen quest (§3, *Choosing*): the
   list marks it, the questions ask about it, the graph marks it. With none pinned nothing is chosen and the questions
   are off (§3). The pin is part of the view memory (§2) and kept across Plan, Desk, Quests and raids; a restart or a
@@ -1394,8 +1398,8 @@ the balanced grid chosen the same day over one row).
 - **Closing**: the back button, Esc (from either view, once) or the pictures hotkey; the middle comes back as it was,
   with the map's zoom and place or the graph's scroll, and the focus goes back to the thumbnail it came from, else to
   the pane's scroller. They close by themselves when the pinned quest changes or is unpinned, when the view changes
-  (Plan, Desk, Quests), when a raid starts to load or ends, in a raid when the rail's quest changes (Nearest, a pin,
-  Unpin, a hotkey) and on screenshot taps, which ask for the map (DESIGN.md §4, *Screenshot taps*) *(build ruling)*.
+  (Plan, Desk, Quests), when a raid starts to load or ends, in a raid when the rail's quest changes (Nearest, a hotkey;
+  a pin changes only the pane, owner, 2026-12-20) and on screenshot taps, which ask for the map (DESIGN.md §4, *Screenshot taps*) *(build ruling)*.
   Opening puts the focus on the back button.
 - **In a raid** (owner, 2026-12-19): the same view in the map's room, the rail at its 440 DIP; `← Back to map` stays
   at the head's right at every size; the map goes on under it and is back as it stands now. Pictures are opened on
@@ -1417,7 +1421,7 @@ the balanced grid chosen the same day over one row).
 
   | action | default | in a raid | out of a raid |
   | --- | --- | --- | --- |
-  | Previous quest | Ctrl+Alt+K | the rail's quest before the shown one in nearest order, pinned (§8's Pinned), the details opened if closed | nothing |
+  | Previous quest | Ctrl+Alt+K | the quest before the pinned (else the shown) one in nearest order, pinned into the pane (§8's Pinned) | nothing |
   | Next quest | Ctrl+Alt+J | the one after it, likewise | nothing |
   | Pin or unpin | Ctrl+Alt+P | `Pin` the shown quest, or `Unpin` (§8) | pins the quest whose preview card is open, else unpins the pinned quest |
   | Pictures | Ctrl+Alt+O | opens the shown quest's pictures (§16), or closes them | the pinned quest's, or closes them |

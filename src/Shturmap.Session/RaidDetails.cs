@@ -23,8 +23,8 @@ public sealed record RaidTab(string QuestId, RaidTabLabel Label, int? PickSlot);
 /// Which quest the raid's details show (docs/QUESTVIEW.md §8, *Which quest: Nearest and Pinned*; owner, 2026-12-12) and
 /// whether they are open, for one raid. Nearest is the default: the quest of the nearest open objective with a place on
 /// the raid's map; the shown objective stays until another is closer by at least max(15 m, 15 % of its distance), an
-/// exact tie keeping it; with none shown yet a tie goes to the raid card's order, then the objective's. A pin holds its
-/// quest until Unpin or the raid's end. Nothing here runs on a timer: it is decided at a new position, a tick, a quest
+/// exact tie keeping it; with none shown yet a tie goes to the raid card's order, then the objective's. A pin (owner,
+/// 2026-12-20) opens its quest in the right-hand pane and leaves the rail in Nearest; it holds until Unpin or the raid's end. Nothing here runs on a timer: it is decided at a new position, a tick, a quest
 /// starting, completing or failing, and new data.
 /// </summary>
 public sealed class RaidDetails
@@ -34,7 +34,7 @@ public sealed class RaidDetails
 
     private (string Quest, string Objective)? _incumbent;
 
-    /// <summary>The pinned quest, or null in Nearest.</summary>
+    /// <summary>The quest pinned into the right-hand pane, or null: no pane.</summary>
     public string? Pinned { get; private set; }
 
     /// <summary>Closed by Close details or Esc: they stay closed through every later event of this raid.</summary>
@@ -47,15 +47,14 @@ public sealed class RaidDetails
     public (string Quest, string Objective)? Incumbent => _incumbent;
 
     /// <summary>
-    /// The quest shown: the pin, else Nearest decided from <paramref name="candidates"/> (empty before a first fix:
+    /// The quest shown in the rail: Nearest decided from <paramref name="candidates"/> (empty before a first fix:
     /// "Waiting for your position", no quest). Opens the details by themselves at the raid's first map objective.
     /// </summary>
     public string? Decide(IReadOnlyList<RaidCandidate> candidates, bool hasMapObjective)
     {
         if (hasMapObjective && !Opened)
             Opened = true;
-        var nearest = Nearest(candidates);
-        return Pinned ?? nearest;
+        return Nearest(candidates);
     }
 
     /// <summary>Whether the details stand open now.</summary>
@@ -108,20 +107,15 @@ public sealed class RaidDetails
         return quest == Pinned && _kept is { } kept && kept.Quest == quest ? kept.Details as T : null;
     }
 
-    /// <summary>A quest's book, a strip tab or Pin: that quest is held until Unpin or the raid's end; the details open.</summary>
-    public void Pin(string questId)
-    {
-        Pinned = questId;
-        Closed = false;
-        Opened = true;
-    }
+    /// <summary>A quest's book, a strip tab or Pin: that quest is held in the pane until Unpin or the raid's end; the rail
+    /// is not touched.</summary>
+    public void Pin(string questId) => Pinned = questId;
 
-    /// <summary>Unpin: back to Nearest at once, decided afresh at the current position without the margin.</summary>
+    /// <summary>Unpin in the pane: no pane; the rail stays in Nearest.</summary>
     public void Unpin()
     {
         Pinned = null;
         _kept = null;
-        _incumbent = null;
     }
 
     /// <summary>Close details or Esc: closed for the rest of the raid; a pin is kept.</summary>

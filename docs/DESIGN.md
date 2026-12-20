@@ -1455,8 +1455,8 @@ quoting it anywhere new.
 1. **No clicks in a raid.** Shturmap follows the game: the logs decide the view, the map, the mode and the side;
    screenshots move the player. Nothing in a raid requires input. Defaults must be right without configuration.
    **Quest view** (owner, 2026-12-12): in a raid its details open by themselves and follow the nearest open objective
-   (a change needs another at least 15 m and 15 % nearer); pinning a quest, unpinning and closing are optional, and
-   nothing in a raid needs them. docs/QUESTVIEW.md §8 binds until built.
+   (a change needs another at least 15 m and 15 % nearer); pinning a quest (into a pane at the right, the rail staying in Nearest; owner, 2026-12-20),
+   unpinning and closing are optional, and nothing in a raid needs them. docs/QUESTVIEW.md §8 binds until built.
 2. **Glanceable from a second monitor.** High contrast on a dark ground, the important line first and largest (the
    glance's distances), sizes by the type roles ("Design system"). No animation beyond what helps the eye follow a
    change, the raid replay at a raid's end (§1's exception), and the tour (§1's second exception, owner, 2026-10-09:
@@ -5189,8 +5189,8 @@ show a quest's trader unlocks and its raid brief. docs/QUESTVIEW.md §2 and §7 
 the quest details element, with the details' content and order (the brief, Needs and the pictures join it; ticks and
 notes stay), shown on hover as today; out of a raid a click on a quest (a rail row, a map marker, a row or tile in the
 quest view) pins it into a pane at the right of Plan and of the quest view instead of holding its card, a click on the
-pinned quest unpins it, and a click on a card still holds the card; in a raid the raid's rail is the element and a
-click still holds a card (item 2 below). A quest's pictures open all at once over the map's place. docs/QUESTVIEW.md
+pinned quest unpins it, and a click on a card still holds the card; in a raid the raid's rail is the element, a click still holds a card (item 2 below), and a quest pinned there (the
+rail's Pin, a book, a strip tab) opens the same pane at the map's right (owner, 2026-12-20). A quest's pictures open all at once over the map's place. docs/QUESTVIEW.md
 §15 and §16 bind until built.
 The state line is in the accent while the quest is active ("on") and muted for every other state. It was green,
 which on the map and in the rail is a PMC extract (one colour, one meaning; the review of 2026-10-04, B2).

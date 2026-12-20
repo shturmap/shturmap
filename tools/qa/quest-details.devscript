@@ -116,19 +116,27 @@ wait 2
 snapshot %TEMP%\shturmap-qa\quest-details\story-preview
 hover
 
-# Both heads in the raid rail, including its compact form in the small-window run.
+# Both heads in the raid's right-hand pane (owner, 2026-12-20), the rail staying in Nearest: the raid at rest with no pane
+# (raid-rest), a quest pinned (raid-story-head, raid-trader-head), Unpin closing the pane (raid-unpinned); the compact form
+# in the small-window run.
 quests plan
 map customs
 load
 steps
 start
 wait 9
+pos -220.21 1.07 -141.94 90
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\raid-rest
 raid pin 68e4cf5136a9240a3704e777
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\raid-story-head
 raid pin 5936da9e86f7742d65037edf
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\raid-trader-head
+raid unpin
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\raid-unpinned
 end
 wait 1
 exit

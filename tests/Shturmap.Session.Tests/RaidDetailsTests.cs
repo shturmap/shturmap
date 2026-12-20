@@ -54,24 +54,41 @@ public class RaidDetailsTests
     }
 
     [Fact]
-    public void A_pin_holds_its_quest_until_unpin_and_closing_keeps_it_for_the_raid()
+    public void A_pin_opens_the_pane_and_leaves_the_rail_in_nearest_until_unpin()
     {
         var details = new RaidDetails();
-        details.Decide([At("q-a", "o1", 100), At("q-b", "o2", 300)], true);
+        Assert.Null(details.Pinned); // no pin: no pane
+        Assert.Equal("q-a", details.Decide([At("q-a", "o1", 100), At("q-b", "o2", 300)], true));
         details.Pin("q-b");
-        Assert.Equal("q-b", details.Decide([At("q-a", "o1", 10), At("q-b", "o2", 300)], true));
+        Assert.Equal("q-b", details.Pinned);
+        // The rail keeps deciding Nearest, the pinned quest or not.
+        Assert.Equal("q-a", details.Decide([At("q-a", "o1", 10), At("q-b", "o2", 300)], true));
+        Assert.Equal(("q-a", "o1"), details.Incumbent);
 
+        // Closing the rail keeps the pin; Quest details reopens the rail on Nearest.
         details.Close();
         Assert.False(details.Open);
-        Assert.Equal("q-b", details.Decide([At("q-a", "o1", 10)], true));
-        Assert.False(details.Open);
+        Assert.Equal("q-b", details.Pinned);
         details.Reopen();
         Assert.True(details.Open);
 
-        // Unpin decides afresh, without the margin.
+        // Unpin closes the pane only: the rail's quest stays as it was.
         details.Unpin();
-        Assert.Equal("q-b", details.Decide([At("q-a", "o1", 100), At("q-b", "o2", 99)], true));
-        Assert.Equal(("q-b", "o2"), details.Incumbent);
+        Assert.Null(details.Pinned);
+        Assert.Equal("q-a", details.Decide([At("q-a", "o1", 100), At("q-b", "o2", 99)], true));
+    }
+
+    [Fact]
+    public void A_pin_neither_opens_nor_reopens_the_rail()
+    {
+        var details = new RaidDetails();
+        details.Pin("q-a");
+        Assert.False(details.Open);
+        details.Decide([At("q-b", "o1", 50)], true);
+        details.Close();
+        details.Pin("q-c");
+        Assert.True(details.Closed);
+        Assert.Equal("q-c", details.Pinned);
     }
 
     [Fact]

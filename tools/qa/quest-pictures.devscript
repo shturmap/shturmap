@@ -60,9 +60,9 @@ quests plan
 quests unpin
 wait 1
 
-# A raid on Customs: Background Check pinned in the rail, its landmark clicked: the pictures over the map's room, the rail
-# as it was (raid-pictures); one large (raid-large); Shootout Picnic pinned: the rail's quest changed, they close
-# (raid-closed).
+# A raid on Customs: Background Check pinned into the pane, the rail's landmark clicked: the pictures over the map's room, the rail
+# as it was (raid-pictures); one large (raid-large); Shootout Picnic pinned into the right-hand pane (owner, 2026-12-20):
+# the rail's quest is unchanged, so they stay (raid-closed).
 load
 steps
 wait 2

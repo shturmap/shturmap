@@ -1121,7 +1121,7 @@
     <comment>Quest view in a raid, the mode band's button that keeps the shown quest in the details.</comment>
   </data>
   <data name="RaidDetailsPinTip" xml:space="preserve">
-    <value>Keep this quest until unpinned or raid end</value>
+    <value>Open this quest in the pane at the right until unpinned or raid end</value>
     <comment>Quest view in a raid, the tooltip of the Pin button.</comment>
   </data>
   <data name="RaidDetailsUnpin" xml:space="preserve">

@@ -12,8 +12,8 @@ using Shturmap.Session;
 namespace Shturmap.App;
 
 // The quest view in a raid, layout A (docs/QUESTVIEW.md §8; owner, 2026-12-12): the rail is 440 DIP for the whole raid,
-// and becomes the details of the quest nearest to the player, or of the pinned one, under the raid card's head, NEXT
-// and EXIT. They open by themselves at the raid's first map objective; Close details or Esc closes them for the rest of the
+// and becomes the details of the quest nearest to the player under the raid card's head, NEXT and EXIT. A pinned quest
+// opens in the right-hand pane, Plan's (owner, 2026-12-20; MainWindow.Pane); the rail stays in Nearest. They open by themselves at the raid's first map objective; Close details or Esc closes them for the rest of the
 // raid, the raid card's lists coming back, and Quest details on the map or a quest's book opens them again. Which quest is
 // Session.RaidDetails' choice; this draws it.
 public sealed partial class MainWindow
@@ -41,24 +41,28 @@ public sealed partial class MainWindow
             return;
         _raidPaneInstalled = true;
         RaidPane.PinAsked += quest => PinRaidQuest(quest, "details");
-        RaidPane.UnpinAsked += () =>
-        {
-            _raidDetails.Unpin();
-            Study.Ui("raid.details.unpin");
-            UpdateRaidDetails(_snapshot);
-        };
+        RaidPane.UnpinAsked += () => UnpinRaid("rail");
         RaidPane.CloseAsked += () => CloseRaidDetails("button");
         RaidPane.CardAsked += (anchor, quest) => _cards.Click(anchor, new CardKey.Quest(quest));
     }
 
-    /// <summary>A quest's book in the raid card, a strip tab or Pin: that quest held until Unpin or the raid's end, the
-    /// details open (§8, *Pinned*).</summary>
+    /// <summary>A quest's book in the raid card, a strip tab or Pin: that quest opens in the right-hand pane and is held
+    /// there until Unpin or the raid's end; the rail stays in Nearest (§8, *Pinned*).</summary>
     private void PinRaidQuest(string quest, string how)
     {
-        var wasOpen = _raidDetails.Open;
         _raidDetails.Pin(quest);
+        _paneSteps.Clear();
         Study.Ui("raid.details.pin", ("quest", quest), ("how", how));
-        UpdateRaidDetails(_snapshot, explicitOpen: !wasOpen);
+        UpdateRaidDetails(_snapshot);
+    }
+
+    /// <summary>Unpin in the pane (or a hotkey): the pane closes.</summary>
+    private void UnpinRaid(string how)
+    {
+        _raidDetails.Unpin();
+        _paneSteps.Clear();
+        Study.Ui("raid.details.unpin", ("how", how));
+        UpdateRaidDetails(_snapshot);
     }
 
     private void OnRaidBookClick(object sender, RoutedEventArgs e)
@@ -108,6 +112,12 @@ public sealed partial class MainWindow
     {
         if (s is null)
             return;
+        UpdateRaidRail(s, explicitOpen);
+        ShowPlanPane(s, QuestsMotion);
+    }
+
+    private void UpdateRaidRail(SessionSnapshot s, bool explicitOpen)
+    {
         InstallRaidDetails();
         var vm = ViewModel;
         var phase = s.Raid.Phase;
@@ -115,7 +125,10 @@ public sealed partial class MainWindow
         {
             // A raid's end, or a cancelled loading: the next raid starts afresh (§8).
             if (_raidDetailsPhase != RaidPhase.Menu)
+            {
                 _raidDetails.End();
+                _paneSteps.Clear();
+            }
             _raidDetailsPhase = phase;
             _raidDetailsMap = null;
             _raidStripQuests = [];
@@ -128,7 +141,10 @@ public sealed partial class MainWindow
             return;
         }
         if (_raidDetailsPhase == RaidPhase.Menu)
+        {
             _raidDetails.End();
+            _paneSteps.Clear();
+        }
         // A transit without a raid's end: the pin and a closing stay; Nearest starts afresh on the new map (§8, *Transit*).
         if (s.RaidMap?.Id is { } map && _raidDetailsMap is { } before && before != map)
             _raidDetails.Transit();
@@ -178,16 +194,16 @@ public sealed partial class MainWindow
             .Select(t => new RaidTabItem(t.QuestId, data?.Tasks.GetValueOrDefault(t.QuestId)?.Name ?? _raidDetails.DetailsOf<RaidQuestModel>(t.QuestId, null)?.Name ?? t.QuestId, t.Label,
                 t.PickSlot is { } slot ? Linked.PickBrush(slot) : Resource("AmberBrush"), t.QuestId == shown))
             .ToList();
-        var fresh = shown is not null && data is not null ? RaidQuestOf(s, data, shown, _raidDetails.Pinned == shown, compact) : null;
+        var fresh = shown is not null && data is not null ? RaidQuestOf(s, data, shown, false, compact) : null;
         // A pin keeps its last details where the catalogue dropped its quest; only objectives still valid get live
         // readouts, so the kept ones have none (§8).
         var quest = shown is null ? null : _raidDetails.DetailsOf(shown, fresh) is { } kept && fresh is null
             ? kept with { Open = kept.Open.Select(o => o with { Distance = "", Direction = "", Instead = "" }).ToList(), FixAge = "" }
             : fresh;
         var message = quest is not null ? null
-            : !hasMapObjective && _raidDetails.Pinned is null ? ViewTexts.RaidDetailsEmpty
+            : !hasMapObjective ? ViewTexts.RaidDetailsEmpty
             : ViewTexts.RaidDetailsWaiting;
-        RaidPane.Show(new RaidPaneModel(_raidDetails.Pinned is not null, shown is not null, tabs, quest, message,
+        RaidPane.Show(new RaidPaneModel(false, shown is not null, tabs, quest, message,
             message == ViewTexts.RaidDetailsEmpty ? ViewTexts.RaidDetailsEmptyNote : null, compact));
         ShowRaidPane(true, QuestsMotion);
         _raidShown = shown;
@@ -367,8 +383,7 @@ public sealed partial class MainWindow
                 PinRaidQuest(tab, "tab");
                 break;
             case "unpin":
-                _raidDetails.Unpin();
-                UpdateRaidDetails(_snapshot);
+                UnpinRaid("dev");
                 break;
             case "close":
                 CloseRaidDetails("button");

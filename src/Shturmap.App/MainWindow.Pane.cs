@@ -79,6 +79,9 @@ public sealed partial class MainWindow
         _cards.Suppress = key => key is CardKey.Quest q && q.Id == _questChosen && !ViewModel.InRaid && (PlanPaneShown || _questsChosen);
     }
 
+    /// <summary>The quest in Plan's pane: in a raid the one pinned there (owner, 2026-12-20; §8), else the pinned quest.</summary>
+    private string? PaneQuest => ViewModel.InRaid ? _raidDetails.Pinned : _questChosen;
+
     private bool PlanPaneShown => PlanPaneFrame.Visibility == Visibility.Visible;
 
     // ---- the pin ----
@@ -112,6 +115,11 @@ public sealed partial class MainWindow
     /// <summary>Unpin in the pane's band, or a developer script's: the pinned quest unpinned.</summary>
     private void Unpin(string how)
     {
+        if (ViewModel.InRaid)
+        {
+            UnpinRaid(how);
+            return;
+        }
         if (_questChosen is { } quest)
             PinQuest(quest, how);
     }
@@ -136,13 +144,13 @@ public sealed partial class MainWindow
 
     private void OnLinkedClicked(FrameworkElement element, CardKey? key)
     {
+        if (key is not null && !_cards.Contains(element) && (IsInside(element, QuestPinPane) || IsInside(element, PlanPinPane)) && PaneQuest is not null)
+        {
+            Step(key, "click");
+            return;
+        }
         if (!ViewModel.InRaid && key is not null && !_cards.Contains(element))
         {
-            if ((IsInside(element, QuestPinPane) || IsInside(element, PlanPinPane)) && _questChosen is not null)
-            {
-                Step(key, "click");
-                return;
-            }
             if (key is CardKey.Quest quest && !_questsChosen && !_deskChosen && IsInside(element, Rail))
             {
                 PinQuest(quest.Id, "row");
@@ -161,7 +169,7 @@ public sealed partial class MainWindow
     /// The pin and the chosen quest stay.</summary>
     private void Step(CardKey key, string how)
     {
-        if (_snapshot is not { Data: { } data } s || _questChosen is not { } pinned)
+        if (_snapshot is not { Data: { } data } s || PaneQuest is not { } pinned)
             return;
         var at = _paneSteps.Count > 0 ? _paneSteps[^1].Key : new CardKey.Quest(pinned);
         if (at == key)
@@ -203,20 +211,21 @@ public sealed partial class MainWindow
 
     // The breadcrumb's names: the pinned quest's, then each step's.
     private List<string> Crumbs(Shturmap.Data.TarkovDev.GameData data) =>
-        _questChosen is { } pinned && _paneSteps.Count > 0
+        PaneQuest is { } pinned && _paneSteps.Count > 0
             ? [Session.QuestList.NameOf(data, pinned, _snapshot?.Story), .. _paneSteps.Select(step => step.Name)]
             : [];
 
     // ---- Plan's pane ----
 
-    /// <summary>Plan's pane: up out of a raid with Plan up and a quest pinned, the map narrowing beside it.</summary>
+    /// <summary>Plan's pane: up out of a raid with Plan up and a quest pinned, or in a raid with a quest pinned there, the map
+    /// narrowing beside it.</summary>
     private void ShowPlanPane(SessionSnapshot s, bool motion = false)
     {
-        var up = !ViewModel.InRaid && !_deskChosen && !_questsChosen && _questChosen is not null && s.Data is not null;
+        var up = (ViewModel.InRaid || !_deskChosen && !_questsChosen) && PaneQuest is not null && s.Data is not null;
         var was = PlanPinPane.IsOpen;
         PlanPinPane.SetOpen(up, motion);
         // View changes and a raid finish any running slide at once.
-        if (ViewModel.InRaid || _deskChosen || _questsChosen || !QuestsMotion)
+        if (_deskChosen || _questsChosen || !QuestsMotion)
             PlanPinPane.SettleReveal();
         if (up)
             ShowDetails(_planSlot, s, motion && was, quests: false);
@@ -295,9 +304,9 @@ public sealed partial class MainWindow
     /// </summary>
     private void ShowDetails(PaneSlot slot, SessionSnapshot s, bool motion, bool quests)
     {
-        if (_questChosen is null && slot.Frame.Reveal > 0)
+        if (PaneQuest is null && slot.Frame.Reveal > 0)
             return;
-        if (s.Data is not { } data || _questChosen is not { } pinned)
+        if (s.Data is not { } data || PaneQuest is not { } pinned)
         {
             ClearSlot(slot);
             return;

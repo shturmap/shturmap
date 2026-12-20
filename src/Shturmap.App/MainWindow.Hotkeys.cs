@@ -159,18 +159,14 @@ public sealed partial class MainWindow
             case HotkeyAction.Previous or HotkeyAction.Next:
                 if (!inRaid)
                     return;
-                if (Hotkeys.Step(Hotkeys.NearestOrder(_raidStripQuests, _raidCandidates), _raidShown, action == HotkeyAction.Next) is { } to)
+                if (Hotkeys.Step(Hotkeys.NearestOrder(_raidStripQuests, _raidCandidates), _raidDetails.Pinned ?? _raidShown, action == HotkeyAction.Next) is { } to)
                     PinRaidQuest(to, "tab");
                 break;
             case HotkeyAction.Pin:
                 if (inRaid)
                 {
                     if (_raidDetails.Pinned is not null)
-                    {
-                        _raidDetails.Unpin();
-                        Study.Ui("raid.details.unpin");
-                        UpdateRaidDetails(s);
-                    }
+                        UnpinRaid("hotkey");
                     else if (_raidShown is { } shown)
                         PinRaidQuest(shown, "details");
                 }
