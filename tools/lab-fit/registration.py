@@ -21,7 +21,7 @@ def project(points):
 
 def apply(points,matrix):
     p=np.asarray(points,float)
-    return p@np.asarray(matrix)[:,:2].T+np.asarray(matrix)[:,2]
+    return p @ np.asarray(matrix)[:,:2].T+np.asarray(matrix)[:,2]
 
 def hybrid_image(candidate,tiles,mask):
     return np.where(mask[:,:,None],tiles,candidate)
@@ -54,7 +54,7 @@ def fit_edges(source,target,initial,ppm=PPM,affine=False):
         else:
             co,si=np.cos(p[1])*np.exp(p[0]),np.sin(p[1])*np.exp(p[0])
             linear=np.array([[co,-si],[si,co]]);shift=p[2:4]
-        return rel@linear.T+centre+shift,linear,shift
+        return rel @ linear.T+centre+shift,linear,shift
     def residual(p):
         pts,_,_=move(p)
         return map_coordinates(field,[pts[:,1],pts[:,0]],order=1,mode='constant',cval=30*ppm)
@@ -73,7 +73,7 @@ def fit_edges(source,target,initial,ppm=PPM,affine=False):
         return float(np.mean(np.sqrt(1+r*r)-1))
     fit=minimize(objective,p,method='Powell',bounds=list(zip(*bounds)),options=dict(maxiter=120,xtol=1e-6,ftol=1e-7))
     _,linear,shift=move(fit.x)
-    matrix=np.column_stack([linear@initial[:,:2],linear@(initial[:,2]-centre)+centre+shift])
+    matrix=np.column_stack([linear @ initial[:,:2],linear @ (initial[:,2]-centre)+centre+shift])
     before=residual(np.zeros_like(p))/ppm;after=residual(fit.x)/ppm
     info=dict(samples=len(points),edge_before_median_m=float(np.median(before)),edge_after_median_m=float(np.median(after)),edge_before_p95_m=float(np.percentile(before,95)),edge_after_p95_m=float(np.percentile(after,95)),parameters=fit.x.tolist(),converged=bool(fit.success))
     return matrix,info
@@ -82,7 +82,7 @@ def initial_matrix():
     c=json.loads((ROOT/'sources/prior-calibration.json').read_text())
     a,j=c['a_real'],c['a_imag'];n=a*a+j*j
     inv=np.array([[a,j],[-j,a]])/n
-    return np.column_stack([PPM*inv/2,project([[0,0]])[0]-PPM*inv@np.array([c['offset_u'],c['offset_v']])])
+    return np.column_stack([PPM*inv/2,project([[0,0]])[0]-PPM*inv @ np.array([c['offset_u'],c['offset_v']])])
 
 def rgba_read(path):
     a=cv2.imread(str(path),cv2.IMREAD_UNCHANGED)
@@ -93,7 +93,7 @@ def write(path,im):
 
 def recolour(rgba):
     """Discrete colours from style_common.css; no geometry or alpha changes."""
-    rgb=rgba[:,:,:3].astype(float);luma=rgb@np.array([.2126,.7152,.0722]);chroma=rgb.max(2)-rgb.min(2)
+    rgb=rgba[:,:,:3].astype(float);luma=rgb @ np.array([.2126,.7152,.0722]);chroma=rgb.max(2)-rgb.min(2)
     palette=np.array([[26,38,50],[55,65,76],[112,119,127],[198,194,194],[74,107,150],[20,64,67],[89,55,0]],np.uint8)
     cls=np.digitize(luma,[54,102,156]);r,g,b=np.moveaxis(rgb,2,0)
     blue=(chroma>=32)&(b>=r)&(b>=g);green=(chroma>=32)&(~blue)&(g>r)&(g>b);red=(chroma>=32)&(~blue)&(~green)&(r>g)&(r>b)
@@ -102,7 +102,7 @@ def recolour(rgba):
 
 def recolour_drawn(rgba):
     """Neutralise drawn room tints, retaining cyan fixtures as water and red doors as locked."""
-    rgb=rgba[:,:,:3].astype(float);luma=rgb@np.array([.2126,.7152,.0722]);r,g,b=np.moveaxis(rgb,2,0)
+    rgb=rgba[:,:,:3].astype(float);luma=rgb @ np.array([.2126,.7152,.0722]);r,g,b=np.moveaxis(rgb,2,0)
     palette=np.array([[26,38,50],[55,65,76],[112,119,127],[198,194,194],[74,107,150]],np.uint8)
     cls=np.full(luma.shape,2,dtype=np.uint8)
     cls[luma<72]=1;cls[luma<32]=0;cls[luma>=170]=3
