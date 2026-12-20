@@ -63,7 +63,7 @@ internal static class QuestRunCorrections
         }
         // The raid briefs and the pictures, from the answers the run's snapshot counts (docs/QUESTVIEW.md §9, §10).
         var book = QuestRunJudge.Read(manifest);
-        var wikiQuests = QuestRunPictures.Quests(manifest);
+        var wikiQuests = QuestRunPictures.Quests(manifest, list);
         var (site, credits) = QuestRunPictures.Credits(manifest);
         var briefs = QuestRunBriefs.Records(wikiQuests, book, site);
         var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book), site, credits);
