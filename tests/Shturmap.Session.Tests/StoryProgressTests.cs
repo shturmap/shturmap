@@ -50,6 +50,37 @@ public class StoryProgressTests
             log ?? new Dictionary<string, QuestStatus>(), events ?? new Dictionary<string, DateTime>(), raids, now);
 
     [Theory]
+    [InlineData("ch", "Story · Long Road", true, null)]
+    [InlineData("p1", "Story · Long Road", true, null)]
+    [InlineData("q1", "Bosun · Trader quest", false, Bosun)]
+    public void Details_heads_identify_the_chapter_or_trader_without_changing_the_name(string id, string eyebrow, bool story, string? trader)
+    {
+        var data = Data();
+        // A trader id on a story part must never turn its book into a trader portrait.
+        var tasks = Assert.IsType<Dictionary<string, ApiTask>>(data.Tasks);
+        tasks["p1"] = tasks["p1"] with { Trader = Bosun };
+        var card = QuestCards.Build(data, new Dictionary<string, QuestStatus>(), id)!;
+        Assert.Equal(eyebrow, card.Eyebrow);
+        Assert.Equal(story, card.Story);
+        Assert.Equal(trader, card.TraderId);
+        Assert.Equal(StoryView.None.Name(data, data.Tasks[id]), card.Name);
+        Assert.Equal(card.Eyebrow, QuestList.Details(data, null, new Dictionary<string, QuestStatus>(), id)!.Card.Eyebrow);
+    }
+
+    [Fact]
+    public void A_story_heads_chapter_label_is_independent_of_the_parts_matched_title()
+    {
+        var record = Record(("p1", StoryPartState.Active)) with
+        {
+            ObjectiveWords = new Dictionary<string, string> { ["o-p1"] = "Locate the copper test beacon" },
+        };
+        var view = View(record, Shot.AddHours(1));
+        var card = QuestCards.Build(Data(), new Dictionary<string, QuestStatus>(), "p1", story: view)!;
+        Assert.Equal("Story · Long Road", card.Eyebrow);
+        Assert.Equal("Long Road · Locate the copper test beacon", card.Name);
+    }
+
+    [Theory]
     [InlineData(0, StoryFreshness.Fresh)]
     [InlineData(8, StoryFreshness.Stale)]
     public void Only_read_active_parts_join_active_quests_even_when_stale(int days, StoryFreshness freshness)

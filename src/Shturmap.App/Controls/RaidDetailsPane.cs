@@ -36,7 +36,11 @@ public sealed record RaidBringRow(string ItemId, string? PictureId, string? Glyp
 /// <summary>The shown quest of the raid's details (§8, *The quest*).</summary>
 public sealed record RaidQuestModel(string QuestId, string Name, ObjectiveKind Kind, string? TraderId, string Line, string FixAge, bool Pinned,
     RaidBrief? Brief, IReadOnlyList<RaidObjectiveRow> Open, IReadOnlyList<RaidObjectiveRow> Done, IReadOnlyList<RaidBringRow> Bring,
-    IReadOnlyList<PictureShelfSet> Landmarks, string? PicturesOffline);
+    IReadOnlyList<PictureShelfSet> Landmarks, string? PicturesOffline)
+{
+    public string Eyebrow { get; init; } = "";
+    public bool Story { get; init; }
+}
 
 /// <summary>What the raid's details show now.</summary>
 /// <param name="Message">In place of the quest: waiting for the first position, or no map objectives left; with its note.</param>
@@ -532,15 +536,15 @@ public sealed partial class RaidDetailsPane : Grid
     }
 
     // The head: the portrait, the glyph and the name (bold while pinned), which holds the quest's card; under it the trader
-    // and the log's word. The compact form keeps the name alone.
+    // and the log's word. The compact form keeps the eyebrow, portrait and name.
     private FrameworkElement Head(RaidQuestModel quest, bool compact)
     {
         var grid = new Grid { ColumnSpacing = 10 };
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        if (!compact)
-            grid.Children.Add(new Picture { TraderId = quest.TraderId, Size = 40, VerticalAlignment = VerticalAlignment.Top });
+        grid.Children.Add(new Picture { TraderId = quest.TraderId, Glyph = quest.Story ? "\uE736" : null, Size = 40, VerticalAlignment = VerticalAlignment.Top });
         var words = new StackPanel { Spacing = 2 };
+        words.Children.Add(Eyebrow(quest.Eyebrow));
         var nameRow = new Grid { ColumnSpacing = 7 };
         nameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         nameRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -561,9 +565,7 @@ public sealed partial class RaidDetailsPane : Grid
         words.Children.Add(button);
         if (!compact)
             words.Children.Add(Wiki.Text(quest.Line, 12.5, style: "NoteText"));
-        SetColumn(words, compact ? 0 : 1);
-        if (compact)
-            SetColumnSpan(words, 2);
+        SetColumn(words, 1);
         grid.Children.Add(words);
         return grid;
     }

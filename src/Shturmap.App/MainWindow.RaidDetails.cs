@@ -259,7 +259,7 @@ public sealed partial class MainWindow
         var shelf = _session.QuestPictureShelfOf(landmarks, inRaid: true);
         return new RaidQuestModel(questId, card.Name, card.Kind, card.TraderId, line,
             age is { } old ? ViewTexts.RaidDetailsFixAge(age: FixAge.Text(old)) : "", pinned, _session.QuestBrief(data, questId), rows, doneRows, bring,
-            shelf.Sets, shelf.OfflineLine);
+            shelf.Sets, shelf.OfflineLine) { Eyebrow = card.Eyebrow, Story = card.Story };
     }
 
     // The pane in or out: it slides in from the rail's left edge over the lists (300 ms in-out) and out to it (300 ms out),
@@ -338,7 +338,7 @@ public sealed partial class MainWindow
         {
             var quest = details.Details.Card.QuestId;
             details.ShowWiki(_session.QuestBrief(data, quest), _session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), inRaid: false));
-            details.ShowSources(_session.QuestSourcesOf(data, quest), _session.QuestSourcesNamed(data));
+            details.ShowSources(_session.QuestSourcesOf(data, quest));
         }
         if (_raidPaneUp)
             UpdateRaidDetails(s);

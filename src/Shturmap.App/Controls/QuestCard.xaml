@@ -27,8 +27,9 @@
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <controls:Picture TraderId="{x:Bind View.TraderId}" Size="44" />
+          <controls:Picture TraderId="{x:Bind View.TraderId}" Glyph="{x:Bind PortraitGlyph(View.Story)}" Size="44" />
           <StackPanel Grid.Column="1" Spacing="2">
+            <TextBlock Text="{x:Bind local:Caps.Of(View.Eyebrow)}" Style="{StaticResource EyebrowText}" Margin="0" TextWrapping="Wrap" />
             <Grid ColumnSpacing="7">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -203,12 +204,6 @@
           <TextBlock x:Name="NoFurther" Text="{x:Bind local:ViewTexts.QuestsDetailsNoFurther}" Style="{StaticResource NoteText}" Visibility="Collapsed" />
           <!-- Each trader sale or barter its completion opens, as in the details. -->
           <StackPanel x:Name="TraderUnlocks" Spacing="2" Margin="0,4,0,0" />
-        </StackPanel>
-
-        <!-- WHERE THIS COMES FROM, once the corrections file names the sources (§7, §11). -->
-        <StackPanel x:Name="SourcesSection" Spacing="4" Visibility="Collapsed">
-          <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.QuestsDetailsSourcesHead)}" Margin="0" />
-          <TextBlock Style="{StaticResource NoteText}" Text="{x:Bind local:ViewTexts.QuestsDetailsSources}" />
         </StackPanel>
 
         <!-- The card's foot: its wiki page, then the quest view with this quest chosen (owner, 2026-12-11, approved

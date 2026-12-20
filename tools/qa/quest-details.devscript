@@ -29,6 +29,7 @@ hover
 quests pin 5936da9e86f7742d65037edf
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\plan-pinned
+snapshot %TEMP%\shturmap-qa\quest-details\trader-head
 quests pin 5936da9e86f7742d65037edf
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\plan-unpinned
@@ -100,5 +101,34 @@ quests pin 5936da9e86f7742d65037edf
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-details\demo-plan-pinned
 wiki off
+
+# Story parts and chapters have the book and their chapter eyebrow in the pane and preview.
+story read 68e3a35002661eb2d30ce387 done 1 active 2
+quests pin 68e4cf5136a9240a3704e777
+wait 9
+snapshot %TEMP%\shturmap-qa\quest-details\story-part-head
+quests show
+quests pin 68e3a35002661eb2d30ce387
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\story-chapter-head
+hover 68e4cf5136a9240a3704e777
+wait 2
+snapshot %TEMP%\shturmap-qa\quest-details\story-preview
+hover
+
+# Both heads in the raid rail, including its compact form in the small-window run.
+quests plan
+map customs
+load
+steps
+start
+wait 9
+raid pin 68e4cf5136a9240a3704e777
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\raid-story-head
+raid pin 5936da9e86f7742d65037edf
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\raid-trader-head
+end
 wait 1
 exit

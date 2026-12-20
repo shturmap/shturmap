@@ -93,6 +93,9 @@ public sealed record QuestCardView(
     string UnlocksMore,
     string? WikiLink)
 {
+    public string Eyebrow { get; init; } = "";
+    public bool Story { get; init; }
+
     public string OwnWords { get; init; } = "";
     public string MapNote { get; init; } = "";
 
@@ -143,7 +146,7 @@ public static partial class QuestCards
             task.Id,
             task.Story is not null ? story.Name(data, task) : task.Name,
             KindOf(task),
-            task.Trader,
+            task.Story is not null ? null : task.Trader,
             string.Join(" · ", facts.Where(f => f.Length > 0)),
             progress is null ? StatusText(status) : string.Join(" · ", new[] { progress.Part, progress.Stale ? SessionTexts.StoryStale : null, progress.Line }.OfType<string>()),
             status?.State ?? QuestState.NotStarted,
@@ -165,6 +168,10 @@ public static partial class QuestCards
             unlocks.Count > ShownUnlocks ? SessionTexts.QuestUnlocksMore(count: unlocks.Count - ShownUnlocks) : "",
             task.WikiLink)
         {
+            Eyebrow = task.Story is not null
+                ? SessionTexts.QuestHeadStory(chapter: task.Story.Chapter is { } chapter && data.Tasks.TryGetValue(chapter, out var head) ? head.Name : task.Name)
+                : SessionTexts.QuestHeadTrader(trader: data.TraderName(task.Trader)),
+            Story = task.Story is not null,
             Notes = notes?.GetValueOrDefault(questId) ?? [],
             OwnWords = ownWords ? SessionTexts.StoryAsYourGame : "",
             MapNote = task.Story is { Chapter: not null } && objectives.All(OutOfSight) && !objectives.SelectMany(MapIds).Any()

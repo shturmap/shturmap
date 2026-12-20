@@ -22,9 +22,6 @@ public sealed partial class GameSession
     public RaidBrief? QuestBrief(GameData data, string quest) =>
         MadeUpBrief(quest) ?? data.RaidBrief(quest, Shturmap.Core.UiLanguage.Code);
 
-    /// <summary>Whether the details name where their facts come from: once a corrections file was accepted (§7, §11).</summary>
-    public bool QuestSourcesNamed(GameData data) => MadeUpDifferences("") is not null || data.QuestCorrections is { Problem: null };
-
     /// <summary>The quest's facts the wiki and tarkov.dev disagree on, from the corrections file (§7.4).</summary>
     public IReadOnlyList<SourcesDifference> QuestSourcesOf(GameData data, string quest) => MadeUpDifferences(quest) ?? QuestSources.Of(data, quest);
 

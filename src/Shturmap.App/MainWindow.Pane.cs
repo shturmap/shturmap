@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
+using Microsoft.UI.Xaml.Media;
 using Shturmap.App.Controls;
 using Shturmap.App.Rules;
 using Shturmap.Core;
@@ -22,6 +23,7 @@ public sealed partial class MainWindow
         public FrameworkElement? Shown;
         public CardKey? ShownKey;
         public object? Of;
+        public bool Widened;
     }
 
     private PaneSlot _questSlot = null!;
@@ -52,6 +54,22 @@ public sealed partial class MainWindow
             pane.BackClicked += () => StepBack("button");
             pane.CrumbClicked += at => StepBack("crumb", at);
         }
+        PlanPinPane.RevealChanged += () =>
+        {
+            var visible = PlanPinPane.IsOpen || PlanPinPane.Reveal > 0;
+            PlanPaneFrame.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+            PlanPaneFrame.IsHitTestVisible = PlanPinPane.IsOpen;
+            if (visible)
+                ArrangePlanPane();
+            else
+                ClearSlot(_planSlot);
+        };
+        QuestPinPane.RevealChanged += () =>
+        {
+            ArrangeQuestPane();
+            if (!QuestPinPane.IsOpen && QuestPinPane.Reveal == 0)
+                ClearSlot(_questSlot);
+        };
         MapPanel.SizeChanged += (_, _) => ArrangePlanPane();
         MapControls.SizeChanged += (_, _) => ArrangePlanPane();
         // A rail row or a card's row clicked: out of a raid a quest row in Plan's rail pins its quest; inside a pane a
@@ -193,20 +211,13 @@ public sealed partial class MainWindow
     private void ShowPlanPane(SessionSnapshot s, bool motion = false)
     {
         var up = !ViewModel.InRaid && !_deskChosen && !_questsChosen && _questChosen is not null && s.Data is not null;
-        if (!up)
-        {
-            if (PlanPaneShown)
-            {
-                PlanPaneFrame.Visibility = Visibility.Collapsed;
-                ClearSlot(_planSlot);
-            }
-            return;
-        }
-        var was = PlanPaneShown;
-        PlanPaneFrame.Visibility = Visibility.Visible;
-        if (!was)
-            ArrangePlanPane();
-        ShowDetails(_planSlot, s, motion && was, quests: false);
+        var was = PlanPinPane.IsOpen;
+        PlanPinPane.SetOpen(up, motion);
+        // View changes and a raid finish any running slide at once.
+        if (ViewModel.InRaid || _deskChosen || _questsChosen || !QuestsMotion)
+            PlanPinPane.SettleReveal();
+        if (up)
+            ShowDetails(_planSlot, s, motion && was, quests: false);
     }
 
     /// <summary>
@@ -220,12 +231,14 @@ public sealed partial class MainWindow
         if (!PlanPaneShown)
             return;
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
+        var reveal = PlanPinPane.Reveal;
+        var width = stacked ? MapPanel.ActualWidth : PaneWidth.In(_paneWidth, MapPanel.ActualWidth);
         if (stacked)
         {
             Grid.SetColumn(PlanPaneFrame, 0);
             Grid.SetRow(PlanPaneFrame, 1);
             var controls = MapControls.ActualHeight + MapControls.Margin.Top + MapControls.Margin.Bottom;
-            PlanPaneFrame.Height = Math.Max(0, Math.Round(Math.Min(MapPanel.ActualHeight * 0.56, MapPanel.ActualHeight - controls)));
+            PlanPaneFrame.Height = Math.Max(0, Math.Round(Math.Min(MapPanel.ActualHeight * 0.56, MapPanel.ActualHeight - controls))) * reveal;
             PlanPaneColumn.Width = new GridLength(1, GridUnitType.Star);
             PlanSplitter.Visibility = Visibility.Collapsed;
             PlanPaneFrame.BorderBrush = Resource("LineBrush");
@@ -236,10 +249,17 @@ public sealed partial class MainWindow
             Grid.SetColumn(PlanPaneFrame, 1);
             Grid.SetRow(PlanPaneFrame, 0);
             PlanPaneFrame.Height = double.NaN;
-            PlanPaneColumn.Width = new GridLength(PaneWidth.In(_paneWidth, MapPanel.ActualWidth));
+            PlanPaneColumn.Width = new GridLength(width);
             PlanSplitter.Visibility = Visibility.Visible;
             PlanPaneFrame.BorderThickness = new Thickness(0);
         }
+        var room = width + (stacked ? 0 : PlanSplitter.Width);
+        PlanPaneFrame.Width = stacked || reveal == 1 ? double.NaN : room * reveal;
+        PlanPaneFrame.HorizontalAlignment = reveal == 1 || stacked ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
+        PlanPinPane.Width = reveal == 1 ? double.NaN : width;
+        PlanPinPane.HorizontalAlignment = reveal == 1 ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        QuestMotion.Shift(PlanPaneFrame).X = stacked ? room * (1 - reveal) : 0;
+        PlanPaneFrame.Clip = reveal == 1 ? null : new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, stacked ? room : room * reveal, MapPanel.ActualHeight) };
     }
 
     /// <summary>The splitter dragged, a key on it, or a double-click: the width applied at once; kept at the end.</summary>
@@ -273,6 +293,8 @@ public sealed partial class MainWindow
     /// </summary>
     private void ShowDetails(PaneSlot slot, SessionSnapshot s, bool motion, bool quests)
     {
+        if (_questChosen is null && slot.Frame.Reveal > 0)
+            return;
         if (s.Data is not { } data || _questChosen is not { } pinned)
         {
             ClearSlot(slot);
@@ -302,13 +324,12 @@ public sealed partial class MainWindow
                     shown.Show(details, inAnswer, chain);
                 shown.Widened = widened;
                 shown.ShowWiki(brief, shelf);
-                shown.ShowSources(_session.QuestSourcesOf(data, quest), _session.QuestSourcesNamed(data));
+                shown.ShowSources(_session.QuestSourcesOf(data, quest));
                 slot.Of = madeOf;
                 return;
             }
             slot.Of = madeOf;
-            var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf, _session.QuestSourcesOf(data, quest),
-                _session.QuestSourcesNamed(data)) { Motion = QuestsMotion, Widened = widened, OffersWeb = !quests };
+            var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf, _session.QuestSourcesOf(data, quest)) { Motion = QuestsMotion, Widened = widened, OffersWeb = !quests };
             pane.Chosen += q => Step(new CardKey.Quest(q), "chip");
             pane.CardAsked += (anchor, q) => _cards.Click(anchor, new CardKey.Quest(q));
             pane.Asked += (question, q) =>

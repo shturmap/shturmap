@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
 
 namespace Shturmap.App.Controls;
 
@@ -14,6 +15,65 @@ namespace Shturmap.App.Controls;
 /// </summary>
 public sealed class PinnedPane : Grid
 {
+    // A dependent animation drives the pane's allocated room as well as its slide (§12, §15).
+    public static readonly DependencyProperty RevealProperty = DependencyProperty.Register(
+        nameof(Reveal), typeof(double), typeof(PinnedPane), new PropertyMetadata(0d, (sender, _) => ((PinnedPane)sender).RevealChanged?.Invoke()));
+
+    public double Reveal
+    {
+        get => (double)GetValue(RevealProperty);
+        set => SetValue(RevealProperty, value);
+    }
+
+    public bool IsOpen { get; private set; }
+
+    public event Action? RevealChanged;
+
+    private Storyboard? _revealMotion;
+
+    public void SetOpen(bool open, bool motion)
+    {
+        if (IsOpen == open)
+            return;
+        var from = Reveal;
+        _revealMotion?.Stop();
+        _revealMotion = null;
+        Reveal = from;
+        IsOpen = open;
+        IsHitTestVisible = open;
+        if (!motion)
+        {
+            SettleReveal();
+            return;
+        }
+        var frames = new DoubleAnimationUsingKeyFrames { EnableDependentAnimation = true };
+        frames.KeyFrames.Add(new SplineDoubleKeyFrame
+        {
+            KeyTime = TimeSpan.FromMilliseconds(220), Value = open ? 1 : 0,
+            KeySpline = new KeySpline { ControlPoint1 = QuestMotion.InOut.ControlPoint1, ControlPoint2 = QuestMotion.InOut.ControlPoint2 },
+        });
+        Storyboard.SetTarget(frames, this);
+        Storyboard.SetTargetProperty(frames, nameof(Reveal));
+        var board = new Storyboard();
+        board.Children.Add(frames);
+        board.Completed += (_, _) =>
+        {
+            if (ReferenceEquals(_revealMotion, board))
+                SettleReveal();
+        };
+        _revealMotion = board;
+        board.Begin();
+        RevealChanged?.Invoke();
+    }
+
+    public void SettleReveal()
+    {
+        _revealMotion?.Stop();
+        _revealMotion = null;
+        Reveal = IsOpen ? 1 : 0;
+        RevealChanged?.Invoke();
+    }
+
     private readonly Button _back;
     private readonly WrapRow _crumbs;
 

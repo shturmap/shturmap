@@ -704,7 +704,11 @@ quests; level, loyalty and standing stand on its rows as facts.
 The chosen quest, in the details column, padding 12 × 16, scrolling inside. In order (**Replaced by §15** for where it
 stands, the pinned pane, the order with Notes last and the steps a chip opens in the pane):
 
-1. **Head**: the trader portrait (40 DIP; the book glyph for a story chapter), type glyph and name (Bahnschrift
+1. **Head** (owner, 2026-12-20): above the name, an `EyebrowText` line, `STORY · {chapter}` for a chapter or
+   part, or `{TRADER} · TRADER QUEST` for a trader quest. The chapter label uses the chapter's name; the part's
+   title stays as supplied by §19. The book glyph accompanies story heads, the trader portrait trader heads, in
+   the pane, preview and raid rail, including its compact form. The portrait is 40 DIP in the pane and raid rail.
+   Under the eyebrow, type glyph and name (Bahnschrift
    semi-condensed semibold 17, `TitleText`), `{trader} · from level {n} · loyalty {n}`, then ` · needed for Kappa`
    and ` · needed for Lightkeeper` where they hold; the state line in the quest card's state style: `Active · from
    the game log, {date}`, `Done · from the game log, {date}`, `Could start · start it at {trader}`, `Not seen yet ·
@@ -735,7 +739,8 @@ stands, the pinned pane, the order with Notes last and the steps a chip opens in
 5. **Bring**: today's BRING rows for the quest (DESIGN.md, "Quest cards").
 6. **Unlocks**: a chip per quest it opens, or `No further quests.`; a row per trader unlock: the item's cell, its name,
    `for sale at {trader}, loyalty {n}` or `barter at {trader}, loyalty {n}`.
-7. **Where this comes from**: `Muted` words (§13) and `Wiki page ↗`.
+7. **Links** (owner, 2026-12-20): `Wiki page ↗`. The generic source heading and paragraph are absent in every
+   size of the details. Objective-level `Sources differ` marks and lines retain their existing placement and words.
 
 Objective rows keep the quest card's item cells and item hover/held cards, paired handover marks, optional markers,
 and the explanation of multiple possible places (DESIGN.md, "Quest cards"). Pair handovers by the existing ids/count/
@@ -770,9 +775,9 @@ condition the game keeps to itself (a game variable) is no row; a step with noth
 tracked by the game out of sight` in their place. A story chapter's Objectives list its parts in its order, each its
 chip (name and state mark; a click chooses the part) over its objectives' rows or that line.
 
-**As built, sources** *(build ruling, 2026-12-18)*: `Where this comes from` stands above `Wiki page ↗` once a corrections
-file was accepted; its words name each picture's uploader where §13 says author, following the owner's credit of
-2026-12-18 (§10). A Sources differ mark and line close their objective's block, before its pictures; a prerequisite's,
+**Sources** (owner, 2026-12-20): the details end with their wiki link, without a generic source section, regardless
+of whether a corrections file is accepted. Pictures retain their uploader and licence (§10). A Sources differ mark
+and line close their objective's block, before its pictures; a prerequisite's,
 the level's or the keys' close Needs (not shown while the quest stands in the answer); one whose objective the details
 don't show stands after the objectives. In a raid only the objectives' marks show, across the row under the distance.
 
@@ -1062,7 +1067,7 @@ CC BY-NC-SA 4.0 with the wiki's credit (owner, 2026-12-12); the source order on 
 play history, then the wiki, then tarkov.dev (owner, 2026-12-11), with places read from the game's own files ranking
 with play history; every dispute is shown as `Sources differ` with the value shown (owner, 2026-12-11); corrected
 places reach players through the same file (DESIGN.md §8). DESIGN.md §3 takes these with the change that builds the
-corrections file. The details' sources line, `Sources differ`, story chapters and quests known only to the wiki are
+corrections file. `Sources differ`, story chapters and quests known only to the wiki are
 built after that file exists. Count progress on an objective (the mock-up's "2 of 6 done") is left out: nothing
 Shturmap reads carries it *(build ruling)*. A stash screenshot read while the quest view is on screen opens the desk
 as it does from Plan, and closing the desk returns to the quest view *(build ruling)*.
@@ -1104,6 +1109,7 @@ newest state, which takes the pointer and the keyboard at once. **With Windows' 
 | motion | trigger | what moves | time, easing |
 | --- | --- | --- | --- |
 | **The view comes over the map** | QUESTS, or a quest card's link | the quest view slides in from the map column's right edge; its rail body fades in as the old one fades out. Back: the quest view slides out to the right. The switch's chosen state changes at once | in 300 ms in-out; out 300 ms out; old rail body 105 ms out; new rail body 165 ms out after 75 ms |
+| **The pinned pane opens or closes** (owner, 2026-12-20) | pin or unpin | the pane slides from or to the right while its map or middle gives up or recovers room; replacement changes the contents only | 220 ms in-out; instant with effects off and in snapshots |
 | **Another quest is chosen** | a row, tile, chip, search or goal | tiles that stay travel to their new places; new tiles fade in from 6 DIP below; tiles that go fade where they were; the lines wait, hidden, and fade in once the tiles have landed; the details' new contents fade in from 6 DIP below, the old fade where they were | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out; lines hidden 280 ms, then fade 120 ms out |
 | **An answer comes, unfolds or goes** | a question, `What's left?`, `Show {n} later quests`, `{n} done, hidden · Show` / `Fold`, `Clear answer` | the list's rows as *The list re-orders*; the middle's tiles as *Another quest is chosen*, every tile of the old and new graph or web; the answer's header fades in from 6 DIP below and out where it stands | as above; the header in 180 ms out after 60 ms, out 150 ms out |
 | **The list re-orders** | filters, search, the strip's filter, a state from the log, new data | surviving row instances travel from their drawn places to the new ones, neighbouring rows making room or closing gaps; new rows and heads fade in from 6 DIP below; departing rows fade where they stand. The pointer rule below and §3 apply | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out |
@@ -1201,17 +1207,17 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | goal graph, lines | Longest remaining quest chain · {count, plural, one {# quest} other {# quests}} · One of the longest chains · quests counted, never time. · A quest here needs another to be active or failed, which your log doesn't show. The whole chain is still listed; the list marks it. · Each quest needs only the one before it. All {count} are in order in the list. Below: the small web around {quest}. · The answer is one quest. Below: the small web around {quest}. |
 | goal graph, controls | {count} done, hidden · Show · {count} done · Fold · First steps · Go to goal → · Go to chosen quest → |
 | goal graph, steps and tiles | Step {n} · Step {n} · The goal · state need · ━ Longest chain |
+| details, above the name (owner, 2026-12-20; shown in capitals) | Story · {chapter} (story); {trader} · Trader quest (trader quest) |
 | details, under the name | {trader} · from level {playerLevel} · loyalty {loyaltyLevel} · needed for Kappa · needed for Lightkeeper |
 | details, state lines | Active · from the game log, {date} (today's) · Done · from the game log, {date} · Done · because {quest} needs it (reuse today's implied source) · Failed · from the game log, {date} (reuse today's failure/source) · Could start · start it at {trader} · Not seen yet · needs {quests} · Not seen yet · needs level {playerLevel} |
 | details, a story chapter's trader | Story |
 | a story step's name (`QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
 | a story chapter's steps, a missing story step *(build ruling, 2026-12-19)* | {count, plural, one {# step} other {# steps}} · an earlier story step |
 | a story step's objectives, worded from the data's facts *(build ruling, 2026-12-19; English only while German is paused)* | Visit the place · Find {item} · Find {item} in raid · Hand over {item} · Hand over {item}, found in raid · Hand over {amount} {money} · Hand over {count} of these {choices} items · Hand over {count} of these {choices} items, found in raid · Find {count} of these {choices} items · Find {count} of these {choices} items in raid · Show the items · Hide the items · Leave {item} at the place · Use {item} · Fire a signal flare · {count, plural, one {Eliminate an enemy} other {Eliminate # enemies}} · {count, plural, one {Survive and extract} other {Survive and extract # times}} · Get {item} · Complete {quest} · Start {quest} · Fail {quest} · Complete or fail {quest} · Reach loyalty level {level} with {trader} · Reach standing {standing} with {trader} · Raise your standing with {trader} above {standing} · Raise {skill} to level {level} · Build a hideout module to level {level} · Its conditions are tracked by the game out of sight |
-| details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) · Where this comes from |
+| details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} · Its needs and gates are in the answer list. |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |
 | details, sources | as the quest card (DESIGN.md, "Quest cards", *Sources differ*): Sources differ · The wiki says {value} · Wiki {value} · tarkov.dev {value} · showing the wiki's · Wiki: {value} · tarkov.dev: {value} · showing tarkov.dev's |
-| details, where facts come from | Your own games first, then the wiki, then tarkov.dev; places from the game's own files count as your games do. Where they disagree, it says Sources differ and which is shown. Pictures from the wiki, each with its author and licence. (§11) |
 | a ticked objective | Done · ticked by you, {date} (today's) |
 | raid brief | Raid brief · From the wiki · {licence} |
 | a source mark | [{n}] · tooltip: Wiki: {section} · accessible name: Source for line {n}: wiki, {section} |
@@ -1303,11 +1309,13 @@ raid's rail (§8, layout A, as built). The mock-up v2 kept by the owner and its 
 look's reference; where they and this text differ, this text wins. Where §§2–12 say otherwise, this section and §16 to
 §19 win; the places they replace are marked **Replaced** there.
 
-- **Its content, in order** (owner, 2026-12-19, from the mock-up v2): §7's head (portrait, glyph, name, trader line,
-  state line) with the questions under it (out of a raid); the raid brief (§9); Needs; Objectives, each with its tick
-  box and its pictures' thumbnails; Bring; Unlocks; `Where this comes from` with `Wiki page ↗` and, outside Quests,
-  `In the quest web →`; Notes. In a raid the rail keeps §8's content and order as built (open objectives with
-  distance, Bring, Landmarks, Done objectives folded), the questions, Needs and Unlocks left out *(build ruling)*.
+- **Its content, in order** (owner, 2026-12-19; head and source section updated 2026-12-20): §7's head (portrait
+  or book, story/chapter or trader eyebrow above the name, glyph, name, facts and state line) with the questions under
+  it (out of a raid); the raid brief (§9); Needs; Objectives, each with its tick box and its pictures' thumbnails;
+  Bring; Unlocks; `Wiki page ↗` and, outside Quests, `In the quest web →`; Notes. There is no generic source section;
+  objective-level `Sources differ` marks and lines stay. In a raid the rail keeps §8's content and order as built
+  (open objectives with distance, Bring, Landmarks, Done objectives folded), the questions, Needs and Unlocks left
+  out *(build ruling)*.
   **Departs from DESIGN.md**, "Quest cards" (the card's content: the brief, Needs and the pictures join it; still no
   rewards and no guides).
 - **Ticks and notes are the element's** (owner, 2026-12-19, from the mock-up v2): an active quest's objectives carry
@@ -1335,8 +1343,9 @@ look's reference; where they and this text differ, this text wins. Where §§2�
   header) to the status bar,
   on `Ground` with a 1 DIP `Line` rule at its left, scrolling inside. Its band, 42 DIP high on `Rail`, padding 9 × 14:
   the pin glyph (`Pin` U+E718) and `PINNED QUEST` (`EyebrowText`) at the left, `Unpin` (today's button) at the right.
-  The content's padding is §7's (12 × 16). In Plan the map narrows as the pane opens and widens as it goes, at once,
-  keeping its zoom and the point at its centre; following the player's position goes on as before *(build ruling)*.
+  The content's padding is §7's (12 × 16). In Plan the map narrows as the pane opens and widens as it goes,
+  following the pane's 220 ms motion (owner, 2026-12-20), keeping its zoom and the point at its centre;
+  following the player's position goes on as before.
 - **The splitter** (owner, 2026-12-19): 6 DIP wide between the middle and the pane, `Rail`, with a 1 DIP `Line` rule at
   its left and a 2 × 44 DIP `LineStrong` grip at its middle (`Amber` under the pointer and while dragged), Windows'
   left-right size pointer. Dragging sets the pane's width; the splitter is a Tab stop (accessible name `Quest details
@@ -1367,9 +1376,12 @@ look's reference; where they and this text differ, this text wins. Where §§2�
   the whole width, its content in one column at most 900 DIP wide, centred *(spec ruling, from the mock-up's 908)*,
   picture thumbnails in rows of up to three (**Changes** §5's web and §6 *When*'s small web for such a quest). The
   middle changes at once between these.
-- **Motion** *(spec ruling, 2026-12-19)*: the pane opens and closes at once, the map's or graph's width with it; its
-  contents enter as §12's *Another quest is chosen* has the details' (from 6 DIP below, 180 ms out after 60 ms). A
-  step in the pane enters the same way. With effects off and in snapshots, at once.
+- **Motion** (owner, 2026-12-20): pinning slides the pane in from the right, unpinning slides it out to the right,
+  over 220 ms with §12's in-out easing. The map or middle resizes with it; in the stacked form its height changes
+  with the slide. Text is never scaled. An interrupted slide continues from its current position; closing retains
+  the contents until the pane leaves. Replacing the pin changes only the contents, as §12's *Another quest is chosen*
+  has the details' (from 6 DIP below, 180 ms out after 60 ms), with no pane slide. A step enters the same way.
+  With Windows' effects off and in snapshots, the pane and its layout change at once.
 - **Accessibility** *(build ruling)*: the pane is a landmark named `Quest details`; pinning moves no focus; unpinning
   with the focus inside the pane puts it on the quest's row, marker's map or tile it came from, else on the list. The
   pinned quest's row exposes `Pinned` as its item status, in place of `Chosen`.

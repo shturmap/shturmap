@@ -21,13 +21,13 @@ public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<CardObjecti
 /// <summary>
 /// The chosen quest's details out of a raid (docs/QUESTVIEW.md §7): its head with the state and where it came from, its
 /// questions, its raid brief (§9), what it needs, its objectives with the wiki's pictures of their places (§10), what to
-/// bring, what it unlocks and its wiki page. Without the sources line (§11), which comes later. The name opens the quest
-/// card, which stays the place for ticks and notes. A picture thumbnail opens the quest's pictures over the middle (§16).
+/// bring, what it unlocks and its wiki page. Ticks and notes are shared with the quest card. The name opens that
+/// card. A picture thumbnail opens the quest's pictures over the middle (§16).
 /// </summary>
 public sealed partial class QuestDetailsPane : UserControl
 {
     public QuestDetailsPane(QuestDetails details, bool inAnswer = false, IReadOnlySet<string>? chain = null, RaidBrief? brief = null,
-        PictureShelf? shelf = null, IReadOnlyList<SourcesDifference>? differences = null, bool sourcesLine = false)
+        PictureShelf? shelf = null, IReadOnlyList<SourcesDifference>? differences = null)
     {
         Take(details, inAnswer, chain);
         InitializeComponent();
@@ -35,17 +35,14 @@ public sealed partial class QuestDetailsPane : UserControl
         NoteField.MaxLength = QuestNotes.MaxLength;
         ShowNotes();
         _differences = differences ?? [];
-        SourcesSection.Visibility = sourcesLine ? Visibility.Visible : Visibility.Collapsed;
         TakeWiki(brief, shelf ?? PictureShelf.None);
     }
 
     private IReadOnlyList<SourcesDifference> _differences = [];
 
-    /// <summary>The facts the sources disagree on, and whether the corrections file names the sources (§7): made again
-    /// with the details.</summary>
-    public void ShowSources(IReadOnlyList<SourcesDifference> differences, bool sourcesLine)
+    /// <summary>The facts the sources disagree on (§7): made again with the details.</summary>
+    public void ShowSources(IReadOnlyList<SourcesDifference> differences)
     {
-        SourcesSection.Visibility = sourcesLine ? Visibility.Visible : Visibility.Collapsed;
         if (differences.SequenceEqual(_differences))
             return;
         _differences = differences;
