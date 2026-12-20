@@ -8,7 +8,7 @@ using Shturmap.Cli.WikiMaps;
 namespace Shturmap.Cli.QuestRun;
 
 /// <summary>Story parts' briefs and galleries, using the objective lines the story cross-check actually matched.
-/// Guide headings match those lines' words, including headings joining objectives with a slash. A matched heading's
+/// Guide headings match those lines' words, including combined headings and headings joining objectives with a slash. A matched heading's
 /// subsections belong to it until another matched heading takes over; unmatched top-level sections supply nothing.</summary>
 internal static class QuestRunStoryBriefs
 {
@@ -59,11 +59,19 @@ internal static class QuestRunStoryBriefs
     private static bool Objectives(string root) => root.Equals("Objectives", StringComparison.OrdinalIgnoreCase);
 
     private static List<(string Section, GalleryPicture Picture)> Pictures(Section section) =>
-        QuestRunPictures.Gallery("== Guide ==\n=== " + section.Anchor + " ===\n" + section.Body, maps: true);
+        QuestRunPictures.Gallery("== Guide ==\n=== " + section.Anchor + " ===\n" + section.Body);
+
+    private static bool Covers(string heading, string line)
+    {
+        var words = QuestRunStory.TextKey(line).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        var headingWords = QuestRunStory.TextKey(heading).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
+        return words.Length > 0 && (words.All(headingWords.Contains)
+            || words.Length > 1 && words.Skip(1).All(headingWords.Contains));
+    }
 
     /// <summary>The possible story gallery files for the credits snapshot, before the cross-check has run.</summary>
     internal static List<(string Section, GalleryPicture Picture)> Gallery(string content) => Sections(content)
-        .Where(s => !s.Excluded && (Guide(s.Root) || Objectives(s.Root))).SelectMany(Pictures).Where(g => !WikiGallery.MayBeMap(g.Picture))
+        .Where(s => !s.Excluded && (Guide(s.Root) || Objectives(s.Root))).SelectMany(Pictures)
         .DistinctBy(g => g.Picture.File).ToList();
 
     public static List<WikiQuest> Parts(SptStory story, IReadOnlyList<StoryPage> pages, IReadOnlyList<QuestFact> facts,
@@ -98,10 +106,16 @@ internal static class QuestRunStoryBriefs
                     var fragments = Objectives(section.Root)
                         ? WikiText.ObjectiveLines(section.Body).Select((l, i) => (Line: i, Text: l.Plain)).ToList()
                         : section.Heading.Split('/').Select((text, i) => (Line: i, Text: text)).ToList();
-                    var matches = QuestRunStory.TextMatches(fragments, candidates);
-                    foreach (var (fragment, ids) in QuestRunStory.TextMatches(fragments.Where(f => !matches.ContainsKey(f.Line)).ToList(), headingCandidates))
+                    var covered = fragments.Where(_ => Guide(section.Root)).Select(f => (f.Line,
+                        Ids: candidates.Where(c => Covers(f.Text, c.Text!)).Select(c => c.Id).ToList()))
+                        .Where(f => f.Ids.Count > 0).ToDictionary(f => f.Line, f => f.Ids);
+                    var matches = QuestRunStory.TextMatches(fragments.Where(f => !covered.ContainsKey(f.Line)).ToList(), candidates);
+                    foreach (var (fragment, ids) in QuestRunStory.TextMatches(fragments.Where(f => !matches.ContainsKey(f.Line) && !covered.ContainsKey(f.Line)).ToList(), headingCandidates))
                         matches[fragment] = ids;
-                    var targetsOf = matches.Values.Select(ids => ids.Select(id => owners[int.Parse(id, CultureInfo.InvariantCulture)]).ToList()).ToList();
+                    // Different objective lines covered by one heading each own it; repeated lines still need one owner set.
+                    var targetsOf = matches.Values.Concat(covered.Values.SelectMany(ids => ids.GroupBy(id =>
+                            QuestRunStory.TextKey(lines[int.Parse(id, CultureInfo.InvariantCulture)].Plain)).Select(g => g.ToList())))
+                        .Select(ids => ids.Select(id => owners[int.Parse(id, CultureInfo.InvariantCulture)]).ToList()).ToList();
                     foreach (var targets in targetsOf)
                     {
                         // Repeated words belonging to different sequential parts do not identify a section.
@@ -112,7 +126,7 @@ internal static class QuestRunStoryBriefs
                     if (Objectives(section.Root) && (matches.Count != fragments.Count
                         || targetsOf.SelectMany(t => t).Any(t => !t.SetEquals(mine))))
                         mine.Clear();
-                    if (mine.Count == 0 && matches.Count == 0 && parents.TryPeek(out var above))
+                    if (mine.Count == 0 && matches.Count == 0 && covered.Count == 0 && parents.TryPeek(out var above))
                         mine.UnionWith(above.Parts);
                     foreach (var id in mine)
                         (selected.TryGetValue(id, out var list) ? list : selected[id] = []).Add(section);
@@ -135,10 +149,10 @@ internal static class QuestRunStoryBriefs
                 IReadOnlyList<string> MapsOf(SptObjective o) => facts.FirstOrDefault(f => f.Quest == step.Id && f.Kind == QuestRunStory.Maps && f.Target == o.Id)
                     ?.Result.Value is JsonArray decided ? decided.Select(m => m!.GetValue<string>()).ToList()
                     : QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones), zones);
-                var objectives = step.Objectives.Where(o => MapsOf(o).Count > 0)
+                var objectives = step.Objectives
                     .Select(o => new JsonObject
                     {
-                        ["id"] = o.Id,
+                        ["id"] = o.Id, ["type"] = o.Type,
                         // SPT's readable objective text stays in memory; the question uses the matched wiki line.
                         ["text"] = group.FirstOrDefault(m => m.Fact.Target == o.Id).Fact is { } f
                             ? lines[int.Parse(f.Values.Wiki!.Display![5..], CultureInfo.InvariantCulture) - 1].Plain : o.Type,

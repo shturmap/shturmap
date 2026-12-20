@@ -1382,10 +1382,13 @@ quoting it anywhere new.
   names a number or proper name its section, the quest's name, objectives, keys and items do not hold (a possessive
   or plural s counts as the name; a number is read whole, with a leading point or thousands separators, ".338" or
   "1,000,000") is refused at the import
-  and again for the draft. A `picture` question asks which of the quest's objectives with a map a gallery picture of
-  its page shows (none for an item, a reward or a person, or a picture of what a kind of thing looks like in general;
-  build ruling, 2026-12-19), outside Rewards and Requirements and without the pictures
-  that may be maps, which the wiki-maps step reads; the place stays open (`place` null). Credits come from the file
+  and again for the draft. A `picture` question lists all of the quest's objectives, each with its type, maps
+  (possibly empty) and matched wiki line where known (build ruling, 2026-12-20). Its heading or caption, or the place,
+  item or route it shows, identifies the objective; a map picture belongs to the objective whose place it marks.
+  A reward, person or general example belongs only where its heading or caption identifies a particular objective;
+  otherwise the answer is none. Gallery maps are offered among the quest's pictures as well as read by the wiki-maps
+  step, outside Rewards and Requirements, with the same credits; the place stays open (`place` null). Picture prompt
+  version 3 asks every picture question again; the other question types keep their versions. Credits come from the file
   pages (`WikiApi.FilePagesAsync`, 50 files a request, kept in the shared cache's `wiki\credits.json`): the current
   file's uploader from imageinfo, the page's own licence template (Creative Commons or public domain), the site's
   licence where it has none, and no licence where it claims fair use or carries another non-free or unknown-licence
@@ -1394,7 +1397,10 @@ quoting it anywhere new.
   by words to the objective lines the story cross-check assigned to that part, including accepted model matches;
   their subsections supply only that part's guide text and galleries, with Rewards and Requirements left out.
   Headings without an unambiguous match or matched ancestor supply no questions. Source marks retain the original
-  headings' anchors, and picture candidates are the part's objectives with a map. Story gallery maps contribute
+  headings' anchors. A combined guide heading covers every matched objective line whose normalised words it
+  contains, in any order, including coverage after the line's leading verb; equivalent repeated lines still need
+  the same part owners. Picture candidates are all of the part's objectives, with matched wiki text where known
+  and the type as fallback, never readable SPT text. Story gallery maps are offered as pictures too and contribute
   known picture answers only where every mark is settled by the game's zone boxes to the same objective;
   readable SPT objective text is never exported in these questions.
   Story map facts are exported per matched objective as well as per chapter (build ruling, 2026-12-20). A map linked

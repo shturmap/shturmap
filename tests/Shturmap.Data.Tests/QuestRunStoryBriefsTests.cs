@@ -77,10 +77,48 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         Assert.Contains("Side entrance", question.Input.ToJsonString(), StringComparison.Ordinal);
         Assert.DoesNotContain("999", question.Input.ToJsonString(), StringComparison.Ordinal);
         Assert.DoesNotContain("quiet end", question.Input.ToJsonString(), StringComparison.Ordinal);
-        Assert.Equal([Crate, "none", "unsure"], Assert.Single(QuestRunPictures.Questions(first)).Question.Allowed);
-        Assert.Equal("File:Crate door.png", Assert.Single(QuestRunPictures.Questions(first)).File);
+        Assert.Equal([Crate, "none", "unsure"], Assert.Single(QuestRunPictures.Questions(first), q => q.File == "File:Crate door.png").Question.Allowed);
+        Assert.Equal("File:Crate door.png", Assert.Single(QuestRunPictures.Questions(first), q => q.File == "File:Crate door.png").File);
         Assert.Equal("File:Shed door.png", Assert.Single(QuestRunPictures.Questions(second)).File);
         Assert.Empty(Parts(Page.Replace("Find the crate", "Unrecognisable wording").Replace("Locate the shed", "Other unrecognisable wording")));
+    }
+
+    [Theory]
+    [InlineData("Locate and repair the relay below the signal mast on Test Harbour")]
+    [InlineData("Repair and locate the relay below the signal mast on Test Harbour")]
+    [InlineData("Below the signal mast on Test Harbour, locate and repair the relay")]
+    public void A_combined_heading_supplies_each_parts_matched_objective_regardless_of_word_order(string heading)
+    {
+        var story = Story();
+        var locate = "Locate the relay below the signal mast on Test Harbour";
+        var repair = "Repair the relay below the signal mast on Test Harbour";
+        story = story with { Steps = new Dictionary<string, SptQuest>(story.Steps)
+        {
+            [First] = story.Steps[First] with { Objectives = [story.Steps[First].Objectives[0] with { Text = locate }] },
+            [Second] = story.Steps[Second] with { Objectives = [story.Steps[Second].Objectives[0] with { Text = repair }] },
+        } };
+        var page = "== Objectives ==\n* " + repair + "\n* " + locate + "\n== Guide ==\n=== " + heading + " ===\n"
+            + "The relay is behind the signal mast. Bring the tools before entering the yard, then repair the relay.\n"
+            + "<gallery>\nFile:Relay map.png|Relay location marked on map\nFile:Relay.png|The relay\n</gallery>";
+        var parts = Parts(page, story: story);
+        Assert.Equal(2, parts.Count);
+        Assert.All(parts, part =>
+        {
+            Assert.Equal(heading, part.Anchor);
+            Assert.NotNull(QuestRunBriefs.Question(part));
+            Assert.Equal(["File:Relay map.png", "File:Relay.png"], QuestRunPictures.Questions(part).Select(q => q.File));
+        });
+    }
+
+    [Fact]
+    public void Repeated_line_words_in_different_parts_do_not_identify_a_guide_heading()
+    {
+        var story = Story();
+        var facts = QuestRunStory.Facts(story, Source, [Wiki()], Cat(), new Dictionary<string, List<GameZone>>(), new QuestRunManifest());
+        var page = Wiki(Page.Replace("Locate the shed on Test Harbour", "Find the crate on Test Harbour"));
+        var parts = QuestRunStoryBriefs.Parts(story, [page], facts, Cat().MapTitles, Cat().TraderNames, new Dictionary<string, List<GameZone>>());
+        Assert.Equal(2, parts.Count);
+        Assert.All(parts, part => Assert.Empty(QuestRunPictures.Questions(part)));
     }
 
     private static JsonObject Brief(string section, string first = "Bring 2 grenades for the locked door.") => new()
@@ -116,7 +154,8 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         Assert.EndsWith("?curid=501#Find_the_crate_on_Test_Harbour", tasks[First].WikiLink, StringComparison.Ordinal);
         Assert.EndsWith("?curid=501", tasks[Chapter].WikiLink, StringComparison.Ordinal);
         var noMaps = Assert.Single(Parts(story: story), p => p.Id == First);
-        Assert.Empty(noMaps.Objectives);
+        Assert.Empty(Assert.Single(noMaps.Objectives)["maps"]!.AsArray());
+        Assert.Equal([Crate, "none", "unsure"], QuestRunPictures.Questions(noMaps)[0].Question.Allowed);
         Assert.NotNull(QuestRunBriefs.Question(noMaps));
     }
 
@@ -199,7 +238,7 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         var answer = new JudgementAnswer(match.Key, match.InputHash, JsonValue.Create(Crate)!, "made-up reason", QuestRunJudge.Person, 1, "2026-01-01T00:00:00Z");
         var parts = Parts(page.Source, new JudgementBook([answer]));
         Assert.NotNull(QuestRunBriefs.Question(Assert.Single(parts, p => p.Id == First)));
-        Assert.Equal("File:Crate door.png", Assert.Single(QuestRunPictures.Questions(Assert.Single(parts, p => p.Id == First))).File);
+        Assert.Equal("File:Crate door.png", Assert.Single(QuestRunPictures.Questions(Assert.Single(parts, p => p.Id == First)), q => q.File == "File:Crate door.png").File);
     }
 
     [Fact]
@@ -223,7 +262,7 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         var first = Assert.Single(Parts(text), p => p.Id == First);
         var question = QuestRunBriefs.Question(first)!;
         Assert.Contains("Crate errand_2", question.Input["sections"]!.AsArray().Select(s => s!["section"]!.GetValue<string>()));
-        Assert.Equal("Crate errand_2", Assert.Single(QuestRunPictures.Questions(first)).Question.Input["section"]!.GetValue<string>());
+        Assert.Equal("Crate errand_2", Assert.Single(QuestRunPictures.Questions(first), q => q.File == "File:Crate door.png").Question.Input["section"]!.GetValue<string>());
     }
 
     [Fact]
@@ -253,22 +292,26 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
             </gallery>
             """;
         var first = Assert.Single(Parts(page), p => p.Id == First);
-        Assert.Equal("File:Crate door.png", Assert.Single(QuestRunPictures.Questions(first)).File);
+        Assert.Equal("File:Crate door.png", Assert.Single(QuestRunPictures.Questions(first), q => q.File == "File:Crate door.png").File);
         var extra = Parts(page.Replace("=== Crate errand ===", "=== Crate errand ===\nExtra instructions beyond the objectives go here."));
         Assert.Empty(QuestRunBriefs.Known(extra));
     }
 
     [Fact]
-    public void Unmatched_objectives_with_maps_are_candidates_without_exporting_spt_text()
+    public void Unmatched_mapless_objectives_are_candidates_without_exporting_spt_text()
     {
         var story = Story();
         var first = story.Steps[First];
-        var extra = new SptObjective("aaaaaaaaaaaaaaaaaaaa0113", "VisitPlace", "visit", 1, [], false, [Map], [], null,
+        var extra = new SptObjective("aaaaaaaaaaaaaaaaaaaa0113", "VisitPlace", "visit", 1, [], false, [], [], null,
             Text: "Private made-up SPT text with no matching wiki line");
         story = story with { Steps = new Dictionary<string, SptQuest>(story.Steps) { [First] = first with { Objectives = [.. first.Objectives, extra] } } };
         var part = Assert.Single(Parts(story: story), p => p.Id == First);
-        var question = Assert.Single(QuestRunPictures.Questions(part)).Question;
+        var question = Assert.Single(QuestRunPictures.Questions(part), q => q.File == "File:Crate door.png").Question;
         Assert.Contains(extra.Id, question.Allowed);
+        var candidate = Assert.Single(question.Input["candidates"]!.AsArray(), c => c!["id"]!.GetValue<string>() == extra.Id)!;
+        Assert.Equal("visit", candidate["type"]!.GetValue<string>());
+        Assert.Equal("visit", candidate["text"]!.GetValue<string>());
+        Assert.Empty(candidate["maps"]!.AsArray());
         Assert.DoesNotContain(extra.Text!, question.Input.ToJsonString(), StringComparison.Ordinal);
     }
 
@@ -363,7 +406,8 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         var parts = QuestRunPictures.Quests(manifest, facts);
         Assert.Equal([First, Second], parts.Select(p => p.Id));
         Assert.All(parts, p => Assert.NotNull(QuestRunBriefs.Question(p)));
-        Assert.All(parts, p => Assert.Single(QuestRunPictures.Questions(p)));
+        Assert.Equal(2, QuestRunPictures.Questions(Assert.Single(parts, p => p.Id == First)).Count);
+        Assert.Single(QuestRunPictures.Questions(Assert.Single(parts, p => p.Id == Second)));
     }
 
     [Fact]
@@ -374,9 +418,9 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         var pictures = new QuestRunPictures(new WikiApi(client, Path.Combine(_root, "cache", "wiki")), Path.Combine(_root, "cache"));
         await pictures.ReadAsync(manifest, _root, offline: true, item => { manifest.Items.Add(item); return item; });
         Assert.Equal(0, manifest.WikiCreditRequests);
-        // Credits cover possible galleries before matching, including the unmatched section, but no maps or rewards.
-        Assert.Equal(3, manifest.Counts["wiki gallery pictures"]);
-        Assert.Equal(3, Assert.Single(manifest.Items, i => i.Source == QuestRunPictures.Source).Count);
+        // Credits cover possible galleries before matching, including the unmatched section, including maps but no rewards.
+        Assert.Equal(4, manifest.Counts["wiki gallery pictures"]);
+        Assert.Equal(4, Assert.Single(manifest.Items, i => i.Source == QuestRunPictures.Source).Count);
     }
 
     [Fact]
@@ -402,7 +446,7 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
     {
         var part = Assert.Single(Parts(), p => p.Id == First);
         var brief = QuestRunBriefs.Question(part)!;
-        var picture = Assert.Single(QuestRunPictures.Questions(part)).Question;
+        var picture = Assert.Single(QuestRunPictures.Questions(part), q => q.File == "File:Crate door.png").Question;
         JudgementAnswer Answer(Judgement q, JsonNode a) => new(q.Key, q.InputHash, a, "made-up reason", QuestRunJudge.Person, 1, "2026-01-01T00:00:00Z");
         var book = new JudgementBook([Answer(brief, Brief("Find the crate on Test Harbour")), Answer(picture, JsonValue.Create(Crate)!)]);
         var briefs = QuestRunBriefs.Records([part], book, "Test licence");

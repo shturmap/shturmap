@@ -86,7 +86,9 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 /// </summary>
 internal static class QuestRunJudge
 {
-    public const int PromptVersion = 2;
+    public const int PromptVersion = 2, PicturePromptVersion = 3;
+
+    private static int Version(string type) => type == PictureJudgement ? PicturePromptVersion : PromptVersion;
     public const string NameJudgement = "name", ListJudgement = "list", ObjectiveJudgement = "objective", ZoneJudgement = "zone", MatchJudgement = "match";
 
     /// <summary>A quest's raid brief, written from its wiki page (<see cref="QuestRunBriefs"/>), and which objective's
@@ -139,7 +141,7 @@ internal static class QuestRunJudge
             : candidates.Distinct(StringComparer.Ordinal).Concat(type == ObjectiveJudgement ? ["unsure"] : ["none", "unsure"]).ToList();
         var hash = QuestRunReader.Hash(new JsonObject
         {
-            ["input"] = input.DeepClone(), ["allowed"] = new JsonArray([.. allowed.Select(a => (JsonNode)a)]), ["promptVersion"] = PromptVersion,
+            ["input"] = input.DeepClone(), ["allowed"] = new JsonArray([.. allowed.Select(a => (JsonNode)a)]), ["promptVersion"] = Version(type),
         }.ToJsonString());
         return new Judgement($"{type}|{scope}|{target}", type, hash, input, allowed);
     }
@@ -397,7 +399,7 @@ internal static class QuestRunJudge
         answer is JsonArray set && set.All(x => x is JsonValue v && v.TryGetValue<string>(out _))
         && set.Select(x => x!.GetValue<string>()).ToList() is var ids && ids.Distinct(StringComparer.Ordinal).Count() == ids.Count ? ids : null;
 
-    private static string Instruction(string type) => type switch
+    internal static string Instruction(string type) => type switch
     {
         MatchJudgement => "Which objective does the wiki line describe? The candidates are the objectives of the chapter that the run could not match "
             + "by code; each gives its step, the step's part number in the chapter, its trader and the parts that unlock it (after), its order "
@@ -418,11 +420,13 @@ internal static class QuestRunJudge
             + "(tarkov.dev's keys, the page's item table): a line on what to bring names them. Answer a JSON object "
             + "{\"lines\":[{\"text\":\"…\",\"section\":\"<a section's heading>\"}]}, none if the page gives nothing a player needs beyond "
             + "the objectives, or unsure if you cannot tell.",
-        PictureJudgement => "Which objective's place does the wiki picture show? The input gives the quest, the page's heading above the "
-            + "picture (section), the file's name and its caption; the candidates are the quest's objectives that happen on a map, each with "
-            + "its text and maps. Answer the candidate's id when the picture shows where that objective is done, none when it shows no "
-            + "objective's place (an item, a reward, a trader, a person), or unsure if you cannot tell. A picture that shows what a kind of "
-            + "thing looks like in general (an example of a door, a container or a device), not where an objective is, is none.",
+        PictureJudgement => "Which objective does the wiki picture belong to? The input gives the quest, the page's heading above the "
+            + "picture (section), the file's name and caption; the candidates are ALL the quest's or story part's objectives, each with "
+            + "its type, matched wiki line as text where known, and maps (possibly empty). A picture belongs to the objective its "
+            + "section heading or caption names or whose place, item or route it shows. A map picture belongs to the objective whose "
+            + "place it marks. Answer that candidate's id, none when it belongs to no objective (for example a reward or unrelated "
+            + "person), or unsure when the evidence does not distinguish the candidates. A general example belongs only where the "
+            + "heading or caption ties it to a particular objective.",
         PlaceJudgement => "Which place does the red mark on the wiki's quest map show? Look at the picture file the question names (picture): "
             + "a crop of the wiki's map around the mark, the mark at its centre. The input gives the quest (or the story chapter and its "
             + "objective), the map, the mark's game position and, where they lie, the height band and floor of the drawn plan; the candidates "
@@ -490,7 +494,7 @@ internal static class QuestRunJudge
         var text = new StringBuilder();
         var type = questions[0].Type;
         text.Append("# Shturmap quest check: ").Append(type).Append(" questions, ").Append(title)
-            .Append(" (prompt version ").Append(PromptVersion).Append(")\n\n")
+            .Append(" (prompt version ").Append(Version(type)).Append(")\n\n")
             .Append(Instruction(type)).Append("\n\n")
             .Append("Answer each question with one JSON line and nothing else, in this form:\n")
             .Append("{\"key\":\"<the question's key>\",\"answer\":\"<one allowed answer>\",\"why\":\"<one line: your reason, in your own words>\"}\n")

@@ -1044,6 +1044,13 @@ objectives or a larger picture scroll inside the details.
 - *Pictures out of a raid* stand under their objective's text, each set two to a row across the text's width; where
   none can be had, the offline line stands once under the objectives. *In a raid*, the landmarks are the open
   objectives' sets, one per place (a set without a place is its objective's own), two to a row.
+- *Picture associations* (build ruling, 2026-12-20): gallery maps appear among a quest's or story part's pictures,
+  with the same uploader, licence and file-page credit as other pictures, as well as supplying map marks. The
+  developer check offers every objective, including those without a map, with its type, maps and matched wiki text
+  where known. Heading, caption or the depicted place, item or route ties a picture to its objective; a map picture
+  belongs to the objective whose place it marks. A combined story guide heading can supply pictures to every part
+  whose matched objective words it covers, in any order; ambiguous repeated lines supply no section. Readable SPT
+  objective text stays out of the questions and delivered records.
 - *The larger view* names its objective and the objective's maps (the data has no place names); a click outside it, Esc
   or Close closes it, the focus back on its picture, else on the details' scroller.
 - *A loading frame* is not a button; a failed frame's own link is the way to the wiki. Only a shown picture opens larger.

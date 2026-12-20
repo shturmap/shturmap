@@ -154,16 +154,69 @@ public sealed class QuestRunBriefsTests : IDisposable
     }
 
     [Fact]
-    public void Gallery_pictures_outside_rewards_and_maps_are_picture_questions_over_the_objectives_with_a_map()
+    public void Gallery_pictures_including_maps_are_questions_over_all_the_objectives()
     {
-        Assert.Equal(["Mill outside.png", "Mill door.jpg"], QuestRunPictures.Gallery(Page).Select(g => g.Picture.File));
+        Assert.Equal(["Mill outside.png", "Mill crate map.png", "Mill door.jpg"], QuestRunPictures.Gallery(Page).Select(g => g.Picture.File));
         var questions = QuestRunPictures.Questions(Errand());
-        Assert.Equal([$"picture|{Quest}|File:Mill outside.png", $"picture|{Quest}|File:Mill door.jpg"], questions.Select(q => q.Question.Key));
+        Assert.Equal([$"picture|{Quest}|File:Mill outside.png", $"picture|{Quest}|File:Mill crate map.png", $"picture|{Quest}|File:Mill door.jpg"], questions.Select(q => q.Question.Key));
         Assert.Equal([Obj, Other, "none", "unsure"], questions[0].Question.Allowed);
         Assert.Equal("The Old Mill from the road", questions[0].Caption);
-        Assert.Null(questions[1].Caption);
+        Assert.Null(questions[2].Caption);
         Assert.Equal("Guide", questions[0].Question.Input["section"]!.GetValue<string>());
         Assert.Empty(QuestRunPictures.Questions(Errand() with { Objectives = [] }));
+    }
+
+    [Fact]
+    public void Trader_picture_candidates_include_mapless_objectives_and_their_matched_wiki_lines()
+    {
+        Directory.CreateDirectory(_root);
+        var pagePath = Path.Combine(_root, "page.json");
+        File.WriteAllText(pagePath, JsonSerializer.Serialize(new WikiPageSource("Test Errand", 501, 601, 0,
+            DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, Page)));
+        var taskPath = Path.Combine(_root, "tasks.json");
+        File.WriteAllText(taskPath, new JsonObject
+        {
+            ["data"] = new JsonObject { ["tasks"] = new JsonArray(new JsonObject
+            {
+                ["id"] = Quest, ["name"] = "Test Errand", ["wikiLink"] = "https://escapefromtarkov.fandom.com/wiki/Test_Errand",
+                ["objectives"] = new JsonArray(new JsonObject
+                {
+                    ["id"] = Obj, ["type"] = "findItem", ["description"] = "Find the made up crates in the Old Mill on Test Harbour",
+                    ["maps"] = new JsonArray(),
+                }, new JsonObject { ["id"] = Other, ["type"] = "giveItem", ["description"] = "Hand over the crate" }),
+            }) },
+        }.ToJsonString());
+        var manifest = new QuestRunManifest
+        {
+            WikiIndex = new WikiIndex([], [new WikiRevision("Test Errand", "Test Errand", 501, 601, 0, DateTimeOffset.UnixEpoch)]),
+            Items = [new SourceItem("wiki", "page:501", "601", "hash", pagePath, DateTimeOffset.UnixEpoch, 1),
+                new SourceItem("tarkov.dev", "pve/tasks", "test", "hash", taskPath, DateTimeOffset.UnixEpoch, 1)],
+        };
+        var quest = Assert.Single(QuestRunPictures.Quests(manifest));
+        var question = QuestRunPictures.Questions(quest)[0].Question;
+        Assert.Equal([Obj, Other, "none", "unsure"], question.Allowed);
+        var candidates = question.Input["candidates"]!.AsArray();
+        Assert.Equal("Find the made-up crate in the Old Mill on Test Harbour", candidates[0]!["text"]!.GetValue<string>());
+        Assert.Equal("findItem", candidates[0]!["type"]!.GetValue<string>());
+        Assert.Empty(candidates[0]!["maps"]!.AsArray());
+        Assert.Equal("giveItem", candidates[1]!["type"]!.GetValue<string>());
+        Assert.Empty(candidates[1]!["maps"]!.AsArray());
+        Assert.Contains("File:Mill crate map.png", QuestRunPictures.Questions(quest).Select(q => q.File));
+    }
+
+    [Fact]
+    public void Only_picture_questions_use_the_new_prompt_version()
+    {
+        var input = new JsonObject { ["quest"] = "Test Errand" };
+        var allowed = new JsonArray(Obj, "none", "unsure");
+        string Hash(int version) => QuestRunReader.Hash(new JsonObject
+        {
+            ["input"] = input.DeepClone(), ["allowed"] = allowed.DeepClone(), ["promptVersion"] = version,
+        }.ToJsonString());
+        Assert.Equal(Hash(2), QuestRunJudge.Make("match", Quest, Obj, input, [Obj]).InputHash);
+        Assert.Equal(Hash(3), QuestRunJudge.Make("picture", Quest, Obj, input, [Obj]).InputHash);
+        Assert.Contains("section heading or caption", QuestRunJudge.Instruction("picture"), StringComparison.Ordinal);
+        Assert.Contains("map picture", QuestRunJudge.Instruction("picture"), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -192,6 +245,7 @@ public sealed class QuestRunBriefsTests : IDisposable
         var known = Assert.Single(QuestRunPictures.Known([Errand()], [Mark(10, "zone-crate", Obj)], zones));
         Assert.Equal(($"picture|{Quest}|File:Mill crate map.png", Obj), (known.Question.Key, known.Answer));
         Assert.Equal("Map of the crate", known.Question.Input["caption"]!.GetValue<string>());
+        Assert.Equal(known.Question.InputHash, Assert.Single(QuestRunPictures.Questions(Errand()), q => q.File == "File:Mill crate map.png").Question.InputHash);
         Assert.Equal([Obj, Other, "none", "unsure"], known.Question.Allowed);
         // Marks at two objectives' zones, or a mark no game box holds, settle nothing.
         Assert.Empty(QuestRunPictures.Known([Errand()], [Mark(10, "zone-crate", Obj), Mark(50, "zone-shed", Other)], zones));
