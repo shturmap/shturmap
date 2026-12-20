@@ -454,7 +454,7 @@ public sealed partial class MainWindow
         _questWebOf = madeOf;
         var another = _questWebChosen != quest;
         _questWebChosen = quest;
-        QuestWebPane.Show(Session.QuestWeb.Build(data, s.Quests, quest, s.Story), matching, motion && another, centre: another);
+        QuestWebPane.Show(Session.QuestWeb.Build(data, s.Quests, quest, s.Story, drawn: QuestWebPane.Graph), matching, motion && another, centre: another);
     }
 
     /// <summary>

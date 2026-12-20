@@ -56,9 +56,9 @@ snapshot %TEMP%\shturmap-qa\quest-view\detail-lower
 quests details top
 
 # The web around one quest (slice 2): Chemical - Part 4 with what it needs and leads to (web); Out of Curiosity's tile
-# clicked, the web centred on it (web-tile); The Tarkov Shooter - Part 2, done and active tiles (web-states); Keeper's
-# Word, six needs (web-more: "+ n more" where the place is low); Offensive Reconnaissance, a line six columns deep
-# (web-deep), scrolled to its right end and foot (web-scrolled), one of its tiles focused (web-focus); "chemical" typed,
+# clicked, the same drawing with its highlight moved (web-tile); The Tarkov Shooter - Part 2, done and active tiles (web-states); Keeper's
+# Word, six needs (web-more: all tiles wrapping where needed); Offensive Reconnaissance, a line six steps deep
+# (web-deep), scrolled to its foot with no horizontal movement (web-scrolled), one of its tiles focused (web-focus); "chemical" typed,
 # the matching tiles lit (web-search).
 quests choose 597a0f5686f774273b74f676
 wait 1

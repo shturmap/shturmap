@@ -52,6 +52,19 @@ public class QuestAnswersTests
 
     private static QuestAnswerRow RowOf(QuestAnswer answer, string id) => answer.Groups.SelectMany(g => g.Rows).Single(r => r.QuestId == id);
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(18)]
+    [InlineData(53)]
+    public void Goal_tiles_fit_even_a_viewport_narrower_than_the_normal_insets(double width)
+    {
+        var graph = QuestAnswers.Build(Line(), LineStates(), QuestAsk.Needs("a4"))!.Graph;
+        var layout = QuestAnswers.Lay(graph, width);
+        Assert.True(layout.Width <= width);
+        Assert.All(layout.Tiles, t => Assert.True(t.X >= 0 && t.X + layout.TileWidth <= width));
+        Assert.All(layout.Lines.Where(l => l.Via is not null), l => Assert.InRange(l.Via!.Value, 0, width));
+    }
+
     [Fact]
     public void What_a_quest_still_needs_walks_back_through_unmet_conditions_in_steps_the_goal_last()
     {

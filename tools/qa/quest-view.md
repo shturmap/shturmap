@@ -66,23 +66,16 @@ web's edges may cut tiles where it scrolls.
 - `detail-unlocks` and `detail-lower`: Worst Job in the World: UNLOCKS "No further quests." and four trader unlocks,
   each with its item's cell and "for sale at Peacekeeper, loyalty 4" or "barter at …"; then WIKI PAGE ↗ (lower: the
   details scrolled to their end).
-- `web`: Chemical - Part 4 chosen: NEEDS Chemical - Part 3 (done: its name and glyph Muted, a check, K), THIS QUEST
-  Chemical - Part 4 on Raised with an Amber outline and the active square, LEADS TO Out of Curiosity, Big Customer and
-  Loyalty Buyout (level order), each "{trader} · 9"; Amber lines from the needed tile's right middle to the needing
-  one's left middle. 1600x900: three columns of 240 DIP, centred, nothing to scroll. 900x560: three columns of 200 DIP,
-  scrolled so the chosen tile stands in the middle, the needs' tile cut at the left, fades at the right and the foot.
-- `web-tile`: Out of Curiosity's tile clicked: the web centred on it (AND BEFORE Chemical - Part 3, NEEDS Chemical -
-  Part 4, THIS QUEST Out of Curiosity, its words "Therapist · 9"); its details NOT STARTED with the need "Chemical - Part
-  4: Started" (COULD START); its row Raised in Therapist's group where that shows.
-- `web-states`: The Tarkov Shooter - Part 2, active, chosen; Part 1 done (because Part 2 needs it) at its left, Part 3
-  at its right; the K marks over the state marks.
-- `web-more`: Keeper's Word: AND BEFORE two quests, NEEDS six. 1600x900: all six, lines from each to Keeper's Word,
-  LineStrong lines from the two at the left. 900x560: two of the six and "+ 4 more" in a dashed frame in the last slot,
-  the fade at the foot over it.
-- `web-deep`: Offensive Reconnaissance, a line six columns deep: only NEEDS (Hidden Layer, "Mechanic" without a level),
-  THIS QUEST and LEADS TO (five quests at 1600x900; two and "+ 3 more" at 900x560); tiles as high as the two-line name.
-- `web-scrolled`: the web at its right end and foot: at 1600x900 unchanged (nothing to scroll); at 900x560 the LEADS TO
-  column whole at the right, no fade at the right or the foot.
+- `web`: Chemical - Part 4 chosen: the complete gathered trader web, needs above and opens below in numbered steps.
+  Tiles wrap to the available width; lines run from foot to top, with gutters past intervening tiles. Related paths
+  are Amber, other tiles slightly dimmed. All gathered tiles remain drawn at both window sizes; vertical scroll only.
+- `web-tile`: Out of Curiosity's tile clicked: the same graph positions, heads and scroll, its outline and paths now
+  selected and its details shown. No re-centring or gathering another web for this drawn quest.
+- `web-states`: The Tarkov Shooter - Part 2 active, Part 1 done above it and Part 3 below; K marks over state marks.
+- `web-more`: Keeper's Word and all its gathered needs, with every branch and join. Extra tiles wrap into rows at
+  900 × 560; no `+ n more` summary and no dropped steps. The foot fade shows while content remains below.
+- `web-deep`: Offensive Reconnaissance's gathered line, every step downward, every gathered tile present.
+- `web-scrolled`: the web's foot, with no foot fade; requesting its right end never changes horizontal offset.
 - `web-focus`: Hypotheses Testing's tile with the keyboard's focus ring, inside the web.
 - `web-search`: Chemical - Part 4 chosen, "chemical" typed: the matching tiles (Chemical - Part 3, Chemical - Part 4,
   Out of Curiosity, Big Customer) with the linked fill, Loyalty Buyout without it.
