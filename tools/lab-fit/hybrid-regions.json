@@ -1,0 +1,14 @@
+{
+  "coordinate_frame": "native z=3 stitched PNG; x=0..2048, y=0..1536; polygons include seam overlap",
+  "1st": [
+    {"name":"Parking gate approach absent from SVG","polygon":[[0,300],[450,300],[450,620],[0,620]]},
+    {"name":"Hangar gate approach incomplete in SVG","polygon":[[1570,700],[2048,700],[2048,1020],[1570,1020]]},
+    {"name":"Southwest extension absent from SVG","polygon":[[200,1220],[500,1220],[500,1536],[200,1536]]}
+  ],
+  "2nd": [
+    {"name":"Southwest rooms and changed cargo approach","polygon":[[220,1060],[590,1060],[590,1360],[220,1360]]}
+  ],
+  "technical": [
+    {"name":"Changed east corridor and sewage room","polygon":[[1280,100],[1800,100],[1800,1300],[1280,1300]]}
+  ]
+}

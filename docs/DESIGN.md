@@ -1158,7 +1158,10 @@ quoting it anywhere new.
   3–11 ms for Icebreaker and Labyrinth); they are clipped to maps.json's bounds (Labyrinth's render runs on with a
   border line and an opaque background). The Icebreaker render is stretched 1.75× along one axis, so these maps keep
   tarkov.dev's transform (`MapProjection.For`). The svg-maps repository's `Labs.svg` (Shebuka, CC BY-NC-SA 4.0, last
-  changed 2023) stays unused: a schematic that isn't to scale, its rooms 13–22 m off when fitted to the level.
+  changed 2023) is not to scale (its rooms 13–22 m off when fitted to the level by one shift and scale), so it is
+  never placed on the Lab by that; it is used only fitted to the tiles' frame, floor by floor, as §4, "Map drawing",
+  *The Lab: the community drawing on tarkov.dev's frame* says (owner, 2026-12-20). Downloaded at runtime like the
+  other SVG maps, never bundled.
 - **The sheet** stands in when no tile can be had (offline without saved tiles, or none published), drawn from data
   only: maps.json's bounds (the extent tarkov.dev gives the map, not a traced outline) as a panel with a metric grid
   on whole metres (10 m, every fifth line stronger), tarkov.dev's labels for the shown floor, and everything else as
@@ -4269,8 +4272,8 @@ spawns below).
   alone still showed the render's furniture and texture). The Lab keeps tarkov.dev's tile render (`labs_v4`: 1st, 2nd
   and technical), so its geometry and placement stay tarkov.dev's exactly, but each floor is drawn as the community SVG
   maps draw theirs: every area one flat colour of their palette, walls and room edges dark, furniture and texture gone.
-  The svg-maps repository's `Labs.svg` stays unused (§3, "Maps without SVG artwork": out of date, Parking and the
-  sewage branch missing). The rule (`TilePalette`) is fixed, runs on whatever tiles tarkov.dev serves, and nothing is
+  The svg-maps repository's `Labs.svg` is not drawn by this rule: where its fit holds, the Lab is the next entry's
+  hybrid, and this rule draws the tiles in its gaps and is the fallback. The rule (`TilePalette`) is fixed, runs on whatever tiles tarkov.dev serves, and nothing is
   painted by hand. On the floor's 3 × 3 pixel means at zoom 3 (0.15 m a pixel):
   1. each pixel's class by its Rec. 709 luma: `.building` #1a2632 below 54, `.locked` #37414c below 102, `.floor`
      #70777f below 156, `.cement` #c6c2c2 above; from a chroma (largest channel less smallest) of 32 its hue's
@@ -4291,8 +4294,39 @@ spawns below).
   again, which are drawn at every scale: a flat picture gains nothing from finer tiles, and the finer levels are no
   longer downloaded. The artwork then recedes as on every map ("Visual language", *Map artwork recedes*). The tiles
   stay in the shared cache as tarkov.dev serves them. Which maps are drawn flat is a list (`TilePalette.Maps`: The
-  Lab); Labyrinth and Icebreaker keep the render. The credit stays tarkov.dev's. The main working area's dense
-  equipment still leaves darker patches on its floor: they are larger than an area the rule merges.
+  Lab); Labyrinth and Icebreaker keep the render. The credit stays tarkov.dev's where the rule draws the whole floor.
+  The main working area's dense equipment still leaves darker patches on its floor: they are larger than an area the
+  rule merges.
+
+- **The Lab: the community drawing on tarkov.dev's frame** (owner, 2026-12-20, option H of a panel of the
+  alternatives; the research and its measurements stay outside the repository). The Lab shows the community
+  `Labs.svg` (Shebuka and the svg-maps contributors, CC BY-NC-SA 4.0; the same drawn style and palette as the other
+  maps), each floor fitted onto the frame of tarkov.dev's `labs_v4` tiles by an affine matrix, so game positions stay
+  as exact as the tiles' own: against twelve identified locked doors the fit is 1.44 m off at the median and 4.31 m
+  at worst (a similarity fit: 2.97 m and 5.25 m). Where the drawing lacks areas, tarkov.dev's tiles show instead,
+  recoloured pixel by pixel to the palette (`TilePalette.Classify`): the parking gate's approach, the hangar gate's,
+  the southwest extension (first floor), the second floor's southwest rooms and the technical level's east corridor
+  and sewage room, one rectangle each in the tiles' frame.
+  - **The constants** are one tracked file, `data/lab-fit.json`, embedded in the app: per floor the drawing's group, the
+    2 × 3 matrix (the drawing rendered at 1440 × 1172 px, as its viewBox × 2, to the stitched zoom-3 frame of
+    2048 × 1536 px), the polygons and the hash of the floor's 48 tiles; the drawing's URL and hash, and its author for the
+    credit. No artwork is in the repository. `tools/lab-fit` regenerates it (its README: inputs, one command, the
+    checks); the pictures are the research's, never the repository's.
+  - **How a floor is made** (`LabHybrid`, in `MapTiles`'s per-floor path beside the flat rule): the floor's group
+    rendered by the app's SVG renderer without its arrows and the drop shadow, its colours put into the palette (luma
+    below 32 walls, below 72 dark floors, from 170 light floors, else floors; a room's tint a floor; red locks dark
+    floors; cyan fixtures water), placed by the matrix, the tiles recoloured inside the polygons, cut into tiles again
+    as the flat rule does.
+  - **The fit holds only for what it was made on.** The drawing is hashed by its elements and attributes, not its
+    bytes (the CDN rewrites the file with `data-layer` attributes and closed tags), and each floor's tile set by its
+    48 files. If either changed, the drawing can't be loaded, or the fit file can't be read, the floor is drawn by the
+    flat rule from the tiles alone, as before, and a developer notice and an app log line say why (once for each
+    reason; `MapTiles.FitProblem`). Redo `tools/lab-fit` after tarkov.dev changes the tiles or the drawing (§8,
+    docs/UPDATES.md).
+  - **Credit.** A floor drawn this way reads "Map © Shebuka and contributors, CC BY-NC-SA 4.0 · some areas from the
+    tarkov.dev render · data tarkov.dev"; the fallback keeps tarkov.dev's. The fit's own limits stay in the open: the
+    accuracy is the one above, not the 1 m median and 2 m maximum the research proposed, and the owner chose it knowing
+    that.
 
 - **Four levels, the rule for every symbol.** A reader takes in the map in order of importance; each level differs
   from the next in size, contrast or colour, and there are few things at the top.

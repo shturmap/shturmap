@@ -1320,6 +1320,8 @@ public sealed partial class MainWindow : Window
     private string AttributionFor(MapDefinition? definition) => definition switch
     {
         { SvgPath: not null, Author: { } author } => AppTexts.MapCreditArtwork(author: author),
+        { SvgPath: null } when _session.Artwork?.TilesFor(definition) is { DrawingAuthor: { } drawn } =>
+            AppTexts.MapCreditDrawnTiles(author: drawn),
         { SvgPath: null } when _session.Artwork?.TilesFor(definition) is { Status: not TileStatus.Unavailable } =>
             AppTexts.MapCreditRender(author: definition.Author ?? "tarkov.dev"),
         { SvgPath: null } => AppTexts.MapCreditSheet(spacing: Map.ShowGrid ? 100 : 10),

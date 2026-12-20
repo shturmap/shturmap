@@ -275,6 +275,13 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             _loader = new GameDataLoader(new CachedHttp(http, paths.DataCache));
             Artwork = new ArtworkProvider(new ArtworkCache(new CachedHttp(http, paths.ArtworkCache)), paths.PictureCache,
                 new CachedHttp(http, paths.MapTileCache));
+            Artwork.FitProblem += text =>
+            {
+                AppLog.Warn(text);
+#if DEVTOOLS
+                DevNotify(text);
+#endif
+            };
             Art = new GameArt(http, paths.GameArtCache);
             OpenQuestPictures();
             if (Enum.TryParse<GameMode>(_store.GetSetting("mode"), out var savedMode) && savedMode != GameMode.Unknown)

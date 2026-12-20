@@ -28,6 +28,9 @@ public sealed class ArtworkProvider(ArtworkCache cache, string pictureCache, Cac
         }
     }
 
+    /// <summary>The Lab's fit can't be used and its recoloured tiles stand in: why, for the developer (any thread).</summary>
+    public event Action<string>? FitProblem;
+
     /// <summary>
     /// The tile render of a map tarkov.dev publishes only as tiles, kept for the session, or null (a map with SVG
     /// artwork, or tiles turned off). Battlestate's art, shown like trader portraits and item icons (docs/DESIGN.md §3).
@@ -42,8 +45,17 @@ public sealed class ArtworkProvider(ArtworkCache cache, string pictureCache, Cac
             {
                 // A saved tile that isn't an image (a download cut short) is thrown away, so the retry downloads it
                 // instead of reading the same broken file until the cache's month is over.
+                // The Lab: the community drawing on the tile frame, where its fit (data/lab-fit.json) holds.
+                var lab = definition.Key == LabFit.Map ? LabFit.Embedded : null;
                 _tiles[definition.Key] = render = new MapTiles(definition, (tile, ct) => FetchTileAsync(tiles, definition.Key, tile, ct),
-                    undecodable: tile => tiles.Forget(TileGrid.CacheKey(definition.Key, tile)));
+                    undecodable: tile => tiles.Forget(TileGrid.CacheKey(definition.Key, tile)),
+                    lab: lab, drawing: lab is null ? null : async ct => await File.ReadAllBytesAsync(await cache.GetSvgAsync(lab.SvgUrl, ct), ct));
+                if (definition.Key == LabFit.Map)
+                {
+                    if (lab is null)
+                        FitProblem?.Invoke("The Lab's fit (lab-fit.json) can't be read; recoloured tiles shown");
+                    render.FitProblem += text => FitProblem?.Invoke(text);
+                }
             }
             return render;
         }
