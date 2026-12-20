@@ -49,6 +49,61 @@ public class StoryProgressTests
         StoryProgress.View(Data(), record is null ? new Dictionary<string, StoryRecord>() : new Dictionary<string, StoryRecord> { ["ch"] = record },
             log ?? new Dictionary<string, QuestStatus>(), events ?? new Dictionary<string, DateTime>(), raids, now);
 
+    [Fact]
+    public void A_reading_and_kept_progress_follow_part_ids_when_the_chapter_order_changes()
+    {
+        var data = Data();
+        var tasks = Assert.IsType<Dictionary<string, ApiTask>>(data.Tasks);
+        tasks["ch"] = tasks["ch"] with { Story = new ApiStory(null, ["p3", "p1", "p2"]) };
+        var before = Record(("p1", StoryPartState.Done), ("p3", StoryPartState.Active));
+        var reading = Reading(StoryPartState.Active, StoryPartState.NotStarted, StoryPartState.Unread) with
+        {
+            PartStates = new Dictionary<string, StoryPartState>
+            {
+                ["p3"] = StoryPartState.Unread, ["p1"] = StoryPartState.Active, ["p2"] = StoryPartState.Active,
+            },
+        };
+        var taken = StoryProgress.Take(data, reading, before, Shot)!;
+        Assert.Equal(StoryPartState.Done, taken.Record.Parts["p1"]);
+        Assert.Equal(StoryPartState.Active, taken.Record.Parts["p2"]);
+        Assert.Equal(StoryPartState.Active, taken.Record.Parts["p3"]);
+        Assert.Contains("part 2 now active", taken.Notice, StringComparison.Ordinal);
+        var settings = new Dictionary<string, string>();
+        new StoryBook(k => settings.GetValueOrDefault(k), (k, v) => settings[k] = v).Take(GameMode.Pve, "ch", taken.Record);
+        var loaded = new StoryBook(k => settings.GetValueOrDefault(k), (k, v) => settings[k] = v).Get(GameMode.Pve, "ch")!;
+        Assert.Equal(taken.Record.Parts.OrderBy(p => p.Key), loaded.Parts.OrderBy(p => p.Key));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(8)]
+    public void Offscreen_probably_started_parts_keep_their_own_words_and_count_as_active_but_never_done(int days)
+    {
+        var data = Data();
+        var taken = StoryProgress.Take(data, Reading(StoryPartState.Done, StoryPartState.ProbablyStarted, StoryPartState.NotStarted), null, Shot)!;
+        Assert.Equal("Long Road: part 1 done", taken.Notice);
+        var settings = new Dictionary<string, string>();
+        new StoryBook(k => settings.GetValueOrDefault(k), (k, v) => settings[k] = v).Take(GameMode.Pve, "ch", taken.Record);
+        var record = new StoryBook(k => settings.GetValueOrDefault(k), (k, v) => settings[k] = v).Get(GameMode.Pve, "ch")!;
+        Assert.Equal(StoryPartState.ProbablyStarted, record.Parts["p2"]);
+        var story = View(record, Shot.AddDays(days));
+        var quests = StoryProgress.WithActive(data, new Dictionary<string, QuestStatus>(), story);
+        Assert.Equal(QuestState.Active, quests["p2"].State);
+        Assert.Equal(ObservationSource.StoryScreenshot, quests["p2"].Source);
+        Assert.False(quests.ContainsKey("p3"));
+        var note = story.Note(data, quests, data.Tasks["p2"])!;
+        Assert.Equal("Probably started · not on the screen", note.Part);
+        Assert.Equal(days >= 7, note.Stale);
+        Assert.True(Assert.Single(story.Chips(data, new Dictionary<string, QuestStatus>())).Active);
+        Assert.Equal("p1", Assert.Single(StoryProgress.DoneObservations(GameMode.Pve,
+            new Dictionary<string, StoryRecord> { ["ch"] = record }, TimeZoneInfo.Utc)).QuestId);
+        var completed = new Dictionary<string, QuestStatus> { ["p2"] = new("p2", QuestState.Completed, ObservationSource.Log, Shot) };
+        Assert.Equal(QuestState.Completed, StoryProgress.WithActive(data, completed, story)["p2"].State);
+        Assert.True(View(record, Shot, completed).Of("ch").Drift);
+        Assert.Equal(StoryPartState.Done, StoryProgress.Take(data, Reading(StoryPartState.ProbablyStarted),
+            Record(("p1", StoryPartState.Done)), Shot)!.Record.Parts["p1"]);
+    }
+
     [Theory]
     [InlineData("ch", "Story · Long Road", true, null)]
     [InlineData("p1", "Story · Long Road", true, null)]
@@ -433,10 +488,18 @@ public class StoryProgressTests
         var data = Data();
         var ids = Enumerable.Range(1, 25).Select(n => $"test-part-{n}").ToList();
         var tasks = new[] { Quest("ch", "Long Road", null, story: new ApiStory(null, ids)) }
-            .Concat(ids.Select(id => Quest(id, "", null, story: new ApiStory("ch", null)))).ToDictionary(q => q.Id);
-        var catalogue = new StoryChapterCandidate("ch", "Long Road", ids.Select((id, i) =>
-            new StoryPartCandidate(id, [new StoryObjectiveCandidate("test-objective-" + id, "visit",
-                i + 1 == current ? "copper antenna" : "silver dish", [], [], false)], [])).ToList());
+            .Concat(ids.Select((id, i) => Quest(id, "", null,
+                needs: i == 0 ? [] : [new(ids[i - 1], ["active", "complete"])], story: new ApiStory("ch", null)) with
+            {
+                Objectives = [new ApiObjective("test-objective-" + id, "visit",
+                    i + 1 == current ? "copper antenna" : "silver dish", false, null, null, null, 1, null, null, null, null, null, false)],
+            })).ToDictionary(q => q.Id);
+        var chapterData = new GameData
+        {
+            Mode = data.Mode, Language = data.Language, Maps = data.Maps, Traders = data.Traders, ItemNames = data.ItemNames,
+            MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt, Tasks = tasks,
+        };
+        var catalogue = Assert.Single(GameSession.StoryCandidates(chapterData));
         var picture = new PictureOcr(2560, 1440,
         [
             new("TASKS", 1510, 24, 90, 24), new("CHAPTER", 230, 194, 110, 24),
@@ -446,11 +509,7 @@ public class StoryProgressTests
         var reading = StoryChapterReader.Read(picture, [catalogue], _ => false, new DateTimeOffset(Shot))!;
         await using var rig = new SessionRig(configure: (paths, locations) => new GameSession(paths, locations)
         {
-            GivenData = _ => new GameData
-            {
-                Mode = data.Mode, Language = data.Language, Maps = data.Maps, Traders = data.Traders, ItemNames = data.ItemNames,
-                MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt, Tasks = tasks,
-            },
+            GivenData = _ => chapterData,
         });
         rig.Log("Session mode: Pve");
         await rig.StartAsync();
@@ -462,7 +521,8 @@ public class StoryProgressTests
         var first = rig.Snapshot.Story.Of("ch").Record!;
         Assert.Equal(25, first.Parts.Count);
         for (var i = 0; i < ids.Count; i++)
-            Assert.Equal(i + 1 < current ? StoryPartState.Done : i + 1 == current ? StoryPartState.Active : StoryPartState.NotStarted,
+            Assert.Equal(i + 1 < current ? StoryPartState.Done : i + 1 == current ? StoryPartState.Active
+                    : i == current ? StoryPartState.ProbablyStarted : StoryPartState.NotStarted,
                 first.Parts[ids[i]]);
 
         await rig.Session.TakeStoryAsync(reading, Shot.AddMinutes(1));

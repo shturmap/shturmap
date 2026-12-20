@@ -950,12 +950,16 @@ opens a chapter in the game's story screen and takes a screenshot with the game'
   and unmatched required objectives return the recognised chapter and state with `current part not identified`;
   all parts stay unread and §19's failed-read notice leaves previous progress and its time unchanged. No flavour
   sentence supplies a match. The screen shows current objectives, not every part. Identifying the current part
-  makes earlier parts in catalogue order done and later parts not started; the visible part is active unless all its
-  required objectives are ticked (build ruling, 2026-12-20; QUESTVIEW §19). Where several parts are visible together,
-  each keeps its box-based state; parts before the first are done and other parts are not started. Off-screen parts
-  never produce per-part failure notices.
-- **What is kept:** the chapter it names, each part's state as read (done, active, not started, or unread) and the
-  file's time, per game mode (`story.<mode>`). Successfully matched objective lines are kept locally by objective id
+  makes its unlock-chain predecessors, followed transitively by id, done, including Started or Completed links.
+  For an unlinked current main-line part, earlier main-sequence ids retain the earlier-parts inference;
+  outside roots never complete the main sequence. Other unseen parts whose prerequisites are all satisfied by
+  the reading are probably started, with their own text and possibly-active work, never done (owner, 2026-12-20;
+  QUESTVIEW §19); unmet needs stay not started. The visible part is active unless all its required objectives are
+  ticked. Where several parts are visible together, each keeps its box-based state. Numbers follow play order
+  (§3 of QUESTVIEW); state inference is by part id.
+  Off-screen parts never produce per-part failure notices.
+- **What is kept:** the chapter it names, each part's state as read (done, active, probably started, not started, or
+  unread) and the file's time, per game mode (`story.<mode>`). Successfully matched objective lines are kept locally by objective id
   for the part's title and objective wording (owner, 2026-12-20). OCR words overlapping the located checkbox's
   horizontal range are removed before matching or keeping a line. Without word positions, a leading one- or
   two-character non-word token is removed; this also cleans older kept words when displayed. English A, I and
@@ -1295,7 +1299,8 @@ quoting it anywhere new.
   zone's box, or within 15 m of tarkov.dev's paired zone where the game's files hold that zone within 15 m too), and
   only what the strongest model can't settle goes to a person. The known answers are a set a person checked
   (`judgements\known.curated.jsonl`, each with the input it was checked on), about ten a type whose answers the game's
-  files, SPT's data or the page's structure settle beyond doubt, never a question that waits for its answer; the run
+  files, SPT's data or the page's structure settle beyond doubt. A pending curated picture question remains in the
+  known-answer check without its curated answer settling the queue; other pending questions are left out. The run
   never writes it, and lists every question code settles in `known.candidates.jsonl` to curate from: lines code
   matched by their words, items or maps (match), tarkov.dev objectives naming one zone of the game's files (zone),
   marks the game's files confirm (place), pages with no section but Objectives, each line an objective's words, whose
@@ -1386,11 +1391,17 @@ quoting it anywhere new.
   and again for the draft. A `picture` question lists all of the quest's objectives, each with its type, maps
   (possibly empty) and matched wiki line where known (build ruling, 2026-12-20). Its heading or caption, or the place,
   item or route it shows, identifies the objective; a map picture belongs to the objective whose place it marks.
-  A reward, person or general example belongs only where its heading or caption identifies a particular objective;
+  A picture serving several objectives accepts a JSON array of two or more distinct candidate ids, each from
+  that question. A set asserts that it serves every named objective, not doubt between candidates. The draft
+  records the file under each objective; the app shows each association and downloads the file once.
+  A reward, person or general example belongs only where its heading or caption identifies those objectives;
   otherwise the answer is none. Gallery maps are offered among the quest's pictures as well as read by the wiki-maps
   step, outside Rewards and Requirements, with the same credits; the place stays open (`place` null). Picture prompt
-  version 3 asks every picture question again; the other question types keep their versions. Credits come from the file
-  pages (`WikiApi.FilePagesAsync`, 50 files a request, kept in the shared cache's `wiki\credits.json`): the current
+  version 4 retains version-3 answers only where the complete input and allowed ids still match. Only unsure
+  picture answers enter the reask list; a changed question still needs a new answer. Curated picture questions
+  are exported in `known.txt` even while pending, to let models take that check. The other question types keep
+  their versions. Credits come from the file pages (`WikiApi.FilePagesAsync`, 50 files a request, kept in the
+  shared cache's `wiki\credits.json`): the current
   file's uploader from imageinfo, the page's own licence template (Creative Commons or public domain), the site's
   licence where it has none, and no licence where it claims fair use or carries another non-free or unknown-licence
   template; a picture without both is not drafted (owner, 2026-12-18, in place of the author the page seldom names).

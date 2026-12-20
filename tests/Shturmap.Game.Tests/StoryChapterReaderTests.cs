@@ -22,6 +22,103 @@ public sealed class StoryChapterReaderTests
         StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(parts)], _ => false, At)!;
 
     [Fact]
+    public void Matching_uses_ids_and_unlocks_despite_old_numbers_and_an_external_root()
+    {
+        var side = Part("side", "Locate the iron mast", "hidden-tour");
+        var one = Part("one", "Locate the brass receiver");
+        var two = Part("two", "Locate the copper antenna on Test Coast", "one");
+        var read = Read(Lines(), side, two, one);
+        Assert.Null(read.Failure);
+        Assert.Equal([2], read.CurrentParts);
+        Assert.Equal(StoryPartState.Active, read.PartStates["two"]);
+        Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
+        Assert.Equal(StoryPartState.NotStarted, read.PartStates["side"]);
+        var sideLines = Lines();
+        sideLines[^1] = sideLines[^1] with { Text = "Locate the iron mast" };
+        var sideRead = Read(sideLines, side, two, one);
+        Assert.Equal([3], sideRead.CurrentParts);
+        Assert.Equal(StoryPartState.NotStarted, sideRead.PartStates["one"]);
+        Assert.Equal(StoryPartState.NotStarted, sideRead.PartStates["two"]);
+        Assert.Equal(StoryPartState.Active, sideRead.PartStates["side"]);
+    }
+
+    [Fact]
+    public void Unlinked_current_parts_keep_the_main_chains_earlier_ids_done_after_numbering_changes()
+    {
+        var read = Read(Lines(), Part("side", "Locate the iron mast", "hidden-tour"),
+            Part("one", "Locate the brass receiver"), Part("two", "Locate the silver dish", "one"),
+            Part("current", "Locate the copper antenna on Test Coast"));
+        Assert.Equal([3], read.CurrentParts);
+        Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
+        Assert.Equal(StoryPartState.Done, read.PartStates["two"]);
+        Assert.Equal(StoryPartState.Active, read.PartStates["current"]);
+        Assert.Equal(StoryPartState.NotStarted, read.PartStates["side"]);
+    }
+
+    [Fact]
+    public void Started_or_completed_links_infer_predecessors_by_id_and_preserve_visible_states()
+    {
+        var one = Part("one", "Locate the brass receiver");
+        var two = Part("two", "Locate the silver dish") with { Needs = ["one"] };
+        var three = Part("three", "Locate the copper antenna on Test Coast") with { Needs = ["two"] };
+        var read = Read(Lines(), three, two, one);
+        Assert.Equal([3], read.CurrentParts);
+        Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
+        Assert.Equal(StoryPartState.Done, read.PartStates["two"]);
+        Assert.Equal(StoryPartState.Active, read.PartStates["three"]);
+    }
+
+    [Fact]
+    public void An_earlier_parallel_sibling_is_probably_started_instead_of_done()
+    {
+        var sibling = Part("sibling", "Locate the silver dish") with
+        {
+            Needs = ["one"], Requirements = [new("one", ["active", "complete"])],
+        };
+        var current = Part("current", "Locate the copper antenna on Test Coast") with { Needs = ["one"] };
+        var read = Read(Lines(), Part("one", "Locate the brass receiver"), sibling, current);
+        Assert.Equal([3], read.CurrentParts);
+        Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
+        Assert.Equal(StoryPartState.ProbablyStarted, read.PartStates["sibling"]);
+        Assert.Equal(StoryPartState.Active, read.PartStates["current"]);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Only_offscreen_parts_whose_requirements_the_reading_meets_are_probably_started(bool ticked)
+    {
+        var one = Part("one", "Locate the brass receiver");
+        var current = Part("current", "Locate the copper antenna on Test Coast", "one");
+        var parallel = Part("parallel", "Locate the silver dish") with
+        {
+            Needs = ["current"], Requirements = [new("current", ["active", "complete"])],
+        };
+        var both = Part("both", "Locate the iron mast", "one") with
+        {
+            Needs = ["one", "current"], Requirements = [new("one", ["complete"]), new("current", ["active", "complete"])],
+        };
+        var after = Part("after", "Locate the quartz marker", "current");
+        var blocked = Part("blocked", "Locate the nickel barrel", "current", "unseen");
+        var unseen = Part("unseen", "Locate the amber flag", "hidden-tour");
+        var failed = Part("failed", "Locate the cobalt panel") with
+        {
+            Needs = ["current"], Requirements = [new("current", ["failed"])],
+        };
+        var next = Part("next", "Locate the bronze pole", "parallel");
+        var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, Lines()),
+            [Chapter(one, current, parallel, both, after, blocked, unseen, failed, next)], _ => ticked, At)!;
+        Assert.Null(read.Failure);
+        Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
+        Assert.Equal(ticked ? StoryPartState.Done : StoryPartState.Active, read.PartStates["current"]);
+        Assert.Equal(StoryPartState.ProbablyStarted, read.PartStates["parallel"]);
+        Assert.Equal(StoryPartState.ProbablyStarted, read.PartStates["both"]);
+        Assert.Equal(ticked ? StoryPartState.ProbablyStarted : StoryPartState.NotStarted, read.PartStates["after"]);
+        foreach (var id in new[] { "blocked", "unseen", "failed", "next" })
+            Assert.Equal(StoryPartState.NotStarted, read.PartStates[id]);
+    }
+
+    [Fact]
     public void Only_a_successful_current_part_match_exposes_its_objective_words()
     {
         var read = Read(Lines(), Part("one", "Locate the copper antenna on Test Coast"));
@@ -176,8 +273,8 @@ public sealed class StoryChapterReaderTests
     {
         var lines = Lines();
         lines.Add(Line("Locate the silver dish", 297, 580));
-        var read = Read(lines, Part("one", "Locate the brass receiver"), Part("two", "Locate the copper antenna on Test Coast"),
-            Part("three", "Locate the silver dish"));
+        var read = Read(lines, Part("one", "Locate the brass receiver"), Part("two", "Locate the copper antenna on Test Coast", "one"),
+            Part("three", "Locate the silver dish", "two"));
         Assert.Equal(new[] { 2, 3 }, read.CurrentParts);
         Assert.Equal(new[] { StoryPartState.Done, StoryPartState.Active, StoryPartState.Active }, read.Parts);
     }
@@ -215,11 +312,11 @@ public sealed class StoryChapterReaderTests
     }
 
     [Fact]
-    public void All_required_boxes_ticked_complete_that_part_without_activating_the_next()
+    public void All_required_boxes_ticked_complete_that_part_and_only_probably_start_the_next()
     {
         var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, Lines()),
             [Chapter(Part("one", "Locate the copper antenna on Test Coast"), Part("two", "Locate the silver dish", "one"))], _ => true, At)!;
-        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.NotStarted }, read.Parts);
+        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.ProbablyStarted }, read.Parts);
     }
 
     [Fact]

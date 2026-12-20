@@ -50,6 +50,22 @@ public class QuestStoryTests
         QuestList.Build(Data(), null, States(), filter ?? QuestFilter.None, open.ToHashSet());
 
     [Fact]
+    public void Play_order_puts_an_external_root_after_the_main_chain_everywhere()
+    {
+        var data = Data();
+        var tasks = Assert.IsType<Dictionary<string, ApiTask>>(data.Tasks);
+        tasks["ch"] = tasks["ch"] with { Story = new ApiStory(null, ["side", "s2", "s1"]) };
+        tasks["side"] = Quest("side", "", null, 0, needs: [new("hidden-tour", ["complete"])], story: new ApiStory("ch", null));
+        var rows = QuestList.Build(data, null, States(), QuestFilter.None, new HashSet<string> { "ch" })
+            .Groups.Single(g => g.Id == "story").Rows;
+        Assert.Equal(["ch", "s1", "s2", "side", "s3"], rows.Select(r => r.QuestId));
+        Assert.Equal("Long Road · part 1", QuestList.NameOf(data, "s1"));
+        Assert.Equal("Long Road · part 3", QuestCards.Build(data, States(), "side")!.Name);
+        Assert.Equal(["s1", "s2", "side"], QuestList.Details(data, null, States(), "ch")!.Parts.Select(p => p.Link.QuestId));
+        Assert.Equal(["s1", "s2", "side"], GameSession.StoryCandidates(data).Single().Parts.Select(p => p.Id));
+    }
+
+    [Fact]
     public void A_story_objective_without_a_map_says_so_and_does_not_change_trader_objectives()
     {
         var data = Data();
@@ -70,7 +86,7 @@ public class QuestStoryTests
         var story = view.Groups[1];
         Assert.Equal("Story · 1 not read yet", story.Head);
         Assert.Equal("To update a chapter, open it in the game's story screen and take a screenshot.", story.Note);
-        Assert.Equal(["ch", "s2", "s1", "s3"], story.Rows.Select(r => r.QuestId));
+        Assert.Equal(["ch", "s1", "s2", "s3"], story.Rows.Select(r => r.QuestId));
         Assert.Equal(["Long Road", "Long Road · part 1", "Long Road · part 2", "Loose End"], story.Rows.Select(r => r.Name));
         Assert.All(story.Rows, r => { Assert.True(r.Story); Assert.Null(r.TraderId); Assert.Equal("Story", r.TraderName); });
         Assert.Equal([null, "ch", "ch", null], story.Rows.Select(r => r.Chapter));
@@ -91,7 +107,7 @@ public class QuestStoryTests
         Assert.Empty(open["s2"].Notes);
         Assert.Equal(QuestMark.Story, open["s2"].Mark);
         // A narrowing search opens the chapters that hold a match; the chapter stands as their head.
-        Assert.Equal(["ch", "s1"], List(QuestFilter.None with { Search = "part 2" }).Groups.Single(g => g.Id == "story").Rows.Select(r => r.QuestId));
+        Assert.Equal(["ch", "s2"], List(QuestFilter.None with { Search = "part 2" }).Groups.Single(g => g.Id == "story").Rows.Select(r => r.QuestId));
         // A step chosen from anywhere opens its chapter: the view asks for it.
         Assert.Equal("ch", QuestList.ChapterOf(Data(), "s1"));
         Assert.Null(QuestList.ChapterOf(Data(), "s3"));
@@ -189,7 +205,7 @@ public class QuestStoryTests
     {
         var view = List(QuestFilter.None with { Search = "part 2" });
 
-        Assert.Equal(["s1"], view.Matching);
+        Assert.Equal(["s2"], view.Matching);
     }
 
     [Fact]
@@ -201,8 +217,8 @@ public class QuestStoryTests
         Assert.Equal("Story", details.Facts);
         Assert.Equal("Not read yet", details.State);
         Assert.Equal(QuestMark.Story, details.Mark);
-        Assert.Equal("Long Road · part 1", QuestList.Details(Data(), null, States(), "s2")!.Name);
-        Assert.Equal("Long Road · part 1", QuestCards.Build(Data(), States(), "s2")!.Name);
+        Assert.Equal("Long Road · part 2", QuestList.Details(Data(), null, States(), "s2")!.Name);
+        Assert.Equal("Long Road · part 2", QuestCards.Build(Data(), States(), "s2")!.Name);
     }
 
     [Fact]
@@ -213,7 +229,7 @@ public class QuestStoryTests
         var answer = QuestAnswers.Build(Data(), states, QuestAsk.Needs("q2"))!;
 
         var step = answer.Groups.SelectMany(g => g.Rows).Single(r => r.QuestId == "s2");
-        Assert.Equal("Long Road · part 1", step.Row.Name);
+        Assert.Equal("Long Road · part 2", step.Row.Name);
         Assert.Equal("Story · No level · Not read yet", step.Meta);
         // Its need met, it gets no estimate of whether it could start.
         Assert.Null(step.Gates);
@@ -253,7 +269,7 @@ public class QuestStoryTests
         var data = Data(true, s1, s2);
 
         var step = QuestList.Details(data, null, States(), "s1")!;
-        Assert.Equal(["Find Unknown item ×2 in raid", "Complete Long Road · part 1", "Reach loyalty level 2 with Bosun",
+        Assert.Equal(["Find Unknown item ×2 in raid", "Complete Long Road · part 2", "Reach loyalty level 2 with Bosun",
             "Raise your standing with Bosun above 0", "Raise Stress Resistance to level 10", "Start an earlier story step",
             "Survive and extract 3 times", "Hand over Unknown item ×2, found in raid", "Hand over 2,000 Unknown item"],
             step.Card.Objectives.Select(o => o.Text));
@@ -267,10 +283,10 @@ public class QuestStoryTests
         // The chapter lists its parts in its order, each with its objectives or that line.
         var chapter = QuestList.Details(data, null, States(), "ch")!;
         Assert.Equal(["Long Road · part 1", "Long Road · part 2"], chapter.Parts.Select(p => p.Link.Text));
-        Assert.Equal(["s2", "s1"], chapter.Parts.Select(p => p.Link.QuestId));
-        Assert.Equal(QuestMark.Active, chapter.Parts[1].Link.Mark);
-        Assert.Equal("Its conditions are tracked by the game out of sight", chapter.Parts[0].Unseen);
-        Assert.Equal(9, chapter.Parts[1].Objectives.Count);
+        Assert.Equal(["s1", "s2"], chapter.Parts.Select(p => p.Link.QuestId));
+        Assert.Equal(QuestMark.Active, chapter.Parts[0].Link.Mark);
+        Assert.Equal("Its conditions are tracked by the game out of sight", chapter.Parts[1].Unseen);
+        Assert.Equal(9, chapter.Parts[0].Objectives.Count);
         Assert.Empty(QuestList.Details(data, null, States(), "q1")!.Parts);
     }
     [Fact]

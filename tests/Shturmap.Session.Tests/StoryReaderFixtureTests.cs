@@ -9,7 +9,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly DateTimeOffset At = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null, string[]? ObjectiveWords = null);
+    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null, string[]? ObjectiveWords = null, StoryPartState[]? PartStates = null);
 
     [Fact]
     public async Task Local_story_dumps_recognise_every_screen_and_read_all_visible_boxes_as_unticked()
@@ -146,9 +146,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
             if (truth.Failure == "current part not identified" && read is not null)
                 Check("all parts unread", true, read.Parts.All(p => p == StoryPartState.Unread));
             if (truth.Story && truth.Failure is null && truth.CurrentParts.Length > 0 && read is not null)
-                Check("part states", Enumerable.Range(1, read.Parts.Count)
-                    .Select(n => truth.CurrentParts.Contains(n) ? StoryPartState.Active
-                        : n < truth.CurrentParts.Min() ? StoryPartState.Done : StoryPartState.NotStarted).ToArray(), read.Parts.ToArray());
+                Check("part states", truth.PartStates ?? [], read.Parts.ToArray());
         }
         if (read is not null)
             for (var i = 0; i < read.Boxes.Count; i++)

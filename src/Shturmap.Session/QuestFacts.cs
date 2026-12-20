@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Shturmap.Core;
+using Shturmap.Core.Quests;
 using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Session;
@@ -27,13 +28,14 @@ internal sealed class QuestFacts
             .SelectMany(t => (t.TaskRequirements ?? []).Select(r => r.Task).Distinct(StringComparer.Ordinal).Select(need => (need, t.Id)))
             .ToLookup(x => x.need, x => x.Id, StringComparer.Ordinal);
         Chapters = data.Tasks.Values.Where(t => t.Story is { Chapter: null })
-            .ToDictionary(c => c.Id, c => (IReadOnlyList<string>)(c.Story!.Steps ?? [])
-                .Where(s => data.Tasks.GetValueOrDefault(s)?.Story?.Chapter == c.Id).Distinct(StringComparer.Ordinal).ToList(), StringComparer.Ordinal);
+            .ToDictionary(c => c.Id, c => StoryPartOrder.Order(c.Id,
+                (c.Story!.Steps ?? []).Where(s => data.Tasks.GetValueOrDefault(s)?.Story?.Chapter == c.Id),
+                id => (data.Tasks[id].TaskRequirements ?? []).Select(r => r.Task)), StringComparer.Ordinal);
         ChapterOf = Chapters.SelectMany(c => c.Value.Select(step => (step, c.Key))).DistinctBy(x => x.step)
             .ToDictionary(x => x.step, x => x.Key, StringComparer.Ordinal);
         Story = StoryList(data, Chapters);
         var labels = TwinLabels(data);
-        foreach (var (id, label) in StepLabels(data))
+        foreach (var (id, label) in StepLabels(data, Chapters))
             labels[id] = label;
         Labels = labels;
         Maps = MapGroups(data);
@@ -59,7 +61,7 @@ internal sealed class QuestFacts
     /// chapter's order, then any story quest no chapter lists, in catalogue order.</summary>
     public IReadOnlyList<string> Story { get; }
 
-    /// <summary>Each story chapter's steps in the data, in the chapter's order.</summary>
+    /// <summary>Each story chapter's steps in play order.</summary>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> Chapters { get; }
 
     /// <summary>The chapter that lists a story step.</summary>
@@ -89,19 +91,12 @@ internal sealed class QuestFacts
         return order;
     }
 
-    // A story step's name (owner, 2026-12-18; §3): "{chapter} · part {number}", its 1-based place in its chapter's list of
-    // steps, wherever it shows; a step no chapter in the data lists keeps its own name.
-    private static IEnumerable<(string Id, string Label)> StepLabels(GameData data)
+    // A story step's name (§3): its 1-based place in play order; an unlisted step keeps its own name.
+    private static IEnumerable<(string Id, string Label)> StepLabels(GameData data, IReadOnlyDictionary<string, IReadOnlyList<string>> chapters)
     {
-        foreach (var chapter in data.Tasks.Values.Where(t => t.Story is { Chapter: null }))
-        {
-            var steps = chapter.Story!.Steps ?? [];
+        foreach (var (chapter, steps) in chapters)
             for (var i = 0; i < steps.Count; i++)
-            {
-                if (data.Tasks.TryGetValue(steps[i], out var step) && step.Story?.Chapter == chapter.Id)
-                    yield return (step.Id, SessionTexts.QuestViewStoryPart(chapter: chapter.Name, number: i + 1));
-            }
-        }
+                yield return (steps[i], SessionTexts.QuestViewStoryPart(chapter: data.Tasks[chapter].Name, number: i + 1));
     }
 
     // A quest and everything it needs, followed through all its needs, each quest once (so a cycle ends); a need the data

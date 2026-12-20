@@ -461,7 +461,7 @@ public static class QuestList
         if (task.LightkeeperRequired)
             facts.Add(SessionTexts.QuestForLightkeeper);
         // A story chapter lists its parts in order, each with its objectives (§7).
-        var parts = (task.Story?.Steps ?? []).Where(data.Tasks.ContainsKey)
+        var parts = (QuestFacts.Of(data).Chapters.GetValueOrDefault(task.Id) ?? []).Where(data.Tasks.ContainsKey)
             .Select(id => (Step: data.Tasks[id], Card: QuestCards.Build(data, quests, id, sources: sources, ticks: ticks, story: story)!))
             .Select(p => new QuestPart(new QuestLink(p.Step.Id, story.Name(data, p.Step), QuestCards.KindOf(p.Step), Mark(data, quests, p.Step)),
                 p.Card.Objectives, Unseen(p.Step, p.Card)) { State = PartState(data, quests, p.Step, story), MapNote = p.Card.MapNote })

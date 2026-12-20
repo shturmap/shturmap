@@ -265,12 +265,16 @@ The rail keeps its 384 DIP width. From the top:
      read whole. Absent when nothing is active. It follows the filters and the search as every group does *(spec
      ruling)*; the `Active` chip stays;
   4. `Story`: story chapters, which belong to no trader (owner, 2026-12-12; approved from the mock-up);
-     **A story step's name** (owner, 2026-12-18): `{chapter} · part {number}`, the chapter's name and the step's
-     1-based place in the chapter's list of steps, wherever a step shows: SPT's texts name 2 of the 189 steps.
+     **A story step's name** (owner, 2026-12-20, replacing the list-position rule of 2026-12-18):
+     `{chapter} · part {number}`, the chapter's name and the step's 1-based place in play order, wherever a step
+     shows. Follow the chapter's unlock chain from its first part; roots reached from outside the chapter's main
+     line and their following parts come last. Equally available parts keep the data's list order. A requirement
+     on the chapter itself does not make its first part an outside root. SPT's texts name 2 of the 189 steps.
+     Reader matches and kept progress use part ids, so changed numbers never move a reading to another part.
      A notice or a row outside the view (a quest started or done in the log, a stash mark, BRING's `for`, an item's
      source `after`, an unlock's quest, the Scav raid's loot) names a step so too, never by its empty name in the data
      *(build ruling, 2026-12-19)*.
-     *(Build ruling, 2026-12-19)*: each chapter in catalogue order, its steps after it in its own order; a step no
+     *(Build ruling, 2026-12-19)*: each chapter in catalogue order, its steps after it in play order; a step no
      chapter in the data lists comes last, by its own name. Its rows and the Active shortcut show `Story` in the
      trader's place, the book glyph for the portrait. Chapters are folded: one row per chapter with `{n} steps` and
      the honest words once under its name and a chevron at its right (right folded, down open). A click, Enter or
@@ -1053,8 +1057,13 @@ objectives or a larger picture scroll inside the details.
   with the same uploader, licence and file-page credit as other pictures, as well as supplying map marks. The
   developer check offers every objective, including those without a map, with its type, maps and matched wiki text
   where known. Heading, caption or the depicted place, item or route ties a picture to its objective; a map picture
-  belongs to the objective whose place it marks. A combined story guide heading can supply pictures to every part
-  whose matched objective words it covers, in any order; ambiguous repeated lines supply no section. Readable SPT
+  belongs to each objective whose place it marks. A picture that serves several objectives can be answered with
+  a JSON array of two or more distinct candidate ids. The draft repeats its association under each objective, and
+  the app shows it under each, with one download per file. Picture prompt version 4 keeps unchanged version-3
+  answers; only unsure picture answers are listed in the reask queue for another model. Curated picture checks
+  remain in `known.txt` even while their questions are pending; their answers do not resolve the queue.
+  A combined story guide heading can supply pictures to every part whose matched objective words it covers,
+  in any order; ambiguous repeated lines supply no section. Readable SPT
   objective text stays out of the questions and delivered records.
 - *The larger view* names its objective and the objective's maps (the data has no place names); a click outside it, Esc
   or Close closes it, the focus back on its picture, else on the details' scroller.
@@ -1559,16 +1568,16 @@ DESIGN.md §2, *The story chapter screen*.) The logs don't carry story progress.
 opens a chapter in the game's story screen and takes a screenshot with the game's own key; Shturmap reads the file
 the game wrote and updates that chapter. It never shows a story state as certain that it can't vouch for.
 
-- **Active work and local words** (owner, 2026-12-20): parts read active remain active work even when their reading is
-  possibly out of date. Log states and inferred completions take precedence. Unknown and not-started parts contribute
-  no active work. Plan counts and lists, map marks, raid navigation, pinned details and previews share this rule.
+- **Active work and local words** (owner, 2026-12-20): parts read active or probably started remain active work even
+  when their reading is possibly out of date. A probably-started part counts as possibly active, never done. Log
+  states and inferred completions take precedence. Unknown and not-started parts contribute no active work. Plan counts and lists, map marks, raid navigation, pinned details and previews share this rule.
   Successful current-part matches retain the screenshot's objective lines by objective id in the mode's local story
   record, including Undo. Those words supply the objectives and the part title after its chapter name; typed words
   remain the fallback and appear on a second muted objective line when different. Details add a small provenance note. No text is retained from a failed match, flavour text or
   unrelated regions. Diagnostics report counts; these local words never enter logs, reports or shipped data.
 - **What is kept** *(build ruling)*: per game mode, `story.<mode>` in shturmap.db: per chapter the screenshot file's
-  time, matched objective words and each part's state as read: `done`, `active`, `not started` or `unread` (a part the reading couldn't make
-  out). The previous record is kept for Undo until the next reading of that chapter.
+  time, matched objective words and each part's state as read: `done`, `active`, `probably started`, `not started` or
+  `unread` (a part the reading couldn't make out). The previous record is kept for Undo until the next reading of that chapter.
 - **A part's state, in this order**: done when the logs imply it (a quest that needs the part strictly done is active
   or done, §6's *Done because a later quest shows it*), shown `Done (a later quest shows it)`; else as read; else
   unknown. A part read as done stays done.
@@ -1579,16 +1588,18 @@ the game wrote and updates that chapter. It never shows a story state as certain
   the days catch progress made where the logs say nothing, such as a long break or play on another PC.
 - **What the player sees, wherever a chapter or part stands** (its list row, the details' head, an answer's row, a
   tile): instead of today's honest words `Story progress isn't in the game's log`:
-  - fresh: `From your screenshot · {age}` (`Muted`), each part's state word as read (`Done`, `Active`, `Not started`);
+  - fresh: `From your screenshot · {age}` (`Muted`), each part's state word as read (`Done`, `Active`,
+    `Probably started · not on the screen`, `Not started`);
   - possibly out of date: `From your screenshot · {age} · {raids} raids since`, in a block with a dotted 2 DIP `Amber`
     rule at its left and `POSSIBLY OUT OF DATE` (`StatusText`, `Amber`) as §6's state need; a part read as active or
     not started then says `Probably active · last seen {age} ago` or `Probably not started · last seen {age} ago`; done
-    parts stay `Done`;
+    parts stay `Done`. A probably-started part keeps `Probably started · not on the screen`, with the chapter's age and
+    freshness;
   - not read yet: `Not read yet` (`Muted`), no state mark; how to take a screenshot is said once, in the Story group's
     head (*The overview*) *(build ruling, 2026-12-19, in place of the how-to sentence on every row)*.
   A part's row and tile carry its chapter's line once; the chapter row folded carries it under its name.
-- **Drift** (owner, 2026-12-19): where the logs imply a part done that the reading has as active or not started, the
-  chapter is possibly out of date and its block says `The game shows progress your last screenshot doesn't: take a new
+- **Drift** (owner, 2026-12-19): where the logs imply a part done that the reading has as active, probably started or
+  not started, the chapter is possibly out of date and its block says `The game shows progress your last screenshot doesn't: take a new
   one.`; the implied parts show `Done (a later quest shows it)`.
 - **After a reading** (owner, 2026-12-19; build ruling, 2026-12-20): a notice (DESIGN.md §4, the notices)
   with `UNDO` for 8 s, as CLEAR THE DESK's: `{chapter}: {changes}`, the changes as `parts {first}–{last} done`,
@@ -1612,14 +1623,22 @@ the game wrote and updates that chapter. It never shows a story state as certain
   the current catalogue when English Windows OCR is available. The menu pipeline checks TASKS, the CHAPTER banner
   label and Main objectives before the desk; the highlighted STORY sub-tab need not be recognised. A picture without
   these three labels continues through the existing readers; a recognised chapter never reaches the desk
-  or stash, including when its reading fails. Its output names a catalogue chapter and its parts in catalogue order;
+  or stash, including when its reading fails. Its output names a catalogue chapter and each part by id, in play order;
   the pipeline supplies the screenshot time. It also exposes the recognised state, visible part numbers and box states
   for local checks, retaining only successfully matched objective text locally. ACTIVE is the only supported banner state evidenced so far;
   other words fail honestly. The screen shows current objectives, not a list of every part. Once the current part
-  is identified, earlier parts in catalogue order are done, the current part is active (all required objectives ticked
-  completes it), and later parts are not started (build ruling, 2026-12-20). Where several parts have visible objectives,
-  each keeps its box-based state; parts before the first are done and other parts are not started. Word-hash fingerprints match the
-  objective rows under DESIGN.md §3's threshold and uniqueness rule, with typed facts as a second signal. Missing
+  is identified, its predecessors in the unlock chain, followed transitively by part id, are done, including
+  Started or Completed links; visible parts keep their box-based states. Where the first visible main-line part
+  has no links in the catalogue, earlier ids in the main play-order sequence retain the earlier-parts inference;
+  a root reached from outside the chapter never completes that main sequence (build ruling, 2026-12-20).
+  An unseen part with at least one prerequisite, all satisfied by this reading's done or active parts, is
+  `Probably started · not on the screen` (owner, 2026-12-20). Completed needs require done; Started or Completed
+  needs accept active or done. Unmet or outside-chapter needs stay not started. Probably-started parts supply
+  no evidence for starting further parts, never count done, and keep their own text even while stale.
+  The current part is active (all required objectives ticked completes it). Numbers follow §3's play
+  order; inference is kept by part id. Where several parts have visible
+  objectives, each keeps its box-based state. Word-hash fingerprints match the objective rows under DESIGN.md
+  §3's threshold and uniqueness rule, with typed facts as a second signal. Missing
   matching evidence, ties or an unread required box carry chapter and state as a partial reading through the failed-read
   notice and preserve the previous record and time. No flavour text or picture is kept.
   The developer script's `story words <chapter> <part>` injects made-up matched objective words; `quests chapter <chapter>`
@@ -1630,12 +1649,13 @@ the game wrote and updates that chapter. It never shows a story state as certain
 
 **As built, the story's state** *(build rulings, 2026-12-19; reader added in slice E2)*:
 - *Kept*: `story.<mode>` is a setting in shturmap.db, per chapter the screenshot's time (UTC) and each part's state by
-  its step's id, with the record before it for Undo. A reading's part n is the chapter's n-th step; parts it lacks are
-  unread. A part kept from the record before (unread now) is dated by the new reading: a chapter has one time.
+  its step's id, with the record before it for Undo. A reading is applied by part id; numbers use play order.
+  Parts it lacks are unread. A part kept from the record before (unread now) is dated by the new reading: a chapter has one time.
 - *The logs first*: a story quest the logs show (started, completed, failed, or done because a later quest shows it)
   keeps the logs' state and carries no screenshot line; the chapter's details say `Done (a later quest shows it)` beside
-  such a part's chip. A part read as done is done everywhere, the Done mark and every count included; one read active joins the Active state and group with its screenshot provenance (owner, 2026-12-20). A not-started
-  or unknown part contributes no active work.
+  such a part's chip. A part read as done is done everywhere, the Done mark and every count included; one read active
+  or probably started joins the Active state and group with its screenshot provenance and its own state text
+  (owner, 2026-12-20). A not-started or unknown part contributes no active work.
 - *Story sources* (build ruling, 2026-12-20): every chapter and part's details offer `Wiki page ↗` from the corrections
   file's chapter page, with its matched section anchor where available. An objective without a known map says
   `Map: not in the data · see the wiki` on its map line. A part without visible objectives shows that line below its

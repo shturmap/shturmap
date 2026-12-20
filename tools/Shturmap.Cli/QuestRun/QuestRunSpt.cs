@@ -3,6 +3,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
+using Shturmap.Core.Quests;
 
 namespace Shturmap.Cli.QuestRun;
 
@@ -20,7 +21,7 @@ internal sealed record SptObjective(string Id, string Kind, string Type, int? Co
     IReadOnlyList<string> Maps, IReadOnlyList<string> Zones, string? Parent, string? Location = null, string? Text = null,
     string? Target = null, double? Value = null, bool Above = false, IReadOnlyList<string>? States = null);
 
-/// <summary>A story chapter (Chapter null, Steps in order) or one of its steps (Chapter set, Objectives in order).</summary>
+/// <summary>A story chapter (Chapter null, Steps in play order) or one of its steps (Chapter set, Objectives in order).</summary>
 internal sealed record SptQuest(string Id, string? Name, string? Trader, string? Chapter, int? MinLevel,
     IReadOnlyList<(string Quest, string State)> UnlockedBy, IReadOnlyList<string> Steps, IReadOnlyList<SptObjective> Objectives);
 
@@ -129,6 +130,7 @@ internal static partial class QuestRunSpt
     /// The chapters and steps of the templates marked <c>isStoryQuest</c>. A chapter is a story template that no other
     /// template finishes on: its conditions for finishing are its steps (Quest conditions, in their index order). A
     /// step's prerequisites are its Quest conditions for starting; its objectives its other conditions for finishing.
+    /// Parts are then ordered along the chapter's unlock chain, outside roots last, with list order breaking ties.
     /// Map names in counters ("bigmap") become map ids through <paramref name="mapIds"/> (tarkov.dev's nameId, case
     /// ignored).
     /// </summary>
@@ -169,6 +171,10 @@ internal static partial class QuestRunSpt
                     Prerequisites(step), [], Conditions(step, "AvailableForFinish").Select(c => Objective(c, location, step)).OfType<SptObjective>().ToList());
             }
         }
+        chapters = chapters.Select(c => c with
+        {
+            Steps = StoryPartOrder.Order(c.Id, c.Steps, id => steps[id].UnlockedBy.Select(u => u.Quest)),
+        }).ToList();
         return new(chapters, steps, missing, leftOut, unknown.ToList());
 
         string? Name(JsonObject t, string id) => ShortName(t["localization"]?["en"]?[id + " name"]?.GetValue<string>());

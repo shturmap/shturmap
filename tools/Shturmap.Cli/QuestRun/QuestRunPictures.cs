@@ -222,8 +222,14 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         var placed = new List<PlacedPicture>();
         foreach (var quest in quests)
             foreach (var (question, file, caption, order) in Questions(quest))
-                if (book.Ask(question)?.Word is { } answer && quest.Objectives.Any(o => o["id"]!.GetValue<string>() == answer))
-                    placed.Add(new PlacedPicture(quest.Id, answer, quest.Title, file, caption, order));
+            {
+                var answer = book.Ask(question);
+                var ids = answer?.Word is { } word ? new List<string> { word } : QuestRunJudge.SetIds(answer?.Answer) ?? [];
+                if (ids.Count == 0 || ids.Any(id => !quest.Objectives.Any(o => o["id"]!.GetValue<string>() == id)))
+                    continue;
+                foreach (var id in ids)
+                    placed.Add(new PlacedPicture(quest.Id, id, quest.Title, file, caption, order));
+            }
         return placed;
     }
 

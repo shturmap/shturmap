@@ -13,16 +13,21 @@ public enum StoryPartState
 
     /// <summary>A part the reading couldn't make out: it keeps its last state.</summary>
     Unread,
+
+    /// <summary>Its needs are met by the reading, but its objectives aren't on the screen.</summary>
+    ProbablyStarted,
 }
 
 /// <summary>
 /// What a picture of the game's story chapter screen showed (docs/QUESTVIEW.md §19): the chapter, by the id the data gives
-/// it, and each of its parts' states in the chapter's order (part 1 first). Matching the chapter's name and its parts to the
+/// it, and each of its parts' states in play order (part 1 first). Matching the chapter's name and its parts to the
 /// corrections file's chapters and steps is the reader's, with its picture. A null <paramref name="ChapterId"/> is a story
 /// chapter screen that couldn't be read at all.
 /// </summary>
 public sealed record StoryChapterReading(string? ChapterId, IReadOnlyList<StoryPartState> Parts)
 {
+    /// <summary>Matched states by stable part id. The positional list is for notices and developer readings.</summary>
+    public IReadOnlyDictionary<string, StoryPartState> PartStates { get; init; } = new Dictionary<string, StoryPartState>();
     public IReadOnlyDictionary<string, string> ObjectiveWords { get; init; } = new Dictionary<string, string>();
     public DateTimeOffset? ReadAt { get; init; }
     public string? State { get; init; }
@@ -44,7 +49,11 @@ public sealed record StoryObjectiveCandidate(string Id, string? Type, string Wor
 {
     public IReadOnlyList<string> WordHashes { get; init; } = [];
 }
-public sealed record StoryPartCandidate(string Id, IReadOnlyList<StoryObjectiveCandidate> Objectives, IReadOnlyList<string> RequiresDone);
+public sealed record StoryPartCandidate(string Id, IReadOnlyList<StoryObjectiveCandidate> Objectives, IReadOnlyList<string> RequiresDone)
+{
+    public IReadOnlyList<string> Needs { get; init; } = RequiresDone;
+    public IReadOnlyList<QuestRequirement> Requirements { get; init; } = RequiresDone.Select(id => new QuestRequirement(id, ["complete"])).ToList();
+}
 public sealed record StoryChapterCandidate(string Id, string Name, IReadOnlyList<StoryPartCandidate> Parts);
 
 /// <summary>
@@ -94,6 +103,8 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         if (names.Count != 1)
             return Failed("chapter not recognised");
         var chapter = names[0];
+        var byId = chapter.Parts.ToDictionary(p => p.Id, StringComparer.Ordinal);
+        chapter = chapter with { Parts = StoryPartOrder.Order(chapter.Id, chapter.Parts.Select(p => p.Id), id => byId[id].Needs).Select(id => byId[id]).ToList() };
         var main = lines.First(l => StoryScreen.Has(l.Text, "Main objectives") && l.X < w * 0.4 && l.Y >= h * 0.23);
         var optional = lines.Where(l => StoryScreen.Has(l.Text, "Optional objectives") && l.X < w * 0.4 && l.Y > main.Y).MinBy(l => l.Y);
         var end = lines.Where(l => StoryScreen.Has(l.Text, "Related items") && l.X < w * 0.4 && l.Y > main.Y)
@@ -166,15 +177,52 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
                 Failure = CurrentPartNotIdentified, State = state, ReadAt = readAt, Boxes = boxes,
             };
         var current = matches.Select(m => m.Part).Distinct().Order().ToList();
-        var parts = Enumerable.Range(0, chapter.Parts.Count)
-            .Select(i => i < current[0] ? StoryPartState.Done : StoryPartState.NotStarted).ToArray();
+        var parts = Enumerable.Repeat(StoryPartState.NotStarted, chapter.Parts.Count).ToArray();
+        var predecessors = new HashSet<string>(StringComparer.Ordinal);
+        var pending = new Stack<string>(current.SelectMany(i => chapter.Parts[i].Needs));
+        while (pending.TryPop(out var id))
+            if (byId.TryGetValue(id, out var earlier) && predecessors.Add(id))
+                foreach (var need in earlier.Needs)
+                    pending.Push(need);
+        // Some current parts have no links in the catalogue. Keep the main sequence's earlier ids inferred,
+        // without letting an outside root's later display number finish the main line.
+        var mainLine = chapter.Parts.Where(p => !p.Needs.Any(n => n != chapter.Id)).Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+        while (true)
+        {
+            var next = chapter.Parts.Where(p => !mainLine.Contains(p.Id) && p.Needs.Any(mainLine.Contains)).Select(p => p.Id).ToList();
+            if (next.Count == 0)
+                break;
+            mainLine.UnionWith(next);
+        }
+        var visible = current.Select(i => chapter.Parts[i].Id).ToHashSet(StringComparer.Ordinal);
+        var firstMain = chapter.Parts.FirstOrDefault(p => mainLine.Contains(p.Id) && visible.Contains(p.Id));
+        if (firstMain is not null && !firstMain.Needs.Any(byId.ContainsKey))
+            foreach (var earlier in chapter.Parts.Where(p => mainLine.Contains(p.Id)).TakeWhile(p => p.Id != firstMain.Id))
+                predecessors.Add(earlier.Id);
+        for (var i = 0; i < chapter.Parts.Count; i++)
+            if (predecessors.Contains(chapter.Parts[i].Id))
+                parts[i] = StoryPartState.Done;
         foreach (var i in current)
         {
             var required = chapter.Parts[i].Objectives.Where(o => !o.Optional).Select(o => o.Id).ToHashSet(StringComparer.Ordinal);
             var seen = matches.Where(m => m.Part == i).ToList();
             parts[i] = seen.All(m => m.Ticked) && required.SetEquals(seen.Select(m => m.Objective.Id)) ? StoryPartState.Done : StoryPartState.Active;
         }
-        return new StoryChapterReading(chapter.Id, parts) { State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Select(i => i + 1).ToList() };
+        var readStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal);
+        for (var i = 0; i < chapter.Parts.Count; i++)
+        {
+            var part = chapter.Parts[i];
+            if (parts[i] == StoryPartState.NotStarted && part.Requirements.Count > 0
+                && part.Requirements.All(r => readStates.TryGetValue(r.QuestId, out var seen)
+                    && (seen == StoryPartState.Done && r.States.Contains("complete")
+                        || seen == StoryPartState.Active && r.States.Contains("active"))))
+                parts[i] = StoryPartState.ProbablyStarted;
+        }
+        return new StoryChapterReading(chapter.Id, parts)
+        {
+            State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Select(i => i + 1).ToList(),
+            PartStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal),
+        };
     }
 
     /// <summary>Remove a short OCR checkbox token where word positions are unavailable, including older kept readings.</summary>

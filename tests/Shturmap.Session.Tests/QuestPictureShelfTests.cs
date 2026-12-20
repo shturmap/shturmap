@@ -16,6 +16,26 @@ public class QuestPictureShelfTests
     private static Func<QuestPicture, PictureLoad?> Loads(params (QuestPicture Picture, PictureLoad? Load)[] loads) =>
         p => loads.FirstOrDefault(l => l.Picture == p).Load;
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void One_file_is_shown_under_each_objective_using_the_same_cached_picture(bool inRaid)
+    {
+        var first = A with { Place = null };
+        var second = first with { Objective = "o2" };
+        var sets = QuestWiki.SetsOf([first, second], "q1");
+        if (inRaid)
+            sets = QuestPictureShelf.Landmarks(sets, new HashSet<string> { "o1", "o2" });
+        var shelf = QuestPictureShelf.Plan(sets, _ => new PictureLoad(PictureOutcome.Shown, "shared.png"), offline: false, inRaid);
+        Assert.Equal(["o1", "o2"], shelf.Sets.Select(s => s.Set.Objective));
+        Assert.All(shelf.Sets, s =>
+        {
+            var frame = Assert.Single(s.Frames);
+            Assert.Equal("shared.png", frame.Path);
+            Assert.Equal(s.Set.Objective, frame.Picture.Objective);
+        });
+    }
+
     [Fact]
     public void The_credit_names_the_uploader_and_the_licence_where_the_record_carries_one()
     {

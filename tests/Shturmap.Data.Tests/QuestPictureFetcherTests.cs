@@ -79,6 +79,19 @@ public sealed class QuestPictureFetcherTests : IDisposable
     }
 
     [Fact]
+    public async Task One_file_under_several_objectives_has_one_download_and_one_cached_path()
+    {
+        var wiki = new FakeWiki();
+        var fetcher = Fetcher(wiki);
+        var first = Picture();
+        var second = first with { Objective = "aaaaaaaaaaaaaaaaaaaa0003" };
+        var loads = await Task.WhenAll(fetcher.GetAsync(first), fetcher.GetAsync(second));
+        Assert.All(loads, l => Assert.Equal(PictureOutcome.Shown, l.Outcome));
+        Assert.Equal(loads[0].Path, loads[1].Path);
+        Assert.Equal((1, 1), (wiki.Infos, wiki.Pictures));
+    }
+
+    [Fact]
     public async Task Asks_the_apis_1600_px_address_naming_the_quest_page_and_shturmap_then_keeps_it()
     {
         var wiki = new FakeWiki();

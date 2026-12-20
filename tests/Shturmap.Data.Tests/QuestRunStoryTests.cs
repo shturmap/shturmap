@@ -133,6 +133,23 @@ public sealed class QuestRunStoryTests
         Assert.Single(facts, f => f.Fact == $"{quest}|{kind}|{target}|story");
 
     [Fact]
+    public void Import_numbers_and_delivers_the_main_chain_before_an_external_root()
+    {
+        var templates = JsonNode.Parse(Templates())!.AsObject();
+        templates[Chapter]!["conditions"]!["AvailableForFinish"]!.AsArray().Add(
+            Cond(24, "Quest", new() { ["target"] = PlainStep, ["status"] = new JsonArray(4), ["index"] = -1 }));
+        templates[Chapter2]!["isStoryQuest"] = false;
+        templates[PlainStep]!["conditions"]!["AvailableForStart"] = new JsonArray(
+            Cond(52, "Quest", new() { ["target"] = Unrelated, ["status"] = new JsonArray(4) }));
+        var story = QuestRunSpt.Parse(templates.ToJsonString(), MapIds);
+        Assert.Equal([Step1, Step2, PlainStep], Assert.Single(story.Chapters).Steps);
+        var entries = QuestRunStory.Entries(story, [], Zones(), new HashSet<string>());
+        Assert.Equal([Step1, Step2, PlainStep], entries[0]["steps"]!.AsArray().Select(s => s!.GetValue<string>()));
+        var plain = QuestRunSpt.Parse(Templates(), MapIds);
+        Assert.Equal([Step1, Step2], plain.Chapters.Single(c => c.Id == Chapter).Steps);
+    }
+
+    [Fact]
     public void Named_zones_supply_maps_even_when_their_volumes_do_not_identify_one_place()
     {
         var objective = new SptObjective(C(99), "VisitPlace", "visit", 1, [], false, [], ["zone_two"], null);

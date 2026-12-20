@@ -1492,6 +1492,10 @@
     <value>Probably active · last seen {age} ago</value>
     <comment>Quest view: a story part the player's screenshot showed active, once the screenshot is possibly out of date. {age}: how old the screenshot is (StoryAgeMinutes and the like).</comment>
   </data>
+  <data name="StoryProbablyStarted" xml:space="preserve">
+    <value>Probably started · not on the screen</value>
+    <comment>Quest view: a story part whose needs the screenshot's done or active parts satisfy, although its own objectives are not visible. It counts as possibly active, never done. The same words remain when the screenshot is possibly out of date, beside the chapter's age and freshness.</comment>
+  </data>
   <data name="StoryProbablyNotStarted" xml:space="preserve">
     <value>Probably not started · last seen {age} ago</value>
     <comment>Quest view: a story part the player's screenshot showed not started, once the screenshot is possibly out of date. {age}: how old the screenshot is.</comment>

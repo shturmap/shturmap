@@ -57,15 +57,17 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
     public Dictionary<string, Judgement> Asked { get; } = new(StringComparer.Ordinal);
 
     /// <summary>Whether this key and input has an answer.</summary>
-    public bool Answers(Judgement question) => _answers.ContainsKey((question.Key, question.InputHash));
+    public bool Answers(Judgement question) => AnswerOf(question) is not null;
+
+    private JudgementAnswer? AnswerOf(Judgement question) => _answers.GetValueOrDefault((question.Key, question.InputHash))
+        ?? (QuestRunJudge.PreviousPictureHash(question) is { } previous ? _answers.GetValueOrDefault((question.Key, previous)) : null);
 
     /// <summary>The answer given to this key and input, or null: then the question is pending.</summary>
     public JudgementAnswer? Ask(Judgement question)
     {
         Asked.TryAdd(question.Key, question);
-        if (Answers(question))
+        if (AnswerOf(question) is { } answer)
         {
-            var answer = _answers[(question.Key, question.InputHash)];
             Replayed++;
             if (answer.Word == "unsure" && Unsure.All(u => u.Key != question.Key))
                 Unsure.Add(question);
@@ -86,7 +88,7 @@ internal sealed class JudgementBook(IEnumerable<JudgementAnswer> answers)
 /// </summary>
 internal static class QuestRunJudge
 {
-    public const int PromptVersion = 2, PicturePromptVersion = 3;
+    public const int PromptVersion = 2, PicturePromptVersion = 4;
 
     private static int Version(string type) => type == PictureJudgement ? PicturePromptVersion : PromptVersion;
     public const string NameJudgement = "name", ListJudgement = "list", ObjectiveJudgement = "objective", ZoneJudgement = "zone", MatchJudgement = "match";
@@ -139,12 +141,18 @@ internal static class QuestRunJudge
     {
         List<string> allowed = type == ListJudgement ? ["complete", "partial", "alternatives", "unsure"]
             : candidates.Distinct(StringComparer.Ordinal).Concat(type == ObjectiveJudgement ? ["unsure"] : ["none", "unsure"]).ToList();
-        var hash = QuestRunReader.Hash(new JsonObject
-        {
-            ["input"] = input.DeepClone(), ["allowed"] = new JsonArray([.. allowed.Select(a => (JsonNode)a)]), ["promptVersion"] = Version(type),
-        }.ToJsonString());
-        return new Judgement($"{type}|{scope}|{target}", type, hash, input, allowed);
+        return new Judgement($"{type}|{scope}|{target}", type, InputHash(input, allowed, Version(type)), input, allowed);
     }
+
+    private static string InputHash(JsonObject input, IReadOnlyList<string> allowed, int version) => QuestRunReader.Hash(new JsonObject
+    {
+        ["input"] = input.DeepClone(), ["allowed"] = new JsonArray([.. allowed.Select(a => (JsonNode)a)]), ["promptVersion"] = version,
+    }.ToJsonString());
+
+    // Version 4 adds set answers without changing the meaning of an existing single answer. Reuse version 3 only
+    // when its entire input and allowed ids still match; unsure answers still enter the ordinary reask queue.
+    internal static string? PreviousPictureHash(Judgement question) => question.Type == PictureJudgement
+        ? InputHash(question.Input, question.Allowed, 3) : null;
 
     /// <summary>The answers the run's manifest names (a snapshot, so a replay with --as-of gives the same facts). A
     /// model's answer counts only while its latest known-answer check of the question's type in the snapshot of
@@ -183,7 +191,8 @@ internal static class QuestRunJudge
 
     /// <summary>pending.jsonl, reask.jsonl (the unsure ones) and known.jsonl of this run, each line a whole question,
     /// in key order. known.jsonl holds the curated known answers whose question this run asks with the same input
-    /// hash and that wait for no answer; the others are left out and listed in known.stale.jsonl, which the method
+    /// hash (or an unchanged version-3 picture hash). Pending picture checks are included; other pending questions
+    /// are left out and listed in known.stale.jsonl, which the method
     /// returns. Without a curated set the run chooses <see cref="KnownCount"/> of the questions code settles. Every
     /// question code settles, of every type, goes to known.candidates.jsonl, for a person to curate from.</summary>
     public static List<StaleKnown> Write(string root, JudgementBook book)
@@ -199,8 +208,9 @@ internal static class QuestRunJudge
         foreach (var c in curated ?? [])
         {
             var current = book.Asked.GetValueOrDefault(c.Key) ?? book.Known.FirstOrDefault(k => k.Question.Key == c.Key)?.Question;
-            // A question waiting for its answer is never a known one.
-            if (current?.InputHash == c.InputHash && book.Pending.All(p => p.Key != c.Key))
+            // Curated picture checks also test pending questions; the curated answer never settles the queue.
+            if (current is not null && (current.InputHash == c.InputHash || PreviousPictureHash(current) == c.InputHash)
+                && (current.Type == PictureJudgement || book.Pending.All(p => p.Key != c.Key)))
                 known.Add(new KnownJudgement(current, c.Answer));
             else
                 stale.Add(new StaleKnown(c.Key, c.InputHash, c.Answer, current?.InputHash));
@@ -420,13 +430,15 @@ internal static class QuestRunJudge
             + "(tarkov.dev's keys, the page's item table): a line on what to bring names them. Answer a JSON object "
             + "{\"lines\":[{\"text\":\"…\",\"section\":\"<a section's heading>\"}]}, none if the page gives nothing a player needs beyond "
             + "the objectives, or unsure if you cannot tell.",
-        PictureJudgement => "Which objective does the wiki picture belong to? The input gives the quest, the page's heading above the "
+        PictureJudgement => "Which objectives does the wiki picture belong to? The input gives the quest, the page's heading above the "
             + "picture (section), the file's name and caption; the candidates are ALL the quest's or story part's objectives, each with "
             + "its type, matched wiki line as text where known, and maps (possibly empty). A picture belongs to the objective its "
             + "section heading or caption names or whose place, item or route it shows. A map picture belongs to the objective whose "
-            + "place it marks. Answer that candidate's id, none when it belongs to no objective (for example a reward or unrelated "
-            + "person), or unsure when the evidence does not distinguish the candidates. A general example belongs only where the "
-            + "heading or caption ties it to a particular objective.",
+            + "place it marks. Answer one candidate's id, or a JSON array of two or more distinct candidate ids when it serves each "
+            + "objective (for example the same equipment for both locating and repairing it). Use none when it belongs to no objective "
+            + "(for example a reward or unrelated person), or unsure when the evidence does not distinguish which candidates it serves. "
+            + "A set means it belongs to every named objective, not uncertainty between them. A general example belongs only where the "
+            + "heading or caption ties it to those objectives.",
         PlaceJudgement => "Which place does the red mark on the wiki's quest map show? Look at the picture file the question names (picture): "
             + "a crop of the wiki's map around the mark, the mark at its centre. The input gives the quest (or the story chapter and its "
             + "objective), the map, the mark's game position and, where they lie, the height band and floor of the drawn plan; the candidates "
@@ -519,6 +531,8 @@ internal static class QuestRunJudge
             // A place question's crop, by its full path in the data folder, for a model that reads pictures.
             if (q.Type == PlaceJudgement && (q.Input["crop"] ?? q.Input["mark"]?["crop"])?.GetValue<string>() is { } crop)
                 line["picture"] = Path.GetFullPath(Path.Combine(root, crop));
+            if (q.Type == PictureJudgement)
+                line["allowed"] = allowed + ", or a JSON array of two or more distinct candidate ids";
             if (Alternatives(q) is { Count: > 0 } groups)
             {
                 line["allowed"] = allowed + ", or a JSON array of the ids of one alternatives group";
@@ -614,6 +628,10 @@ internal static class QuestRunJudge
             return question.Allowed.Contains(word) ? null : $"answer {word} is not allowed";
         if (question.Type == BriefJudgement)
             return QuestRunBriefs.Problem(question.Input, answer);
+        if (question.Type == PictureJudgement && answer is JsonArray)
+            return SetIds(answer) is { Count: >= 2 } pictures && question.Input["candidates"] is JsonArray candidates
+                && pictures.All(id => question.Allowed.Contains(id) && candidates.Any(c => c?["id"]?.GetValue<string>() == id)) ? null
+                : "a set answer needs two or more distinct picture candidate ids";
         if (question.Type == MatchJudgement && answer is JsonArray)
             return SetIds(answer) is { Count: >= 2 } set && Alternatives(question).Any(g => set.All(g.Contains)) ? null
                 : "a set answer needs two or more ids of one alternatives group";

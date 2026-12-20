@@ -32,18 +32,20 @@ public sealed class StoryActiveTests
         };
     }
 
-    private static StoryChapterReading Reading() => new("test-chapter", [StoryPartState.Active, StoryPartState.NotStarted])
+    private static StoryChapterReading Reading(StoryPartState state = StoryPartState.Active) => new("test-chapter", [state, StoryPartState.NotStarted])
     {
         ObjectiveWords = new Dictionary<string, string> { ["test-placed"] = "Locate the copper test beacon" },
     };
 
     [Theory]
-    [InlineData(0)]
-    [InlineData(8)]
-    public void Active_parts_count_in_plans_and_only_objectives_with_places_get_marks(int days)
+    [InlineData(0, StoryPartState.Active)]
+    [InlineData(8, StoryPartState.Active)]
+    [InlineData(0, StoryPartState.ProbablyStarted)]
+    [InlineData(8, StoryPartState.ProbablyStarted)]
+    public void Active_parts_count_in_plans_and_only_objectives_with_places_get_marks(int days, StoryPartState state)
     {
         var data = Data();
-        var record = StoryProgress.Take(data, Reading(), null, At)!.Record;
+        var record = StoryProgress.Take(data, Reading(state), null, At)!.Record;
         var story = StoryProgress.View(data, new Dictionary<string, StoryRecord> { ["test-chapter"] = record },
             new Dictionary<string, QuestStatus>(), new Dictionary<string, DateTime>(), [], At.AddDays(days));
         var active = StoryProgress.WithActive(data, new Dictionary<string, QuestStatus>(), story).Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToList();
@@ -89,8 +91,10 @@ public sealed class StoryActiveTests
         Assert.Empty(row.Synopsis);
     }
 
-    [Fact]
-    public async Task A_reading_reaches_the_sessions_plan_map_and_raid_candidates_and_undo_removes_it()
+    [Theory]
+    [InlineData(StoryPartState.Active)]
+    [InlineData(StoryPartState.ProbablyStarted)]
+    public async Task A_reading_reaches_the_sessions_plan_map_and_raid_candidates_and_undo_removes_it(StoryPartState state)
     {
         var data = Data();
         await using var rig = new SessionRig(At.AddHours(-1), (paths, locations) => new GameSession(paths, locations)
@@ -101,7 +105,7 @@ public sealed class StoryActiveTests
         await rig.StartAsync();
         await rig.Until(s => s.Data is not null && s.Mode == GameMode.Pve, "the story catalogue");
         await rig.Session.SelectMapAsync("customs");
-        await rig.Session.TakeStoryAsync(Reading(), At);
+        await rig.Session.TakeStoryAsync(Reading(state), At);
         var undo = rig.Said[^1].StoryUndo!;
         Assert.Equal(1, rig.Snapshot.ActiveQuestCount);
         Assert.Contains(rig.Snapshot.Plan.SelectMany(p => p.Finish.Concat(p.Progress)), q => q.QuestId == "test-part");

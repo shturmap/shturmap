@@ -58,6 +58,89 @@ public sealed class QuestRunBriefsTests : IDisposable
     private static JudgementAnswer Answer(Judgement j, JsonNode answer, string model = "test-model") => new(j.Key, j.InputHash, answer, "made-up reason", model, 1, At);
 
     [Fact]
+    public void Version_three_picture_answers_replay_and_only_unsure_answers_are_reasked()
+    {
+        var questions = QuestRunPictures.Questions(Errand()).Select(q => q.Question).ToList();
+        JudgementAnswer Previous(Judgement q, string word) => Answer(q, JsonValue.Create(word)!) with
+        {
+            InputHash = QuestRunJudge.PreviousPictureHash(q)!,
+        };
+        var book = new JudgementBook([Previous(questions[0], Obj), Previous(questions[1], "unsure"), Previous(questions[2], "none")]);
+        QuestRunPictures.Place([Errand()], book);
+        Assert.Empty(book.Pending);
+        Assert.Equal(questions[1].Key, Assert.Single(book.Unsure).Key);
+        QuestRunJudge.Write(_root, book);
+        QuestRunJudge.Export(_root, 50, "picture", reask: true);
+        var batch = File.ReadAllText(Path.Combine(QuestRunJudge.PromptsFolder(_root), "batch-001.txt"));
+        Assert.Contains("prompt version 4", batch, StringComparison.Ordinal);
+        Assert.Contains(questions[1].Key, batch, StringComparison.Ordinal);
+        Assert.DoesNotContain(questions[0].Key, batch, StringComparison.Ordinal);
+        Assert.DoesNotContain(questions[2].Key, batch, StringComparison.Ordinal);
+        var changed = questions[0] with { Input = (JsonObject)questions[0].Input.DeepClone(), InputHash = "changed" };
+        changed.Input["caption"] = "Different evidence";
+        Assert.Null(book.Ask(changed));
+        Assert.Equal(changed.Key, Assert.Single(book.Pending).Key);
+    }
+
+    [Fact]
+    public void A_picture_set_is_validated_imported_and_drafted_under_each_objective()
+    {
+        var question = QuestRunPictures.Questions(Errand())[0].Question;
+        var book = new JudgementBook([]);
+        book.Ask(question);
+        QuestRunJudge.Write(_root, book);
+        QuestRunJudge.Export(_root, 50, "picture");
+        var path = Path.Combine(_root, "answers.jsonl");
+        void Write(JsonNode answer) => File.WriteAllText(path, new JsonObject
+        {
+            ["key"] = question.Key, ["answer"] = answer, ["why"] = "The same equipment serves both objectives.",
+        }.ToJsonString());
+        foreach (var bad in new JsonArray[] { new(), new(Obj), new(Obj, Obj), new(Obj, "none"), new(Obj, "unsure"), new(Obj, "unknown"), new(Obj, 4) })
+        {
+            Write(bad);
+            Assert.Throws<ArgumentException>(() => QuestRunJudge.Import(_root, path, "test-model"));
+        }
+        Write(new JsonArray(Obj, Other));
+        Assert.Equal(1, QuestRunJudge.Import(_root, path, "test-model"));
+        var placed = QuestRunPictures.Place([Errand()], new JudgementBook(QuestRunJudge.ReadAnswers(QuestRunJudge.AnswersPath(_root))));
+        Assert.Equal([Obj, Other], placed.Select(p => p.Objective));
+        var records = QuestRunPictures.Records(placed, "Test licence", new Dictionary<string, PictureCredit>
+        {
+            ["File:Mill outside.png"] = new("File:Mill outside.png", "https://escapefromtarkov.fandom.com/wiki/File:Mill_outside.png", "Made Up", null, "site", []),
+        });
+        var draft = QuestRunCorrections.Build(1, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), pictures: records);
+        var pictures = QuestCorrections.Parse(draft.Json).Pictures;
+        var sets = Shturmap.Data.Wiki.QuestWiki.SetsOf(pictures, Quest);
+        Assert.Equal([Obj, Other], sets.Select(s => s.Objective));
+        Assert.All(sets, s => Assert.Equal("File:Mill outside.png", Assert.Single(s.Pictures).File));
+        Assert.Equal(4, QuestRunJudge.PicturePromptVersion);
+    }
+
+    [Fact]
+    public void Pending_curated_picture_checks_are_exported_without_resolving_the_queue()
+    {
+        var question = QuestRunPictures.Questions(Errand())[0].Question;
+        var unsure = QuestRunPictures.Questions(Errand())[1].Question;
+        var sure = QuestRunPictures.Questions(Errand())[2].Question;
+        var book = new JudgementBook([Answer(unsure, JsonValue.Create("unsure")!), Answer(sure, JsonValue.Create(Other)!)]);
+        book.Ask(question);
+        book.Ask(unsure);
+        book.Ask(sure);
+        Directory.CreateDirectory(QuestRunJudge.Folder(_root));
+        var curated = new[] { new CuratedKnown(question.Key, QuestRunJudge.PreviousPictureHash(question)!, Obj), new CuratedKnown(unsure.Key, unsure.InputHash, Obj) };
+        File.WriteAllLines(QuestRunJudge.CuratedPath(_root), curated.Select(c => JsonSerializer.Serialize(c, QuestRunReader.Json)));
+        Assert.Empty(QuestRunJudge.Write(_root, book));
+        Assert.Equal(2, QuestRunJudge.ReadKnown(QuestRunJudge.KnownPath(_root)).Count);
+        QuestRunJudge.Export(_root, 50, "picture", reask: true);
+        var known = File.ReadAllText(Path.Combine(QuestRunJudge.PromptsFolder(_root), "known.txt"));
+        Assert.Contains(question.Key, known, StringComparison.Ordinal);
+        Assert.Contains(unsure.Key, known, StringComparison.Ordinal);
+        Assert.DoesNotContain(sure.Key, known, StringComparison.Ordinal);
+        Assert.Equal(question.Key, Assert.Single(QuestRunJudge.ReadPending(QuestRunJudge.PendingPath(_root))).Key);
+        Assert.Equal(unsure.Key, Assert.Single(QuestRunJudge.ReadPending(QuestRunJudge.ReaskPath(_root))).Key);
+    }
+
+    [Fact]
     public void A_brief_question_gives_the_pages_objectives_guide_and_notes_by_heading()
     {
         var sections = QuestRunBriefs.Sections(Page);
@@ -214,7 +297,7 @@ public sealed class QuestRunBriefsTests : IDisposable
             ["input"] = input.DeepClone(), ["allowed"] = allowed.DeepClone(), ["promptVersion"] = version,
         }.ToJsonString());
         Assert.Equal(Hash(2), QuestRunJudge.Make("match", Quest, Obj, input, [Obj]).InputHash);
-        Assert.Equal(Hash(3), QuestRunJudge.Make("picture", Quest, Obj, input, [Obj]).InputHash);
+        Assert.Equal(Hash(4), QuestRunJudge.Make("picture", Quest, Obj, input, [Obj]).InputHash);
         Assert.Contains("section heading or caption", QuestRunJudge.Instruction("picture"), StringComparison.Ordinal);
         Assert.Contains("map picture", QuestRunJudge.Instruction("picture"), StringComparison.Ordinal);
     }

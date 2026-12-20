@@ -22,7 +22,11 @@ public sealed partial class GameSession
                 (o.Items ?? []).Select(i => data.ItemNamesInEnglish.GetValueOrDefault(i) ?? "").ToList(),
                 (o.Maps ?? []).Select(m => data.Maps.GetValueOrDefault(m)?.Name ?? "").ToList(), o.Optional) { WordHashes = o.WordHashes ?? [] }).ToList();
             var needs = (task.TaskRequirements ?? []).Where(r => r.Status is ["complete"]).Select(r => r.Task).ToList();
-            return new StoryPartCandidate(id, objectives, needs);
+            return new StoryPartCandidate(id, objectives, needs)
+            {
+                Needs = (task.TaskRequirements ?? []).Select(r => r.Task).ToList(),
+                Requirements = (task.TaskRequirements ?? []).Select(r => new QuestRequirement(r.Task, r.Status ?? [])).ToList(),
+            };
         }).ToList())).ToList();
 
     // The story chapters' readings, per mode, in the settings (story.<mode>).

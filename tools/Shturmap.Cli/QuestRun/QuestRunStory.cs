@@ -691,8 +691,9 @@ internal static partial class QuestRunStory
         var entries = new List<JsonObject>();
         foreach (var chapter in story.Chapters.OrderBy(c => c.Id, StringComparer.Ordinal))
         {
+            var steps = StoryPartOrder.Order(chapter.Id, chapter.Steps, id => story.Steps[id].UnlockedBy.Select(u => u.Quest));
             var entry = Quest(chapter, null);
-            entry["steps"] = new JsonArray([.. chapter.Steps.Select(s => (JsonNode)s)]);
+            entry["steps"] = new JsonArray([.. steps.Select(s => (JsonNode)s)]);
             var other = new JsonObject();
             foreach (var (kind, field) in new[] { (Maps, "maps"), (Order, "order") })
                 if (Find(chapter.Id, kind, null) is { Differ: true, Values.Wiki: { Usable: true, Value: { } value } })
@@ -702,7 +703,7 @@ internal static partial class QuestRunStory
             if (Find(chapter.Id, Maps, null)?.Values.Wiki?.From is { } from)
                 entry["wiki"] = new JsonObject { ["page"] = from["page"]?.DeepClone(), ["rev"] = from["rev"]?.DeepClone() };
             entries.Add(entry);
-            foreach (var stepId in chapter.Steps)
+            foreach (var stepId in steps)
             {
                 var step = story.Steps[stepId];
                 var stepEntry = Quest(step, step.Trader is { } t && traders.Contains(t) ? t : null);

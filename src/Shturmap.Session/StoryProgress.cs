@@ -98,7 +98,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
             var state = Of(c.Key);
             var active = c.Value.Any(id => quests.GetValueOrDefault(id)?.State == QuestState.Active
                 || (quests.GetValueOrDefault(id) is null or { State: QuestState.NotStarted }
-                    && state.Record?.Parts.GetValueOrDefault(id) == StoryPartState.Active));
+                    && state.Record?.Parts.GetValueOrDefault(id) is StoryPartState.Active or StoryPartState.ProbablyStarted));
             var word = state.Freshness switch
             {
                 StoryFreshness.Fresh => SessionTexts.StoryUpToDate,
@@ -111,7 +111,8 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
 
     /// <summary>
     /// What a story quest carries (§19): a chapter its line; a part its chapter's line and its state as read: Done, Active,
-    /// Not started; possibly out of date, Probably active or Probably not started with the reading's age; none where
+    /// Not started, or Probably started · not on the screen; possibly out of date, Probably active or Probably not
+    /// started with the reading's age; none where
     /// unread. Null for any other quest, and for a story quest the logs show (it keeps the logs' state).
     /// </summary>
     public StoryNote? Note(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task)
@@ -135,6 +136,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
             StoryPartState.Done => SessionTexts.QuestViewDone,
             StoryPartState.Active => stale ? SessionTexts.StoryProbablyActive(age: age) : SessionTexts.QuestActive,
             StoryPartState.NotStarted => stale ? SessionTexts.StoryProbablyNotStarted(age: age) : SessionTexts.QuestNotStarted,
+            StoryPartState.ProbablyStarted => SessionTexts.StoryProbablyStarted,
             _ => null,
         };
         // A part read as done stays done: no block of its own, its chapter's line under the word.
@@ -173,7 +175,7 @@ public static class StoryProgress
     public static readonly TimeSpan StaleAfter = TimeSpan.FromDays(7);
 
     /// <summary>
-    /// A reading taken into its chapter's record (§19): each part as read, part n the chapter's n-th step; a part read as
+    /// A reading taken into its chapter's record (§19): each part as read by id, in play order; a part read as
     /// done before stays done, and an unread part (or one the reading lacks) keeps its last state. Null for a reading of no
     /// chapter the data has, or of none at all: nothing changes.
     /// </summary>
@@ -185,7 +187,8 @@ public static class StoryProgress
         List<int> done = [], active = [];
         for (var i = 0; i < steps.Count; i++)
         {
-            var read = i < reading.Parts.Count ? reading.Parts[i] : StoryPartState.Unread;
+            var read = reading.PartStates.Count > 0 ? reading.PartStates.GetValueOrDefault(steps[i], StoryPartState.Unread)
+                : i < reading.Parts.Count ? reading.Parts[i] : StoryPartState.Unread;
             StoryPartState? had = before?.Parts.TryGetValue(steps[i], out var h) == true ? h : null;
             var now = had == StoryPartState.Done ? StoryPartState.Done : read == StoryPartState.Unread ? had : read;
             if (now is not { } state || state == StoryPartState.Unread)
@@ -264,21 +267,21 @@ public static class StoryProgress
             var raids = raidEnds.Count(e => e > record.ShotAt);
             var evented = related.Any(q => lastLogEvent.TryGetValue(q, out var at) && at > record.ShotAt);
             var drift = steps.Any(s => logQuests.GetValueOrDefault(s)?.State == QuestState.Completed
-                                       && record.Parts.TryGetValue(s, out var p) && p is StoryPartState.Active or StoryPartState.NotStarted);
+                                       && record.Parts.TryGetValue(s, out var p) && p is StoryPartState.Active or StoryPartState.ProbablyStarted or StoryPartState.NotStarted);
             var stale = raids > 0 || evented || age >= StaleAfter || drift;
             chapters[id] = new StoryChapterState(stale ? StoryFreshness.Stale : StoryFreshness.Fresh, record, age < TimeSpan.Zero ? TimeSpan.Zero : age, raids, drift);
         }
         return new StoryView(chapters);
     }
 
-    /// <summary>Screenshot-active parts join the ordinary quest pipeline; log states and inferred completions win.</summary>
+    /// <summary>Active and probably-started screenshot parts join the quest pipeline; log states and inferred completions win.</summary>
     public static Dictionary<string, QuestStatus> WithActive(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, StoryView story)
     {
         var result = quests.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
         foreach (var chapter in QuestFacts.Of(data).Chapters)
             if (story.Of(chapter.Key).Record is { } record)
                 foreach (var id in chapter.Value)
-                    if (record.Parts.GetValueOrDefault(id) == StoryPartState.Active
+                    if (record.Parts.GetValueOrDefault(id) is StoryPartState.Active or StoryPartState.ProbablyStarted
                         && (result.GetValueOrDefault(id) is null or { State: QuestState.NotStarted }))
                         result[id] = new QuestStatus(id, QuestState.Active, ObservationSource.StoryScreenshot, record.ShotAt);
         return result;
