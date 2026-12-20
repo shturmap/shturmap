@@ -159,35 +159,15 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             {
                 Failure = CurrentPartNotIdentified, State = state, ReadAt = readAt, Boxes = boxes,
             };
-        var parts = Enumerable.Repeat(StoryPartState.Unread, chapter.Parts.Count).ToArray();
         var current = matches.Select(m => m.Part).Distinct().Order().ToList();
+        var parts = Enumerable.Range(0, chapter.Parts.Count)
+            .Select(i => i < current[0] ? StoryPartState.Done : StoryPartState.NotStarted).ToArray();
         foreach (var i in current)
         {
             var required = chapter.Parts[i].Objectives.Where(o => !o.Optional).Select(o => o.Id).ToHashSet(StringComparer.Ordinal);
             var seen = matches.Where(m => m.Part == i).ToList();
             parts[i] = seen.All(m => m.Ticked) && required.SetEquals(seen.Select(m => m.Objective.Id)) ? StoryPartState.Done : StoryPartState.Active;
         }
-        // Chapter numbering also includes parallel and optional steps. Only a strictly-completed prerequisite proves done.
-        var done = new HashSet<string>(StringComparer.Ordinal);
-        void Before(int i)
-        {
-            foreach (var need in chapter.Parts[i].RequiresDone)
-                if (done.Add(need))
-                {
-                    var index = chapter.Parts.ToList().FindIndex(p => p.Id == need);
-                    if (index >= 0 && !current.Contains(index))
-                    {
-                        parts[index] = StoryPartState.Done;
-                        Before(index);
-                    }
-                }
-        }
-        foreach (var i in current)
-            Before(i);
-        for (var i = 0; i < chapter.Parts.Count; i++)
-            if (!current.Contains(i) && parts[i] == StoryPartState.Unread
-                && chapter.Parts[i].RequiresDone.Any(need => current.Any(c => chapter.Parts[c].Id == need && parts[c] == StoryPartState.Active)))
-                parts[i] = StoryPartState.NotStarted;
         return new StoryChapterReading(chapter.Id, parts) { State = state, ReadAt = readAt, Boxes = boxes, CurrentParts = current.Select(i => i + 1).ToList() };
     }
 

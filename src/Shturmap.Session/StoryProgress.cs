@@ -147,14 +147,12 @@ public static class StoryProgress
         if (reading.Failure is not null || reading.ChapterId is not { } id || !QuestFacts.Of(data).Chapters.TryGetValue(id, out var steps))
             return null;
         var parts = new Dictionary<string, StoryPartState>(StringComparer.Ordinal);
-        List<int> done = [], active = [], unread = [];
+        List<int> done = [], active = [];
         for (var i = 0; i < steps.Count; i++)
         {
             var read = i < reading.Parts.Count ? reading.Parts[i] : StoryPartState.Unread;
             StoryPartState? had = before?.Parts.TryGetValue(steps[i], out var h) == true ? h : null;
             var now = had == StoryPartState.Done ? StoryPartState.Done : read == StoryPartState.Unread ? had : read;
-            if (read == StoryPartState.Unread)
-                unread.Add(i + 1);
             if (now is not { } state || state == StoryPartState.Unread)
                 continue;
             parts[steps[i]] = state;
@@ -163,9 +161,15 @@ public static class StoryProgress
             if (state == StoryPartState.Active && had != StoryPartState.Active)
                 active.Add(i + 1);
         }
-        var notice = SessionTexts.StoryReadNotice(chapter: QuestList.NameOf(data, id), changes: Changes(done, active));
-        if (unread.Count > 0)
-            notice += "\n" + string.Join(" ", unread.Select(n => SessionTexts.StoryPartUnread(number: n)));
+        var changes = Changes(done, active);
+        if (done.Count == 0 && active.Count == 0)
+        {
+            var current = reading.CurrentParts.Count > 0 ? reading.CurrentParts
+                : reading.Parts.Select((state, i) => (state, number: i + 1)).Where(p => p.state == StoryPartState.Active).Select(p => p.number).ToList();
+            if (current.Count > 0)
+                changes = QuestList.List(current.Select(n => SessionTexts.StoryOnPart(number: n)));
+        }
+        var notice = SessionTexts.StoryReadNotice(chapter: QuestList.NameOf(data, id), changes: changes);
         return new StoryTaken(id, new StoryRecord(shotAt, parts), notice);
     }
 

@@ -949,9 +949,11 @@ opens a chapter in the game's story screen and takes a screenshot with the game'
   trader facts as a second signal. Separate count columns are not objective rows. Equal best fits, missing boxes
   and unmatched required objectives return the recognised chapter and state with `current part not identified`;
   all parts stay unread and §19's failed-read notice leaves previous progress and its time unchanged. No flavour
-  sentence supplies a match. Multiple parts can be visible together. Strict completion prerequisites imply earlier
-  parts done; later parts requiring an active part done are not started; an unrelated or unproved state is unread.
-  Numbering alone does not prove a parallel part completed.
+  sentence supplies a match. The screen shows current objectives, not every part. Identifying the current part
+  makes earlier parts in catalogue order done and later parts not started; the visible part is active unless all its
+  required objectives are ticked (build ruling, 2026-12-20; QUESTVIEW §19). Where several parts are visible together,
+  each keeps its box-based state; parts before the first are done and other parts are not started. Off-screen parts
+  never produce per-part failure notices.
 - **What is kept:** the chapter it names, each part's state as read (done, active, not started, or unread) and the
   file's time, per game mode (`story.<mode>`); no pixel and no other word is kept, logged or sent. The study log notes
   counts only.

@@ -90,7 +90,7 @@ public sealed class StoryChapterReaderTests
     }
 
     [Fact]
-    public void A_unique_objective_matches_the_current_part_and_only_its_chain_implies_states()
+    public void A_unique_objective_matches_the_current_part_and_infers_the_whole_chapter_chain()
     {
         var read = Read(Lines(), Part("one", "Locate the brass receiver"),
             Part("two", "Locate the copper antenna on Test Coast", "one"), Part("three", "Locate the silver dish", "two"),
@@ -99,7 +99,7 @@ public sealed class StoryChapterReaderTests
         Assert.Equal("ACTIVE", read.State);
         Assert.Equal(At, read.ReadAt);
         Assert.Equal(new[] { 2 }, read.CurrentParts);
-        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.Active, StoryPartState.NotStarted, StoryPartState.Unread }, read.Parts);
+        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.Active, StoryPartState.NotStarted, StoryPartState.NotStarted }, read.Parts);
         Assert.False(Assert.Single(read.Boxes).Ticked);
     }
 
@@ -115,14 +115,14 @@ public sealed class StoryChapterReaderTests
     }
 
     [Fact]
-    public void Multiple_visible_parts_are_not_forced_into_one_or_marked_done_by_number()
+    public void Multiple_visible_parts_stay_active_and_parts_before_them_are_done()
     {
         var lines = Lines();
         lines.Add(Line("Locate the silver dish", 297, 580));
         var read = Read(lines, Part("one", "Locate the brass receiver"), Part("two", "Locate the copper antenna on Test Coast"),
             Part("three", "Locate the silver dish"));
         Assert.Equal(new[] { 2, 3 }, read.CurrentParts);
-        Assert.Equal(new[] { StoryPartState.Unread, StoryPartState.Active, StoryPartState.Active }, read.Parts);
+        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.Active, StoryPartState.Active }, read.Parts);
     }
 
     [Fact]
@@ -162,7 +162,7 @@ public sealed class StoryChapterReaderTests
     {
         var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, Lines()),
             [Chapter(Part("one", "Locate the copper antenna on Test Coast"), Part("two", "Locate the silver dish", "one"))], _ => true, At)!;
-        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.Unread }, read.Parts);
+        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.NotStarted }, read.Parts);
     }
 
     [Fact]

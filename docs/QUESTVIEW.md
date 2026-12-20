@@ -1556,16 +1556,17 @@ the game wrote and updates that chapter. It never shows a story state as certain
 - **Drift** (owner, 2026-12-19): where the logs imply a part done that the reading has as active or not started, the
   chapter is possibly out of date and its block says `The game shows progress your last screenshot doesn't: take a new
   one.`; the implied parts show `Done (a later quest shows it)`.
-- **After a reading** (owner, 2026-12-19): a notice (DESIGN.md §4, the notices) with `UNDO` for 8 s, as CLEAR THE
-  DESK's: `{chapter}: {changes}`, the changes as `parts {first}–{last} done`, `part {n} done`, `part {n} now active`,
-  joined by the list formatter, or `nothing new`; where parts couldn't be read, `Part {n} couldn't be read; it keeps its
-  last state.` on a second line. Undo puts back the chapter's previous record. A chapter screen that couldn't be read at
-  all: `Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.`, and
-  nothing changes. A reading of an unknown chapter changes nothing and is told the same way. When the chapter
-  and banner state are recognised but its current part is uncertain, the failed-read line is
-  `{chapter} · {state}: current part not identified. Take another screenshot with all current objectives in view.`
-  (build ruling, 2026-12-20). The reading carries that chapter and state, no current part and all parts unread;
-  previous progress and its screenshot time stay unchanged.
+- **After a reading** (owner, 2026-12-19; build ruling, 2026-12-20): a notice (DESIGN.md §4, the notices)
+  with `UNDO` for 8 s, as CLEAR THE DESK's: `{chapter}: {changes}`, the changes as `parts {first}–{last} done`,
+  `part {n} done`, `part {n} now active`, joined by the list formatter. When nothing changed, the notice names the
+  identified current part: `{chapter}: on part {n}`; several visible parts use the same list formatter. Parts absent
+  from the chapter screen are not read failures and never produce per-part failure notices. Undo puts back the
+  chapter's previous record. A chapter screen that couldn't be read at all:
+  `Couldn't read the story chapter in your screenshot. Take it again with the whole chapter in view.`, and nothing
+  changes. An unknown chapter is told the same way. When the chapter and banner state are recognised but its current
+  part is uncertain, one line says `{chapter}: the current part couldn't be identified; its parts keep their last state.`
+  The reading carries that chapter and state, no current part and all parts unread; previous progress and its
+  screenshot time stay unchanged.
 - **The overview** (owner, 2026-12-19): the Story group's head in Quests says `Story · {fresh} up to date · {stale}
   possibly out of date · {unread} not read yet` (counts of chapters, zero parts left out), and under it, `NoteText`
   `Muted`: `To update a chapter, open it in the game's story screen and take a screenshot.`; a chapter's details list
@@ -1580,8 +1581,10 @@ the game wrote and updates that chapter. It never shows a story state as certain
   or stash, including when its reading fails. Its output names a catalogue chapter and its parts in catalogue order;
   the pipeline supplies the screenshot time. It also exposes the recognised state, visible part numbers and box states
   for local checks, without retaining objective text. ACTIVE is the only supported banner state evidenced so far;
-  other words fail honestly. The current-objective rows may identify several parts at once. Only strict completion
-  prerequisites infer done parts; numbering alone cannot settle parallel steps. Word-hash fingerprints match the
+  other words fail honestly. The screen shows current objectives, not a list of every part. Once the current part
+  is identified, earlier parts in catalogue order are done, the current part is active (all required objectives ticked
+  completes it), and later parts are not started (build ruling, 2026-12-20). Where several parts have visible objectives,
+  each keeps its box-based state; parts before the first are done and other parts are not started. Word-hash fingerprints match the
   objective rows under DESIGN.md §3's threshold and uniqueness rule, with typed facts as a second signal. Missing
   matching evidence, ties or an unread required box carry chapter and state as a partial reading through the failed-read
   notice and preserve the previous record and time. No flavour text or picture is kept.
@@ -1633,7 +1636,7 @@ are reused.
 | search suggestions | ITEMS · MAPS · QUESTS · TRADERS · Search all text for "{text}" · {count, plural, one {# quest} other {# quests}} · Need {item} · Unlock {item} · Objective · {text} · Raid brief · {text} · Item · {item} · Map · {map} · Unlock · {kind} · accessible name: {group}: {name}, {info} |
 | story, a chapter's line | From your screenshot · {age} · From your screenshot · {age} · {count, plural, one {# raid since} other {# raids since}} · POSSIBLY OUT OF DATE · Not read yet · The game shows progress your last screenshot doesn't: take a new one. |
 | story, a part | Done · Active · Not started · Probably active · last seen {age} ago · Probably not started · last seen {age} ago · Done (a later quest shows it) (today's) |
-| story, after a reading | {chapter}: {changes} · parts {first}–{last} done · part {number} done · part {number} now active · nothing new · Part {number} couldn't be read; it keeps its last state. · Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view. · UNDO (today's) |
+| story, after a reading | {chapter}: {changes} · parts {first}–{last} done · part {number} done · part {number} now active · on part {number} · {chapter}: the current part couldn't be identified; its parts keep their last state. · Couldn't read the story chapter in your screenshot. Take it again with the whole chapter in view. · UNDO (today's) |
 | story, overview | Story · {fresh} up to date · {stale} possibly out of date · {unread} not read yet · To update a chapter, open it in the game's story screen and take a screenshot. |
 
 `{age}` as the status bar's last fix says it; `{combination}` as the game names keys today (`GameKey.Name`).

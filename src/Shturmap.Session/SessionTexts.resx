@@ -1514,7 +1514,7 @@
   </data>
   <data name="StoryReadNotice" xml:space="preserve">
     <value>{chapter}: {changes}</value>
-    <comment>Notice after a screenshot of a story chapter was read, with UNDO. {chapter}: the chapter's name, from the game data. {changes}: what changed, StoryPartsDone, StoryPartDone and StoryPartActive joined by the list separator, or StoryNothingNew.</comment>
+    <comment>Notice after a screenshot of a story chapter was read, with UNDO. {chapter}: the chapter's name, from the game data. {changes}: what changed, StoryPartsDone, StoryPartDone and StoryPartActive joined by the list separator, or StoryOnPart when unchanged.</comment>
   </data>
   <data name="StoryPartsDone" xml:space="preserve">
     <value>parts {first}–{last} done</value>
@@ -1530,18 +1530,18 @@
   </data>
   <data name="StoryNothingNew" xml:space="preserve">
     <value>nothing new</value>
-    <comment>StoryReadNotice's {changes} when the screenshot shows no part newly done or active.</comment>
+    <comment>StoryReadNotice's {changes} when no part is newly done or active and the supplied reading has no current part.</comment>
   </data>
-  <data name="StoryPartUnread" xml:space="preserve">
-    <value>Part {number} couldn't be read; it keeps its last state.</value>
-    <comment>Notice after a story chapter's screenshot was read, on a second line: a part the reading couldn't make out. {number}: its number in the chapter, from 1.</comment>
+  <data name="StoryOnPart" xml:space="preserve">
+    <value>on part {number}</value>
+    <comment>In StoryReadNotice's {changes} when the current part is identified and no part changed. {number}: its number in the chapter, from 1.</comment>
   </data>
   <data name="StoryCurrentPartNotIdentified" xml:space="preserve">
-    <value>{chapter} · {state}: current part not identified. Take another screenshot with all current objectives in view.</value>
-    <comment>Failed story progress reading: the chapter and banner state were read, but its current part is uncertain. {chapter}: chapter name. {state}: recognised banner state. Previous progress is unchanged.</comment>
+    <value>{chapter}: the current part couldn't be identified; its parts keep their last state.</value>
+    <comment>Failed story progress reading: the chapter is recognised but its current part is uncertain. {chapter}: chapter name. Previous progress and screenshot time are unchanged.</comment>
   </data>
   <data name="StoryReadFailed" xml:space="preserve">
-    <value>Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.</value>
+    <value>Couldn't read the story chapter in your screenshot. Take it again with the whole chapter in view.</value>
     <comment>Notice when a screenshot of the game's story screen couldn't be read, or showed a chapter Shturmap doesn't know; nothing changed.</comment>
   </data>
   <data name="StoryAgeSeconds" xml:space="preserve">

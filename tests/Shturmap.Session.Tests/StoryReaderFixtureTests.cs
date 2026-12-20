@@ -27,7 +27,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
         {
             var png = Path.Combine(folder, truth.File);
             var dump = Path.Combine(folder, Path.ChangeExtension(truth.File, ".json"));
-            Assert.True(File.Exists(png) && File.Exists(dump), "An expected local story picture or OCR dump is missing.");
+            Assert.True(File.Exists(png) && File.Exists(dump), $"sample {sample}: expected local picture or OCR dump is missing.");
             var ocr = JsonSerializer.Deserialize<PictureOcr>(await File.ReadAllTextAsync(dump), Json)!;
             using var picture = await MenuPicture.OpenAsync(png);
             Assert.NotNull(picture);
@@ -91,7 +91,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
         {
             var png = Path.Combine(folder, truth.File);
             var dump = Path.Combine(folder, Path.ChangeExtension(truth.File, ".json"));
-            Assert.True(File.Exists(png) && File.Exists(dump), "An expected local story picture or OCR dump is missing.");
+            Assert.True(File.Exists(png) && File.Exists(dump), $"sample {sample}: expected local picture or OCR dump is missing.");
             var ocr = JsonSerializer.Deserialize<PictureOcr>(await File.ReadAllTextAsync(dump), Json)!;
             using var picture = await MenuPicture.OpenAsync(png);
             Assert.NotNull(picture);
@@ -142,6 +142,10 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
             Check("failure", truth.Failure, read?.Failure);
             if (truth.Failure == "current part not identified" && read is not null)
                 Check("all parts unread", true, read.Parts.All(p => p == StoryPartState.Unread));
+            if (truth.Story && truth.Failure is null && truth.CurrentParts.Length > 0 && read is not null)
+                Check("part states", Enumerable.Range(1, read.Parts.Count)
+                    .Select(n => truth.CurrentParts.Contains(n) ? StoryPartState.Active
+                        : n < truth.CurrentParts.Min() ? StoryPartState.Done : StoryPartState.NotStarted).ToArray(), read.Parts.ToArray());
         }
         if (read is not null)
             for (var i = 0; i < read.Boxes.Count; i++)

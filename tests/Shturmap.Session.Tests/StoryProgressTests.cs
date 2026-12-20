@@ -83,7 +83,7 @@ public class StoryProgressTests
         Assert.Equal(StoryPartState.Done, taken.Record.Parts["p1"]);
         Assert.Equal(StoryPartState.Active, taken.Record.Parts["p2"]);
         Assert.Equal(StoryPartState.NotStarted, taken.Record.Parts["p3"]);
-        Assert.Equal("Long Road: nothing new\nPart 2 couldn't be read; it keeps its last state.", taken.Notice);
+        Assert.Equal("Long Road: nothing new", taken.Notice);
         // A reading short of parts leaves the rest unread: a part never read has no state.
         Assert.False(StoryProgress.Take(Data(), Reading(StoryPartState.Done), null, Shot)!.Record.Parts.ContainsKey("p2"));
     }
@@ -319,16 +319,72 @@ public class StoryProgressTests
         {
             State = "ACTIVE", Failure = "current part not identified",
         }, DateTime.Now);
-        Assert.Equal("Long Road · ACTIVE: current part not identified. Take another screenshot with all current objectives in view.", rig.Said[^1].Text);
+        Assert.Equal("Long Road: the current part couldn't be identified; its parts keep their last state.", rig.Said[^1].Text);
         Assert.Null(rig.Said[^1].StoryUndo);
         Assert.Equal(StoryFreshness.NotRead, rig.Snapshot.Story.Of("ch").Freshness);
 
         // A screen that couldn't be read, or of a chapter the data lacks: nothing changes, and the notice says so.
         await rig.Session.TakeStoryAsync(new StoryChapterReading("ch-gone", [StoryPartState.Done]), DateTime.Now);
-        Assert.Equal("Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.", rig.Said[^1].Text);
+        Assert.Equal("Couldn't read the story chapter in your screenshot. Take it again with the whole chapter in view.", rig.Said[^1].Text);
         Assert.Null(rig.Said[^1].StoryUndo);
         Assert.Equal(StoryFreshness.NotRead, rig.Snapshot.Story.Of("ch").Freshness);
     }
+    [Theory]
+    [InlineData(1)]
+    [InlineData(13)]
+    public async Task A_chapter_with_many_parts_reports_changes_or_its_current_part_without_offscreen_failures(int current)
+    {
+        var data = Data();
+        var ids = Enumerable.Range(1, 25).Select(n => $"test-part-{n}").ToList();
+        var tasks = new[] { Quest("ch", "Long Road", null, story: new ApiStory(null, ids)) }
+            .Concat(ids.Select(id => Quest(id, "", null, story: new ApiStory("ch", null)))).ToDictionary(q => q.Id);
+        var catalogue = new StoryChapterCandidate("ch", "Long Road", ids.Select((id, i) =>
+            new StoryPartCandidate(id, [new StoryObjectiveCandidate("test-objective-" + id, "visit",
+                i + 1 == current ? "copper antenna" : "silver dish", [], [], false)], [])).ToList());
+        var picture = new PictureOcr(2560, 1440,
+        [
+            new("TASKS", 1510, 24, 90, 24), new("CHAPTER", 230, 194, 110, 24),
+            new("Long Road", 230, 226, 300, 40), new("ACTIVE", 1560, 220, 95, 24),
+            new("Main objectives", 210, 495, 180, 24), new("Locate the copper antenna", 297, 535, 500, 24),
+        ]);
+        var reading = StoryChapterReader.Read(picture, [catalogue], _ => false, new DateTimeOffset(Shot))!;
+        await using var rig = new SessionRig(configure: (paths, locations) => new GameSession(paths, locations)
+        {
+            GivenData = _ => new GameData
+            {
+                Mode = data.Mode, Language = data.Language, Maps = data.Maps, Traders = data.Traders, ItemNames = data.ItemNames,
+                MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt, Tasks = tasks,
+            },
+        });
+        rig.Log("Session mode: Pve");
+        await rig.StartAsync();
+        await rig.Until(s => s.Data is not null && s.Mode == GameMode.Pve, "the data");
+
+        await rig.Session.TakeStoryAsync(reading, Shot);
+        var changed = current == 1 ? "part 1 now active" : "parts 1–12 done, part 13 now active";
+        Assert.Equal("Long Road: " + changed, rig.Said[^1].Text);
+        var first = rig.Snapshot.Story.Of("ch").Record!;
+        Assert.Equal(25, first.Parts.Count);
+        for (var i = 0; i < ids.Count; i++)
+            Assert.Equal(i + 1 < current ? StoryPartState.Done : i + 1 == current ? StoryPartState.Active : StoryPartState.NotStarted,
+                first.Parts[ids[i]]);
+
+        await rig.Session.TakeStoryAsync(reading, Shot.AddMinutes(1));
+        Assert.Equal($"Long Road: on part {current}", rig.Said[^1].Text);
+        Assert.NotNull(rig.Said[^1].StoryUndo);
+        Assert.True(await rig.Session.UndoStoryAsync(rig.Said[^1].StoryUndo!.Id));
+        Assert.Equal(Shot, rig.Snapshot.Story.Of("ch").Record!.ShotAt);
+
+        await rig.Session.TakeStoryAsync(reading with
+        {
+            CurrentParts = [], Parts = Enumerable.Repeat(StoryPartState.Unread, 25).ToArray(),
+            Failure = StoryChapterReader.CurrentPartNotIdentified,
+        }, Shot.AddMinutes(2));
+        Assert.Equal("Long Road: the current part couldn't be identified; its parts keep their last state.", rig.Said[^1].Text);
+        Assert.Null(rig.Said[^1].StoryUndo);
+        Assert.Equal(first, rig.Snapshot.Story.Of("ch").Record);
+    }
+
     [Fact]
     public async Task A_notice_names_a_story_step_without_a_name_by_its_chapter_and_part()
     {

@@ -76,7 +76,7 @@ public sealed partial class GameSession
     /// <summary>
     /// A reading of the game's story chapter screen, the story reader's or a developer script's (§19): taken into its
     /// chapter's record, a part read as done staying done and an unread one keeping its last state, and said in a notice
-    /// with UNDO for 8 s ("{chapter}: parts 3–5 done", "Part 6 couldn't be read; …" on a second line). A screen that couldn't
+    /// with UNDO for 8 s ("{chapter}: parts 3–5 done", or "{chapter}: on part 6" when unchanged). A screen that couldn't
     /// be read (no chapter), or one of a chapter the data doesn't have, changes nothing and says so.
     /// </summary>
     /// <param name="shotAt">The screenshot file's time, as the PC's clock gives it.</param>
@@ -106,7 +106,7 @@ public sealed partial class GameSession
             AppLog.Info(reading.Failure is not null ? "Story chapter screenshot could not identify progress" : reading.ChapterId is null ? "Story chapter screenshot couldn't be read" : "Story chapter screenshot of a chapter the data doesn't have: nothing changed");
             Study.Game("story.unread", ("known", reading.ChapterId is not null));
             Say(reading.Failure == StoryChapterReader.CurrentPartNotIdentified && reading.ChapterId is { } known && _data.Tasks.ContainsKey(known)
-                ? SessionTexts.StoryCurrentPartNotIdentified(chapter: QuestList.NameOf(_data, known), state: reading.State ?? "")
+                ? SessionTexts.StoryCurrentPartNotIdentified(chapter: QuestList.NameOf(_data, known))
                 : SessionTexts.StoryReadFailed);
             return;
         }
