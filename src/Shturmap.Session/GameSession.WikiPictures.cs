@@ -86,7 +86,7 @@ public sealed partial class GameSession
 #endif
 
     private void OpenQuestPictures() =>
-        QuestPictures = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(), paths.WikiPictureCache, message => AppLog.Warn(message),
+        QuestPictures = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(GivesOwnData ? new NoNetwork() : null), paths.WikiPictureCache, message => AppLog.Warn(message),
             showsWebP: ShowsWebPAsync);
 
     /// <summary>Whether Windows decodes WebP here (its WebP codec, which the window's pictures decode through): a small

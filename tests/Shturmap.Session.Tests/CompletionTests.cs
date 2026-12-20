@@ -41,6 +41,25 @@ public class CompletionTests
         Assert.DoesNotContain(rig.Notices, n => n.Contains("completed", StringComparison.Ordinal));
     }
 
+    // On a slow PC the quest history (every log session on disk) may be read only after the game has written a
+    // completion into the session followed live: the history must leave that session to the live follower, or the
+    // completion is already known when the follower reads it and comes with no cue.
+    [Fact]
+    public async Task A_quest_completed_live_comes_as_its_cue_when_the_history_is_read_late()
+    {
+        var history = new TaskCompletionSource();
+        await using var rig = new SessionRig(configure: (paths, locations) =>
+            new GameSession(paths, locations) { GivenData = SessionRig.Data, BeforeHistory = () => history.Task });
+        rig.Notification("ChatMessageReceived", QuestMessage(SessionRig.QuestId, 10, DateTime.Now.AddMinutes(-10)), DateTime.Now.AddMinutes(-10));
+        rig.Log("Session mode: Pve");
+        await rig.StartAsync();
+        await rig.Until(s => s.Quests.GetValueOrDefault(SessionRig.QuestId)?.State == Shturmap.Core.Quests.QuestState.Active, "the quest active");
+
+        rig.Notification("ChatMessageReceived", QuestMessage(SessionRig.QuestId, 12, DateTime.Now));
+        history.SetResult();
+        await rig.Until(() => rig.Cues.Any(c => c.Kind == CueKind.QuestComplete), "the QUEST COMPLETE cue");
+    }
+
     [Fact]
     public void A_completion_names_its_trader_and_the_quests_it_unlocks()
     {

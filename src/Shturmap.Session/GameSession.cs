@@ -271,7 +271,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             OpenOnce();
             var storeNotice = _storeNotice;
             _storeNotice = null;
-            var http = CachedHttp.CreateClient();
+            var http = GivesOwnData ? CachedHttp.CreateClient(new NoNetwork()) : CachedHttp.CreateClient();
             _loader = new GameDataLoader(new CachedHttp(http, paths.DataCache));
             Artwork = new ArtworkProvider(new ArtworkCache(new CachedHttp(http, paths.ArtworkCache)), paths.PictureCache,
                 new CachedHttp(http, paths.MapTileCache));
@@ -308,8 +308,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         }
 
         _ = Task.Run(() => LoadDataAsync(_mode));
-        _ = Task.Run(BackfillLogsAsync);
+        // The follower first: the history leaves it the session it follows (BackfillLogsAsync).
         FollowLogs();
+        _ = Task.Run(BackfillLogsAsync);
         _watcher = new ScreenshotWatcher(_locations.ScreenshotsFolder);
         _watcher.ScreenshotTaken += s =>
         {
@@ -988,6 +989,15 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     /// place of <see cref="GivenData"/>.</summary>
     public Func<GameMode, string, GameData>? GivenDataIn { get; init; }
 
+    // A session given its data never asks the network: its downloads (pictures, icons, prices) fail as offline.
+    private bool GivesOwnData => GivenData is not null || GivenDataIn is not null;
+
+    private sealed class NoNetwork : HttpMessageHandler
+    {
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
+            throw new HttpRequestException("A session given its data asks no network.");
+    }
+
     // In the language chosen (LanguageChoice.Data), with the extracts' names in the game's own language beside it when
     // that is another (the extract list in a screenshot is in the game's language).
     private async Task<GameData> FetchDataAsync(GameMode mode, string language) =>
@@ -1379,14 +1389,25 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
 
     // ---- logs ----
 
+    /// <summary>Awaited before the quest history is read, for tests of a history read late (a slow PC's start).</summary>
+    public Func<Task>? BeforeHistory { get; init; }
+
     // The quest history from every log session on disk. A session that can't be read (a file error, a line in a shape
-    // the parser doesn't expect) costs its own quests only, never the history of all the others.
+    // the parser doesn't expect) costs its own quests only, never the history of all the others. The session the
+    // follower reads is left to it: its replay stores what was there at the start, and what the game writes later is
+    // live. Read here too, a completion written before a late history (a slow PC's start) was known by the time the
+    // follower read it, and came with no QUEST COMPLETE cue (CompletionTests).
     private async Task BackfillLogsAsync()
     {
         if (_locations is null || _store is null)
             return;
         try
         {
+            if (BeforeHistory is { } wait)
+                await wait();
+            var followed = _tailer is { } tailer && LogTailer.NewestSession(tailer.LogsRoot) is { } newest
+                ? Path.GetFullPath(Path.Combine(tailer.LogsRoot, newest))
+                : null;
             var observations = new List<QuestObservation>();
             foreach (var logs in _locations.AllLogsFolders)
             {
@@ -1400,7 +1421,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     Failed("Reading the quest history: listing the log sessions", e);
                     continue;
                 }
-                foreach (var session in sessions)
+                foreach (var session in sessions.Where(s => !string.Equals(Path.GetFullPath(s), followed, StringComparison.OrdinalIgnoreCase)))
                 {
                     try
                     {
