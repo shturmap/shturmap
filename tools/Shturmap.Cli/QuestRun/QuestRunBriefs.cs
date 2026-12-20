@@ -134,7 +134,7 @@ internal static partial class QuestRunBriefs
                 return $"line {i + 1} must be one line of 10 to {MaxLineLength} characters";
             if (!sections.TryGetValue(section, out var source))
                 return $"line {i + 1}: {section} is not one of the question's sections";
-            var held = source + " " + also;
+            var held = section + " " + source + " " + also;
             foreach (Match n in Number().Matches(text))
                 if (!Regex.IsMatch(held, @"(?<![\d.,])" + Regex.Escape(n.Value) + @"(?![\d]|[.,]\d)"))
                     return $"line {i + 1}: {n.Value} is not in {section}";
@@ -143,7 +143,8 @@ internal static partial class QuestRunBriefs
                 var start = n.Index == 0 || Regex.IsMatch(text[..n.Index], @"[.:;!?]\s*$|^\W*$");
                 var bare = Regex.Replace(n.Value, "'s?$", "");
                 if (!start && !held.Contains(bare, StringComparison.OrdinalIgnoreCase)
-                    && !(bare.EndsWith('s') && bare.Length > 3 && held.Contains(bare[..^1], StringComparison.OrdinalIgnoreCase)))
+                    && !(bare.EndsWith('s') && bare.Length > 3 && held.Contains(bare[..^1], StringComparison.OrdinalIgnoreCase))
+                    && !(bare.Contains('-') && bare.Split('-').Any(part => part.Length > 3 && held.Contains(part, StringComparison.OrdinalIgnoreCase))))
                     return $"line {i + 1}: {n.Value} is not in {section}";
             }
         }
