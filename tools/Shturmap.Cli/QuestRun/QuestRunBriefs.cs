@@ -47,24 +47,29 @@ internal static partial class QuestRunBriefs
             if (top is null || !Read.Contains(top, StringComparer.OrdinalIgnoreCase))
                 continue;
             var end = i + 1 < headings.Count ? headings[i + 1].Index : content.Length;
-            var text = content[(h.Index + h.Length)..end];
-            text = Regex.Replace(text, "<!--.*?-->", "", RegexOptions.Singleline);
-            text = Regex.Replace(text, @"<gallery[^>]*>.*?</gallery>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
-            text = Regex.Replace(text, @"\{\|.*?\n\|\}", "", RegexOptions.Singleline);
-            text = Regex.Replace(text, @"\[\[\s*(?:file|image)\s*:[^\]]*\]\]", "", RegexOptions.IgnoreCase);
-            for (var before = ""; before != text;)
-                (before, text) = (text, Regex.Replace(text, @"\{\{[^{}]*\}\}", ""));
-            text = WikiText.StripMarkup(text.Replace("\n*", "\n• "));
+            var text = SectionText(content[(h.Index + h.Length)..end]);
             if (text.Length >= 20)
-                found.Add((name, text.Length > SectionLength ? text[..SectionLength] : text));
+                found.Add((name, text));
         }
         return found;
+    }
+
+    internal static string SectionText(string text)
+    {
+        text = Regex.Replace(text, "<!--.*?-->", "", RegexOptions.Singleline);
+        text = Regex.Replace(text, @"<gallery[^>]*>.*?</gallery>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
+        text = Regex.Replace(text, @"\{\|.*?\n\|\}", "", RegexOptions.Singleline);
+        text = Regex.Replace(text, @"\[\[\s*(?:file|image)\s*:[^\]]*\]\]", "", RegexOptions.IgnoreCase);
+        for (var before = ""; before != text;)
+            (before, text) = (text, Regex.Replace(text, @"\{\{[^{}]*\}\}", ""));
+        text = WikiText.StripMarkup(text.Replace("\n*", "\n• "));
+        return text.Length > SectionLength ? text[..SectionLength] : text;
     }
 
     /// <summary>The quest's brief question, or null where its page has no guide to brief from.</summary>
     public static Judgement? Question(WikiQuest quest)
     {
-        var sections = Sections(quest.Content);
+        var sections = quest.BriefSections ?? Sections(quest.Content);
         if (!sections.Any(s => !s.Section.Equals("Objectives", StringComparison.OrdinalIgnoreCase) && s.Text.Length >= 80))
             return null;
         var input = new JsonObject
@@ -87,7 +92,8 @@ internal static partial class QuestRunBriefs
     {
         foreach (var quest in quests)
         {
-            if (Question(quest) is not null || Sections(quest.Content) is not [{ Section: "Objectives", Text: var text } only])
+            if (!quest.OnlyObjectives || Question(quest) is not null
+                || (quest.BriefSections ?? Sections(quest.Content)) is not [{ Section: "Objectives", Text: var text } only])
                 continue;
             var steps = quest.Steps.Select(QuestRunStory.TextKey).ToHashSet(StringComparer.Ordinal);
             var lines = text.Split('•').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();

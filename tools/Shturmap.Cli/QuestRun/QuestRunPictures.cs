@@ -9,11 +9,17 @@ using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Cli.QuestRun;
 
-/// <summary>A trader quest with its wiki page, as the raid briefs and the pictures read it: tarkov.dev's objectives that
-/// have a map, each with its text and map names.</summary>
+/// <summary>A trader quest or story part with its wiki source, as the briefs and pictures read it: objectives that
+/// have a map, each with its text and map names. Story sections and galleries are restricted to the matched part.</summary>
 internal sealed record WikiQuest(string Id, string Name, string Trader, long Page, long Rev, string Title, string Content, List<JsonObject> Objectives)
 {
-    /// <summary>Every objective's text, in tarkov.dev's order.</summary>
+    public bool Story { get; init; }
+    public bool OnlyObjectives { get; init; } = true;
+    public List<(string Section, string Text)>? BriefSections { get; init; }
+    public List<(string Section, GalleryPicture Picture)>? Pictures { get; init; }
+    public Dictionary<string, List<MarkCandidate>> ZoneCandidates { get; init; } = [];
+
+    /// <summary>Trader objective texts in tarkov.dev's order, or a story part's matched wiki lines.</summary>
     public List<string> Steps { get; init; } = [];
 
     /// <summary>The keys the quest needs (tarkov.dev's neededKeys) by name, and the items of the page's Related Quest
@@ -49,14 +55,15 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
 
     private static readonly string[] LeftOut = ["Rewards", "Requirements"];
 
-    private static JsonNode? Data(QuestRunManifest manifest, string name)
+    internal static JsonNode? Data(QuestRunManifest manifest, string name)
     {
         var item = manifest.Items.FirstOrDefault(i => i.Source == "tarkov.dev" && i.Key == name);
         return item is null || !File.Exists(item.Path) ? null : JsonNode.Parse(QuestRunFacts.ReadSource(item));
     }
 
-    /// <summary>tarkov.dev's trader quests of both modes (each id once, PvE's first) that have a wiki page in this run.</summary>
-    public static List<WikiQuest> Quests(QuestRunManifest manifest)
+    /// <summary>Trader quests of both modes (each id once, PvE's first) with a wiki page, and, with the cross-check's
+    /// facts, story parts whose objective lines matched that page.</summary>
+    public static List<WikiQuest> Quests(QuestRunManifest manifest, IReadOnlyList<QuestFact>? facts = null)
     {
         var pages = manifest.Items.Where(i => i.Source == "wiki" && i.Key.StartsWith("page:", StringComparison.Ordinal))
             .ToDictionary(i => long.Parse(i.Key[5..], CultureInfo.InvariantCulture));
@@ -107,6 +114,21 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
                 };
             }
         }
+        if (facts is not null && QuestRunFacts.StorySource(manifest) is { } spt)
+        {
+            var mode = manifest.Items.Any(i => i.Source == "tarkov.dev" && i.Key == "pve/tasks") ? "pve" : "regular";
+            var mapTexts = QuestRunFacts.Texts(Data(manifest, mode + "/maps_en"));
+            var traderTexts = QuestRunFacts.Texts(Data(manifest, mode + "/traders_en"));
+            var maps = QuestRunFacts.Entries(Data(manifest, mode + "/maps")?["data"]?["maps"])
+                .ToDictionary(m => m["id"]!.GetValue<string>(), m => TdQuest.WikiTitleOf(m["wiki"]?.GetValue<string>())
+                    ?? JsonTranslator.Text(m["name"]?.GetValue<string>() ?? m["id"]!.GetValue<string>(), mapTexts));
+            var traders = QuestRunFacts.Traders(Data(manifest, mode + "/traders")).ToDictionary(t => t["id"]!.GetValue<string>(),
+                t => JsonTranslator.Text(t["name"]?.GetValue<string>() ?? t["id"]!.GetValue<string>(), traderTexts));
+            var story = QuestRunSpt.Read(spt.Path, spt.Hash, QuestRunFacts.MapIds(manifest));
+            var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
+            foreach (var part in QuestRunStoryBriefs.Parts(story, QuestRunStoryBriefs.Pages(manifest), facts, maps, traders, zones))
+                found[part.Id] = part;
+        }
         return found.Values.OrderBy(q => q.Id, StringComparer.Ordinal).ToList();
         static string MapId(JsonNode? m) => m is JsonValue v ? v.GetValue<string>() : m?["id"]?.GetValue<string>() ?? "";
     }
@@ -135,7 +157,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
     {
         if (quest.Objectives.Count == 0)
             return [];
-        return Gallery(quest.Content).Select((g, i) =>
+        return (quest.Pictures?.Where(g => !WikiGallery.MayBeMap(g.Picture)) ?? Gallery(quest.Content)).Select((g, i) =>
         {
             var (question, caption) = Question(quest, g.Section, g.Picture);
             return (question, (string)question.Input["file"]!, caption, i);
@@ -151,10 +173,12 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             ["quest"] = quest.Name, ["trader"] = quest.Trader, ["page"] = quest.Title, ["section"] = section, ["file"] = file,
             ["caption"] = caption, ["candidates"] = new JsonArray([.. quest.Objectives.Select(o => (JsonNode)o.DeepClone())]),
         };
+        if (quest.Story)
+            input["rev"] = quest.Rev;
         return (QuestRunJudge.Make(QuestRunJudge.PictureJudgement, quest.Id, file, input, quest.Objectives.Select(o => o["id"]!.GetValue<string>())), caption);
     }
 
-    /// <summary>Known picture questions for the models' check: a gallery picture of a trader quest's page that may be a
+    /// <summary>Known picture questions for the models' check: a gallery picture of a quest or story part that may be a
     /// map (never a picture question of its own), whose every mark the game's files settle (<see cref="QuestRunMaps.Settled"/>)
     /// to a zone of the same one of the quest's objectives with a map. The answer is that objective.</summary>
     public static IEnumerable<KnownJudgement> Known(IEnumerable<WikiQuest> quests, IReadOnlyList<MapMark> marks, IReadOnlyDictionary<string, List<GameZone>> zones)
@@ -163,10 +187,18 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         foreach (var quest in quests.Where(q => q.Objectives.Count > 0))
         {
             var ids = quest.Objectives.Select(o => o["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
-            foreach (var (section, picture) in Gallery(quest.Content, maps: true).Where(g => WikiGallery.MayBeMap(g.Picture)))
+            foreach (var (section, picture) in (quest.Pictures ?? Gallery(quest.Content, maps: true)).Where(g => WikiGallery.MayBeMap(g.Picture)))
             {
-                var settled = marks.Where(m => !m.Story && m.Quest == quest.Id && string.Equals(Name(m.File), Name(picture.File), StringComparison.OrdinalIgnoreCase))
-                    .Select(m => QuestRunMaps.Settled(m, zones)?.Objective).ToList();
+                var settled = marks.Where(m => m.Story == quest.Story && (quest.Story ? m.Page == quest.Page && m.Rev == quest.Rev : m.Quest == quest.Id)
+                        && string.Equals(Name(m.File), Name(picture.File), StringComparison.OrdinalIgnoreCase))
+                    .Select(m =>
+                    {
+                        var candidates = m.MapIds.SelectMany(id => quest.ZoneCandidates.GetValueOrDefault(id) ?? []).Distinct().ToList();
+                        var mark = quest.Story ? m with { Candidates = candidates, Paired = null } : m;
+                        var picked = QuestRunMaps.Settled(mark, zones);
+                        return picked is null || quest.Story && candidates.Where(c => c.Id == picked.Id).Select(c => c.Objective).Distinct().Count() != 1
+                            ? null : picked.Objective;
+                    }).ToList();
                 if (settled.Count == 0 || settled.Any(o => o is null) || settled.Distinct().Count() != 1 || !ids.Contains(settled[0]!))
                     continue;
                 yield return new KnownJudgement(Question(quest, section, picture).Question, settled[0]!);
@@ -190,7 +222,9 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
     public async Task ReadAsync(QuestRunManifest manifest, string root, bool offline, Func<SourceItem, SourceItem> use)
     {
         var start = wiki.Requests;
-        var wanted = Quests(manifest).Where(q => q.Objectives.Count > 0).SelectMany(q => Gallery(q.Content)).Select(g => "File:" + g.Picture.File)
+        var wanted = Quests(manifest).Where(q => q.Objectives.Count > 0).SelectMany(q => Gallery(q.Content))
+            .Concat(QuestRunStoryBriefs.Pages(manifest).SelectMany(p => QuestRunStoryBriefs.Gallery(p.Source)))
+            .Select(g => "File:" + g.Picture.File)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
         var listing = ReadListing(ListingPath);
         var missing = wanted.Where(w => !listing.ContainsKey(w)).ToList();

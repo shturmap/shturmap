@@ -1385,6 +1385,13 @@ quoting it anywhere new.
   file's uploader from imageinfo, the page's own licence template (Creative Commons or public domain), the site's
   licence where it has none, and no licence where it claims fair use or carries another non-free or unknown-licence
   template; a picture without both is not drafted (owner, 2026-12-18, in place of the author the page seldom names).
+  Story parts use these same questions, checks and records, keyed by the part's game id. Guide headings are matched
+  by words to the objective lines the story cross-check assigned to that part, including accepted model matches;
+  their subsections supply only that part's guide text and galleries, with Rewards and Requirements left out.
+  Headings without an unambiguous match or matched ancestor supply no questions. Source marks retain the original
+  headings' anchors, and picture candidates are the part's objectives with a map. Story gallery maps contribute
+  known picture answers only where every mark is settled by the game's zone boxes to the same objective;
+  readable SPT objective text is never exported in these questions.
 - **Name and branding**: no "Tarkov" in the app's or the repository's name, no Battlestate logos, typefaces or UI
   art. Logo lettering is drawn from scratch (Windows fonts may be used on screen, not converted to outlines). The
   README says Shturmap is unofficial and that game content belongs to Battlestate Games.
