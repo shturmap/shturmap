@@ -1563,4 +1563,12 @@
   <data name="StoryAsYourGame" xml:space="preserve"><value>As your game shows it</value></data>
   <data name="StoryMapMissing" xml:space="preserve"><value>Map: not in the data · see the wiki</value><comment>A story part's objective with no known map.</comment></data>
   <data name="StoryUpToDate" xml:space="preserve"><value>Up to date</value></data>
+  <data name="QuestHeadStory" xml:space="preserve">
+    <value>Story · {chapter}</value>
+    <comment>Quest details head above the name, in every size (shown in capitals). {chapter}: the story chapter's name.</comment>
+  </data>
+  <data name="QuestHeadTrader" xml:space="preserve">
+    <value>{trader} · Trader quest</value>
+    <comment>Quest details head above the name, in every size (shown in capitals). {trader}: the trader's name.</comment>
+  </data>
 </root>

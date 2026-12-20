@@ -1641,7 +1641,7 @@ public sealed partial class MainWindow : Window
             return null;
         var inRaid = ViewModel.InRaid;
         return new QuestCardDetails(Session.QuestList.Details(data, s.Sources, s.Quests, questId, s.Ticks, s.Story), _session.QuestBrief(data, questId),
-            _session.QuestPictureShelfOf(_session.QuestPictureSets(data, questId), inRaid), _session.QuestSourcesNamed(data), Questions: !inRaid);
+            _session.QuestPictureShelfOf(_session.QuestPictureSets(data, questId), inRaid), Questions: !inRaid);
     }
 
     private FrameworkElement? CreateCard(CardKey key)
@@ -3167,6 +3167,8 @@ public sealed partial class MainWindow : Window
         // before a switch ("--switch-language"; the layout check took the German switch for none, its culture still
         // English, review of 2026-10-10). What the window shows was right: it formats with UiLanguage.Culture.
         UiLanguage.ApplyHere();
+        PlanPinPane.SettleReveal();
+        QuestPinPane.SettleReveal();
         Directory.CreateDirectory(folder);
         try
         {

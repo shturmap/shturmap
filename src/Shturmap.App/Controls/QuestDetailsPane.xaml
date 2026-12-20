@@ -96,6 +96,7 @@
         </Grid.ColumnDefinitions>
         <controls:Picture TraderId="{x:Bind PortraitTrader(Details)}" Glyph="{x:Bind PortraitGlyph(Details)}" Size="40" VerticalAlignment="Top" />
         <StackPanel Grid.Column="1" Spacing="2">
+          <TextBlock Text="{x:Bind local:Caps.Of(Details.Card.Eyebrow), Mode=OneWay}" Style="{StaticResource EyebrowText}" Margin="0" TextWrapping="Wrap" />
           <Button x:Name="NameButton" Style="{StaticResource BareButton}" Click="OnNameClick"
                   ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestsDetailsCardTip}"
                   AutomationProperties.Name="{x:Bind Details.Card.Name}">
@@ -255,13 +256,6 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
-      </StackPanel>
-
-      <!-- WHERE THIS COMES FROM: the sources' order, Sources differ and the pictures' credits, once the corrections file
-           names them (§7, §11). -->
-      <StackPanel x:Name="SourcesSection" Spacing="4" Visibility="Collapsed">
-        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.QuestsDetailsSourcesHead)}" Margin="0" />
-        <TextBlock Style="{StaticResource NoteText}" Text="{x:Bind local:ViewTexts.QuestsDetailsSources}" />
       </StackPanel>
 
       <!-- The quest's wiki page, as on its card; outside Quests, In the quest web → too (§15). -->

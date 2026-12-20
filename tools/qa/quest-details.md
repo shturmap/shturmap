@@ -34,6 +34,11 @@ Then `--window 900x560` with another data folder and the stills' folder changed 
 
 ## The stills
 
+The details' heads (owner, 2026-12-20): an `EyebrowText` line above the name, `STORY · {chapter}` with the book
+for a story part or chapter, or `{TRADER} · TRADER QUEST` with the portrait for a trader quest. The part's title
+stays unchanged. No generic source heading or paragraph in the pane, preview or raid rail; WIKI PAGE ↗ and any
+objective-level Sources differ marks and lines stay.
+
 Every still: no layout file reports a problem, a sideways scroller included; no text cut without "…"; no WARN or ERROR
 in the app log. The pane: on `Ground`, its band on `Rail` with the pin glyph and PINNED QUEST at the left and Unpin at
 the right (← Back before it while a step is open), the details under it scrolling inside; at 1600 × 900 the splitter, a
@@ -62,3 +67,23 @@ middle behind a `Line` rule, no splitter, the map keeping room for its buttons a
   NEEDS saying its needs and gates are in the answer list.
 - `quests-hover` (and its `card.png`): Debut's preview card from its row in Quests' list; Background Check pinned.
 - `demo-quests-web`, `demo-quests-widened`, `demo-plan-pinned`: the same with the made-up briefs and drawn pictures.
+
+- `trader-head`: Background Check's pane head, PRAPOR · TRADER QUEST above its name, with Prapor's portrait.
+- `story-part-head`: The Labyrinth's second part in Plan's pane, STORY · THE LABYRINTH above its existing part title,
+  with the book glyph.
+- `story-chapter-head`: the chapter in Quests, the same eyebrow and book above its chapter name.
+- `story-preview` (and its `card.png`): the second part's preview, with the same story eyebrow and book.
+- `raid-story-head`, `raid-trader-head`: the corresponding heads in the raid rail; eyebrow and book/portrait remain
+  visible at 900 × 560 as well.
+
+## Motion check
+
+Watch the developer replay's pin and unpin steps: the pane comes from the right and leaves to the right in 220 ms,
+with the map or middle resizing throughout; in the small window its height resizes while it slides from the right.
+Replacing the pin changes the contents with their existing fade/rise, with no pane slide. Interrupt an opening by
+unpinning, then pin again before the close ends: it continues from its drawn position and finishes with usable
+contents. Repeat with Windows' animation effects off: visibility and layout change at once. A snapshot during a
+slide settles it to its end state.
+
+`docs/QA.md`'s `frames` command renders map scenes only; it cannot capture this XAML pane's slide. The replay stills
+check the end layouts; the slide, smooth resizing and interruption require the live developer replay.

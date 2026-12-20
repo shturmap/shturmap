@@ -16,9 +16,9 @@ namespace Shturmap.App.Controls;
 public sealed record NoteRow(string Id, string Stamp, string Text, Visibility Delete);
 
 /// <summary>What a quest card shows beyond its view, from the quest's details (docs/QUESTVIEW.md §15, *Its content*): the
-/// details (NEEDS, the trader unlocks), the raid brief, the pictures, whether the sources are named, and whether the
+/// details (NEEDS, the trader unlocks), the raid brief, the pictures, and whether the
 /// questions are offered (out of a raid).</summary>
-public sealed record QuestCardDetails(QuestDetails? Details, Shturmap.Data.Wiki.RaidBrief? Brief, PictureShelf Shelf, bool SourcesLine, bool Questions);
+public sealed record QuestCardDetails(QuestDetails? Details, Shturmap.Data.Wiki.RaidBrief? Brief, PictureShelf Shelf, bool Questions);
 
 /// <summary>The quest card (docs/DESIGN.md §4, "Quest cards"): the same card on hover, held and nested; the preview size of
 /// the quest details element (docs/QUESTVIEW.md §15), with the details' content in their order.</summary>
@@ -63,7 +63,7 @@ public sealed partial class QuestCard : UserControl, ICard
     private readonly List<StackPanel> _slots = [];
 
     /// <summary>The details' content beside the view's (§15): the questions, the brief, NEEDS, the pictures, the trader
-    /// unlocks and where this comes from; made again only where it changed.</summary>
+    /// unlocks; made again only where it changed.</summary>
     public void ShowDetails(QuestCardDetails? details)
     {
         var before = _details;
@@ -97,7 +97,6 @@ public sealed partial class QuestCard : UserControl, ICard
             foreach (var unlock in d?.TraderUnlocks ?? [])
                 TraderUnlocks.Children.Add(TraderUnlock(unlock));
         }
-        SourcesSection.Visibility = details?.SourcesLine == true ? Visibility.Visible : Visibility.Collapsed;
         if (!SameShelf(before?.Shelf, details?.Shelf))
         {
             _slots.RemoveAll(slot => !slot.IsLoaded);
@@ -261,6 +260,8 @@ public sealed partial class QuestCard : UserControl, ICard
     }
 
     // ---- x:Bind helpers ----
+
+    public static string? PortraitGlyph(bool story) => story ? "\uE736" : null;
 
     public static Visibility ShownIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
