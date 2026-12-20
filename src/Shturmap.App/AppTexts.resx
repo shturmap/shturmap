@@ -292,6 +292,10 @@
     <value>Map © {author} and contributors, CC BY-NC-SA 4.0 · data tarkov.dev</value>
     <comment>The map's credit line in its corner, for a drawn map. {author}: the map's artist. Keep the licence's name as it is.</comment>
   </data>
+  <data name="MapCreditDrawnTiles" xml:space="preserve">
+    <value>Map © {author} and contributors, CC BY-NC-SA 4.0 · some areas from the tarkov.dev render · data tarkov.dev</value>
+    <comment>The map's credit line for a drawn map that shows parts of tarkov.dev's render where the drawing lacks areas (The Lab). {author}: the drawing's artist. Keep the licence's name as it is.</comment>
+  </data>
   <data name="MapCreditRender" xml:space="preserve">
     <value>Map: {author} · data tarkov.dev</value>
     <comment>The map's credit line for a map shown as a render. {author}: who made the render (tarkov.dev, TarkovBOT.eu).</comment>

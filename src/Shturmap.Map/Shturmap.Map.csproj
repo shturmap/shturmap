@@ -15,6 +15,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The Lab's fit (docs/DESIGN.md §4, "Map drawing"): constants only, made by tools/lab-fit. -->
+    <EmbeddedResource Include="..\..\data\lab-fit.json" LogicalName="lab-fit.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\Shturmap.Core\Shturmap.Core.csproj" />
     <ProjectReference Include="..\Shturmap.Data\Shturmap.Data.csproj" />
   </ItemGroup>

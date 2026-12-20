@@ -62,8 +62,13 @@ public sealed class MapTiles : IDisposable
     /// <see cref="RetryAfter"/> unless a test gives another.</param>
     /// <param name="undecodable">Told when a tile's file was there but isn't an image (a download cut short): the
     /// saved copy shouldn't be trusted, so whoever keeps it can throw it away before the tile is asked for again.</param>
-    public MapTiles(MapDefinition definition, Fetch fetch, int capacity = 192, TimeSpan? retryAfter = null, Action<TileKey>? undecodable = null)
+    /// <param name="lab">The Lab's fit (<see cref="LabFit"/>) for a map drawn flat, or null: the recoloured tiles.</param>
+    /// <param name="drawing">Gets the community drawing's file (the SVG) for the fit; it may throw (offline).</param>
+    public MapTiles(MapDefinition definition, Fetch fetch, int capacity = 192, TimeSpan? retryAfter = null, Action<TileKey>? undecodable = null,
+        LabFit? lab = null, Func<CancellationToken, Task<byte[]>>? drawing = null)
     {
+        _lab = lab;
+        _drawing = drawing;
         Definition = definition;
         _fetch = fetch;
         _capacity = Math.Max(16, capacity);
@@ -74,6 +79,27 @@ public sealed class MapTiles : IDisposable
 
     private readonly Action<TileKey>? _undecodable;
     private readonly bool _flat;
+    private readonly LabFit? _lab;
+    private readonly Func<CancellationToken, Task<byte[]>>? _drawing;
+    private Task<byte[]>? _drawingBytes;
+    private readonly HashSet<string> _problems = [];
+    private volatile bool _hybrid;
+
+    /// <summary>
+    /// Whether a floor is drawn from the community drawing on the tile frame (<see cref="LabFit"/>); false while every
+    /// floor so far is the recoloured tiles.
+    /// </summary>
+    public bool Hybrid => _hybrid;
+
+    /// <summary>Whose drawing a hybrid floor is (the credit line), or null while none is.</summary>
+    public string? DrawingAuthor => _hybrid ? _lab?.SvgAuthor : null;
+
+    /// <summary>
+    /// The fit couldn't be used for a floor (the drawing or the tiles changed since it was made, or the drawing couldn't
+    /// be loaded) and the recoloured tiles stand in: why, in a line for the developer; once for each reason. Raised on
+    /// a pool thread.
+    /// </summary>
+    public event Action<string>? FitProblem;
     // A flat map's floors (by layer template), each flattened whole once: its tiles' flat pictures by column and row.
     private readonly Dictionary<string, Task<Dictionary<(int X, int Y), SKBitmap>>> _floors = new(StringComparer.Ordinal);
     // The map's bounds in map units, as the view gives them: where a flat floor's tiles lie.
@@ -401,6 +427,7 @@ public sealed class MapTiles : IDisposable
         var z = TilePalette.FlatZoom;
         var keys = TileGrid.Visible(bounds, bounds, TileSize, z).Select(t => new TileKey(template, z, t.X, t.Y)).ToList();
         var sources = new SKBitmap?[keys.Count];
+        var raws = new byte[]?[keys.Count];
         try
         {
             using var downloads = new SemaphoreSlim(4);
@@ -410,7 +437,10 @@ public sealed class MapTiles : IDisposable
                 try
                 {
                     if (await _fetch(key, ct) is { } bytes)
+                    {
                         sources[k] = SKBitmap.Decode(bytes) ?? throw Undecodable(key);
+                        raws[k] = bytes;
+                    }
                 }
                 finally
                 {
@@ -436,7 +466,7 @@ public sealed class MapTiles : IDisposable
                 }
             }
             using var flat = new SKBitmap(mosaic.Info);
-            flat.Pixels = TilePalette.Flatten(mosaic.Pixels, mosaic.Width, mosaic.Height);
+            flat.Pixels = await HybridAsync(template, keys, raws, left, top, mosaic, ct) ?? TilePalette.Flatten(mosaic.Pixels, mosaic.Width, mosaic.Height);
             using var flatImage = SKImage.FromBitmap(flat);
             for (var k = 0; k < keys.Count; k++)
             {
@@ -457,6 +487,62 @@ public sealed class MapTiles : IDisposable
             foreach (var source in sources)
                 source?.Dispose();
         }
+    }
+
+    // The floor as the community drawing on the tile frame (LabFit), or null (and why, once, to FitProblem) when the fit
+    // doesn't hold: no fit for this floor's map, the drawing or the floor's tiles are not those it was made on, or the
+    // drawing can't be had. The mosaic's pixels are the tiles', stitched.
+    private async Task<SKColor[]?> HybridAsync(string template, List<TileKey> keys, byte[]?[] raws, int left, int top, SKBitmap mosaic, CancellationToken ct)
+    {
+        if (_lab is not { } fit || _drawing is null || LabFit.FloorOf(template) is not { } name || !fit.Floors.TryGetValue(name, out var floor))
+            return null;
+        if (TilePalette.FlatZoom != fit.Zoom || left != fit.FirstColumn || top != fit.FirstRow
+            || mosaic.Width != fit.FrameWidth || mosaic.Height != fit.FrameHeight)
+        {
+            Problem($"The Lab's {name} tiles don't lie as the fit expects (zoom, extent or size); recoloured tiles shown");
+            return null;
+        }
+        if (LabFit.TileSetHash(keys.Select((k, i) => (k.X, k.Y, raws[i]))) != floor.TilesHash)
+        {
+            Problem($"The Lab's {name} tiles changed since the fit; recoloured tiles shown (docs/UPDATES.md: redo tools/lab-fit)");
+            return null;
+        }
+        try
+        {
+            Task<byte[]> bytes;
+            lock (_gate)
+            {
+                if (_drawingBytes is not { } known || known.IsFaulted || known.IsCanceled)
+                    _drawingBytes = _drawing(ct);
+                bytes = _drawingBytes;
+            }
+            var svg = await bytes;
+            using var input = new MemoryStream(svg);
+            if (LabFit.CanonicalSvgHash(System.Xml.Linq.XDocument.Load(input)) != fit.SvgHash)
+            {
+                Problem("The Lab's drawing (Labs.svg) changed since the fit; recoloured tiles shown (docs/UPDATES.md: redo tools/lab-fit)");
+                return null;
+            }
+            using var drawing = LabHybrid.RenderDrawing(svg, fit, floor);
+            var result = LabHybrid.Compose(LabHybrid.Place(drawing, fit, floor), mosaic.Pixels,
+                LabHybrid.Mask(floor.Regions, fit.FrameWidth, fit.FrameHeight));
+            _hybrid = true;
+            return result;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            Problem($"The Lab's drawing (Labs.svg) couldn't be loaded ({e.GetType().Name}: {e.Message}); recoloured tiles shown");
+            return null;
+        }
+    }
+
+    private void Problem(string text)
+    {
+        bool first;
+        lock (_gate)
+            first = _problems.Add(text);
+        if (first)
+            FitProblem?.Invoke(text);
     }
 
     public void Dispose()

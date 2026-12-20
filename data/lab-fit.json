@@ -1,0 +1,180 @@
+{
+  "version": 1,
+  "svgUrl": "https://assets.tarkov.dev/maps/svg/Labs.svg",
+  "svgHash": "40a8b11c122a73e11b6d5df2f7cb87748ed999f8e4e3922251c344a57b42f7d0",
+  "svgAuthor": "Shebuka",
+  "render": {
+    "width": 1440,
+    "height": 1172
+  },
+  "frame": {
+    "width": 2048,
+    "height": 1536,
+    "zoom": 3,
+    "firstColumn": 0,
+    "firstRow": 1,
+    "columns": 8,
+    "rows": 6
+  },
+  "floors": {
+    "1st": {
+      "group": "First_Level",
+      "affine": [
+        [
+          1.017690489896388,
+          0.007104063319999556,
+          320.10555668999285
+        ],
+        [
+          0.004666226790824324,
+          1.1018505784508925,
+          70.47818922109646
+        ]
+      ],
+      "tilesHash": "07bfd3a52e3fe3fef1b5cf2189e238120cec3be06b338ca9abe061e3e2cd35d8",
+      "regions": [
+        {
+          "name": "Parking gate approach absent from SVG",
+          "polygon": [
+            [
+              0,
+              300
+            ],
+            [
+              450,
+              300
+            ],
+            [
+              450,
+              620
+            ],
+            [
+              0,
+              620
+            ]
+          ]
+        },
+        {
+          "name": "Hangar gate approach incomplete in SVG",
+          "polygon": [
+            [
+              1570,
+              700
+            ],
+            [
+              2048,
+              700
+            ],
+            [
+              2048,
+              1020
+            ],
+            [
+              1570,
+              1020
+            ]
+          ]
+        },
+        {
+          "name": "Southwest extension absent from SVG",
+          "polygon": [
+            [
+              200,
+              1220
+            ],
+            [
+              500,
+              1220
+            ],
+            [
+              500,
+              1536
+            ],
+            [
+              200,
+              1536
+            ]
+          ]
+        }
+      ]
+    },
+    "2nd": {
+      "group": "Second_Level",
+      "affine": [
+        [
+          1.0233103930370095,
+          -0.004532084628134021,
+          325.522143376889
+        ],
+        [
+          -0.0013242708581107944,
+          1.101130698739711,
+          75.09850139043695
+        ]
+      ],
+      "tilesHash": "94d9642fb65d9c577a93eabe2ccba44ce09cbee6f8501a62e52e305dec1597d9",
+      "regions": [
+        {
+          "name": "Southwest rooms and changed cargo approach",
+          "polygon": [
+            [
+              220,
+              1060
+            ],
+            [
+              590,
+              1060
+            ],
+            [
+              590,
+              1360
+            ],
+            [
+              220,
+              1360
+            ]
+          ]
+        }
+      ]
+    },
+    "technical": {
+      "group": "Technical_Level",
+      "affine": [
+        [
+          0.9533918072101337,
+          0.00204394741821178,
+          364.72039037034926
+        ],
+        [
+          0.001778243201509825,
+          1.0996489436633552,
+          66.16783293102367
+        ]
+      ],
+      "tilesHash": "9ec2f0e96e81f81cfb6fce7c7dc347e67f45ce6edb27604e632f89d1f5ecdde0",
+      "regions": [
+        {
+          "name": "Changed east corridor and sewage room",
+          "polygon": [
+            [
+              1280,
+              100
+            ],
+            [
+              1800,
+              100
+            ],
+            [
+              1800,
+              1300
+            ],
+            [
+              1280,
+              1300
+            ]
+          ]
+        }
+      ]
+    }
+  }
+}
