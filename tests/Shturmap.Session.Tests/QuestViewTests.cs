@@ -208,6 +208,15 @@ public class QuestViewTests
     }
 
     [Fact]
+    public void A_graph_click_pins_or_replaces_and_never_unpins_the_pinned_node()
+    {
+        Assert.Equal("q1", QuestPin.Click(null, "q1", graph: true));
+        Assert.Equal("q4", QuestPin.Click("q1", "q4", graph: true));
+        Assert.Equal("q4", QuestPin.Click("q4", "q4", graph: true));
+        Assert.Null(QuestPin.Click("q4", "q4"));
+    }
+
+    [Fact]
     public void A_quest_has_links_where_it_needs_a_known_quest_or_one_needs_it()
     {
         var data = Data();

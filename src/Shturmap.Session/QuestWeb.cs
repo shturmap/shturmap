@@ -4,7 +4,7 @@ using Shturmap.Data.TarkovDev;
 namespace Shturmap.Session;
 
 /// <summary>A quest in the web around the chosen one (docs/QUESTVIEW.md §5).</summary>
-/// <param name="Depth">Its column: −3 … −1 what the chosen quest needs, 0 the chosen quest, 1 and 2 what it leads to.</param>
+/// <param name="Depth">Its dependency step, ordered from needs above to what they open below.</param>
 /// <param name="Needs">Every requirement it names, with the states it accepts and a reference the data lacks named by its
 /// id; the accessible relationship text says them all, also those whose tiles aren't shown.</param>
 /// <param name="LeadsTo">Every quest that needs it, in level order.</param>
@@ -13,8 +13,8 @@ public sealed record QuestWebTile(QuestRow Row, int Depth, IReadOnlyList<QuestLi
     public string QuestId => Row.QuestId;
 }
 
-/// <summary>The web around one quest before it is laid out: each nonempty depth, left to right, its quests in level
-/// order; nothing dropped or capped yet.</summary>
+/// <summary>The web around one quest before it is laid out: each nonempty dependency step, top to bottom, its quests in level
+/// order; nothing dropped or capped.</summary>
 public sealed record QuestWebGraph(string Chosen, IReadOnlyList<QuestWebColumnTiles> Columns);
 
 /// <summary>A depth's quests.</summary>
@@ -26,15 +26,18 @@ public sealed record QuestWebPlaced(QuestWebTile Tile, double X, double Y)
     public string QuestId => Tile.QuestId;
 }
 
-/// <summary>A column as laid out: its left edge (where its head stands), its tiles, and the "+ n more" summary in its last
-/// slot where the column held more than its capacity.</summary>
-/// <param name="More">How many quests the summary stands for; 0 with no summary.</param>
-/// <param name="MoreY">The summary's top.</param>
-public sealed record QuestWebColumn(int Depth, double X, IReadOnlyList<QuestWebPlaced> Tiles, int More, double MoreY);
+/// <summary>A dependency step, its wrapped tiles and heading. More and MoreY stay zero: no tiles are hidden.</summary>
+public sealed record QuestWebColumn(int Depth, double X, IReadOnlyList<QuestWebPlaced> Tiles, int More, double MoreY)
+{
+    public double HeadY { get; init; }
+}
 
-/// <summary>A line from a quest needed (the tile's right middle) to the quest that needs it (the left middle).</summary>
-/// <param name="Chosen">It runs to or from the chosen quest: Amber, 2.5 DIP; else LineStrong, 1.5 DIP.</param>
-public sealed record QuestWebLine(string From, string To, double X1, double Y1, double X2, double Y2, bool Chosen);
+/// <summary>A line from a needed tile's foot centre to its needer's top centre.</summary>
+/// <param name="Chosen">On the chosen quest's needs or opens paths.</param>
+public sealed record QuestWebLine(string From, string To, double X1, double Y1, double X2, double Y2, bool Chosen)
+{
+    public double? Via { get; init; }
+}
 
 /// <summary>The web laid out in its viewport (docs/QUESTVIEW.md §5).</summary>
 /// <param name="Width">The content's width: the viewport's; the columns that fit, never wider (owner, 2026-12-18).</param>
@@ -42,58 +45,45 @@ public sealed record QuestWebLine(string From, string To, double X1, double Y1, 
 public sealed record QuestWebLayout(double Width, double Height, double ColumnWidth, double TileWidth, double TileHeight,
     IReadOnlyList<QuestWebColumn> Columns, IReadOnlyList<QuestWebLine> Lines)
 {
-    /// <summary>Every tile shown, column by column, top to bottom: the Tab order.</summary>
+    /// <summary>Every tile shown, step by step, in row order: the Tab order.</summary>
     public IEnumerable<QuestWebPlaced> Tiles => Columns.SelectMany(c => c.Tiles);
 }
 
 /// <summary>
-/// The web around one quest (docs/QUESTVIEW.md §5): what it needs up to three steps back, what it leads to up to two
-/// steps on, each quest once at its shortest distance, and how it lays out in a viewport. It reads the data and the states
+/// A stable chapter graph, or a trader web gathered three needs back and two opens on (docs/QUESTVIEW.md §5).
+/// Every gathered quest appears once, after its dependencies, with rows wrapping to the viewport. It reads the data and the states
 /// the logs gave; it never writes a quest's state.
 /// </summary>
 public static class QuestWeb
 {
-    /// <summary>The columns' heads stand this far down (§5).</summary>
-    public const double HeadTop = 8;
-
-    /// <summary>The narrowest column, and the widest; columns are counted at <see cref="BudgetColumn"/> each.</summary>
-    public const double MinColumn = 150, MaxColumn = 240, BudgetColumn = 200;
-
-    /// <summary>A tile is this much narrower than its column.</summary>
-    public const double TileInset = 30;
-
-    /// <summary>A tile's least height at 100 % text; a web measures its tallest tile and uses that.</summary>
+    /// <summary>A tile's least height; the view measures every tile and uses the tallest.</summary>
     public const double TileHeight = 56;
-
-    /// <summary>Between tiles in a column.</summary>
-    public const double Gap = 8;
-
-    /// <summary>A column's top stands at least this far down, under its head.</summary>
-    public const double ColumnTop = 32;
-
-    /// <summary>The "+ n more" summary's height.</summary>
-    public const double MoreHeight = 28;
-
-    /// <summary>Below the lowest column, where the content is taller than its viewport (build ruling, §5).</summary>
-    public const double Foot = 16;
-
-    /// <summary>A line's bends stand halfway, at least this far out from its ends.</summary>
-    public const double Bend = 12;
 
     private const int Back = 3, On = 2;
 
     /// <summary>The web around <paramref name="chosen"/>, or null where the data has no such quest.</summary>
     /// <param name="story">The story chapters' progress from the player's screenshots: a story tile's state (§19).</param>
-    public static QuestWebGraph? Build(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, string chosen, StoryView? story = null)
+    public static QuestWebGraph? Build(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, string chosen, StoryView? story = null, QuestWebGraph? drawn = null)
     {
         if (!data.Tasks.ContainsKey(chosen))
             return null;
         quests = StoryProgress.WithActive(data, quests, story ?? StoryView.None);
-        var depth = new Dictionary<string, int>(StringComparer.Ordinal) { [chosen] = 0 };
+        var retained = drawn is not null && drawn.Columns.SelectMany(c => c.Tiles).Any(t => t.QuestId == chosen)
+            && drawn.Columns.SelectMany(c => c.Tiles).All(t => data.Tasks.ContainsKey(t.QuestId));
+        var depth = retained ? drawn!.Columns.SelectMany(c => c.Tiles).ToDictionary(t => t.QuestId, t => t.Depth, StringComparer.Ordinal)
+            : new Dictionary<string, int>(StringComparer.Ordinal) { [chosen] = 0 };
+        var facts = QuestFacts.Of(data);
+        var chapter = facts.Chapters.ContainsKey(chosen) ? chosen : facts.ChapterOf.GetValueOrDefault(chosen);
+        if (!retained && chapter is not null)
+        {
+            // The chapter itself stays selectable, without inventing requirements between it and its parts.
+            foreach (var id in facts.Chapters[chapter].Append(chapter))
+                depth[id] = 0;
+        }
 
         // What it needs: breadth first, so each quest stands at its shortest distance back; the visited ids end cycles and
         // repeated references. A reference the data lacks gets no tile: it stays a named need (§5).
-        var queue = new Queue<string>([chosen]);
+        var queue = new Queue<string>(!retained && chapter is null ? [chosen] : []);
         while (queue.Count > 0)
         {
             var at = queue.Dequeue();
@@ -109,7 +99,8 @@ public static class QuestWeb
         // What it leads to: the quests that need it, at their shortest distance on; one already placed stays where it is.
         var leads = LeadsTo(data);
         var on = new Dictionary<string, int>(StringComparer.Ordinal) { [chosen] = 0 };
-        queue.Enqueue(chosen);
+        if (!retained && chapter is null)
+            queue.Enqueue(chosen);
         while (queue.Count > 0)
         {
             var at = queue.Dequeue();
@@ -125,10 +116,39 @@ public static class QuestWeb
             }
         }
 
+        if (!retained)
+        {
+            // Gathering uses distance limits; placement follows every dependency among the gathered quests.
+            var steps = new Dictionary<string, int>(StringComparer.Ordinal);
+            var visiting = new HashSet<string>(StringComparer.Ordinal);
+            int Step(string id)
+            {
+                if (steps.TryGetValue(id, out var known))
+                    return known;
+                if (!visiting.Add(id))
+                    return 0;
+                var step = (data.Tasks[id].TaskRequirements ?? []).Where(r => depth.ContainsKey(r.Task))
+                    .Select(r => Step(r.Task) + 1).DefaultIfEmpty(0).Max();
+                visiting.Remove(id);
+                return steps[id] = step;
+            }
+            foreach (var id in depth.Keys)
+                Step(id);
+            var origin = steps[chosen];
+            foreach (var id in depth.Keys.ToList())
+                depth[id] = steps[id] - origin;
+        }
+
         QuestWebTile Tile(QuestRow row) => new(row, depth[row.QuestId],
             (data.Tasks[row.QuestId].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r, data.Tasks[row.QuestId], story)).ToList(),
             QuestList.ByLevel(data, leads[row.QuestId].Select(id => QuestList.Row(data, quests, data.Tasks[id], story)))
                 .Select(r => new QuestLink(r.QuestId, r.Name, r.Kind, r.Mark)).ToList());
+
+        if (retained)
+            return new QuestWebGraph(chosen, drawn!.Columns.Select(c => c with
+            {
+                Tiles = c.Tiles.Select(t => Tile(QuestList.Row(data, quests, data.Tasks[t.QuestId], story))).ToList(),
+            }).ToList());
 
         // Within a depth, level order then the catalogue's (the list's order, §3).
         var columns = depth.GroupBy(d => d.Value).OrderBy(g => g.Key)
@@ -139,114 +159,90 @@ public static class QuestWeb
         return new QuestWebGraph(chosen, columns);
     }
 
-    /// <summary>
-    /// How many columns stand side by side in a viewport <paramref name="width"/> wide, never scrolling sideways (owner,
-    /// 2026-12-18): ⌊(width − 20) / 200⌋, at least three where three fit at 150 DIP (width ≥ 470), otherwise as many as
-    /// fit at 150 DIP, at least one (§5).
-    /// </summary>
-    public static int Budget(double width)
+    /// <summary>Retain the drawn graph when the next choice is already in it; refresh available tile facts.</summary>
+    public static QuestWebGraph Select(QuestWebGraph? drawn, QuestWebGraph next)
     {
-        var columns = (int)Math.Floor((width - 20) / BudgetColumn);
-        if (columns >= 3)
-            return columns;
-        return width >= 20 + 3 * MinColumn ? 3 : Math.Max(1, (int)Math.Floor((width - 20) / MinColumn));
-    }
-
-    /// <summary>
-    /// The columns that stand side by side in a viewport <paramref name="width"/> wide (<see cref="Budget"/>), never more
-    /// than there are; the farthest go first, the farther of the two ends, at an equal distance the left one (§5).
-    /// </summary>
-    public static IReadOnlyList<QuestWebColumnTiles> Kept(QuestWebGraph graph, double width)
-    {
-        var budget = Budget(width);
-        var kept = graph.Columns.ToList();
-        while (kept.Count > budget)
+        if (drawn is null || !drawn.Columns.SelectMany(c => c.Tiles).Any(t => t.QuestId == next.Chosen))
+            return next;
+        var fresh = next.Columns.SelectMany(c => c.Tiles).ToDictionary(t => t.QuestId, StringComparer.Ordinal);
+        return drawn with
         {
-            var (left, right) = (kept[0], kept[^1]);
-            if (-left.Depth >= right.Depth && left.Depth != 0)
-                kept.RemoveAt(0);
-            else
-                kept.RemoveAt(kept.Count - 1);
-        }
-        return kept;
+            Chosen = next.Chosen,
+            Columns = drawn.Columns.Select(c => c with
+            {
+                Tiles = c.Tiles.Select(t => fresh.TryGetValue(t.QuestId, out var updated) ? updated with { Depth = t.Depth } : t).ToList(),
+            }).ToList(),
+        };
     }
 
-    /// <summary>A column's width: clamp(150, (width − 20) / columns, 240), so the columns always fit.</summary>
-    public static double ColumnWidth(double width, int columns) =>
-        Math.Clamp((width - 20) / Math.Max(1, columns), MinColumn, MaxColumn);
+    /// <summary>All drawn ancestors and descendants of the chosen quest, without lighting sibling branches.</summary>
+    public static IReadOnlySet<string> Paths(QuestWebGraph graph)
+    {
+        var (needs, opens) = PathsOf(graph);
+        needs.UnionWith(opens);
+        return needs;
+    }
 
-    /// <summary>How many slots a column has: max(3, ⌊(height − 40) / (tile + 8)⌋).</summary>
-    public static int Capacity(double height, double tileHeight) =>
-        Math.Max(3, (int)Math.Floor((height - 40) / (tileHeight + Gap)));
+    private static (HashSet<string> Needs, HashSet<string> Opens) PathsOf(QuestWebGraph graph)
+    {
+        var tiles = graph.Columns.SelectMany(c => c.Tiles).ToDictionary(t => t.QuestId, StringComparer.Ordinal);
+        HashSet<string> Walk(bool back)
+        {
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var pending = new Stack<string>([graph.Chosen]);
+            while (pending.TryPop(out var id))
+            {
+                if (!tiles.TryGetValue(id, out var tile) || !seen.Add(id))
+                    continue;
+                foreach (var link in back ? tile.Needs : tile.LeadsTo)
+                    pending.Push(link.QuestId);
+            }
+            return seen;
+        }
+        return (Walk(true), Walk(false));
+    }
 
-    /// <summary>
-    /// The web laid out in a viewport of <paramref name="width"/> × <paramref name="height"/> DIP with tiles
-    /// <paramref name="tileHeight"/> high (the tallest the web's tiles need, at least 56): the columns that fit, centred,
-    /// each centred in height with its top at least 32 down; a column over its capacity shows capacity − 1 tiles and a
-    /// "+ n more" summary in its last slot; lines only between tiles shown (§5).
-    /// </summary>
+    /// <summary>The web in downward steps with rows wrapping to the viewport, using the goal graph's layout.</summary>
     public static QuestWebLayout Lay(QuestWebGraph graph, double width, double height, double tileHeight = TileHeight)
     {
-        tileHeight = Math.Max(TileHeight, tileHeight);
-        var kept = Kept(graph, width);
-        var columnWidth = ColumnWidth(width, kept.Count);
-        // The columns centred; they fit the width, which the content never exceeds but in a place under 170 DIP.
-        var left = Math.Max(10, (width - kept.Count * columnWidth) / 2);
-        var contentWidth = Math.Max(width, 2 * left + kept.Count * columnWidth);
-        var capacity = Capacity(height, tileHeight);
-
-        var columns = new List<QuestWebColumn>();
-        var bottom = 0.0;
-        for (var i = 0; i < kept.Count; i++)
+        var tiles = graph.Columns.SelectMany(c => c.Tiles).ToList();
+        var edges = tiles.SelectMany(t => t.Needs.Select(n => new QuestGraphEdge(n.QuestId, t.QuestId, false, false)))
+            .DistinctBy(e => (e.From, e.To)).ToList();
+        var goal = new QuestGoalGraph("", false, tiles.Count, 0, false, 0, 0, graph.Chosen, false,
+            tiles.Select(t => new QuestGraphTile(t.Row, t.Depth, "", false, t.Needs, t.LeadsTo)).ToList(), edges);
+        var placed = QuestAnswers.Lay(goal, width, tileHeight);
+        var byId = tiles.ToDictionary(t => t.QuestId, StringComparer.Ordinal);
+        var columns = graph.Columns.Select((c, i) => new QuestWebColumn(c.Depth, Math.Min(QuestAnswers.InsetLeft, Math.Max(0, width - 1)),
+            placed.Tiles.Where(t => t.Tile.Step == c.Depth).Select(t => new QuestWebPlaced(byId[t.QuestId], t.X, t.Y)).ToList(), 0, 0)
         {
-            var column = kept[i];
-            var shown = column.Tiles.Count > capacity ? capacity - 1 : column.Tiles.Count;
-            var more = column.Tiles.Count - shown;
-            var columnHeight = shown * tileHeight + Math.Max(0, shown - 1) * Gap + (more > 0 ? Gap + MoreHeight : 0);
-            var top = Math.Max(ColumnTop, (height - columnHeight) / 2);
-            var x = left + i * columnWidth;
-            var placed = column.Tiles.Take(shown).Select((t, k) => new QuestWebPlaced(t, x + TileInset / 2, top + k * (tileHeight + Gap))).ToList();
-            columns.Add(new QuestWebColumn(column.Depth, x, placed, more, more > 0 ? top + shown * (tileHeight + Gap) : 0));
-            bottom = Math.Max(bottom, top + columnHeight);
-        }
-        var contentHeight = Math.Max(height, bottom + Foot);
-
-        // Lines between tiles shown, from what is needed to what needs it, where the needed one stands in a column to the
-        // left (a need within one column or to the right is said in the tile's relationships, not drawn; build ruling).
-        var tileWidth = columnWidth - TileInset;
-        var where = columns.SelectMany(c => c.Tiles).ToDictionary(p => p.QuestId, StringComparer.Ordinal);
-        var lines = new List<QuestWebLine>();
-        foreach (var to in columns.SelectMany(c => c.Tiles))
-        {
-            foreach (var need in to.Tile.Needs)
-            {
-                if (!where.TryGetValue(need.QuestId, out var from) || from.Tile.Depth >= to.Tile.Depth)
-                    continue;
-                lines.Add(new QuestWebLine(from.QuestId, to.QuestId, from.X + tileWidth, from.Y + tileHeight / 2, to.X, to.Y + tileHeight / 2,
-                    from.QuestId == graph.Chosen || to.QuestId == graph.Chosen));
-            }
-        }
-        return new QuestWebLayout(contentWidth, contentHeight, columnWidth, tileWidth, tileHeight, columns, lines.DistinctBy(l => (l.From, l.To)).ToList());
+            HeadY = placed.Heads[i].Y,
+        }).ToList();
+        var layout = new QuestWebLayout(width, Math.Max(height, placed.Height), placed.TileWidth + QuestAnswers.Across,
+            placed.TileWidth, placed.TileHeight, columns,
+            placed.Lines.Select(l => new QuestWebLine(l.From, l.To, l.X1, l.Y1, l.X2, l.Y2, false) { Via = l.Via }).ToList());
+        return Highlight(layout, graph);
     }
 
-    /// <summary>
-    /// Where the viewport scrolls to show the chosen quest: in the middle where it would stand below the fold; else at the
-    /// start (§5). The web never scrolls sideways but in a place too narrow for one column.
-    /// </summary>
+    /// <summary>Move only path highlights, keeping every coordinate from the drawn layout.</summary>
+    public static QuestWebLayout Highlight(QuestWebLayout layout, QuestWebGraph graph)
+    {
+        var (needs, opens) = PathsOf(graph);
+        return layout with
+        {
+            Lines = layout.Lines.Select(l => l with
+            {
+                Chosen = needs.Contains(l.From) && needs.Contains(l.To) || opens.Contains(l.From) && opens.Contains(l.To),
+            }).ToList(),
+        };
+    }
+
+    /// <summary>The first drawing may bring its choice into view; selection within it preserves the scroll.</summary>
     public static (double X, double Y) Centre(QuestWebLayout layout, string chosen, double width, double height)
     {
         if (layout.Tiles.FirstOrDefault(p => p.QuestId == chosen) is not { } tile)
             return (0, 0);
-        var x = layout.Width > width ? Math.Clamp(tile.X + layout.TileWidth / 2 - width / 2, 0, layout.Width - width) : 0;
-        var y = tile.Y + layout.TileHeight > height ? Math.Clamp(tile.Y + layout.TileHeight / 2 - height / 2, 0, layout.Height - height) : 0;
-        return (x, y);
-    }
-
-    /// <summary>A line's curve: a cubic whose bends stand halfway between its ends, at least 12 DIP out (§5).</summary>
-    public static (double C1X, double C2X) Bends(QuestWebLine line)
-    {
-        var half = Math.Max(Bend, (line.X2 - line.X1) / 2);
-        return (line.X1 + half, line.X2 - half);
+        var y = tile.Y + layout.TileHeight > height ? Math.Clamp(tile.Y + layout.TileHeight / 2 - height / 2, 0, Math.Max(0, layout.Height - height)) : 0;
+        return (0, y);
     }
 
     // For each quest, the quests that need it, in the catalogue's order.

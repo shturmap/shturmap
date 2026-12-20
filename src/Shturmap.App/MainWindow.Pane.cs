@@ -91,7 +91,9 @@ public sealed partial class MainWindow
     {
         if (ViewModel.InRaid || _snapshot is not { Data: { } data } s || !data.Tasks.ContainsKey(quest))
             return;
-        var pinned = QuestPin.Click(_questChosen, quest);
+        if (how == "tile" && _questChosen == quest)
+            return;
+        var pinned = QuestPin.Click(_questChosen, quest, graph: how == "tile");
         Study.Ui(pinned is null ? "pane.unpin" : "pane.pin", ("quest", quest), ("how", how));
         AppLog.Info(pinned is null ? $"Quest details: {quest} unpinned ({how})" : $"Quest details: {quest} pinned ({how})");
         var focusInside = pinned is null && FocusInPane();

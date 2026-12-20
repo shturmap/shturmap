@@ -967,14 +967,16 @@ public sealed record PicturesOpen(string Quest, PicturesPlace Place, string? Und
 
 public static class QuestPin
 {
-    /// <summary>The pin after a click on <paramref name="quest"/>: none where it was pinned, else that quest.</summary>
-    public static string? Click(string? pinned, string quest) => pinned == quest ? null : quest;
+    /// <summary>The pin after a click: a graph node always pins; other surfaces toggle the pinned quest off.</summary>
+    public static string? Click(string? pinned, string quest, bool graph = false) => !graph && pinned == quest ? null : quest;
 
     /// <summary>Whether a quest has quest links: it needs a quest the data has, or a quest needs it (§15; the web's
     /// tiles, a need the data lacks being no tile).</summary>
     public static bool HasLinks(GameData data, string questId) =>
         data.Tasks.TryGetValue(questId, out var task)
-        && ((task.TaskRequirements ?? []).Any(r => r.Task != questId && data.Tasks.ContainsKey(r.Task))
+        && (QuestFacts.Of(data).Chapters.GetValueOrDefault(questId)?.Count > 0
+            || QuestFacts.Of(data).ChapterOf.ContainsKey(questId)
+            || (task.TaskRequirements ?? []).Any(r => r.Task != questId && data.Tasks.ContainsKey(r.Task))
             || data.Tasks.Values.Any(t => t.Id != questId && (t.TaskRequirements ?? []).Any(r => r.Task == questId)));
 
     /// <summary>Quests' middle (§15): pictures open, a branching answer's graph, a chosen map, the line with nothing

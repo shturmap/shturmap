@@ -132,7 +132,9 @@ public static class QuestAnswers
     public static QuestGraphLayout Lay(QuestGoalGraph graph, double width, double tileHeight = TileHeight)
     {
         tileHeight = Math.Max(TileHeight, tileHeight);
-        var aw = Math.Max(1, width - InsetLeft - InsetRight);
+        var left = Math.Min(InsetLeft, Math.Max(0, width - 1));
+        var right = Math.Min(InsetRight, Math.Max(0, width - left - 1));
+        var aw = Math.Max(1, width - left - right);
         var steps = graph.Tiles.GroupBy(t => t.Step).OrderBy(g => g.Key).Select(g => g.ToList()).ToList();
         var widest = steps.Count == 0 ? 1 : steps.Max(s => s.Count);
         var perRow = Math.Max(1, Math.Min((int)Math.Floor((aw + Across) / 200), widest));
@@ -149,7 +151,7 @@ public static class QuestAnswers
             for (var i = 0; i < tiles.Count; i++)
             {
                 var (row, column) = (i / perRow, i % perRow);
-                placed.Add(new QuestGraphPlaced(tiles[i], InsetLeft + column * (tileWidth + Across), y + row * (tileHeight + RowGap)));
+                placed.Add(new QuestGraphPlaced(tiles[i], left + column * (tileWidth + Across), y + row * (tileHeight + RowGap)));
             }
             var rows = (tiles.Count + perRow - 1) / perRow;
             y += rows * tileHeight + Math.Max(0, rows - 1) * RowGap + StepGap;
@@ -168,9 +170,9 @@ public static class QuestAnswers
             var crosses = placed.Any(p => p != from && p != to && p.Y < y2 && p.Y + tileHeight > y1
                 && p.X < Math.Max(x1, x2) && p.X + tileWidth > Math.Min(x1, x2));
             lines.Add(new QuestGraphLine(edge.From, edge.To, x1, y1, x2, y2, edge.OnChain, edge.Dashed,
-                crosses ? Gutter(x1, x2, perRow, tileWidth) : null));
+                crosses ? Math.Clamp(Gutter(x1, x2, perRow, tileWidth), 0, width) : null));
         }
-        return new QuestGraphLayout(Math.Min(width, InsetLeft + perRow * tileWidth + (perRow - 1) * Across + InsetRight), height, tileWidth, tileHeight,
+        return new QuestGraphLayout(Math.Min(width, left + perRow * tileWidth + (perRow - 1) * Across + right), height, tileWidth, tileHeight,
             perRow, heads, placed, lines);
     }
 

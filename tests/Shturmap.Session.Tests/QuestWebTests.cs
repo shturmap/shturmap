@@ -4,9 +4,8 @@ using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Session.Tests;
 
-// The web around one quest (docs/QUESTVIEW.md §5): which quests stand in which column, what fits a viewport, the
-// columns' and tiles' sizes, the capacity and its "+ n more", the lines and where the viewport scrolls. Every name is
-// made up.
+// The stable quest web (docs/QUESTVIEW.md §5): membership, downward steps, wrapped rows and selection.
+// Every name is made up.
 public class QuestWebTests
 {
     private const string Bosun = "t-bosun";
@@ -49,10 +48,10 @@ public class QuestWebTests
         string.Join(" | ", web.Columns.Select(c => $"{c.Depth}: {string.Join(" ", c.Tiles.Select(t => t.QuestId))}"));
 
     [Fact]
-    public void Each_quest_stands_once_at_its_shortest_distance_up_to_three_back_and_two_on()
+    public void Gathering_reaches_three_needs_back_and_two_opens_on_then_orders_every_need_above_its_needer()
     {
-        // c is needed by e directly and through d: it stands at −1, not −2, and a at −3; h is three steps on.
-        Assert.Equal("-3: a | -2: b | -1: c d | 0: e | 1: f | 2: g", Columns(Web(Data(), "e")));
+        // c is reached directly, a three needs back; the layout also respects the longer path through d.
+        Assert.Equal("-4: a | -3: b | -2: c | -1: d | 0: e | 1: f | 2: g", Columns(Web(Data(), "e")));
         // d's line reaches a four steps back from e: it stops at three.
         Assert.Equal("-3: b | -2: c | -1: d | 0: e2", Columns(Web(Data(Quest("e2", 5, Needs("d"))), "e2")));
         Assert.Equal("-3: a | -2: b | -1: c | 0: d | 1: e | 2: f", Columns(Web(Data(), "d")));
@@ -78,7 +77,7 @@ public class QuestWebTests
     {
         var data = Data(Quest("p", 3, Needs("q"), Needs("q")), Quest("q", 4, Needs("p")));
         var web = Web(data, "p");
-        Assert.Equal("-1: q | 0: p", Columns(web));
+        Assert.Equal(["p", "q"], web.Columns.SelectMany(c => c.Tiles).Select(t => t.QuestId).Order());
     }
 
     [Fact]
@@ -116,128 +115,144 @@ public class QuestWebTests
     [Fact]
     public void No_web_for_a_quest_the_data_lacks() => Assert.Null(QuestWeb.Build(Data(), NoStates, "gone"));
 
+    [Fact]
+    public void Choosing_a_drawn_quest_keeps_membership_depths_and_positions_and_moves_its_paths()
+    {
+        var original = Web(Data(), "e");
+        var chosen = QuestWeb.Select(original, Web(Data(), "c"));
+        Assert.Equal("c", chosen.Chosen);
+        Assert.Equal(Columns(original), Columns(chosen));
+        var before = QuestWeb.Lay(original, 516, 150);
+        var after = QuestWeb.Lay(chosen, 516, 150);
+        Assert.Equal(before.Tiles.Select(t => (t.QuestId, t.X, t.Y)), after.Tiles.Select(t => (t.QuestId, t.X, t.Y)));
+        Assert.Equal(before.Lines.Select(l => (l.From, l.To, l.X1, l.Y1, l.X2, l.Y2, l.Via)),
+            after.Lines.Select(l => (l.From, l.To, l.X1, l.Y1, l.X2, l.Y2, l.Via)));
+        // g stays even though a freshly gathered c web stops at e.
+        Assert.Contains(after.Tiles, t => t.QuestId == "g");
+    }
+
+    [Fact]
+    public void Choosing_outside_the_drawn_graph_replaces_it()
+    {
+        var original = Web(Data(), "a");
+        var incoming = Web(Data(), "h");
+        Assert.Same(incoming, QuestWeb.Select(original, incoming));
+    }
+
+    [Fact]
+    public void Selecting_keeps_old_tiles_and_refreshes_the_states_available_in_the_incoming_graph()
+    {
+        var original = Web(Data(), "e");
+        var states = new Dictionary<string, QuestStatus> { ["c"] = new("c", QuestState.Completed, null, null) };
+        var chosen = QuestWeb.Select(original, Web(Data(), "c", states));
+        Assert.Equal(QuestMark.Done, chosen.Columns.SelectMany(c => c.Tiles).Single(t => t.QuestId == "c").Row.Mark);
+        Assert.Contains(chosen.Columns.SelectMany(c => c.Tiles), t => t.QuestId == "g");
+    }
+
+    [Fact]
+    public void Retained_membership_refreshes_even_tiles_outside_the_new_choices_gathering_distance()
+    {
+        var original = Web(Data(), "e");
+        var states = new Dictionary<string, QuestStatus> { ["g"] = new("g", QuestState.Completed, null, null) };
+        var updated = QuestWeb.Build(Data(), states, "c", drawn: original)!;
+        Assert.Equal(Columns(original), Columns(updated));
+        Assert.Equal(QuestMark.Done, updated.Columns.SelectMany(c => c.Tiles).Single(t => t.QuestId == "g").Row.Mark);
+    }
+
+    [Fact]
+    public void A_story_part_or_chapter_draws_all_parts_and_branches_without_trader_quests()
+    {
+        var parts = Enumerable.Range(1, 15).Select(i => "s" + i).ToList();
+        var chapter = Quest("chapter", 0) with { Story = new ApiStory(null, parts) };
+        var tasks = parts.Select((id, i) => Quest(id, 0, i == 0 ? [] : [Needs(parts[i - 1])])
+            with { Story = new ApiStory("chapter", null) }).ToArray();
+        // A second path off the first part, joining the tenth. It must remain visible from part 13 too.
+        tasks[9] = tasks[9] with { TaskRequirements = [Needs("s9"), Needs("branch")] };
+        parts.Add("branch");
+        parts.Add("island");
+        var data = Data([chapter, .. tasks,
+            Quest("branch", 0, Needs("s1")) with { Story = new ApiStory("chapter", null) },
+            Quest("island", 0) with { Story = new ApiStory("chapter", null) },
+            Quest("trader", 1, Needs("s13"))]);
+        Assert.True(QuestPin.HasLinks(data, "chapter"));
+        Assert.True(QuestPin.HasLinks(data, "island"));
+        var expected = parts.Append("chapter").Order().ToArray();
+        foreach (var id in new[] { "chapter", "s10", "s13" })
+        {
+            var graph = Web(data, id);
+            Assert.Equal(expected, graph.Columns.SelectMany(c => c.Tiles).Select(t => t.QuestId).Order());
+            var layout = QuestWeb.Lay(graph, 400, 200);
+            Assert.Equal(expected.Length, layout.Tiles.Count());
+            Assert.Contains(layout.Lines, l => l.From == "branch" && l.To == "s10");
+            Assert.All(layout.Lines, l => Assert.True(l.Y1 < l.Y2));
+        }
+        var ten = Web(data, "s10");
+        var thirteen = QuestWeb.Select(ten, Web(data, "s13"));
+        Assert.Equal(Columns(ten), Columns(thirteen));
+    }
+
     [Theory]
-    // Budget ⌊(width − 20) / 200⌋, at least three where three fit at 150 DIP, else as many as fit at 150 (owner,
-    // 2026-12-18); the farther end goes first, the left at an equal distance.
-    [InlineData(640, "-1 0 1")]
-    [InlineData(1020, "-2 -1 0 1 2")]
-    [InlineData(1220, "-3 -2 -1 0 1 2")]
-    [InlineData(470, "-1 0 1")]
-    [InlineData(469, "0 1")]
-    [InlineData(300, "0")]
-    public void Only_the_columns_that_fit_stand_the_farthest_going_first(double width, string kept)
+    [InlineData(1)]
+    [InlineData(18)]
+    [InlineData(53)]
+    [InlineData(120)]
+    [InlineData(400)]
+    [InlineData(516)]
+    [InlineData(775)]
+    public void Every_tile_fits_the_width_and_all_needs_stand_above_their_needers(double width)
     {
-        var web = Web(Data(), "d");
-        Assert.Equal(kept, string.Join(" ", QuestWeb.Kept(web, width).Select(c => c.Depth)));
+        var graph = Web(Data(), "e");
+        var layout = QuestWeb.Lay(graph, width, 150);
+        Assert.Equal(graph.Columns.Sum(c => c.Tiles.Count), layout.Tiles.Count());
+        Assert.Equal(width, layout.Width);
+        Assert.All(layout.Tiles, t => { Assert.True(t.X >= 0); Assert.True(t.X + layout.TileWidth <= width); });
+        Assert.All(layout.Columns, c => Assert.Equal(0, c.More));
+        Assert.All(layout.Lines, l => Assert.True(l.Y1 < l.Y2));
+        Assert.True(layout.Height > 150);
     }
 
     [Fact]
-    public void With_one_end_dropping_takes_the_far_side()
+    public void Wide_steps_wrap_into_rows_without_hiding_tiles()
     {
-        // h has three columns back and none on: the farthest go first.
-        Assert.Equal("-2 -1 0", string.Join(" ", QuestWeb.Kept(Web(Data(), "h"), 500).Select(c => c.Depth)));
+        var data = Data(Enumerable.Range(1, 8).Select(i => Quest("k" + i, 10 + i, Needs("a"))).ToArray());
+        var layout = QuestWeb.Lay(Web(data, "a"), 516, 200);
+        var step = layout.Columns.Single(c => c.Depth == 1);
+        Assert.Equal(9, step.Tiles.Count);
+        Assert.Equal(0, step.More);
+        Assert.Equal(step.Tiles[0].Y, step.Tiles[1].Y);
+        Assert.True(step.Tiles[2].Y > step.Tiles[1].Y);
+        Assert.Equal(56, layout.TileHeight);
+        Assert.Equal(104, QuestWeb.Lay(Web(data, "a"), 516, 200, 104).TileHeight);
     }
 
     [Fact]
-    public void Columns_are_clamped_between_150_and_240_and_centred_tiles_30_narrower_and_never_wider_than_the_place()
+    public void Selection_lights_the_full_needs_and_opens_paths_and_dims_a_sibling_branch()
     {
-        var web = Web(Data(), "e");
-        var wide = QuestWeb.Lay(web, 775, 700);
-        // ⌊755 / 200⌋ = 3 columns, each min(240, 251.7); centred: (775 − 720) / 2.
-        Assert.Equal(["-1", "0", "1"], wide.Columns.Select(c => c.Depth.ToString()));
-        Assert.Equal(240, wide.ColumnWidth);
-        Assert.Equal(210, wide.TileWidth);
-        Assert.Equal(27.5, wide.Columns[0].X);
-        Assert.Equal(27.5 + 15, wide.Columns[0].Tiles[0].X);
-        Assert.Equal(775, wide.Width);
-
-        // Too narrow for three at 200: three narrower columns, (516 − 20) / 3 each, and nothing scrolls sideways.
-        var narrow = QuestWeb.Lay(web, 516, 300);
-        Assert.Equal(496.0 / 3, narrow.ColumnWidth);
-        Assert.Equal(516, narrow.Width);
-        Assert.Equal(10, narrow.Columns[0].X);
-        Assert.Equal(3, narrow.Columns.Count);
+        var data = Data(Quest("sibling", 2, Needs("a")));
+        var graph = QuestWeb.Select(Web(data, "a"), Web(data, "c"));
+        var lit = QuestWeb.Paths(graph);
+        Assert.Contains("a", lit);
+        Assert.Contains("b", lit);
+        Assert.Contains("c", lit);
+        Assert.DoesNotContain("sibling", lit);
+        var layout = QuestWeb.Lay(graph, 516, 200);
+        Assert.True(layout.Lines.Single(l => l.From == "a" && l.To == "b").Chosen);
+        Assert.False(layout.Lines.Single(l => l.To == "sibling").Chosen);
     }
 
     [Fact]
-    public void A_column_is_centred_in_height_its_top_at_least_32_down()
+    public void Lines_run_from_the_foot_centre_to_the_top_centre_and_route_past_intervening_tiles()
     {
-        var web = Web(Data(), "e");
-        var layout = QuestWeb.Lay(web, 775, 700);
-        // Needs: two tiles, 56 + 8 + 56 = 120 high, centred in 700.
-        var needs = layout.Columns.Single(c => c.Depth == -1);
-        Assert.Equal(290, needs.Tiles[0].Y);
-        Assert.Equal(354, needs.Tiles[1].Y);
-        Assert.Equal(322, layout.Columns.Single(c => c.Depth == 0).Tiles[0].Y);
-        Assert.Equal(700, layout.Height);
-
-        // Low: the top stays 32 down and the content grows below.
-        var low = QuestWeb.Lay(web, 775, 100);
-        Assert.Equal(32, low.Columns.Single(c => c.Depth == -1).Tiles[0].Y);
-        Assert.Equal(32 + 120 + QuestWeb.Foot, low.Height);
-    }
-
-    [Fact]
-    public void A_column_over_its_capacity_shows_one_tile_less_and_a_summary_for_the_rest()
-    {
-        var data = Data(Enumerable.Range(1, 6).Select(i => Quest("k" + i, 10 + i, Needs("a"))).ToArray());
-        var web = Web(data, "a");
-        // max(3, ⌊(200 − 40) / 64⌋) = 3 slots: two tiles and "+ 5 more" (k2 … k6).
-        Assert.Equal(3, QuestWeb.Capacity(200, 56));
-        var column = QuestWeb.Lay(web, 775, 200).Columns.Single(c => c.Depth == 1);
-        Assert.Equal(["b", "k1"], column.Tiles.Select(t => t.QuestId));
-        Assert.Equal(5, column.More);
-        Assert.Equal(column.Tiles[1].Y + 56 + 8, column.MoreY);
-
-        // A taller viewport holds them all: ⌊(600 − 40) / 64⌋ = 8 slots.
-        var tall = QuestWeb.Lay(web, 775, 600).Columns.Single(c => c.Depth == 1);
-        Assert.Equal(7, tall.Tiles.Count);
-        Assert.Equal(0, tall.More);
-    }
-
-    [Fact]
-    public void Taller_tiles_take_fewer_slots()
-    {
-        Assert.Equal(8, QuestWeb.Capacity(600, 56));
-        Assert.Equal(5, QuestWeb.Capacity(600, 104));
-        // A tile is never less than 56 high.
-        Assert.Equal(56, QuestWeb.Lay(Web(Data(), "e"), 775, 600, tileHeight: 40).TileHeight);
-    }
-
-    [Fact]
-    public void Lines_run_between_tiles_shown_from_the_right_middle_to_the_left_middle()
-    {
-        var layout = QuestWeb.Lay(Web(Data(), "e"), 775, 700);
-        Assert.Equal(["d>e", "c>e", "e>f"], layout.Lines.Select(l => $"{l.From}>{l.To}"));
-        // c and d stand in one column: their line isn't drawn. b and g aren't shown: none to them.
-        var cd = layout.Lines.Single(l => l.From == "c" && l.To == "e");
-        var c = layout.Tiles.Single(t => t.QuestId == "c");
-        var e = layout.Tiles.Single(t => t.QuestId == "e");
-        Assert.Equal((c.X + 210, c.Y + 28, e.X, e.Y + 28), (cd.X1, cd.Y1, cd.X2, cd.Y2));
-        Assert.True(cd.Chosen);
-        var (c1, c2) = QuestWeb.Bends(cd);
-        Assert.Equal((cd.X1 + cd.X2) / 2, c1);
-        Assert.Equal(c1, c2);
-    }
-
-    [Fact]
-    public void A_line_bends_at_least_12_out()
-    {
-        var (c1, c2) = QuestWeb.Bends(new QuestWebLine("a", "b", 100, 0, 110, 50, false));
-        Assert.Equal(112, c1);
-        Assert.Equal(98, c2);
-    }
-
-    [Fact]
-    public void The_chosen_quest_is_never_scrolled_sideways()
-    {
-        var web = Web(Data(), "e");
-        var layout = QuestWeb.Lay(web, 516, 150);
-        var (x, y) = QuestWeb.Centre(layout, "e", 516, 150);
-        Assert.Equal(0, x);
-        Assert.Equal(0, y);
-
-        // Wide enough: no scroll.
-        Assert.Equal((0.0, 0.0), QuestWeb.Centre(QuestWeb.Lay(web, 775, 700), "e", 775, 700));
+        var layout = QuestWeb.Lay(Web(Data(), "e"), 516, 150);
+        var tiles = layout.Tiles.ToDictionary(t => t.QuestId);
+        Assert.All(layout.Lines, line =>
+        {
+            var from = tiles[line.From];
+            var to = tiles[line.To];
+            Assert.Equal((from.X + layout.TileWidth / 2, from.Y + layout.TileHeight, to.X + layout.TileWidth / 2, to.Y),
+                (line.X1, line.Y1, line.X2, line.Y2));
+        });
+        Assert.NotNull(layout.Lines.Single(l => l.From == "c" && l.To == "e").Via);
+        Assert.Equal(0, QuestWeb.Centre(layout, "e", 516, 150).X);
     }
 }

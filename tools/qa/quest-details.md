@@ -2,7 +2,8 @@
 
 One quest's details everywhere (owner, 2026-12-19; docs/QUESTVIEW.md §15): out of a raid a click on a quest (a row in
 Plan's rail, its marker on the map, a row in Quests' list, a tile) pins it into a pane at the right of Plan and of
-Quests; a click on the pinned quest unpins it, another replaces it; Unpin in the pane's band; the splitter and the width
+Quests; a second row click unpins, a graph click on the pinned node leaves it pinned, another replaces it; Unpin in
+the pane's band; the splitter and the width
 kept in `details.width`; steps inside the pane with their breadcrumb and ← Back; Quests' middle only where it adds
 something (the web around a linked quest, a branching answer's goal graph, a chosen map, one line with nothing pinned,
 otherwise the details widened into it); a preview card on Quests' rows too.
@@ -59,7 +60,7 @@ middle behind a `Line` rule, no splitter, the map keeping room for its buttons a
 - `plan-back`: Background Check again, no breadcrumb, no ← Back.
 - `quests-pinned`: Quests with Background Check pinned; it has no quest links, so its details widen into the middle:
   the band across the whole width, the content one column at most 900 DIP wide, centred, pictures up to three a row.
-- `quests-web`: Postman Pat - Part 1: the web (THIS QUEST, LEADS TO Part 2) in the middle, the pane beside it.
+- `quests-web`: Postman Pat - Part 1: the stable web (Part 1 above Part 2) in the middle, the pane beside it.
 - `quests-empty`: nothing pinned: "Choose a quest in the list, or search above, to see its details here." at the middle's
   top left, no pane.
 - `quests-widened`: First in Line widened, as `quests-pinned`.

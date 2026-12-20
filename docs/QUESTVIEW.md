@@ -413,68 +413,53 @@ The rail keeps its 384 DIP width. From the top:
 
 ## 5. The web
 
-**Changed by §15**, *The middle in Quests* *(build ruling, 2026-12-19)*: the web around one quest stays for a quest
-with quest links (it needs a quest or leads to one); a quest with none gets no single-tile web, and the details widen
-into the middle instead. The details beside the web are §15's pane, its width the splitter's, in place of the 440 DIP
-column below.
+**Stable exploration** (owner, 2026-12-20): the drawn shape stays while the player chooses its quests. A choice
+already drawn changes the chosen outline and its needs and opens paths, including their earlier and later links.
+Other tiles stay in place at 72 % opacity; unrelated lines keep their quieter frame colour. Tile positions, step
+heads and scroll offsets do not change. There is no tile travel or re-centring for that choice; this narrows §12's
+*Another quest is chosen* motion to a replacement graph. Only a choice outside the drawn graph gathers another web.
+A resize or a text-size change fits the same membership to its new room. A live state update refreshes every drawn
+tile, including one outside the new choice's usual gathering range, without gathering a different set.
 
-The map's place, under the search, holds the web and the details: side by side, the details a column 440 DIP wide
-at its right (a 1 DIP `Line` rule between); in a window narrower than 1100 DIP, stacked: the web the upper 44 %,
-the details the lower 56 % (a `Line` rule between). Ground `Ground`. `width` and `height` in the formulas below
-mean the web's actual viewport after the rail, search header and details have taken their room, not the whole
-window or map-replacement area.
+The web stands beside §15's pinned pane, or above it in the stacked form. Its viewport is the room left after the
+rail, search header and pane, including room for the vertical scroll bar.
 
-Prerequisites carry the acceptable statuses in the data (`ApiTaskRequirement.Status`); a need is not necessarily
-completion. Keep those conditions with their references. Only a requirement accepting strictly `complete` can
-imply completion from a later observed quest (DESIGN.md §8, *Quest progress*); the web never writes a quest state.
+- **Story chapter or part**: every part of that chapter and every quest requirement between its parts, including
+  branches and joins. The chapter itself is also a selectable tile, with only its real requirements; membership
+  does not invent a dependency between the chapter and its parts. Quests outside the chapter are named in the tiles'
+  relationship text and details, without adding them to the chapter's graph.
+- **Trader quest**: gather its needs breadth first up to three links back, then what it opens up to two links on,
+  each quest once. The distance limits choose membership, not placement. Once gathered, keep that set while its
+  drawn quests are chosen.
+- **Top to bottom**: a quest follows its dependencies among the drawn tiles. Each nonempty step has a `Step {n}`
+  head, then tiles across in rows, using §6's layout: 18 DIP at the left, 36 at the right, at least one tile per row,
+  a tile at most 260 DIP wide, 20 DIP across, 14 DIP between rows and 36 DIP after a step. At a width smaller than
+  the insets, the insets shrink too. No distant step or excess tile is hidden, and there is no `+ {n} more` summary.
+  Within a step, keep the list's level order, then catalogue order.
+- **Lines**: from the needed tile's foot centre to its needer's top centre, bending halfway. A link that would cross
+  another tile uses §6's gutter between columns. On the chosen quest's needs or opens paths: `Amber`, 2.5 DIP;
+  otherwise `LineStrong`, 1.5 DIP. All links among drawn tiles remain drawn. Cycles end at visited ids; no tile is
+  duplicated, and their links and accepted states remain in the relationship text even where a dependency cannot
+  stand above its needer.
+- **Scrolling**: vertical only. A replacement graph initially brings its chosen quest into view where needed;
+  choosing an existing tile leaves the scroll alone. The wheel, native scroller keys and dragging empty space move
+  it up and down. A 40 DIP fade of `Ground` at the foot says more lies below. Nothing scrolls sideways.
+- **Choosing**: click, Enter or Space pins a tile's quest. On the already pinned tile it does nothing, including
+  leaving pane steps and keyboard focus alone. `Unpin` and a second click on the pinned list row still unpin (§15);
+  then the middle follows §15 and this web goes away.
 
-Traversal uses visited quest ids, so cycles and repeated references cannot loop or duplicate tiles. Preserve each
-need's acceptable statuses in its visible and accessible text; several statuses on one reference are alternatives,
-not several prerequisites. An absent status list does not mean `complete`. Keep missing references as named needs
-(using the id when no name is supplied), without fabricating a tile or a state. Faction/event fields never provide
-log evidence. These are graph integrity rules, not a policy for choosing a route through conditional, unknown or
-untrackable steps: that route policy remains a product decision *(build ruling)*.
+Requirements keep every accepted status in visible and accessible text; alternatives on one reference are not
+several prerequisites, and an absent status list does not mean completion. A missing reference stays a named need,
+using its id where no name is supplied, without a fabricated tile or state. Faction and event fields provide no log
+evidence. The web never writes a quest's state.
 
-**Around one quest** (no answer, or an answer that is one straight line, §6): columns left to right, each with its
-head 8 DIP from the top:
+The viewport is a native vertical scroll viewer and a Tab stop. Every tile is a separate Invoke control in step and
+row order, with the full row name and state, its chosen status and `Needs: {quests}. Leads to: {quests}.` relationship
+text, including references outside the drawing and their conditions. Decorative lines and heads have no focus stops.
+If a focused tile disappears, focus the viewport. The list does not scroll to a tile's choice. Map shortcuts leave
+the web alone while Quests hides the map; Page Up/Down acts on the focused scroller.
 
-| column | holds | head |
-| --- | --- | --- |
-| −3, −2 | what the needs need, up to three steps back | `and before` |
-| −1 | what it needs | `Needs` |
-| 0 | the chosen quest | `This quest` |
-| 1 | what it leads to | `Leads to` |
-| 2 | what those lead to | `and after` |
-
-- **What fits**: only as many columns as stand side by side, never scrolling sideways (owner, 2026-12-18, replacing
-  the sideways fallback of slice 2): `floor((width − 20) / 200)` columns, at least three where three fit at 150 DIP
-  (`width ≥ 470`), otherwise as many as fit at 150 DIP, never more than the nonempty columns; the farthest go first
-  (the farther of the two ends; at equal distance the far left). No tile is cut by its layout container. `width`
-  leaves out a vertical scroll bar's room where it takes room *(build ruling, 2026-12-18)*.
-  A quest appears once: breadth-first needs traversal gives its shortest distance back from the chosen quest;
-  descendants use their shortest forward distance, up to two, and do not duplicate a quest already placed. Empty
-  depths have no column. Within a depth the initial order is level, then catalogue order.
-- **Columns**: width `clamp(150, (width − 20) / columns, 240)` DIP, so they always fit; tiles 30 DIP narrower than
-  their column, names wrapping within their two lines,
-  the columns centred. In a column, tiles 8 DIP apart, the column centred in height, its top at least 32 DIP down,
-  in level order. Capacity is `max(3, floor((height − 40) / (tile + 8)))` slots; if the column exceeds it, show
-  `capacity − 1` quest tiles and a `+ {n} more` tile for every omitted quest. That summary occupies the last slot
-  (28 DIP high, a 1 DIP dashed `LineStrong` frame, `Muted`); it is not an action or a focus stop. The list still
-  gives access to the omitted quests; choosing one makes it the centre quest. This cap is for the around-one-quest
-  web, not the goal graph (§6).
-- **Scrolling**: up and down only. When the chosen quest sits below the fold, it is scrolled to the middle. The wheel
-  scrolls; a drag on empty space moves it up and down (a grab pointer). A fade of `Ground` at the foot (40 DIP) says
-  more lies there, while it does.
-  The web viewport is focusable, and each quest tile is a separate Tab stop; Enter/Space chooses the focused tile.
-  The viewport is a native vertical scroll viewer: while it has focus, arrows, Page Up/Down and Home/End scroll
-  using its normal keyboard behavior. On a tile, Enter/Space activates and Tab continues through tiles in column/
-  step order, then row order; rail arrows remain unchanged. Expose tiles as Invoke controls with the same full
-  names/status as rows, and accessible relationship text `Needs: {quests}. Leads to: {quests}.`, including the
-  actual status conditions and immediate references, even when their tiles are outside the viewport. Decorative
-  curves are not focus stops. If a focused tile disappears, focus the web viewport. While Quests hides the map,
-  map shortcuts leave it alone, as in Desk; Page Up/Down goes to the focused scroller *(build ruling)*.
-
-**Tiles**: 56 DIP high (104 DIP for all of a web that holds a quest the logs can't follow, so its words fit), `Panel`,
+**Tiles**: at least 56 DIP high, measured to fit their words at the current text size, `Panel`,
 a 1 DIP `Line` frame, square corners, padding 4 × 8: type glyph; name (12.5 semibold, up to two lines); under it
 `{trader} · {level}` (11, `Muted`) or the honest words; at the right the K / L marks over the state mark. Tooltip
 `{quest} · {trader} · level {level} · {state}`. A click, Enter or Space chooses it.
@@ -486,34 +471,9 @@ a 1 DIP `Line` frame, square corners, padding 4 × 8: type glyph; name (12.5 sem
   look)*. Muted done/locked words and K / L marks keep their meaning in every combination; the keyboard's 2 DIP focus
   ring is separate from the chosen outline.
 
-**Lines**: from what is needed (the tile's right middle) to what needs it (the left middle), a curve whose bends sit
-halfway, at least 12 DIP out. A line to or from the chosen quest: `Amber`,
-2.5 DIP; the rest `LineStrong`, 1.5 DIP. Lines are drawn only between tiles shown.
-
-**As built, around one quest** *(build ruling, 2026-12-18; slice 2)*: where §5 and §13 are silent:
-- *Order in a column*: the list's level order (§3, owner, 2026-12-18: a quest's sort level, a quest after the quests it
-  needs at one level, then the catalogue's order), so a column reads as its line does in the list.
-- *Heads*: section labels in `EyebrowText`, in capitals, 8 DIP from the top over their tiles' left edge, trimmed with
-  "…" to the tile's width. `and before` stands over both −3 and −2.
-- *Height of the web*: columns are centred in the viewport's height; where one is taller, the content ends 16 DIP
-  under the lowest column and scrolls.
-- *Lines not drawn*: a need between two tiles of one column, or from a tile to one at its left (possible where the
-  shortest distances back and on meet), has no line; the tile's relationship text and the details still name it.
-- *A tile*: the K and L marks side by side over the state mark (a row's marks: a filled `Amber` square, a `Muted`
-  check, the word `Failed`, none for `Not seen yet`); `{trader}` alone where the data names no level, and the tooltip
-  and the screen reader's name without its level then, as a row's name (no "level 0"). Under the pointer the linked
-  fill, as a row; the keyboard's ring is the app's focus visual. A web's tiles all take the height its tallest needs
-  (§1, *Content fit*), never less than 56 DIP, measured at the text size in use, a new tile as one already shown, and
-  measured again when the text size changes.
-- *Honest words*: a story quest's stand on a line of their own under its words, the tile as tall as it then needs
-  (§1, *Content fit*) *(build ruling, 2026-12-19)*; quests known only to the wiki have none yet (§3's build ruling).
-- *`+ {n} more`*: its words 12 DIP `Muted`, 8 DIP in from the left, in a 4 + 3 DIP dash.
-- *Scrolling*: another quest, or a new size of the web's place, brings the chosen quest to the middle as §5 says; a
-  live update (states from the log, the search lighting tiles) keeps where the web stood, within its new extent. The
-  grab pointer is Windows' move pointer over the web's empty space (Windows has no grab hand); a tile keeps the arrow.
-  The fades show and go at once. A drag moves the web with a mouse or a pen; touch pans the scroller itself.
-- *Choosing a tile* chooses its quest as a row does: the list marks it where it shows, the details follow; the list
-  does not scroll to it, as for a chip in the details.
+All tiles take the tallest tile's measured height, never less than 56 DIP, at the text size in use. Story progress
+stands on its own line under the tile's words; states and accepted requirement conditions keep their existing meaning.
+The keyboard's focus ring is separate from the chosen outline. Search matches and hover keep the linked fill.
 
 ## 6. Answers and the goal graph
 
@@ -606,7 +566,8 @@ quests; level, loyalty and standing stand on its rows as facts.
   inset at the left and 36 DIP at the right (a scroll bar's room): tiles per row `min(floor((aw + 20) / 200), the
   widest step)`, at least one; tile width `min(260, floor((aw − 20 × (perRow − 1)) / perRow))`; 20 DIP between tiles,
   14 DIP between rows of a step, 36 DIP after a step *(build ruling, 2026-12-18, from the mock-up)*. It scrolls down,
-  never sideways. Within a step, the steps' order above.
+  never sideways. Insets shrink if the viewport is narrower than their combined width, keeping even one tile inside
+  the viewport (owner, 2026-12-20). Within a step, the steps' order above.
 - **Tiles**: §5's tiles with, under `{trader} · {level}`, the state (`Not seen yet`, `Could start`, `Active`, `Done`,
   `Failed`, with `· state need` where it applies) and at the foot `━ Longest chain` (11, `Amber`) on the chain; all
   tiles of a graph take its tallest tile's measured height (§1's head, *Content fit*). On the longest chain a 1 DIP
@@ -616,8 +577,10 @@ quests; level, loyalty and standing stand on its rows as facts.
 - **Done quests folded** (owner, 2026-12-18): the answer's done quests are left out of the graph and counted in
   `{n} done, hidden · Show`; `Show` draws them in place (`Muted`, §5), `Fold` hides them again. A done quest needed
   in another state stays drawn.
-- Choosing a tile chooses its quest (the details follow; the answer stays); `First steps` scrolls to the top, `Go to
-  goal →` brings the goal's tile into view. Keyboard and accessibility as §5's tiles, in step and row order.
+- Choosing a drawn tile updates the selection and dims unrelated paths without moving any tile or changing the
+  scroll (owner, 2026-12-20); the details follow and the answer stays. The longest-chain marks retain their meaning.
+  Clicking its already pinned tile does nothing. `First steps` scrolls to the top; `Go to goal →` brings the goal's
+  tile into view. Keyboard and accessibility as §5's tiles, in step and row order.
 - **Progress** stays in the goal rows (§3); nothing celebrates.
 - **Changing answers** *(build ruling)*: a live update recomputes the answer and counts without changing a surviving
   chosen quest, even if it has just left the answer; scroll keeps the first visible surviving row or tile and its
@@ -1339,8 +1302,9 @@ look's reference; where they and this text differ, this text wins. Where §§2�
   (`QUEST PREVIEW`, `Read quest →`, ×) is not built; the card keeps today's frame. F2, Alt+Right and right-click as
   preview keys are not built: Enter pins (below), which reaches the same details by keyboard *(build ruling)*.
 - **A click pins** (owner, 2026-12-19): out of a raid, a click, Enter or Space on a quest (a row in Plan's rail, a
-  quest's marker on the map, a row in Quests' list, a goal-graph tile) pins it into the pane; on the pinned quest it
-  unpins; on another quest it replaces the pin. A preview card open from that quest closes. `Unpin` at the pane's head
+  quest's marker on the map, a row in Quests' list, a graph tile) pins it into the pane; on another quest it replaces
+  the pin. A second click on the pinned row or marker unpins. In either graph, clicking the pinned node does nothing
+  (owner, 2026-12-20), so exploring a stable shape cannot dismiss it. A preview card open from that quest closes. `Unpin` at the pane's head
   does the same for the keyboard. Esc never unpins. **Departs from DESIGN.md**, "Quest cards", item 2 (a click on the
   quest holds its card): out of a raid the click on the quest pins; a click on a card itself still holds it, and in a
   raid a click on a quest's name or marker still holds its card (§2, §8). The pen's click picks, as today.
@@ -1379,7 +1343,8 @@ look's reference; where they and this text differ, this text wins. Where §§2�
   holds: pictures open (§16); an answer that branches or joins, its goal graph (§6); a map chosen (§3), that map;
   nothing pinned, one line at its top left, 18 DIP in and 14 down, `Choose a quest in the list, or search above, to see
   its details here.` (`NoteText`, `Muted`) *(build ruling; the mock-up's examples are not built)*; a pinned quest with
-  quest links (it needs a quest or leads to one), §5's web around it, under §6's words where a straight answer shows
+  quest links (it needs a quest or leads to one), or a story chapter or part with known chapter membership, §5's
+  stable web, under §6's words where a straight answer shows
   *(build ruling, 2026-12-19: the single-tile web is what goes)*. Otherwise, a pinned quest with no quest links, the
   details widen into the middle: the pane takes the middle's room and its own, without the splitter, its band across
   the whole width, its content in one column at most 900 DIP wide, centred *(spec ruling, from the mock-up's 908)*,

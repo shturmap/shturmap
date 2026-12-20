@@ -1,0 +1,44 @@
+# Stable graph exploration (docs/QUESTVIEW.md §§5, 6, 15; owner, 2026-12-20).
+# Chapter and part ids use this catalogue's chapter order. See stable-graph.md for checks and run instructions.
+tour end
+map customs
+wait 7
+quests show
+quests story
+quests open 68cbcdc4c964ab83cc0c928e
+quests choose 678fa2fe2e048957490ce617
+wait 2
+snapshot %TEMP%\shturmap-qa\stable-graph\falling-skies-10
+quests tile 68cc07e96a6359b02109da18
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\falling-skies-13
+
+# The same node again must leave its pin and the complete drawing alone.
+quests tile 68cc07e96a6359b02109da18
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\pinned-node-again
+quests focus 68cc07e96a6359b02109da18
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\part-13-focused
+quests web top
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\chapter-top
+quests web end
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\chapter-end
+quests unpin
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\unpinned
+
+# Chemical's branching trader line, then a drawn follow-up: the geometry and scroll must stay.
+quests story
+quests choose 597a0f5686f774273b74f676
+wait 2
+snapshot %TEMP%\shturmap-qa\stable-graph\trader-line
+quests tile 597a160786f77477531d39d2
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\trader-follow-up
+quests pin 597a160786f77477531d39d2
+wait 1
+snapshot %TEMP%\shturmap-qa\stable-graph\row-unpinned
+exit
