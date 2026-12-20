@@ -50,6 +50,18 @@ public class StoryProgressTests
             log ?? new Dictionary<string, QuestStatus>(), events ?? new Dictionary<string, DateTime>(), raids, now);
 
     [Fact]
+    public void A_partial_reading_keeps_the_previous_record_and_its_freshness()
+    {
+        var before = Record(("p1", StoryPartState.Done));
+        var partial = Reading(StoryPartState.Unread, StoryPartState.Unread, StoryPartState.Unread) with
+        {
+            State = "ACTIVE", Failure = "current part not identified",
+        };
+        Assert.Null(StoryProgress.Take(Data(), partial, before, Shot.AddHours(1)));
+        Assert.Equal(Shot, before.ShotAt);
+    }
+
+    [Fact]
     public void A_first_reading_keeps_each_part_as_read_and_its_notice_says_what_is_new()
     {
         var taken = StoryProgress.Take(Data(), Reading(StoryPartState.Done, StoryPartState.Done, StoryPartState.Active), null, Shot)!;
@@ -302,6 +314,14 @@ public class StoryProgressTests
         Assert.False(rig.Snapshot.Quests.ContainsKey("p1"));
         Assert.Equal(StoryFreshness.NotRead, rig.Snapshot.Story.Of("ch").Freshness);
         Assert.False(await rig.Session.UndoStoryAsync(notice.StoryUndo.Id));
+
+        await rig.Session.TakeStoryAsync(Reading(StoryPartState.Unread) with
+        {
+            State = "ACTIVE", Failure = "current part not identified",
+        }, DateTime.Now);
+        Assert.Equal("Long Road · ACTIVE: current part not identified. Take another screenshot with all current objectives in view.", rig.Said[^1].Text);
+        Assert.Null(rig.Said[^1].StoryUndo);
+        Assert.Equal(StoryFreshness.NotRead, rig.Snapshot.Story.Of("ch").Freshness);
 
         // A screen that couldn't be read, or of a chapter the data lacks: nothing changes, and the notice says so.
         await rig.Session.TakeStoryAsync(new StoryChapterReading("ch-gone", [StoryPartState.Done]), DateTime.Now);

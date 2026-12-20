@@ -144,7 +144,7 @@ public static class StoryProgress
     /// </summary>
     public static StoryTaken? Take(GameData data, StoryChapterReading reading, StoryRecord? before, DateTime shotAt)
     {
-        if (reading.ChapterId is not { } id || !QuestFacts.Of(data).Chapters.TryGetValue(id, out var steps))
+        if (reading.Failure is not null || reading.ChapterId is not { } id || !QuestFacts.Of(data).Chapters.TryGetValue(id, out var steps))
             return null;
         var parts = new Dictionary<string, StoryPartState>(StringComparer.Ordinal);
         List<int> done = [], active = [], unread = [];

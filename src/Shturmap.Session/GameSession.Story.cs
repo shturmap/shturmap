@@ -1,15 +1,30 @@
 using Shturmap.Core.Logs;
 using Shturmap.Core.Quests;
 using Shturmap.Core.Raid;
+using Shturmap.Data.TarkovDev;
 using Shturmap.Game.Screenshots;
 
 namespace Shturmap.Session;
 
 // Story progress from screenshots (docs/QUESTVIEW.md §19): a reading of the game's story chapter screen taken into its
 // chapter's record, its notice with UNDO, and what tells a reading's freshness: the raids ended and the quests' log events
-// since. The story chapter screen's reader hands its readings here; until it exists, a developer script's made-up ones.
+// since. The story chapter screen's reader and a developer script's made-up readings use the same consumer.
 public sealed partial class GameSession
 {
+    /// <summary>The catalogue facts available to match a story screen. Unnamed conditions supply no invented words.</summary>
+    public static IReadOnlyList<StoryChapterCandidate> StoryCandidates(GameData data) => QuestFacts.Of(data).Chapters.Select(c =>
+        new StoryChapterCandidate(c.Key, data.Tasks[c.Key].Name, c.Value.Select(id =>
+        {
+            var task = data.Tasks[id];
+            var objectives = (task.Objectives ?? []).Select(o => new StoryObjectiveCandidate(o.Id, o.Type,
+                string.Join(" ", new[] { o.Description ?? "", data.TraderName(task.Trader), o.Count?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "" }
+                    .Concat((o.Zones ?? []).Select(z => z.Name ?? z.Id?.Replace('_', ' ') ?? ""))),
+                (o.Items ?? []).Select(i => data.ItemNamesInEnglish.GetValueOrDefault(i) ?? "").ToList(),
+                (o.Maps ?? []).Select(m => data.Maps.GetValueOrDefault(m)?.Name ?? "").ToList(), o.Optional) { WordHashes = o.WordHashes ?? [] }).ToList();
+            var needs = (task.TaskRequirements ?? []).Where(r => r.Status is ["complete"]).Select(r => r.Task).ToList();
+            return new StoryPartCandidate(id, objectives, needs);
+        }).ToList())).ToList();
+
     // The story chapters' readings, per mode, in the settings (story.<mode>).
     private StoryBook? _story;
 
@@ -88,9 +103,11 @@ public sealed partial class GameSession
         var before = reading.ChapterId is { } chapter ? _story.Get(_mode, chapter) : null;
         if (StoryProgress.Take(_data, reading, before, at) is not { } taken)
         {
-            AppLog.Info(reading.ChapterId is null ? "Story chapter screenshot couldn't be read" : "Story chapter screenshot of a chapter the data doesn't have: nothing changed");
+            AppLog.Info(reading.Failure is not null ? "Story chapter screenshot could not identify progress" : reading.ChapterId is null ? "Story chapter screenshot couldn't be read" : "Story chapter screenshot of a chapter the data doesn't have: nothing changed");
             Study.Game("story.unread", ("known", reading.ChapterId is not null));
-            Say(SessionTexts.StoryReadFailed);
+            Say(reading.Failure == StoryChapterReader.CurrentPartNotIdentified && reading.ChapterId is { } known && _data.Tasks.ContainsKey(known)
+                ? SessionTexts.StoryCurrentPartNotIdentified(chapter: QuestList.NameOf(_data, known), state: reading.State ?? "")
+                : SessionTexts.StoryReadFailed);
             return;
         }
         _story.Take(_mode, taken.ChapterId, taken.Record);

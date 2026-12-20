@@ -8,6 +8,38 @@ namespace Shturmap.Game.Tests;
 // the whole reading before the Tasks check and the stash marks. On the drawn GEAR tab.
 public sealed partial class DeskReaderTests
 {
+    private sealed class DeclaredStory : IStoryChapterReader
+    {
+        public Task<StoryChapterReading?> ReadAsync(SkiaSharp.SKBitmap picture, CancellationToken ct = default) =>
+            Task.FromResult<StoryChapterReading?>(new StoryChapterReading(null, []) { Failure = "current part not recognised" });
+    }
+
+    [Fact]
+    public async Task A_recognised_but_unread_story_screen_stops_before_any_desk_outline_or_page()
+    {
+        var folder = Directory.CreateTempSubdirectory("shturmap-story-route-");
+        try
+        {
+            var path = Path.Combine(folder.FullName, "chapter.png");
+            using (var picture = Gear().Bitmap.Copy())
+                await File.WriteAllBytesAsync(path, picture.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100).ToArray(), Ct);
+            var steps = new List<DeskStep>();
+            var at = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+            var menu = await new MenuScreenshotReader(null, null, Reader(), new DeclaredStory()).ReadAsync(path, [],
+                new DeskCatalogue(Catalogue), at, Ct, s => { steps.Add(s); return Task.CompletedTask; });
+            Assert.NotNull(menu!.Story);
+            Assert.Null(menu.Story.ChapterId);
+            Assert.Equal(at, menu.Story.ReadAt);
+            Assert.Null(menu.Desk);
+            Assert.Null(menu.Stash);
+            Assert.Empty(steps);
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [Fact]
     public async Task The_gear_tab_hands_over_its_outline_first_then_each_region_and_the_frames_are_the_cells_read()
     {

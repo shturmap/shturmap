@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using Shturmap.Cli.QuestRun;
 using Shturmap.Cli.Wiki;
 using Shturmap.Core.Logs;
+using Shturmap.Core.Quests;
 using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Data.Tests;
@@ -275,6 +276,26 @@ public sealed class QuestRunStoryTests
         // "crate" equals o5's words; "crane" is near o5 and o7 alike, which is no single best, and o5 is taken.
         Assert.Equal(["o5"], matches[4]);
         Assert.False(matches.ContainsKey(5));
+    }
+
+    [Fact]
+    public void Story_objective_fingerprints_are_exported_and_loaded_without_text()
+    {
+        var root = JsonNode.Parse(Templates())!.AsObject();
+        const string text = "Locate the copper antenna on Test Coast";
+        root[Step1]!["localization"]!["en"]![C(1)] = text;
+        var story = QuestRunSpt.Parse(root.ToJsonString(), MapIds);
+        var entries = QuestRunStory.Entries(story, [], Zones(), new HashSet<string> { Trader });
+        var draft = QuestRunCorrections.Build(1, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), quests: entries);
+        var loaded = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), draft.Json, GameMode.Pve);
+        var objective = loaded.Tasks[Step1].Objectives![0];
+        Assert.Equal(StoryObjectiveFingerprint.Create(text), objective.WordHashes);
+        Assert.Null(objective.Description);
+        Assert.DoesNotContain(text, draft.Json);
+        Assert.All(objective.WordHashes!, hash => Assert.Matches("^[0-9a-f]{8}$", hash));
+        var bad = JsonNode.Parse(draft.Json)!;
+        bad["quests"]!.AsArray().First(q => q!["id"]!.GetValue<string>() == Step1)!["objectives"]![0]!["wordHashes"] = new JsonArray("readable text");
+        Assert.Throws<System.Text.Json.JsonException>(() => QuestCorrections.Parse(bad.ToJsonString()));
     }
 
     [Fact]

@@ -184,7 +184,8 @@ public sealed record ApiObjective(
     List<List<string>>? UsingWeaponMods = null,
     List<ApiItemRef>? NotWearing = null,
     string? Condition = null,
-    ApiConditionFacts? ConditionFacts = null);
+    ApiConditionFacts? ConditionFacts = null,
+    IReadOnlyList<string>? WordHashes = null);
 
 /// <summary>
 /// What a story step's condition is about, from the corrections file (ids and numbers only), so the app can word it:

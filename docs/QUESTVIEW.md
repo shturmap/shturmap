@@ -1527,8 +1527,8 @@ the balanced grid chosen the same day over one row).
 
 ## 19. Story progress from screenshots
 
-(owner, 2026-12-19, specified without a mock-up; the picture reading approved 2026-12-12, its reader waiting for the
-owner's sample screenshots: DESIGN.md §2, *The story chapter screen*.) The logs don't carry story progress. The player
+(owner, 2026-12-19, specified without a mock-up; the picture reading approved 2026-12-12:
+DESIGN.md §2, *The story chapter screen*.) The logs don't carry story progress. The player
 opens a chapter in the game's story screen and takes a screenshot with the game's own key; Shturmap reads the file
 the game wrote and updates that chapter. It never shows a story state as certain that it can't vouch for.
 
@@ -1561,7 +1561,11 @@ the game wrote and updates that chapter. It never shows a story state as certain
   joined by the list formatter, or `nothing new`; where parts couldn't be read, `Part {n} couldn't be read; it keeps its
   last state.` on a second line. Undo puts back the chapter's previous record. A chapter screen that couldn't be read at
   all: `Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.`, and
-  nothing changes. A reading of an unknown chapter changes nothing and is told the same way.
+  nothing changes. A reading of an unknown chapter changes nothing and is told the same way. When the chapter
+  and banner state are recognised but its current part is uncertain, the failed-read line is
+  `{chapter} · {state}: current part not identified. Take another screenshot with all current objectives in view.`
+  (build ruling, 2026-12-20). The reading carries that chapter and state, no current part and all parts unread;
+  previous progress and its screenshot time stay unchanged.
 - **The overview** (owner, 2026-12-19): the Story group's head in Quests says `Story · {fresh} up to date · {stale}
   possibly out of date · {unread} not read yet` (counts of chapters, zero parts left out), and under it, `NoteText`
   `Muted`: `To update a chapter, open it in the game's story screen and take a screenshot.`; a chapter's details list
@@ -1569,15 +1573,24 @@ the game wrote and updates that chapter. It never shows a story state as certain
 - **Answers, goal rows and Plan** (owner, 2026-12-19): a story part counts as met or done only when done (read or
   implied); a part possibly out of date or unknown is never counted done, and its row or tile carries its line above.
   The Kappa and Lightkeeper counts follow.
-- **The reader's seam** *(build ruling, until the owner's samples)*: the menu screenshot pipeline (DESIGN.md §2) hands
-  a picture to a story reader (`StoryChapterReader`, beside `TasksReader`) that returns the chapter it shows and each
-  part's state, or nothing. Until samples define the screen, no reader is registered; a developer script's `story read
-  <chapter> done <n>… [active <n>] [unread <n>]` and `story fail` hand a made-up reading to the same consumer, so the
-  state, freshness, notices, Undo and answers are built and replayed before the reader exists. Matching a chapter's
-  name and its parts to the corrections file's chapters and steps is the reader's, with its picture.
+- **The reader's seam**: `StoryChapterReader` implements `IStoryChapterReader` beside `TasksReader`, registered with
+  the current catalogue when English Windows OCR is available. The menu pipeline checks TASKS, the CHAPTER banner
+  label and Main objectives before the desk; the highlighted STORY sub-tab need not be recognised. A picture without
+  these three labels continues through the existing readers; a recognised chapter never reaches the desk
+  or stash, including when its reading fails. Its output names a catalogue chapter and its parts in catalogue order;
+  the pipeline supplies the screenshot time. It also exposes the recognised state, visible part numbers and box states
+  for local checks, without retaining objective text. ACTIVE is the only supported banner state evidenced so far;
+  other words fail honestly. The current-objective rows may identify several parts at once. Only strict completion
+  prerequisites infer done parts; numbering alone cannot settle parallel steps. Word-hash fingerprints match the
+  objective rows under DESIGN.md §3's threshold and uniqueness rule, with typed facts as a second signal. Missing
+  matching evidence, ties or an unread required box carry chapter and state as a partial reading through the failed-read
+  notice and preserve the previous record and time. No flavour text or picture is kept.
+  The developer script's `story read <chapter> done <n>… [active <n>] [unread <n>]` and `story fail` still exercise the
+  same state, freshness, notices, Undo and answers. Local fixture checks consume `ocr-dump` JSON; real ticked boxes and
+  other banner states still need samples.
 - Story parts keep their names and numbering as §3 has them.
 
-**As built, the story's state** *(build rulings, 2026-12-19; slice E1, the reader still a seam)*:
+**As built, the story's state** *(build rulings, 2026-12-19; reader added in slice E2)*:
 - *Kept*: `story.<mode>` is a setting in shturmap.db, per chapter the screenshot's time (UTC) and each part's state by
   its step's id, with the record before it for Undo. A reading's part n is the chapter's n-th step; parts it lacks are
   unread. A part kept from the record before (unread now) is dated by the new reading: a chapter has one time.
@@ -1595,9 +1608,9 @@ the game wrote and updates that chapter. It never shows a story state as certain
   word, else the line, else `Possibly out of date`. A tile shows `POSSIBLY OUT OF DATE` behind its dotted rule over the
   part's word or the line. The details' state line is the part's word or, fresh or not read, the chapter's line; a
   chapter possibly out of date has its block alone. A chapter's parts each say their word under their chip.
-- *The notice*: one sentence per part that couldn't be read, on its second line. A story chapter screen goes to the
-  story reader after the Tasks check and before the stash marks; a picture it reads goes to no other reader. Its seam is
-  `IStoryChapterReader` in `StoryChapterReader.cs` (C#'s name for an interface).
+- *The notice*: one sentence per part that couldn't be read, on its second line. A recognised story chapter goes to
+  the story reader before the desk and Tasks check; its task-item grids go to no other reader, even on a failed reading.
+  An OPERATIONAL table continues to `TasksReader`. The seam is `IStoryChapterReader` in `StoryChapterReader.cs`.
 - *Not settled here*: the Kappa and Lightkeeper counts keep §3's honest rule (a story part not done stays out of both),
   so a part read as done joins a count; whether an unknown part should count as not done instead is the owner's.
 

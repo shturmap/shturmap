@@ -106,6 +106,10 @@ public static class QuestCorrections
             Ids(objective["items"]);
             Ids(objective["maps"]);
             Ids(objective["zones"]);
+            Ids(objective["wordHashes"]);
+            if (objective["wordHashes"] is JsonArray hashes && hashes.Any(h =>
+                h!.GetValue<string>() is not { Length: 8 } hash || hash.Any(c => c is not (>= '0' and <= '9' or >= 'a' and <= 'f'))))
+                throw new JsonException("Invalid story objective fingerprint.");
             if (objective["place"] is JsonObject place && (place["map"]?.GetValue<string>() is null || place["zone"]?.GetValue<string>() is null
                 || place["center"] is { } center && (center is not JsonArray { Count: 3 } xyz || xyz.Any(c => c is null))))
                 throw new JsonException("Invalid place.");
@@ -256,7 +260,8 @@ public static class QuestCorrections
             o["items"] is JsonArray items ? Strings(items) : null, null, null, null, o["foundInRaid"]?.GetValue<bool>() == true,
             Condition: o["kind"]?.GetValue<string>(),
             ConditionFacts: o["target"] is null && o["value"] is null ? null : new ApiConditionFacts(o["target"]?.GetValue<string>(),
-                o["value"]?.GetValue<double>(), o["above"]?.GetValue<bool>() == true, o["states"] is JsonArray states ? Strings(states) : []));
+                o["value"]?.GetValue<double>(), o["above"]?.GetValue<bool>() == true, o["states"] is JsonArray states ? Strings(states) : []),
+            WordHashes: o["wordHashes"] is JsonArray hashes ? Strings(hashes) : []);
     }
 
     private static string[] States(string state) => state switch

@@ -12,7 +12,8 @@ internal sealed record SptFile(string? Path, string Commit, string Hash, DateTim
 /// <summary>An objective of a story step: one of the step's conditions for finishing, typed by Shturmap's words for
 /// objectives where one fits, else <c>condition</c> with SPT's condition type as its kind. Ids, numbers and yes or no
 /// only. Maps are the condition's own; Location is its step's map, where the step names one. Text is the condition's
-/// English words, held in memory only to match the wiki's lines (<see cref="QuestRunStory.TextMatches"/>), never written.
+/// English words, held in memory to match the wiki's lines (<see cref="QuestRunStory.TextMatches"/>) and fingerprint
+/// the objective for the picture reader, never written as readable objective text.
 /// A condition the app words itself carries its facts: Target (a quest, a trader, a skill's key or a hideout area's
 /// number), Value (the level or standing), Above (more than Value, not at least) and States (a quest's accepted states).</summary>
 internal sealed record SptObjective(string Id, string Kind, string Type, int? Count, IReadOnlyList<string> Items, bool FoundInRaid,
@@ -33,7 +34,7 @@ internal sealed record SptStory(IReadOnlyList<SptQuest> Chapters, IReadOnlyDicti
 /// asked for from GitHub's raw host, and from its LFS media host where the raw host answers with an LFS pointer; it is
 /// kept per commit in the shared cache and asked for only while none with the pinned SHA-256 is there. Ids, numbers and
 /// yes or no are read from it, and a short English name; of its texts only the English objective texts, to match the
-/// wiki's lines in memory, never written to a file (DESIGN.md §3).
+/// wiki's lines and produce word hashes in memory, never written as readable objective text (DESIGN.md §3).
 /// </summary>
 internal static partial class QuestRunSpt
 {

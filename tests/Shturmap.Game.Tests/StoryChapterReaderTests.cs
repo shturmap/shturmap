@@ -1,0 +1,215 @@
+using System.Text.Json;
+using Shturmap.Core.Quests;
+using Shturmap.Game.Screenshots;
+
+namespace Shturmap.Game.Tests;
+
+public sealed class StoryChapterReaderTests
+{
+    private static readonly DateTimeOffset At = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+    internal static PictureOcrLine Line(string text, double x, double y, double w = 500, double h = 24) => new(text, x, y, w, h);
+    internal static List<PictureOcrLine> Lines(string state = "ACTIVE") =>
+    [
+        Line("TASKS", 1510, 24, 90), Line("STORY", 80, 80, 100), Line("CHAPTER", 230, 194, 110),
+        Line("Test Journey", 230, 226, 300, 40), Line(state, 1560, 220, 95), Line("Main objectives", 210, 495, 180),
+        Line("Locate the copper antenna on Test Coast", 297, 535),
+    ];
+
+    private static StoryChapterCandidate Chapter(params StoryPartCandidate[] parts) => new("test-chapter", "Test Journey", parts);
+    private static StoryPartCandidate Part(string id, string text, params string[] needs) =>
+        new(id, [new StoryObjectiveCandidate("test-objective-" + id, "visit", text, [], [], false)], needs);
+    private static StoryChapterReading Read(List<PictureOcrLine> lines, params StoryPartCandidate[] parts) =>
+        StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(parts)], _ => false, At)!;
+
+    [Fact]
+    public void Ocr_dump_json_round_trips_original_image_dimensions_and_line_and_word_boxes()
+    {
+        var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+        var picture = new PictureOcr(2560, 1440, [Line("Test antenna", 297, 535) with
+        {
+            Words = [new PictureOcrWord("Test", 297, 535, 45, 24), new PictureOcrWord("antenna", 350, 535, 90, 24)],
+        }]);
+        var json = JsonSerializer.Serialize(picture, options);
+        var copy = JsonSerializer.Deserialize<PictureOcr>(json, options)!;
+        Assert.Equal((2560, 1440), (copy.Width, copy.Height));
+        var line = Assert.Single(copy.Lines);
+        Assert.Equal(("Test antenna", 297d, 535d, 500d, 24d), (line.Text, line.X, line.Y, line.W, line.H));
+        Assert.Equal(picture.Lines[0].Words, line.Words);
+        Assert.DoesNotContain("bottom", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Recognition_requires_tasks_chapter_label_and_main_objectives_in_their_regions()
+    {
+        Assert.True(StoryScreen.IsStory(Lines(), 2560, 1440));
+        foreach (var heading in new[] { "TASKS", "CHAPTER", "Main objectives" })
+            Assert.False(StoryScreen.IsStory(Lines().Where(l => l.Text != heading).ToList(), 2560, 1440));
+        Assert.True(StoryScreen.IsStory(Lines().Where(l => l.Text != "STORY").ToList(), 2560, 1440));
+        var title = Lines();
+        title[2] = title[2] with { Text = "Chapterhouse" };
+        title[3] = title[3] with { Text = "Another Chapter" };
+        Assert.False(StoryScreen.IsStory(title, 2560, 1440));
+        var lines = Lines();
+        lines[2] = lines[2] with { Y = 900 };
+        Assert.False(StoryScreen.IsStory(lines, 2560, 1440));
+        Assert.False(StoryScreen.IsStory(Lines(), 0, 0));
+    }
+
+    [Fact]
+    public void Operational_table_with_a_story_tab_and_task_item_grids_is_not_story_or_desk()
+    {
+        var lines = Lines().Where(l => l.Text is "TASKS" or "STORY").ToList();
+        var heads = new[] { "Trader", "Type", "Class", "Task", "Location", "Status", "Progress" };
+        lines.AddRange(heads.Select((s, i) => Line(s, 80 + i * 240, 156, 100)));
+        lines.Add(Line("Task items in stash", 1745, 680));
+        Assert.False(StoryScreen.IsStory(lines, 2560, 1440));
+        Assert.Null(StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [], _ => false, At));
+        Assert.Equal(TaskScreen.Table, TaskTable.Read(PictureOcr.TaskWords(lines), 2560, 1440).Screen);
+        Assert.True(StoryScreen.RefuseDesk(lines, 2560, 1440));
+    }
+
+    [Fact]
+    public void A_story_screen_is_refused_by_the_desks_own_layout_check() =>
+        Assert.True(StoryScreen.RefuseDesk(Lines(), 2560, 1440));
+
+    [Fact]
+    public void Recognition_handles_ocr_whitespace_case_and_scaled_image_coordinates()
+    {
+        var lines = Lines().Select(l => l with { Text = l.Text.ToLowerInvariant(), X = l.X / 2, Y = l.Y / 2, W = l.W / 2, H = l.H / 2 }).ToList();
+        lines[5] = lines[5] with { Text = "Mainobjectives" };
+        Assert.True(StoryScreen.IsStory(lines, 1280, 720));
+    }
+
+    [Fact]
+    public void Typed_item_and_map_names_can_match_without_an_objective_description_but_unnamed_conditions_cannot()
+    {
+        var part = new StoryPartCandidate("one", [new StoryObjectiveCandidate("test-antenna", "visit", "", ["Copper antenna"], ["Test Coast"], false)], []);
+        Assert.Equal("test-chapter", Read(Lines(), part).ChapterId);
+        var unknown = new StoryPartCandidate("one", [new StoryObjectiveCandidate("test-variable", "condition", "", [], [], false)], []);
+        Assert.Equal("current part not identified", Read(Lines(), unknown).Failure);
+    }
+
+    [Fact]
+    public void A_unique_objective_matches_the_current_part_and_only_its_chain_implies_states()
+    {
+        var read = Read(Lines(), Part("one", "Locate the brass receiver"),
+            Part("two", "Locate the copper antenna on Test Coast", "one"), Part("three", "Locate the silver dish", "two"),
+            Part("branch", "Locate the iron mast"));
+        Assert.Equal("test-chapter", read.ChapterId);
+        Assert.Equal("ACTIVE", read.State);
+        Assert.Equal(At, read.ReadAt);
+        Assert.Equal(new[] { 2 }, read.CurrentParts);
+        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.Active, StoryPartState.NotStarted, StoryPartState.Unread }, read.Parts);
+        Assert.False(Assert.Single(read.Boxes).Ticked);
+    }
+
+    [Fact]
+    public void A_separately_recognised_count_on_the_objective_row_is_not_an_extra_objective()
+    {
+        var lines = Lines();
+        lines.Add(Line("0/2000", 832, 534, 100, 19));
+        var read = Read(lines, Part("one", "Locate the copper antenna on Test Coast"));
+        Assert.Null(read.Failure);
+        Assert.Single(read.Boxes);
+        Assert.Equal(new[] { 1 }, read.CurrentParts);
+    }
+
+    [Fact]
+    public void Multiple_visible_parts_are_not_forced_into_one_or_marked_done_by_number()
+    {
+        var lines = Lines();
+        lines.Add(Line("Locate the silver dish", 297, 580));
+        var read = Read(lines, Part("one", "Locate the brass receiver"), Part("two", "Locate the copper antenna on Test Coast"),
+            Part("three", "Locate the silver dish"));
+        Assert.Equal(new[] { 2, 3 }, read.CurrentParts);
+        Assert.Equal(new[] { StoryPartState.Unread, StoryPartState.Active, StoryPartState.Active }, read.Parts);
+    }
+
+    [Fact]
+    public void Unknown_titles_states_objectives_boxes_and_ties_fail_without_guessing()
+    {
+        var part = Part("one", "Locate the copper antenna on Test Coast");
+        Assert.Null(Read(Lines("SOMETHING NEW"), part).ChapterId);
+        Assert.Equal("state not recognised", Read(Lines("SOMETHING NEW"), part).Failure);
+        Assert.Equal("current part not identified", Read(Lines(), Part("one", "Locate the iron mast")).Failure);
+        var partial = Read(Lines(), part, part with { Id = "two" });
+        Assert.Equal("test-chapter", partial.ChapterId);
+        Assert.Equal("ACTIVE", partial.State);
+        Assert.Equal("current part not identified", partial.Failure);
+        Assert.Empty(partial.CurrentParts);
+        Assert.All(partial.Parts, p => Assert.Equal(StoryPartState.Unread, p));
+        var lines = Lines();
+        lines[3] = lines[3] with { Text = "Unknown Chapter" };
+        Assert.Null(Read(lines, part).ChapterId);
+        Assert.Equal("current part not identified", StoryChapterReader.Read(new PictureOcr(2560, 1440, Lines()), [Chapter(part)], _ => null, At)!.Failure);
+    }
+
+    [Fact]
+    public void Optional_objectives_do_not_complete_the_current_part_and_flavour_is_never_used()
+    {
+        var lines = Lines();
+        lines.Add(Line("Locate the iron mast", 297, 390));
+        lines.Add(Line("Optional objectives", 210, 700));
+        lines.Add(Line("Locate the iron mast", 297, 745));
+        var read = Read(lines, Part("one", "Locate the copper antenna on Test Coast"), Part("two", "Locate the iron mast"));
+        Assert.Equal(new[] { 1 }, read.CurrentParts);
+        Assert.Equal(2, read.Boxes.Count);
+        Assert.True(read.Boxes[1].Optional);
+    }
+
+    [Fact]
+    public void All_required_boxes_ticked_complete_that_part_without_activating_the_next()
+    {
+        var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, Lines()),
+            [Chapter(Part("one", "Locate the copper antenna on Test Coast"), Part("two", "Locate the silver dish", "one"))], _ => true, At)!;
+        Assert.Equal(new[] { StoryPartState.Done, StoryPartState.Unread }, read.Parts);
+    }
+
+    [Fact]
+    public void Fingerprints_match_without_readable_words_and_ties_or_below_threshold_are_partial()
+    {
+        var objective = new StoryObjectiveCandidate("test-hash", "condition", "", [], [], false)
+        {
+            WordHashes = StoryObjectiveFingerprint.Create("Locate the copper antenna on Test Coast"),
+        };
+        var part = new StoryPartCandidate("one", [objective], []);
+        Assert.Equal(new[] { 1 }, Read(Lines(), part).CurrentParts);
+        Assert.Equal("current part not identified", Read(Lines(), part, part with { Id = "two" }).Failure);
+        var unrelated = objective with { WordHashes = StoryObjectiveFingerprint.Create("Silver dish northern harbour") };
+        Assert.Equal("current part not identified", Read(Lines(), part with { Objectives = [unrelated] }).Failure);
+        // Two shared words out of four are the boundary; a weaker overlap cannot win on facts alone.
+        var boundary = objective with { WordHashes = StoryObjectiveFingerprint.Create("copper antenna") };
+        Assert.Equal(new[] { 1 }, Read(Lines(), part with { Objectives = [boundary] }).CurrentParts);
+        var weak = objective with { Words = "copper antenna Test Coast", WordHashes = StoryObjectiveFingerprint.Create("copper") };
+        Assert.Equal("current part not identified", Read(Lines(), part with { Objectives = [weak] }).Failure);
+        var factual = objective with { Items = ["Copper antenna"] };
+        Assert.Equal(new[] { 2 }, Read(Lines(), part, new StoryPartCandidate("two", [factual], [])).CurrentParts);
+    }
+
+    [Theory]
+    [InlineData(18)]
+    [InlineData(26)]
+    [InlineData(38)]
+    public void Pixel_rule_distinguishes_drawn_empty_and_ticked_boxes_and_rejects_missing_frames(int size)
+    {
+        var pixels = new byte[size * size];
+        Array.Fill(pixels, (byte)18);
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+                if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2)
+                    pixels[y * size + x] = 220;
+        Assert.False(StoryCheckbox.Read(pixels, size, size));
+        for (var x = size / 4; x < size * 3 / 4; x++)
+        {
+            var y = x < size / 2 ? x : size - x;
+            for (var dy = 0; dy < Math.Max(2, size / 8); dy++)
+                pixels[(y + dy) * size + x] = 220;
+        }
+        Assert.True(StoryCheckbox.Read(pixels, size, size));
+        Array.Fill(pixels, (byte)18);
+        Assert.Null(StoryCheckbox.Read(pixels, size, size));
+        Array.Fill(pixels, (byte)220);
+        Assert.Null(StoryCheckbox.Read(pixels, size, size));
+        Assert.Null(StoryCheckbox.Read([], 0, 0));
+    }
+}

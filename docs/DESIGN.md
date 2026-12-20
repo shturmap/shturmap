@@ -923,26 +923,47 @@ extract list's corner of a screenshot (above, 2026-10-05), the item grids of a m
 operational tasks' table (2026-10-19), those grids against the whole catalogue for the stash desk (2026-10-19; its
 reading and view built, step B) and the item grids of an in-raid screenshot that shows an inventory screen, for the
 in-raid glance (2026-10-19; its reading and its plate built the same day), the developer CLI's reading of the
-game's scene files (2026-12-11) and the story chapter screen (2026-12-12; below, its reader pending samples).
+game's scene files (2026-12-11) and the story chapter screen (2026-12-12; below).
 
 **The story chapter screen in a menu screenshot, for story progress** (owner, 2026-12-12 for the reading; its state,
-freshness and workflow 2026-12-19, docs/QUESTVIEW.md §19). **Reader pending samples**: this entry is a draft until the
-owner's sample screenshots of the game's story screen settle what the picture shows; its limits are fixed now. The logs
-don't carry story progress, so the player opens a chapter in the game's story screen and takes a screenshot with the
-game's own key.
+freshness and workflow 2026-12-19, docs/QUESTVIEW.md §19). The screen shows current objectives, sometimes belonging to
+several catalogue parts, rather than a numbered list of all parts. The logs don't carry story progress, so the player
+opens a chapter in the game's story screen and takes a screenshot with the game's own key.
 
 - **Which pictures:** a menu screenshot the watcher reported as new, while the log shows the menus, that the menu
   pipeline (`MenuScreenshotReader`) recognises as the story chapter screen; never a raid screenshot, never one already
-  in the folder. How it is recognised comes with the samples.
-- **How much of it:** the chapter's title and the list of its parts with their marks; nothing else of the picture.
+  in the folder. TASKS in the top tabs, the whole CHAPTER label in the banner and Main objectives below it,
+  each at its screen position, identify it (`StoryScreen`, a pure check over OCR lines and image size). Headings
+  are case-insensitive and allow joined OCR words; a chapter title containing CHAPTER is not its label. STORY is
+  not required: Windows OCR misses the highlighted sub-tab (build ruling, 2026-12-20). This check runs
+  before the desk; a recognised chapter goes only to the story reader, even if its progress cannot be read. The desk's
+  own layout refuses story chapters and Tasks tables too: their task-item grids never open the desk. An OPERATIONAL
+  table still goes to `TasksReader`.
+- **How much of it:** the chapter title matched to catalogue names, the banner state, and the main and optional
+  objective rows and their checkbox regions, in the left pane. No use of the flavour sentence, related items, chapter
+  artwork or the right-hand task-item grids. A pure pixel rule checks a pale frame on four sides, then its inset:
+  at most 2% bright ink is empty, 8–60% is ticked; intermediate ink, a missing frame or a filled region is unread.
+  The threshold is 150/255 in the brightest channel. Only ACTIVE is evidenced by the supplied story samples; any other
+  banner word fails with state not recognised. Real ticked and other-state samples remain unverified.
+- **Matching:** the objective word fingerprints specified in §3 identify visible parts, with typed item, map and
+  trader facts as a second signal. Separate count columns are not objective rows. Equal best fits, missing boxes
+  and unmatched required objectives return the recognised chapter and state with `current part not identified`;
+  all parts stay unread and §19's failed-read notice leaves previous progress and its time unchanged. No flavour
+  sentence supplies a match. Multiple parts can be visible together. Strict completion prerequisites imply earlier
+  parts done; later parts requiring an active part done are not started; an unrelated or unproved state is unread.
+  Numbering alone does not prove a parallel part completed.
 - **What is kept:** the chapter it names, each part's state as read (done, active, not started, or unread) and the
   file's time, per game mode (`story.<mode>`); no pixel and no other word is kept, logged or sent. The study log notes
   counts only.
 - **How:** as the other menu readings: opened for reading, shared, once written to its end; Windows' own text
   recognition, on the PC, nothing sent. Bundled PaddleOCR is not used for it unless the owner decides so.
-- **The player's say** (a proposal, settled with the samples): the menu screenshots' setting ("Read your stash, gear and tasks from menu screenshots, and loot
-  in a raid") covers it, its words gaining the story screen when the reader is built; the README, PRIVACY.md, help and
-  the website say it then.
+- **The player's say:** the menu screenshots' setting ("Read your stash, gear and tasks from menu screenshots, and loot
+  in a raid") covers it. Player-facing settings, README, PRIVACY.md, help and website wording remain to be checked with
+  the completed reader before release.
+- **Developer evidence:** `shturmap-cli ocr-dump <png|folder> [--out <folder>]` writes local JSON lines, word boxes and
+  image dimensions using the same English Windows OCR wrapper. It prints no recognised words, filenames or paths.
+  These dumps and their hand-checked truths stay in git-ignored `tests/fixtures/ocr/story`; they are not app records.
+  The app keeps no picture, flavour text, unmatched words or OCR dump.
 
 What players accept and what they don't (web research of 2026-10-03: a dozen screenshot-position tools, BSG's
 pages and licence, about a dozen Reddit threads). BSG documents the coordinates in screenshot names itself (support
@@ -1290,6 +1311,21 @@ quoting it anywhere new.
   model whose answers of those types were imported; more than two wrong supersede all of that model's answers of the
   type (`judge supersede`, a failed check line for the model and type), and their questions go to the next model
   (owner, 2026-12-18).
+  **Story objective fingerprints** (build ruling, 2026-12-20). The story import adds `wordHashes` to each
+  objective in `data/quest-corrections.json`: a sorted, distinct set of the first eight lower-case hexadecimal
+  characters of SHA-256 of each normalised word's UTF-8 bytes, with no salt. `StoryObjectiveFingerprint` is shared
+  by the import and screenshot reader. Normalisation lower-cases invariantly, splits on anything except letters
+  and digits, drops words of one or two characters, and drops this fixed stop list: the, and, with, from, into, for,
+  that, this, your, hand, over, locate, find, visit, search, ensure, access, get, place, item, items, objective,
+  objectives, optional, unknown. There is no stemming. Missing English objective text produces an empty set.
+  No SPT or game objective text is shipped, only word hashes; flavour text is never fingerprinted. The reader
+  hashes the OCR objective line by the same rule and compares set intersection over union (Jaccard).
+  `MinimumJaccard = 0.5` is required; the highest overlap wins, then common typed factual words break an equal
+  overlap. A best fit still tied is partial, never chosen by order. An older or empty fingerprint may use the
+  existing two-common-factual-word rule; typed facts cannot rescue a nonempty fingerprint below the threshold.
+  The corrections parser accepts older files without the field, validates eight lower-case hex characters per
+  hash and carries the hashes to the reader without giving the objective a readable description. A new offline
+  check run and `quest-run publish` regenerate and publish the field; the developer cache is never an app input.
   **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
   of an objective's place are shown to players, each with its caption and the credit "Picture: {uploader}, Escape from
   Tarkov Wiki · {licence}" linked to the file's page, without " · {licence}" where the record carries none (owner,

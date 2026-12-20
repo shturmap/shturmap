@@ -154,6 +154,9 @@ internal static class DeskLayout
 
     public static DeskLayoutFound Find(IReadOnlyList<DeskWord> words, StashLines lines, StashGray gray, int w, int h, int pitch)
     {
+        // Task-item grids belong to the task screen, including the story chapter's grids; never a stash desk page.
+        if (StoryScreen.RefuseDesk(StoryScreen.Lines(words), w, h))
+            return new DeskLayoutFound(DeskScreen.None, [], [], null, [], 0, []);
         var k = pitch / 84.0;
         var headingWords = new HashSet<DeskWord>();
         var loadout = Headings(words, DeskSlots.Loadout.Select(s => s.Heading), headingWords)

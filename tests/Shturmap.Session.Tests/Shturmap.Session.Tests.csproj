@@ -20,6 +20,7 @@
        \real-2026-10-27\desk and \raid, the play session of 2026-10-28 in \real-2026-10-28\raid-1440, \raid-1080 and \none,
        the stash at its very top of 2026-11-03 in \real-2026-11-03\desk. -->
   <ItemGroup>
+    <None Include="..\fixtures\ocr\story\*.png;..\fixtures\ocr\story\*.json" LinkBase="fixtures\ocr\story" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\fixtures\ocr\desk\*.png;..\fixtures\ocr\desk\*.txt" LinkBase="fixtures\ocr\desk" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\fixtures\ocr\desk\session\*.png;..\fixtures\ocr\desk\session\*.txt" LinkBase="fixtures\ocr\desk\session" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\fixtures\ocr\stash\*.png;..\fixtures\ocr\stash\*.txt" LinkBase="fixtures\ocr\stash" CopyToOutputDirectory="PreserveNewest" />

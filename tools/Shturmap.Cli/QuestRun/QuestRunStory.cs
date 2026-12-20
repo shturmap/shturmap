@@ -3,6 +3,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Shturmap.Cli.Wiki;
 using Shturmap.Cli.WikiMaps;
+using Shturmap.Core.Quests;
 
 namespace Shturmap.Cli.QuestRun;
 
@@ -708,7 +709,11 @@ internal static partial class QuestRunStory
 
         JsonObject ObjectiveEntry(SptQuest step, SptObjective o)
         {
-            var entry = new JsonObject { ["id"] = o.Id, ["type"] = o.Type };
+            var entry = new JsonObject
+            {
+                ["id"] = o.Id, ["type"] = o.Type,
+                ["wordHashes"] = new JsonArray([.. StoryObjectiveFingerprint.Create(o.Text).Select(h => (JsonNode)h)]),
+            };
             if (o.Type == "condition")
                 entry["kind"] = o.Kind;
             // What the app words a condition from (a quest and its states, a trader, a skill or hideout area, a level).

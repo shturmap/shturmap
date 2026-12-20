@@ -16,11 +16,13 @@ and a recommendation. Record the dated choice in DESIGN.md ([precedents](docs/NE
 repository.
 
 Never touch the game process, send input, hook, register global hotkeys or capture the screen (`SafetyTests`). Picture
-reading stays within these six owner decisions (DESIGN.md §2), on the PC with Windows text recognition: the top-right
+reading stays within these seven owner decisions (DESIGN.md §2), on the PC with Windows text recognition: the top-right
 extract list (`ExitListReader`; owner, 2026-10-05); stash grids (`StashReader`; owner, 2026-10-11); the Tasks screen's
 OPERATIONAL table (`TasksReader`; owner, 2026-10-17); a trader's TASKS operational task and list countdowns
 (`TasksReader`; owner, 2026-10-25); stash/gear grids against the whole catalogue for the desk, and raid inventory/LOOT
-for the in-raid glance (`DeskReader`; owner, 2026-10-19 for both). Bundled PaddleOCR (`PaddleReader`; owner, 2026-10-26)
+for the in-raid glance (`DeskReader`; owner, 2026-10-19 for both); the TASKS → STORY chapter screen
+(`StoryChapterReader`; owner, 2026-12-12), for its chapter, state and objective boxes against catalogue parts, before the
+desk; no flavour text or picture kept. Bundled PaddleOCR (`PaddleReader`; owner, 2026-10-26)
 is fallback only for DeskReader label bands and TasksReader countdown bands Windows left unread: never first, never on
 counts, never on the extract list or StashReader's What You Have reading. Follow the narrower limits in DESIGN.md §2.
 Any other picture reading needs a new owner decision. Real screenshots never enter the repository; reader tests draw

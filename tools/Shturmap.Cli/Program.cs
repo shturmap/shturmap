@@ -87,6 +87,9 @@ switch (command)
     case "ocr-compare":
         await Shturmap.Cli.Ocr.OcrSpike.RunAsync(args.Skip(1).ToList());
         break;
+    case "ocr-dump":
+        await Shturmap.Cli.Ocr.OcrDump.RunAsync(args.Skip(1).ToList());
+        break;
 #if DEVTOOLS
     case "study":
         Study(args.ElementAtOrDefault(1));
@@ -165,6 +168,7 @@ switch (command)
                                             and with --plate <w>x<h> laid out as the glance's plate in that room (the app log's);
                                             the data from the cache (--online to ask, --quiet tallies only, --why labels,
                                             --lattice the stash's lines, --audit the DESK line)
+            shturmap-cli ocr-dump <png|folder> [--out <folder>]  write local JSON of Windows OCR lines, words, boxes and image size
             shturmap-cli ocr-compare <png|folder>  the 2026-10-19 spike: the cells' labels read by Windows' recognition (as the reader
                                             reads them, and on its crops enlarged otherwise) and by PaddleOCR's recognition models
                                             (--paddle <onnx> <dict>, built with -p:OcrSpike=true), scored against truth-<picture>.txt

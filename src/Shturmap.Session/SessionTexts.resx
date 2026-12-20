@@ -1536,6 +1536,10 @@
     <value>Part {number} couldn't be read; it keeps its last state.</value>
     <comment>Notice after a story chapter's screenshot was read, on a second line: a part the reading couldn't make out. {number}: its number in the chapter, from 1.</comment>
   </data>
+  <data name="StoryCurrentPartNotIdentified" xml:space="preserve">
+    <value>{chapter} · {state}: current part not identified. Take another screenshot with all current objectives in view.</value>
+    <comment>Failed story progress reading: the chapter and banner state were read, but its current part is uncertain. {chapter}: chapter name. {state}: recognised banner state. Previous progress is unchanged.</comment>
+  </data>
   <data name="StoryReadFailed" xml:space="preserve">
     <value>Couldn't read the story chapter in your screenshot. Take it again with the whole list of parts in view.</value>
     <comment>Notice when a screenshot of the game's story screen couldn't be read, or showed a chapter Shturmap doesn't know; nothing changed.</comment>

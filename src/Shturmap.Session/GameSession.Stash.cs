@@ -173,7 +173,8 @@ public sealed partial class GameSession
             AppLog.Warn("Operational tasks: this Windows has no English text recognition, so the Tasks screen can't be read");
         if (stashReader is null && tasksReader is null)
             return null;
-        var menu = new MenuScreenshotReader(tasksReader, stashReader, deskReader);
+        var storyReader = Shturmap.Game.Screenshots.StoryChapterReader.Create(() => _data is null ? [] : StoryCandidates(_data));
+        var menu = new MenuScreenshotReader(tasksReader, stashReader, deskReader, storyReader);
         _menuReader = (path, candidates, catalogue, at, step, ct) => menu.ReadAsync(path, candidates, catalogue, at, ct, step);
         return _menuReader;
     }
