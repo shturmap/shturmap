@@ -261,7 +261,7 @@ public sealed partial class QuestCard : UserControl, ICard
 
     // ---- x:Bind helpers ----
 
-    public static string? PortraitGlyph(bool story) => story ? "\uE736" : null;
+    public string? PortraitGlyph(bool story) => story ? "\uE736" : null;
 
     public static Visibility ShownIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 
