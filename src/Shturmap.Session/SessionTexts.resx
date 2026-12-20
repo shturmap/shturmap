@@ -1560,4 +1560,6 @@
     <value>{days, plural, one {# day} other {# days}}</value>
     <comment>A story screenshot's age from a day on: 3 days. {days}: whole days.</comment>
   </data>
+  <data name="StoryAsYourGame" xml:space="preserve"><value>As your game shows it</value></data>
+  <data name="StoryUpToDate" xml:space="preserve"><value>Up to date</value></data>
 </root>

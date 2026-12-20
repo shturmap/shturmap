@@ -117,7 +117,7 @@
     <comment>Help: note under the paragraphs: which quests Shturmap knows of.</comment>
   </data>
   <data name="HelpStoryChapters" xml:space="preserve">
-    <value>Story chapters (Falling Skies, Batya, …) are in Quests, under Story. The game's log doesn't record story progress, so Shturmap can't show it.</value>
+    <value>Story chapters (Falling Skies, Batya, …) are in Quests, under Story. Take a screenshot of a chapter in the game's story screen to update its progress. Active parts appear in Plan and in raids, with map marks where a place is known.</value>
     <comment>Help: note under the paragraphs. Falling Skies and Batya are names of the game's story chapters, as the game writes them.</comment>
   </data>
   <data name="HelpKeysHeading" xml:space="preserve">

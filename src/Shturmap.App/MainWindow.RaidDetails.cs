@@ -210,7 +210,10 @@ public sealed partial class MainWindow
             return null;
         var done = s.Quests.TryGetValue(questId, out var status) && status.State == QuestState.Completed;
         var trader = data.TraderName(card.TraderId);
-        var line = done ? ViewTexts.RaidDetailsLineDone(trader: trader) : ViewTexts.RaidDetailsLineActive(trader: trader);
+        var line = data.Tasks.GetValueOrDefault(questId)?.Story is not null ? card.Status
+            : done ? ViewTexts.RaidDetailsLineDone(trader: trader) : ViewTexts.RaidDetailsLineActive(trader: trader);
+        if (card.OwnWords.Length > 0)
+            line += " · " + card.OwnWords;
         var age = s.RaidFix is { } fix ? FixAge.Of(fix.At, DateTime.Now) : (TimeSpan?)null;
         var fresh = age < FreshFix;
         var rows = new List<RaidObjectiveRow>();

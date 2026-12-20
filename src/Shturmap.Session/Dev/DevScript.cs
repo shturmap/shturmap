@@ -89,7 +89,7 @@ public static class DevScript
             + "the made-up one let go, and the notice \"Desk cleared.\" with UNDO), and where the notice, its UNDO "
             + "and settings stand into the app log",
         ["quests"] = "[show] | plan | choose <quest id or name> | card <quest id or name> | search [<text>] | chip active|couldstart|done|kappa "
-            + "| trader [<trader's name or id>] | map <map's name>|all | filters clear "
+            + "| trader [<trader's name or id>] | chapter <chapter id or name> | map <map's name>|all | filters clear "
             + "| scroll top|end|<dip> | details top|end|<dip> | tile <quest id or name> | focus <quest id or name> | web left|right|top|end|<x> <y> | esc "
             + "| pointer on|off | ask needs|opens [<quest id or name>] | ask kappa | ask unlock [<n>] | answer clear | later | done | graph first|goal "
             + "| picture <n>|close | pin <quest id or name> | unpin | plansearch [<text>] | suggestion <n>|item|map|quest|trader|down|up|enter|tab|esc | token clear: "
@@ -132,7 +132,7 @@ public static class DevScript
             + "wiki pictures (drawn here, never the game's) for those quests (active: every quest the log shows active) in place of the corrections file's (docs/QUESTVIEW.md §9, §10), "
             + "their pictures shown, loading, failed, offline with none kept, or mixed (each set's first shown, its second failed, the rest "
             + "loading); off, the corrections file's again",
-        ["story"] = "read <chapter id or name> [done <n>...] [active <n>...] [unread <n>...] | fail | age <days> | undo: a made-up reading of the game's story chapter screen, "
+        ["story"] = "words <chapter> <part> (made-up matched objective words) | read <chapter id or name> [done <n>...] [active <n>...] [unread <n>...] | fail | age <days> | undo: a made-up reading of the game's story chapter screen, "
             + "as a screenshot taken now would give it, handed to the consumer the story reader will feed (docs/QUESTVIEW.md §19): the parts named done, active "
             + "or unread (numbers from 1, or ranges 1-4), the others not started; a chapter the data doesn't have is told as one that couldn't be read; "
             + "fail, a story chapter screen that couldn't be read at all; age, every story reading of the mode that many days older; "
@@ -186,6 +186,7 @@ public static class DevScript
             || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var row) && row >= 1),
         "token" => step.Args.Count == 2 && step.Arg(1).Equals("clear", StringComparison.OrdinalIgnoreCase),
         "story" or "unpin" => step.Args.Count == 1,
+        "chapter" => step.Args.Count >= 2,
         "pin" => step.Args.Count >= 2,
         "chip" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "active" or "couldstart" or "done" or "kappa",
         "map" => step.Args.Count >= 2,
@@ -312,6 +313,8 @@ public static class DevScript
                 return new DevStory(DevStoryAct.Undo, "", [], [], [], 0);
             case "age" when step.Args.Count == 2 && double.TryParse(step.Arg(1), NumberStyles.Float, CultureInfo.InvariantCulture, out var days) && days >= 0:
                 return new DevStory(DevStoryAct.Age, "", [], [], [], days);
+            case "words" when step.Args.Count == 3 && int.TryParse(step.Arg(2), NumberStyles.None, CultureInfo.InvariantCulture, out var part) && part > 0:
+                return new DevStory(DevStoryAct.Read, step.Arg(1), [], [part], [], 0) { WithWords = true };
             case "read" when step.Args.Count >= 2:
                 var lists = new Dictionary<string, List<int>> { ["done"] = [], ["active"] = [], ["unread"] = [] };
                 List<int>? into = null;
@@ -654,7 +657,7 @@ public static class DevScript
             }
             if (verb == "quests" && !QuestsReads(step))
             {
-                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, open|close <chapter>, "
+                errors.Add($"line {i + 1}: 'quests' takes show, plan, choose <quest>, card <quest>, search [<text>], chip active|couldstart|done|kappa, trader [<name>], story, chapter <chapter>, open|close <chapter>, "
                     + "map <name>|all, filters clear, scroll top|end|<dip>, details top|end|<dip>, tile <quest>, focus <quest>, web left|right|top|end|<x> <y>, esc, "
                     + "pointer on|off, ask needs|opens [<quest>], ask kappa, ask unlock [<n>], answer clear, later, done, graph first|goal, picture <n>|close, "
                     + "pin <quest>, unpin, plansearch [<text>], suggestion <n>|item|map|quest|trader|down|up|enter|tab|esc or token clear");
@@ -682,7 +685,7 @@ public static class DevScript
             }
             if (verb == "story" && StoryOf(step) is null)
             {
-                errors.Add($"line {i + 1}: 'story' takes read <chapter> [done <n>...] [active <n>...] [unread <n>...], fail, age <days> or undo");
+                errors.Add($"line {i + 1}: 'story' takes words <chapter> <part>, read <chapter> [done <n>...] [active <n>...] [unread <n>...], fail, age <days> or undo");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)
@@ -773,5 +776,8 @@ public enum DevStoryAct
 
 /// <summary>A "story" step: a made-up reading of a chapter (its parts done, active, unread by number from 1), a failed one,
 /// or the readings aged by days.</summary>
-public sealed record DevStory(DevStoryAct Act, string Chapter, IReadOnlyList<int> Done, IReadOnlyList<int> Active, IReadOnlyList<int> Unread, double Days);
+public sealed record DevStory(DevStoryAct Act, string Chapter, IReadOnlyList<int> Done, IReadOnlyList<int> Active, IReadOnlyList<int> Unread, double Days)
+{
+    public bool WithWords { get; init; }
+}
 #endif

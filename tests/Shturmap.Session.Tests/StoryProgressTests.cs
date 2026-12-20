@@ -49,6 +49,71 @@ public class StoryProgressTests
         StoryProgress.View(Data(), record is null ? new Dictionary<string, StoryRecord>() : new Dictionary<string, StoryRecord> { ["ch"] = record },
             log ?? new Dictionary<string, QuestStatus>(), events ?? new Dictionary<string, DateTime>(), raids, now);
 
+    [Theory]
+    [InlineData(0, StoryFreshness.Fresh)]
+    [InlineData(8, StoryFreshness.Stale)]
+    public void Only_read_active_parts_join_active_quests_even_when_stale(int days, StoryFreshness freshness)
+    {
+        var record = Record(("p1", StoryPartState.Done), ("p2", StoryPartState.Active), ("p3", StoryPartState.NotStarted));
+        var view = View(record, Shot.AddDays(days));
+        var quests = StoryProgress.WithActive(Data(), Merged(record), view);
+        Assert.Equal(QuestState.Active, quests["p2"].State);
+        Assert.Equal(ObservationSource.StoryScreenshot, quests["p2"].Source);
+        Assert.False(quests.ContainsKey("p3"));
+        Assert.Equal(freshness, view.Note(Data(), quests, Data().Tasks["p2"])!.Freshness);
+        Assert.Contains("active", view.Note(Data(), quests, Data().Tasks["p2"])!.Part!, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("p2", StoryProgress.WithActive(Data(), new Dictionary<string, QuestStatus>(), StoryView.None).Keys);
+        var log = new Dictionary<string, QuestStatus> { ["p2"] = new("p2", QuestState.Completed, ObservationSource.Log, Shot) };
+        Assert.Equal(QuestState.Completed, StoryProgress.WithActive(Data(), log, view)["p2"].State);
+        log["p2"] = new("p2", QuestState.Failed, ObservationSource.Log, Shot);
+        Assert.Equal(QuestState.Failed, StoryProgress.WithActive(Data(), log, view)["p2"].State);
+        log["p3"] = new("p3", QuestState.Active, ObservationSource.Log, Shot);
+        Assert.Equal(QuestState.Active, StoryProgress.WithActive(Data(), log, StoryView.None)["p3"].State);
+    }
+
+    [Fact]
+    public void Matched_own_words_survive_storage_and_undo_and_supply_the_display_with_a_typed_fallback()
+    {
+        var reading = Reading(StoryPartState.Active) with
+        {
+            ObjectiveWords = new Dictionary<string, string> { ["o-p1"] = "Locate the copper test beacon", ["unknown"] = "Do not keep this" },
+        };
+        var taken = StoryProgress.Take(Data(), reading, null, Shot)!;
+        var settings = new Dictionary<string, string>();
+        StoryBook Book() => new(k => settings.GetValueOrDefault(k), (k, v) => settings[k] = v);
+        var book = Book();
+        book.Take(GameMode.Pve, "ch", taken.Record);
+        var kept = Book().Get(GameMode.Pve, "ch")!;
+        Assert.Equal("Locate the copper test beacon", kept.ObjectiveWords["o-p1"]);
+        Assert.False(kept.ObjectiveWords.ContainsKey("unknown"));
+        var view = View(kept, Shot);
+        Assert.Equal("Long Road · Locate the copper test beacon", view.Name(Data(), Data().Tasks["p1"]));
+        var card = QuestCards.Build(Data(), StoryProgress.WithActive(Data(), Merged(kept), view), "p1", story: view)!;
+        Assert.Equal("Locate the copper test beacon", Assert.Single(card.Objectives).Text);
+        Assert.Equal("Find the thing", Assert.Single(QuestCards.Build(Data(), new Dictionary<string, QuestStatus>(), "p1")!.Objectives).Text);
+        Assert.Equal(SessionTexts.StoryAsYourGame, card.OwnWords);
+        Assert.Equal("Find the thing", Assert.Single(card.Objectives).Typed);
+        var next = StoryProgress.Take(Data(), Reading(StoryPartState.Active), kept, Shot.AddHours(1))!;
+        book.Take(GameMode.Pve, "ch", next.Record);
+        Assert.True(book.Undo(GameMode.Pve, "ch", next.Record.ShotAt));
+        Assert.Equal(kept.ObjectiveWords["o-p1"], book.Get(GameMode.Pve, "ch")!.ObjectiveWords["o-p1"]);
+    }
+
+    [Fact]
+    public void A_chapter_chip_filters_to_its_chapter_and_parts_and_a_trader_clears_it()
+    {
+        var filter = QuestFilter.None.WithChapter("ch");
+        var list = QuestList.Build(Data(), null, new Dictionary<string, QuestStatus>(), filter, new HashSet<string> { "ch" });
+        Assert.Equal(new[] { "ch", "p1", "p2", "p3" }, list.Groups.Single().Rows.Select(r => r.QuestId));
+        Assert.Null(filter.WithTrader(Bosun).Chapter);
+        Assert.Null(filter.Cleared().Chapter);
+        Assert.Null(filter.WithChapter("ch").Chapter);
+        Assert.Null(QuestList.ReconcileFilter(filter with { Chapter = "gone" }, Data()).Chapter);
+        var chip = Assert.Single(View(Record(("p2", StoryPartState.Active)), Shot).Chips(Data(), new Dictionary<string, QuestStatus>()));
+        Assert.True(chip.Active);
+        Assert.Equal(StoryFreshness.Fresh, chip.Freshness);
+    }
+
     [Fact]
     public void A_partial_reading_keeps_the_previous_record_and_its_freshness()
     {
@@ -201,7 +266,7 @@ public class StoryProgressTests
         // A part read as done is done; one read active says so, without the line again; one unread says nothing.
         Assert.Equal(QuestMark.Done, rows["p1"].Mark);
         Assert.Equal(["Done"], rows["p1"].Notes);
-        Assert.Equal(QuestMark.Story, rows["p2"].Mark);
+        Assert.Equal(QuestMark.Active, rows["p2"].Mark);
         Assert.Equal(["Active"], rows["p2"].Notes);
         Assert.Empty(rows["p3"].Notes);
         Assert.Equal("Active", QuestList.StateWord(rows["p2"]));

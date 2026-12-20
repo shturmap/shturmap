@@ -109,6 +109,11 @@ id Shturmap showed after sending (8 letters and digits). Leave a contact if you 
 
 What stays on your PC
 ---------------------
+Story chapter screenshots are read on your PC with Windows text recognition. The local database keeps the chapter,
+each part's state, the screenshot's time and the objective words that matched an identified part, separately for each
+game mode, with the previous reading for Undo. These words let the app use the wording your game shows. No picture,
+flavour text or unmatched words are kept; matched objective words are never logged or sent, including in reports.
+
 Everything Shturmap keeps on your PC (settings, quest history, the items it saw in your screenshots and logs, logs,
 reports waiting to be sent, crash records and the download cache) is in %LOCALAPPDATA%\Shturmap. The items it saw are
 in "stash.json" there, as item ids with a count and a date: no names, no pictures. "Not any more" on an item's card

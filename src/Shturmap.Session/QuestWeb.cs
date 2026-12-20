@@ -88,6 +88,7 @@ public static class QuestWeb
     {
         if (!data.Tasks.ContainsKey(chosen))
             return null;
+        quests = StoryProgress.WithActive(data, quests, story ?? StoryView.None);
         var depth = new Dictionary<string, int>(StringComparer.Ordinal) { [chosen] = 0 };
 
         // What it needs: breadth first, so each quest stands at its shortest distance back; the visited ids end cycles and
@@ -125,7 +126,7 @@ public static class QuestWeb
         }
 
         QuestWebTile Tile(QuestRow row) => new(row, depth[row.QuestId],
-            (data.Tasks[row.QuestId].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r, data.Tasks[row.QuestId])).ToList(),
+            (data.Tasks[row.QuestId].TaskRequirements ?? []).Select(r => QuestList.Need(data, quests, r, data.Tasks[row.QuestId], story)).ToList(),
             QuestList.ByLevel(data, leads[row.QuestId].Select(id => QuestList.Row(data, quests, data.Tasks[id], story)))
                 .Select(r => new QuestLink(r.QuestId, r.Name, r.Kind, r.Mark)).ToList());
 

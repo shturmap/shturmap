@@ -84,7 +84,7 @@ public sealed partial class MainWindow
                 break;
             case "trader":
                 if (arg.Length == 0)
-                    SetQuestFilter(_questFilter with { Trader = null });
+                    SetQuestFilter(_questFilter with { Trader = null, Chapter = null });
                 else if (TraderNamed(data, arg) is { } trader)
                     SetQuestFilter(_questFilter.WithTrader(trader.Id));
                 else
@@ -95,6 +95,11 @@ public sealed partial class MainWindow
                 if (!QuestStoryButton.IsLoaded || QuestStoryButton.Visibility != Visibility.Visible)
                     return "quests story: no Story button (the data holds no story quests)";
                 OnQuestStoryClick(QuestStoryButton, new RoutedEventArgs());
+                break;
+            case "chapter":
+                if (quest is null || data.Tasks[quest].Story is not { Chapter: null })
+                    return "quests chapter: no such chapter";
+                SelectStoryChapter(quest);
                 break;
             case "open" or "close":
                 // A story chapter opened or closed, as Right and Left on its row do (docs/QUESTVIEW.md §3).

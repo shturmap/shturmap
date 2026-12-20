@@ -37,6 +37,8 @@
               <controls:KindGlyph Kind="{x:Bind View.Kind}" Brush="{StaticResource AmberBrush}" Margin="0,3,0,0" />
               <TextBlock Grid.Column="1" Text="{x:Bind View.Name}" Style="{StaticResource TitleText}" />
             </Grid>
+            <TextBlock Text="{x:Bind View.OwnWords}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
+                       Visibility="{x:Bind controls:QuestCard.ShownIf(View.OwnWords)}" />
             <TextBlock Text="{x:Bind View.Facts}" Style="{StaticResource NoteText}" />
             <!-- The accent while the quest is active ("on"), muted for every other state. Not green: green is a PMC
                  extract, on the map and in the rail (one colour, one meaning; the review of 2026-10-04, B2). -->
@@ -94,6 +96,8 @@
                 <StackPanel Grid.Column="1">
                   <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{x:Bind controls:QuestCard.TextBrush(Done)}"
                              controls:Linked.LitBrush="{StaticResource InkBrush}" />
+                  <TextBlock Text="{x:Bind Typed}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(Typed)}" />
                   <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
                              Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
                   <!-- The quest item it stashes, got in the quest and so in no BRING row: the raid card's line, in its

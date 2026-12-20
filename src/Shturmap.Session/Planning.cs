@@ -54,9 +54,9 @@ public static class Planning
     /// <param name="picksByMap">The picks map by map, by <see cref="PickKey"/> (owner, 2026-10-04: picks are kept per
     /// map): where given, each map counts its own picks.</param>
     public static IReadOnlyList<MapPlanView> Suggest(GameData data, IEnumerable<string> activeQuestIds, IReadOnlySet<string>? picks = null,
-        IReadOnlySet<string>? done = null, IReadOnlyDictionary<string, IReadOnlySet<string>>? picksByMap = null) =>
+        IReadOnlySet<string>? done = null, IReadOnlyDictionary<string, IReadOnlySet<string>>? picksByMap = null, StoryView? story = null) =>
         RaidPlanner.Rank(Quests(data, activeQuestIds, done), Maps(data), top: int.MaxValue, picks: picks,
-            picksOn: picksByMap is null ? null : map => picksByMap.GetValueOrDefault(NameOf(data, map))).Select(p => ToView(data, p)).ToList();
+            picksOn: picksByMap is null ? null : map => picksByMap.GetValueOrDefault(NameOf(data, map))).Select(p => ToView(data, p, story)).ToList();
 
     private static string NameOf(GameData data, PlanMap map) => data.Maps.TryGetValue(map.Id, out var m) ? m.NormalizedName : map.Id;
 
@@ -182,11 +182,11 @@ public static class Planning
 
     /// <summary>The plan for one map (whether or not it ranks), e.g. for the bring-list when a raid loads.</summary>
     /// <param name="done">The objectives the player ticked as done: left out, as in <see cref="Suggest"/>.</param>
-    public static MapPlanView? PlanFor(GameData data, IEnumerable<string> activeQuestIds, string normalizedName, IReadOnlySet<string>? done = null)
+    public static MapPlanView? PlanFor(GameData data, IEnumerable<string> activeQuestIds, string normalizedName, IReadOnlySet<string>? done = null, StoryView? story = null)
     {
         var id = data.MapByNormalizedName(normalizedName)?.Id;
         var map = Maps(data).FirstOrDefault(m => id is not null && m.MapIds.Contains(id));
-        return map is null ? null : ToView(data, RaidPlanner.Plan(Quests(data, activeQuestIds, done), map));
+        return map is null ? null : ToView(data, RaidPlanner.Plan(Quests(data, activeQuestIds, done), map), story);
     }
 
     /// <summary>
@@ -201,8 +201,8 @@ public static class Planning
     public static string LengthText(MapPlanView plan) => plan.RaidMinutes > 0 ? SessionTexts.PlanRaidLength(minutes: plan.RaidMinutes) : "";
 
     /// <summary>Active quests whose in-raid work fits any map.</summary>
-    public static IReadOnlyList<PlanQuestView> AnyMap(GameData data, IEnumerable<string> activeQuestIds, IReadOnlySet<string>? done = null) =>
-        RaidPlanner.AnyMap(Quests(data, activeQuestIds, done)).Select(q => QuestView(data, q)).ToList();
+    public static IReadOnlyList<PlanQuestView> AnyMap(GameData data, IEnumerable<string> activeQuestIds, IReadOnlySet<string>? done = null, StoryView? story = null) =>
+        RaidPlanner.AnyMap(Quests(data, activeQuestIds, done)).Select(q => QuestView(data, q, story)).ToList();
 
     private static List<PlanQuest> Quests(GameData data, IEnumerable<string> ids, IReadOnlySet<string>? done = null) =>
         ids.Select(id => data.Tasks.GetValueOrDefault(id)).OfType<ApiTask>().Select(t => Open(ToPlan(t, data), done)).ToList();
@@ -469,12 +469,12 @@ public static class Planning
             })
             .ToList();
 
-    private static MapPlanView ToView(GameData data, MapPlan plan) => new(
+    private static MapPlanView ToView(GameData data, MapPlan plan, StoryView? story = null) => new(
         data.Maps.TryGetValue(plan.Map.Id, out var map) ? map.NormalizedName : plan.Map.Id,
         plan.Map.Name,
-        Rows(data, plan.Finish, plan.Map),
-        Rows(data, plan.Progress, plan.Map, progress: true),
-        plan.Requirements.Select(r => RequirementText(data, r)).ToList(),
+        Rows(data, plan.Finish, plan.Map, story: story),
+        Rows(data, plan.Progress, plan.Map, progress: true, story: story),
+        plan.Requirements.Select(r => RequirementText(data, r, story: story)).ToList(),
         plan.Map.RaidMinutes,
         data.BossesOn(plan.Map.Id).Select(BossText).ToList());
 
@@ -544,15 +544,24 @@ public static class Planning
 
     /// <summary>One section's rows in the plan's order, each with its effort group; a later group's first row starts a
     /// new group (the hairline between groups). PROGRESS rows also carry why they only progress (a note).</summary>
-    public static IReadOnlyList<PlanQuestView> Rows(GameData data, IEnumerable<QuestOnMap> section, PlanMap map, bool progress = false)
+    public static IReadOnlyList<PlanQuestView> Rows(GameData data, IEnumerable<QuestOnMap> section, PlanMap map, bool progress = false, StoryView? story = null)
     {
         var rows = new List<PlanQuestView>();
         foreach (var q in section)
         {
             var group = QuestEffort.Of(q).Group;
-            rows.Add(QuestView(data, q.Quest) with
+            var words = "";
+            if (story is not null && data.Tasks.GetValueOrDefault(q.Quest.Id) is { } task
+                && q.Objectives.Any(o => story.Words(data, task, o.Id) is not null))
+                words = string.Join(" · ", q.Objectives.Select(o =>
+                {
+                    var objective = task.Objectives!.First(x => x.Id == o.Id);
+                    return story.Words(data, task, o.Id) ?? (string.IsNullOrWhiteSpace(objective.Description)
+                        ? QuestCards.Words(data, task, objective) : objective.Description);
+                }));
+            rows.Add(QuestView(data, q.Quest, story) with
             {
-                Synopsis = Synopsis(data, q, map)?.Text ?? "",
+                Synopsis = words.Length > 0 ? words : Synopsis(data, q, map)?.Text ?? "",
                 Group = group,
                 StartsGroup = rows.Count > 0 && rows[^1].Group != group,
                 Note = progress ? ProgressNote(q) : "",
@@ -565,14 +574,19 @@ public static class Planning
     // player knows it by must not change as the quest goes on.
     // A story chapter or step is no trader's, so no trader's count or focus takes it, and a step shows by its chapter's
     // name (docs/QUESTVIEW.md §3).
-    private static PlanQuestView QuestView(GameData data, PlanQuest q) =>
+    private static PlanQuestView QuestView(GameData data, PlanQuest q, StoryView? story = null) =>
         data.Tasks.GetValueOrDefault(q.Id) is { } task
-            ? task.Story is not null ? new(q.Id, QuestList.NameOf(data, q.Id), QuestCards.KindOf(task), null)
+            ? task.Story is not null ? new(q.Id, (story ?? StoryView.None).Name(data, task), QuestCards.KindOf(task), null)
             : new(q.Id, q.Name, QuestCards.KindOf(task), task.Trader)
             : new(q.Id, q.Name, QuestTaxonomy.QuestKind(q.Objectives.Select(o => o.Kind)), null);
 
+    public static string StoryLine(GameData data, string id, StoryView? story, IReadOnlyDictionary<string, QuestStatus>? quests = null) =>
+        data.Tasks.GetValueOrDefault(id) is { Story.Chapter: { } chapter } task && story?.Of(chapter) is { Record: not null } state
+            && (quests is null || story.Note(data, quests, task) is not null)
+            ? string.Join(" · ", new[] { state.Freshness == StoryFreshness.Stale ? SessionTexts.StoryStale : "", state.Line }.Where(s => s.Length > 0)) : "";
+
     /// <param name="sources">The item categories, to name a weapon class (<see cref="WeaponText"/>); may be null.</param>
-    public static RequirementView RequirementText(GameData data, Requirement r, ItemSources? sources = null)
+    public static RequirementView RequirementText(GameData data, Requirement r, ItemSources? sources = null, StoryView? story = null)
     {
         var names = r.Alternatives.Select(data.ItemName).Distinct().ToList();
         var text = r.Kind switch
@@ -583,7 +597,7 @@ public static class Planning
         };
         if (r.Count > 1)
             text = SessionTexts.ItemTimes(count: r.Count.ToString("N0", UiLanguage.Culture), item: text);
-        var quests = string.Join(", ", r.ForQuests.Select(id => QuestList.Named(data, id)));
+        var quests = string.Join(", ", r.ForQuests.Select(id => QuestList.Named(data, id, story)));
         // Says why it is on the list (the study log: gear cards were opened over and over to find out).
         var why = r.Kind == RequirementKind.Key ? SessionTexts.RequirementKeyFor(quests: quests)
             : r.ForQuests.Count == 0 ? Purpose(data, r) : SessionTexts.RequirementFor(purpose: Purpose(data, r), quests: quests);

@@ -23,7 +23,10 @@ public enum StoryFreshness
 
 /// <summary>A story chapter's kept reading (§19, *What is kept*): the screenshot file's time (UTC) and each part's state as
 /// read, by its step's id; a part never read has none.</summary>
-public sealed record StoryRecord(DateTime ShotAt, IReadOnlyDictionary<string, StoryPartState> Parts);
+public sealed record StoryRecord(DateTime ShotAt, IReadOnlyDictionary<string, StoryPartState> Parts)
+{
+    public IReadOnlyDictionary<string, string> ObjectiveWords { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>A chapter's state as the view shows it: how fresh, its reading, how old it is, the raids ended since and
 /// whether the logs show progress it doesn't.</summary>
@@ -64,6 +67,9 @@ public sealed record StoryNote(StoryFreshness Freshness, string Line, string? Pa
     public string? DriftLine => Drift ? SessionTexts.StoryDrift : null;
 }
 
+/// <summary>A chapter filter's name and progress marks.</summary>
+public sealed record StoryChapterChip(string Id, string Name, bool Active, StoryFreshness Freshness, string State);
+
 /// <summary>The story chapters' states for the view (§19), from their readings, the logs and the time.</summary>
 public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> chapters)
 {
@@ -73,6 +79,34 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
     public IReadOnlyDictionary<string, StoryChapterState> Chapters { get; } = chapters;
 
     public StoryChapterState Of(string chapterId) => Chapters.GetValueOrDefault(chapterId) ?? StoryChapterState.NotRead;
+
+    public string? Words(GameData data, ApiTask task, string objectiveId) =>
+        task.Story?.Chapter is not null && QuestFacts.Of(data).ChapterOf.GetValueOrDefault(task.Id) is { } chapter
+            && Of(chapter).Record?.ObjectiveWords.GetValueOrDefault(objectiveId) is { } words && !string.IsNullOrWhiteSpace(words) ? words : null;
+
+    public string Name(GameData data, ApiTask task)
+    {
+        var title = (task.Objectives ?? []).OrderBy(o => o.Optional).Select(o => Words(data, task, o.Id)).FirstOrDefault(w => w is not null);
+        return title is not null && QuestFacts.Of(data).ChapterOf.GetValueOrDefault(task.Id) is { } chapter
+            ? data.Tasks[chapter].Name + " · " + title : QuestList.Label(data, task);
+    }
+
+    public IReadOnlyList<StoryChapterChip> Chips(GameData data, IReadOnlyDictionary<string, QuestStatus> quests) =>
+        QuestFacts.Of(data).Chapters.Select(c =>
+        {
+            var state = Of(c.Key);
+            var active = c.Value.Any(id => quests.GetValueOrDefault(id)?.State == QuestState.Active
+                || (quests.GetValueOrDefault(id) is null or { State: QuestState.NotStarted }
+                    && state.Record?.Parts.GetValueOrDefault(id) == StoryPartState.Active));
+            var word = state.Freshness switch
+            {
+                StoryFreshness.Fresh => SessionTexts.StoryUpToDate,
+                StoryFreshness.Stale => SessionTexts.StoryStale,
+                _ => SessionTexts.StoryNotRead,
+            };
+            return new StoryChapterChip(c.Key, data.Tasks[c.Key].Name, active, state.Freshness,
+                active ? SessionTexts.QuestActive + " · " + word : word);
+        }).ToList();
 
     /// <summary>
     /// What a story quest carries (§19): a chapter its line; a part its chapter's line and its state as read: Done, Active,
@@ -95,7 +129,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
         var stale = chapter.Freshness == StoryFreshness.Stale;
         var age = StoryProgress.AgeText(chapter.Age);
         StoryPartState? read = chapter.Record?.Parts.TryGetValue(task.Id, out var r) == true ? r : null;
-        var part = status?.Source == ObservationSource.StoryScreenshot ? SessionTexts.QuestViewDone : read switch
+        var part = status is { Source: ObservationSource.StoryScreenshot, State: QuestState.Completed } ? SessionTexts.QuestViewDone : read switch
         {
             StoryPartState.Done => SessionTexts.QuestViewDone,
             StoryPartState.Active => stale ? SessionTexts.StoryProbablyActive(age: age) : SessionTexts.QuestActive,
@@ -103,7 +137,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
             _ => null,
         };
         // A part read as done stays done: no block of its own, its chapter's line under the word.
-        var done = status?.Source == ObservationSource.StoryScreenshot || read == StoryPartState.Done;
+        var done = status is { Source: ObservationSource.StoryScreenshot, State: QuestState.Completed } || read == StoryPartState.Done;
         return new StoryNote(done && stale ? StoryFreshness.Fresh : chapter.Freshness, chapter.Line, part, chapter.Drift && !done);
     }
 
@@ -170,7 +204,12 @@ public static class StoryProgress
                 changes = QuestList.List(current.Select(n => SessionTexts.StoryOnPart(number: n)));
         }
         var notice = SessionTexts.StoryReadNotice(chapter: QuestList.NameOf(data, id), changes: changes);
-        return new StoryTaken(id, new StoryRecord(shotAt, parts), notice);
+        var words = new Dictionary<string, string>(before?.ObjectiveWords ?? new Dictionary<string, string>(), StringComparer.Ordinal);
+        foreach (var step in steps)
+            foreach (var objective in data.Tasks[step].Objectives ?? [])
+                if (reading.ObjectiveWords.TryGetValue(objective.Id, out var text) && !string.IsNullOrWhiteSpace(text))
+                    words[objective.Id] = text;
+        return new StoryTaken(id, new StoryRecord(shotAt, parts) { ObjectiveWords = words }, notice);
     }
 
     /// <summary>"parts 1–4 done, part 6 done, part 7 now active", or "nothing new" (§19): runs of parts newly done, then
@@ -229,6 +268,19 @@ public static class StoryProgress
             chapters[id] = new StoryChapterState(stale ? StoryFreshness.Stale : StoryFreshness.Fresh, record, age < TimeSpan.Zero ? TimeSpan.Zero : age, raids, drift);
         }
         return new StoryView(chapters);
+    }
+
+    /// <summary>Screenshot-active parts join the ordinary quest pipeline; log states and inferred completions win.</summary>
+    public static Dictionary<string, QuestStatus> WithActive(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, StoryView story)
+    {
+        var result = quests.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
+        foreach (var chapter in QuestFacts.Of(data).Chapters)
+            if (story.Of(chapter.Key).Record is { } record)
+                foreach (var id in chapter.Value)
+                    if (record.Parts.GetValueOrDefault(id) == StoryPartState.Active
+                        && (result.GetValueOrDefault(id) is null or { State: QuestState.NotStarted }))
+                        result[id] = new QuestStatus(id, QuestState.Active, ObservationSource.StoryScreenshot, record.ShotAt);
+        return result;
     }
 
     /// <summary>The parts read as done, as observations for the quests' states (§19, *Answers, goal rows and Plan*): a part
@@ -330,7 +382,11 @@ public sealed class StoryBook(Func<string, string?> read, Action<string, string>
         foreach (var (step, state) in node["parts"] as JsonObject ?? new JsonObject())
             if (Enum.TryParse<StoryPartState>(state?.GetValue<string>(), ignoreCase: true, out var s))
                 parts[step] = s;
-        return new StoryRecord(DateTime.SpecifyKind(shot, DateTimeKind.Utc), parts);
+        var words = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var (objective, value) in node["words"] as JsonObject ?? new JsonObject())
+            if (value?.GetValue<string>() is { } text && !string.IsNullOrWhiteSpace(text))
+                words[objective] = text;
+        return new StoryRecord(DateTime.SpecifyKind(shot, DateTimeKind.Utc), parts) { ObjectiveWords = words };
     }
 
     private static JsonObject Node(StoryRecord record)
@@ -338,7 +394,10 @@ public sealed class StoryBook(Func<string, string?> read, Action<string, string>
         var parts = new JsonObject();
         foreach (var (step, state) in record.Parts)
             parts[step] = state.ToString();
-        return new JsonObject { ["at"] = record.ShotAt.ToString("o", CultureInfo.InvariantCulture), ["parts"] = parts };
+        var words = new JsonObject();
+        foreach (var (objective, text) in record.ObjectiveWords)
+            words[objective] = text;
+        return new JsonObject { ["words"] = words, ["at"] = record.ShotAt.ToString("o", CultureInfo.InvariantCulture), ["parts"] = parts };
     }
 
     private void Save(GameMode mode)

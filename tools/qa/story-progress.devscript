@@ -19,7 +19,7 @@ quests choose 68e3a35002661eb2d30ce387
 wait 1
 snapshot %TEMP%\shturmap-qa\story-progress\chapter-not-read
 
-# A reading: part 1 active, part 4 done, part 5 unread; its notice with UNDO and the second line (reading); UNDO puts the
+# A reading: part 1 active, part 4 done, part 5 unread; its notice with UNDO (reading); UNDO puts the
 # chapter back as not read (undone).
 story read 68e3a35002661eb2d30ce387 active 1 done 4 unread 5
 wait 1
@@ -95,4 +95,25 @@ snapshot %TEMP%\shturmap-qa\story-progress\overview
 story age 8
 wait 1
 snapshot %TEMP%\shturmap-qa\story-progress\aged
+# Active story work, made-up own words, chapter filters and a placed objective on Woods.
+story words 68cbcdc4c964ab83cc0c928e 1
+quests unpin
+quests plan
+map woods
+wait 9
+snapshot %TEMP%\shturmap-qa\story-progress\plan-story-mark
+quests show
+quests chapter 68cbcdc4c964ab83cc0c928e
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\chapter-chips
+quests choose 68dfa85efdedf14d640a6ee0
+wait 1
+snapshot %TEMP%\shturmap-qa\story-progress\own-words
+quests plan
+load
+steps
+start
+pos -252.8 14.1 -30.2 0
+wait 9
+snapshot %TEMP%\shturmap-qa\story-progress\raid-story
 exit

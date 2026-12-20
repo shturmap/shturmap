@@ -65,7 +65,10 @@ public sealed partial class GameSession
         _logQuests = QuestProgress.Resolve(log, requirements, name);
         _lastQuestLog = log.GroupBy(o => o.QuestId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Max(o => Utc(o.At)), StringComparer.Ordinal);
         var records = _story?.Of(_mode) ?? new Dictionary<string, StoryRecord>();
-        return records.Count == 0 ? _logQuests : QuestProgress.Resolve(log.Concat(StoryProgress.DoneObservations(_mode, records, Zone)), requirements, name);
+        var readDone = StoryProgress.DoneObservations(_mode, records, Zone)
+            .Where(o => _logQuests.GetValueOrDefault(o.QuestId) is null or { State: QuestState.NotStarted });
+        var resolved = records.Count == 0 ? _logQuests : QuestProgress.Resolve(log.Concat(readDone), requirements, name);
+        return _data is null ? resolved : StoryProgress.WithActive(_data, resolved, StoryNow());
     }
 
     // Under the gate (Publish): the chapters' states for the view.
@@ -116,7 +119,7 @@ public sealed partial class GameSession
         AppLog.Info($"Story chapter read from a screenshot ({_mode}): {reading.Parts.Count} parts, " +
                     $"{parts.Count(p => p == StoryPartState.Done)} done, {parts.Count(p => p == StoryPartState.Active)} active, " +
                     $"{reading.Parts.Count(p => p == StoryPartState.Unread)} unread");
-        Study.Game("story.read", ("parts", reading.Parts.Count), ("unread", reading.Parts.Count(p => p == StoryPartState.Unread)));
+        Study.Game("story.read", ("parts", reading.Parts.Count), ("words", taken.Record.ObjectiveWords.Count), ("unread", reading.Parts.Count(p => p == StoryPartState.Unread)));
         RecomputeQuests();
         Say(taken.Notice, StoryUndoSeconds, storyUndo: new StoryUndoOffer(_storyUndo.Id));
     }
@@ -150,7 +153,7 @@ public sealed partial class GameSession
     /// Developer view: a made-up reading of the story chapter <paramref name="chapterId"/> as a screenshot taken now would
     /// give it (a script's "story read"; §19's seam): the parts named done, active or unread, the others not started.
     /// </summary>
-    public Task DevReadStoryAsync(string chapterId, IReadOnlyCollection<int> done, IReadOnlyCollection<int> active, IReadOnlyCollection<int> unread)
+    public Task DevReadStoryAsync(string chapterId, IReadOnlyCollection<int> done, IReadOnlyCollection<int> active, IReadOnlyCollection<int> unread, bool withWords = false)
     {
         var steps = _data is null ? 0 : QuestFacts.Of(_data).Chapters.GetValueOrDefault(chapterId)?.Count ?? 0;
         var parts = Enumerable.Range(1, Math.Max(steps, done.Concat(active).Concat(unread).DefaultIfEmpty(0).Max()))
@@ -158,7 +161,12 @@ public sealed partial class GameSession
                 : unread.Contains(n) ? StoryPartState.Unread : StoryPartState.NotStarted)
             .ToList();
         AppLog.Info($"Developer view: a story chapter's reading of {parts.Count} parts, as a screenshot taken now would give it");
-        return TakeStoryAsync(new StoryChapterReading(chapterId, parts), Clock());
+        var words = new Dictionary<string, string>(StringComparer.Ordinal);
+        if (withWords && _data is not null && QuestFacts.Of(_data).Chapters.GetValueOrDefault(chapterId) is { } ids)
+            foreach (var number in active.Where(n => n >= 1 && n <= ids.Count))
+                foreach (var objective in _data.Tasks[ids[number - 1]].Objectives ?? [])
+                    words[objective.Id] = "Locate the copper test beacon";
+        return TakeStoryAsync(new StoryChapterReading(chapterId, parts) { ObjectiveWords = words }, Clock());
     }
 
     /// <summary>Developer view: a story chapter screen that couldn't be read (a script's "story fail").</summary>

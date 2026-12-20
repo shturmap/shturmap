@@ -1100,6 +1100,7 @@
             </StackPanel>
           </Button>
           </StackPanel>
+          <controls:WrapRow x:Name="QuestChapterChips" HorizontalSpacing="6" VerticalSpacing="6" Visibility="Collapsed" />
           <!-- The map menu for planning a raid (docs/QUESTVIEW.md §3): All maps and every map an objective names. -->
           <Grid ColumnSpacing="10">
             <Grid.ColumnDefinitions>
@@ -1562,6 +1563,8 @@
                                       <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
                                       <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" Style="{StaticResource NoteText}"
                                                  MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
+                                      <TextBlock Text="{x:Bind local:Caps.Of(Note)}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource StatusText}"
+                                                 FontSize="10.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
                                     </StackPanel>
                                     <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
                                     <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
@@ -1822,7 +1825,10 @@
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
                       <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
-                      <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextWrapping="Wrap" />
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Note}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource NoteText}" TextWrapping="Wrap" />
+                      </StackPanel>
                       <controls:KeepToggle Grid.Column="2" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
                       <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
                     </Grid>

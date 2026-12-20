@@ -186,7 +186,7 @@ public sealed partial class MainWindow
                 words.Foreground = Resource(brush);
             return words;
         }
-        var chosen = _questChosen is { } quest ? Session.QuestList.NameOf(data, quest) : "";
+        var chosen = _questChosen is { } quest ? Session.QuestList.NameOf(data, quest, _snapshot?.Story) : "";
         if (graph.Straight)
         {
             QuestMiddleHead.Children.Add(Words(Caps.Of(ViewTexts.QuestsNoGraphEyebrow), "EyebrowText"));

@@ -2,12 +2,10 @@
 
 Story progress from screenshots (owner, 2026-12-19; docs/QUESTVIEW.md §19): the player opens a chapter in the game's
 story screen and takes a screenshot; Shturmap reads it and updates that chapter, and never shows a story state as certain
-that it can't vouch for. Slice E1 builds everything but the reader: the chapters' records and UNDO, their freshness (a
-raid, a story-related log event, 7 days), drift, the lines on the Story group's rows, the details' head, answers and
-tiles, the notices, the Story group's overview, and the counts taking a part as done only when done. Until the owner's
-sample screenshots define the screen no reader is registered; the script's `story read <chapter> done <n>… [active <n>]
-[unread <n>]`, `story fail`, `story age <days>` and `story undo` hand made-up readings to the same consumer (DESIGN.md §8,
-`--dev-script`).
+that it can't vouch for. The replay exercises the chapter records and Undo, freshness (a raid, a story-related log event, 7 days), drift,
+rows, details, answers, tiles and notices, plus active work and local wording. The script's synthetic readings use the
+same consumer as StoryChapterReader; no real screenshots enter this replay. `story read <chapter> done <n>… [active <n>]
+[unread <n>]`, `story fail`, `story age <days>` and `story undo` exercise the original progress flow.
 
 `story-progress.devscript` replays it on the fake game: the chapters and their steps are the corrections file's, named by
 their ids; the readings are made up, and the quests' states come through the fake game's log. The model's rules are held
@@ -32,7 +30,7 @@ The texts are English only while German is paused.
 
 ## The stills
 
-Every still: QUESTS up with the Story button held, STORY alone in the list; no layout file reports a problem, a sideways
+The original stills: QUESTS up with the Story button held, STORY alone in the list; no layout file reports a problem, a sideways
 scroller included; the app log has no WARN or ERROR line.
 
 - `never-read`: the head "STORY · 10 NOT READ YET" (the corrections file's chapters), under it in Muted "To update a
@@ -40,8 +38,7 @@ scroller included; the app log has no WARN or ERROR line.
   under its name, no state mark.
 - `chapter-not-read`: The Labyrinth chosen; its details' state line "Not read yet", its parts' chips with no word under
   them.
-- `reading`: the notice "The Labyrinth: part 4 done, part 1 now active" and on its second line "Part 5 couldn't be read;
-  it keeps its last state.", with UNDO; the head "STORY · 1 UP TO DATE · 9 NOT READ YET"; the chapter's row and details
+- `reading`: the notice "The Labyrinth: part 4 done, part 1 now active" with UNDO; part 5 keeps its previous state without an off-screen failure notice; the head "STORY · 1 UP TO DATE · 9 NOT READ YET"; the chapter's row and details
   "From your screenshot · 0 s" (seconds); under the parts' chips Active, Not started, Not started, Done (part 4's chip
   with the check).
 - `undone`: no notice; The Labyrinth not read yet again, the head back to 10 NOT READ YET.
@@ -71,3 +68,23 @@ scroller included; the app log has no WARN or ERROR line.
 - `aged`: eight days on: "STORY · 2 POSSIBLY OUT OF DATE · 8 NOT READ YET", the lines "From your screenshot · 8 days".
 
 At 900x560 the same, the details under the web; the overview's head and the how-to wrap, nothing cut.
+
+## Active parts and local wording (2026-12-20)
+
+The last four stills extend the replay to active story work. `story words <chapter> <part>` injects a reading with
+fixed made-up matched objective lines; it accepts no screenshot text. `quests chapter <chapter>` uses the chapter chip's
+click handler. The placed example is Falling Skies part 1 on Woods; Batya part 1 currently has no supplied place.
+
+- `plan-story-mark`: Plan lists and counts the active part on Woods; its place has a map mark. Its title includes the
+  made-up copper beacon wording. Its state line retains the screenshot age.
+- `chapter-chips`: all chapters have named chips with status marks under Story; Falling Skies is selected and only that
+  chapter's rows remain. At both window sizes the chips wrap and the fixed rail can scroll vertically when necessary.
+  Tab reaches each chip; Space or Enter filters it. A trader portrait clears the chapter choice.
+- `own-words`: the pinned part's title and objective use the made-up reading, with the small provenance note. Typed
+  wording remains the fallback for objectives absent from a reading. Hover its row to check the same preview title.
+- `raid-story`: the Woods plane objective becomes Nearest at the scripted position, the strip offers its part and the
+  raid details show the made-up wording with screenshot provenance. No click is needed to open it.
+
+Build Debug and Release, run the solution tests, then replay at 1600x900 and 900x560 with separate data folders as above.
+Check that logs contain no made-up objective sentence; story diagnostics contain counts only. Tests use synthetic ids
+and 2026-01-01. Windows build, tests, snapshots and independent UI QA must be run by the conductor.

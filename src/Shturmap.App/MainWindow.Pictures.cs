@@ -107,7 +107,7 @@ public sealed partial class MainWindow
         // Opened, they start in all pictures, one large's start the thumbnail clicked.
         var k = start is null ? (int?)null : frames.Frames.FirstOrDefault(f => f.Picture.File == start.File)?.Number ?? 1;
         var board = PicturesBoard(open.Place);
-        board.Show(quest, Session.QuestList.NameOf(data, quest), frames, Maps, PicturesBack(open.Place, data), QuestsMotion,
+        board.Show(quest, Session.QuestList.NameOf(data, quest, s.Story), frames, Maps, PicturesBack(open.Place, data), QuestsMotion,
             sets.SelectMany(set => set.Pictures).DistinctBy(p => p.File, StringComparer.OrdinalIgnoreCase).Count(), k);
         board.Visibility = Visibility.Visible;
         HideUnderPictures(open.Place != PicturesPlace.Quests);

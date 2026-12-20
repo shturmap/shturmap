@@ -18,6 +18,8 @@ namespace Shturmap.Session;
 public sealed record CardObjective(string QuestId, string ObjectiveId, ObjectiveKind Kind, string Text, string Where, string? ItemId, string Live,
     bool Done = false, string Ticked = "", bool Tickable = false, string Handover = "")
 {
+    public string Typed { get; init; } = "";
+
     public IReadOnlyList<string> QuestIds => [QuestId];
 
     /// <summary>The item whose icon pictures <see cref="ItemId"/>: a gun's default preset, else the item itself
@@ -91,6 +93,8 @@ public sealed record QuestCardView(
     string UnlocksMore,
     string? WikiLink)
 {
+    public string OwnWords { get; init; } = "";
+
     public IReadOnlyList<string> QuestIds => [QuestId];
 
     /// <summary>The player's notes on the quest in this mode, newest first (<see cref="QuestNotes"/>; owner, 2026-10-15);
@@ -110,12 +114,15 @@ public static partial class QuestCards
     /// card carries its quest's, newest first.</param>
     public static QuestCardView? Build(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, string questId,
         Func<string, string?>? live = null, ItemSources? sources = null, IReadOnlyDictionary<string, DateOnly>? ticks = null,
-        IReadOnlyDictionary<string, IReadOnlyList<QuestNote>>? notes = null)
+        IReadOnlyDictionary<string, IReadOnlyList<QuestNote>>? notes = null, StoryView? story = null)
     {
         if (!data.Tasks.TryGetValue(questId, out var task))
             return null;
         var status = quests.GetValueOrDefault(questId);
-        var objectives = task.Objectives ?? [];
+        story ??= StoryView.None;
+        var progress = story.Note(data, quests, task);
+        var ownWords = (task.Objectives ?? []).Any(o => story.Words(data, task, o.Id) is not null);
+        var objectives = (task.Objectives ?? []).Select(o => story.Words(data, task, o.Id) is { } text ? o with { Description = text } : o).ToList();
 
         var facts = new List<string> { data.TraderName(task.Trader) };
         if (task.MinPlayerLevel is > 1 and var level)
@@ -128,34 +135,41 @@ public static partial class QuestCards
         var unlocks = data.Tasks.Values
             .Where(t => t.TaskRequirements?.Any(r => r.Task == questId) == true)
             .OrderBy(t => t.Name, StringComparer.Create(UiLanguage.Culture, ignoreCase: false))
-            .Select(t => Reference(data, t))
+            .Select(t => Reference(data, t, story))
             .ToList();
 
         return new QuestCardView(
             task.Id,
-            NameOf(data, task),
+            task.Story is not null ? story.Name(data, task) : task.Name,
             KindOf(task),
             task.Trader,
             string.Join(" · ", facts.Where(f => f.Length > 0)),
-            StatusText(status),
+            progress is null ? StatusText(status) : string.Join(" · ", new[] { progress.Part, progress.Stale ? SessionTexts.StoryStale : null, progress.Line }.OfType<string>()),
             status?.State ?? QuestState.NotStarted,
             // A hand-over of what another objective gets is that objective's mark, not a row of its own; a condition the
             // game keeps out of sight has none.
             objectives.Where(o => !Handovers.Folds(task, o.Id) && !OutOfSight(o))
-                .Select(o => Objective(data, task, o, live?.Invoke(o.Id) ?? "", status?.State == QuestState.Active, ticks, sources)).ToList(),
+                .Select(o =>
+                {
+                    var row = Objective(data, task, o, live?.Invoke(o.Id) ?? "", status?.State == QuestState.Active, ticks, sources);
+                    if (story.Words(data, task, o.Id) is not null && task.Objectives!.First(x => x.Id == o.Id) is { } typed)
+                    {
+                        var fallback = Objective(data, task, typed, "", false, ticks, sources).Text;
+                        row = row with { Typed = fallback == row.Text ? "" : fallback };
+                    }
+                    return row;
+                }).ToList(),
             Needs(data, task, sources, quests, ticks),
             unlocks.Take(ShownUnlocks).ToList(),
             unlocks.Count > ShownUnlocks ? SessionTexts.QuestUnlocksMore(count: unlocks.Count - ShownUnlocks) : "",
             task.WikiLink)
         {
             Notes = notes?.GetValueOrDefault(questId) ?? [],
+            OwnWords = ownWords ? SessionTexts.StoryAsYourGame : "",
         };
     }
 
-    internal static CardQuest Reference(GameData data, ApiTask task) => new(task.Id, NameOf(data, task), KindOf(task), task.Trader);
-
-    // A story step by the name it shows wherever it shows, "{chapter} · part {number}" (docs/QUESTVIEW.md §3).
-    private static string NameOf(GameData data, ApiTask task) => task.Story is not null ? QuestList.NameOf(data, task.Id) : task.Name;
+    internal static CardQuest Reference(GameData data, ApiTask task, StoryView? story = null) => new(task.Id, task.Story is null ? task.Name : (story ?? StoryView.None).Name(data, task), KindOf(task), task.Trader);
 
     internal static ObjectiveKind KindOf(ApiTask task) =>
         QuestTaxonomy.QuestKind((task.Objectives ?? []).Select(o => QuestTaxonomy.Classify(o.Type)));

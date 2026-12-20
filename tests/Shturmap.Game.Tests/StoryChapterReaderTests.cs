@@ -22,6 +22,15 @@ public sealed class StoryChapterReaderTests
         StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(parts)], _ => false, At)!;
 
     [Fact]
+    public void Only_a_successful_current_part_match_exposes_its_objective_words()
+    {
+        var read = Read(Lines(), Part("one", "Locate the copper antenna on Test Coast"));
+        Assert.Equal("Locate the copper antenna on Test Coast", read.ObjectiveWords["test-objective-one"]);
+        var failed = Read(Lines(), Part("one", "Locate the copper antenna on Test Coast"), Part("two", "Locate the copper antenna on Test Coast"));
+        Assert.Empty(failed.ObjectiveWords);
+    }
+
+    [Fact]
     public void Ocr_dump_json_round_trips_original_image_dimensions_and_line_and_word_boxes()
     {
         var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);

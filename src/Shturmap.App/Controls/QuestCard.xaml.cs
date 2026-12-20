@@ -42,7 +42,7 @@ public sealed partial class QuestCard : UserControl, ICard
 
     public CardKey Key { get; }
 
-    public string Title => View.Name;
+    public string Title => View.OwnWords.Length > 0 ? $"Story ({View.Objectives.Count})" : View.Name;
 
     public QuestCardView View { get; private set; } = null!;
 
@@ -203,7 +203,7 @@ public sealed partial class QuestCard : UserControl, ICard
         ShowNotes();
     }
 
-    private void OnWikiClick(object sender, RoutedEventArgs e) => Study.Ui("wiki.open", ("quest", View.QuestId), ("name", View.Name));
+    private void OnWikiClick(object sender, RoutedEventArgs e) => Study.Ui("wiki.open", ("quest", View.QuestId), ("objectives", View.Objectives.Count));
 
     // ---- notes (owner, 2026-10-15; docs/DESIGN.md §4, "Quest cards", Notes) ----
 

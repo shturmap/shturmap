@@ -48,6 +48,8 @@
         <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{x:Bind controls:QuestCard.GlyphBrush(Done)}" Margin="0,2,0,0" />
         <StackPanel Grid.Column="1">
           <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" Foreground="{x:Bind controls:QuestCard.TextBrush(Done)}" />
+          <TextBlock Text="{x:Bind Typed}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                     Visibility="{x:Bind controls:QuestCard.ShownIf(Typed)}" />
           <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
                      Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
           <TextBlock Text="{x:Bind With}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
@@ -106,6 +108,8 @@
               <TextBlock Grid.Column="1" Text="{x:Bind Details.Name, Mode=OneWay}" Style="{StaticResource TitleText}" />
             </Grid>
           </Button>
+          <TextBlock Text="{x:Bind Details.Card.OwnWords, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
+                     Visibility="{x:Bind ShownIf(Details.Card.OwnWords), Mode=OneWay}" />
           <TextBlock Text="{x:Bind Details.Facts, Mode=OneWay}" Style="{StaticResource NoteText}" />
           <TextBlock Text="{x:Bind local:Caps.Of(Details.State), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="11"
                      Foreground="{x:Bind StateBrush(Details.Mark), Mode=OneWay}" TextWrapping="Wrap" Margin="0,2,0,0"

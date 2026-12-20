@@ -107,6 +107,7 @@ public static class QuestAnswers
     {
         if (!data.Tasks.ContainsKey(ask.QuestId))
             return null;
+        quests = StoryProgress.WithActive(data, quests, story ?? StoryView.None);
         return ask.Question == QuestQuestion.Opens ? new Walk(data, quests, ask, story).Opens(laterShown, doneShown) : new Walk(data, quests, ask, story).Needs(doneShown);
     }
 

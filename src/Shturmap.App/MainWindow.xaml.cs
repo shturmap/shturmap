@@ -902,9 +902,10 @@ public sealed partial class MainWindow : Window
         QuestLine Line(PlanQuestView q, IReadOnlySet<string> picks) => new(q.QuestId, q.Kind, q.Name, q.TraderId, s.Data?.TraderName(q.TraderId) ?? "")
         {
             SteppedBack = TraderFocus.StepsBack(_heldTrader, inRaid, q.TraderId, picks.Contains(q.QuestId)),
+            Note = string.Join(" · ", new[] { q.Note, s.Data is { } data ? Planning.StoryLine(data, q.QuestId, s.Story, s.Quests) : "" }.Where(line => line.Length > 0)),
         };
         QuestLine OnMap(PlanQuestView q, MapPlanView p) => Line(q, s.PicksOn(p.NormalizedName)) with
-            { Needs = Chips(s, p, q.QuestId), Synopsis = q.Synopsis, StartsGroup = q.StartsGroup, Note = q.Note };
+            { Needs = Chips(s, p, q.QuestId), Synopsis = q.Synopsis, StartsGroup = q.StartsGroup };
         // The picks first, in a group of their own; COMPLETE and PROGRESS without them (Planning.Sections). The cards on
         // screen stay while they say the same (RowLists): a rebuilt row loses the pointer resting on it.
         vm.Plans = RowLists.Keep(vm.Plans, plans.Select((p, i) =>
@@ -1615,7 +1616,7 @@ public sealed partial class MainWindow : Window
     {
         if (_snapshot is not { Data: { } data } s)
             return null;
-        var view = QuestCards.Build(data, s.Quests, questId, LiveText, s.Sources, s.Ticks, notes: s.QuestNotes);
+        var view = QuestCards.Build(data, s.Quests, questId, LiveText, s.Sources, s.Ticks, notes: s.QuestNotes, story: s.Story);
         if (s.Marks.Count == 0 || view is null)
             return view;
         // The card's BRING rows carry the marks as Plan's do (Session.StashMarks).
@@ -1813,7 +1814,7 @@ public sealed partial class MainWindow : Window
         {
             _cards.Exit(previous);
             if (DateTime.Now - _markerHoveredAt is { TotalMilliseconds: >= 400 } dwell)
-                Study.Ui("hover", ("marker", previous.Id), ("quest", previous.Group), ("name", previous.Label), ("s", dwell), ("where", "map"));
+                Study.Ui("hover", ("marker", previous.Id), ("quest", previous.Group), ("kind", previous.Kind), ("s", dwell), ("where", "map"));
         }
         _hoveredMarker = marker;
         _markerHoveredAt = DateTime.Now;

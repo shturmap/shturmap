@@ -148,7 +148,7 @@ public sealed partial class MainWindow
             return;
         var name = key switch
         {
-            CardKey.Quest q when data.Tasks.ContainsKey(q.Id) => Session.QuestList.NameOf(data, q.Id),
+            CardKey.Quest q when data.Tasks.ContainsKey(q.Id) => Session.QuestList.NameOf(data, q.Id, s.Story),
             CardKey.Item i => data.ItemNames.GetValueOrDefault(i.Id) ?? i.Id,
             _ => null,
         };
@@ -184,7 +184,7 @@ public sealed partial class MainWindow
     // The breadcrumb's names: the pinned quest's, then each step's.
     private List<string> Crumbs(Shturmap.Data.TarkovDev.GameData data) =>
         _questChosen is { } pinned && _paneSteps.Count > 0
-            ? [Session.QuestList.NameOf(data, pinned), .. _paneSteps.Select(step => step.Name)]
+            ? [Session.QuestList.NameOf(data, pinned, _snapshot?.Story), .. _paneSteps.Select(step => step.Name)]
             : [];
 
     // ---- Plan's pane ----

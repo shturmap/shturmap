@@ -587,10 +587,12 @@ public sealed partial class MainWindow
         {
             ViewModel.QuestTraders = [];
             QuestStoryButton.Visibility = Visibility.Collapsed;
+            QuestChapterChips.Visibility = Visibility.Collapsed;
             QuestStrip.Visibility = Visibility.Collapsed;
             return;
         }
         var story = Session.QuestList.HasStory(data);
+        ShowChapterChips(s);
         var storyHeld = _questFilter.Trader == QuestFilter.Story;
         var strip = TraderFocus.Strip(ActiveByTrader(s), data.Traders.Keys.ToList(), storyHeld ? null : _questFilter.Trader);
         var cells = TraderStrip.Layout(strip.Count + (story ? 1 : 0), StripWidth(), TwoDigits());
@@ -610,6 +612,56 @@ public sealed partial class MainWindow
         ToolTipService.SetToolTip(QuestStoryButton, ViewTexts.QuestsStoryTip);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(QuestStoryButton, SessionTexts.QuestViewStory);
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(QuestStoryButton, HeldStatus(storyHeld));
+    }
+
+    private readonly Dictionary<string, ToggleButton> _storyChapterChips = [];
+
+    private void ShowChapterChips(SessionSnapshot snapshot)
+    {
+        var chips = snapshot.Story.Chips(snapshot.Data!, snapshot.Quests);
+        var ids = chips.Select(c => c.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var id in _storyChapterChips.Keys.Where(id => !ids.Contains(id)).ToList())
+        {
+            QuestChapterChips.Children.Remove(_storyChapterChips[id]);
+            _storyChapterChips.Remove(id);
+        }
+        foreach (var chip in chips)
+        {
+            if (!_storyChapterChips.TryGetValue(chip.Id, out var button))
+            {
+                button = new ToggleButton
+                {
+                    Padding = new Thickness(8, 4, 8, 4), MinHeight = 28,
+                    BorderThickness = new Thickness(1), BorderBrush = Resource("LineBrush"),
+                    Content = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 },
+                };
+                foreach (var state in new[] { "", "PointerOver", "Pressed" })
+                {
+                    button.Resources["ToggleButtonBackgroundChecked" + state] = Resource(state == "PointerOver" ? "LinkBrush" : "RaisedBrush");
+                    button.Resources["ToggleButtonBorderBrushChecked" + state] = Resource("AmberBrush");
+                    button.Resources["ToggleButtonBackground" + state] = Resource(state == "PointerOver" ? "LinkBrush" : "RailBrush");
+                    button.Resources["ToggleButtonBorderBrush" + state] = Resource("LineBrush");
+                }
+                var id = chip.Id;
+                button.Click += (_, _) => SelectStoryChapter(id);
+                _storyChapterChips[id] = button;
+                QuestChapterChips.Children.Add(button);
+            }
+            var mark = chip.Active ? "■" : chip.Freshness == StoryFreshness.Fresh ? "✓" : chip.Freshness == StoryFreshness.Stale ? "◇" : "○";
+            ((TextBlock)button.Content).Text = mark + " " + chip.Name;
+            ((TextBlock)button.Content).Foreground = Resource(chip.Active || chip.Freshness == StoryFreshness.Stale ? "AmberBrush" : "MutedBrush");
+            button.IsChecked = _questFilter.Chapter == chip.Id;
+            ToolTipService.SetToolTip(button, chip.State);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, chip.Name + " · " + chip.State);
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetItemStatus(button, HeldStatus(button.IsChecked == true));
+        }
+        QuestChapterChips.Visibility = chips.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void SelectStoryChapter(string chapter)
+    {
+        Study.Ui("quests.chapter", ("chapter", chapter));
+        SetQuestFilter(_questFilter.WithChapter(chapter));
     }
 
     // The Story button: only the Story group, in the trader's slot; another click shows all again (§3).

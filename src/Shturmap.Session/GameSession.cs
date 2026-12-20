@@ -1783,7 +1783,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     private Planning.KitList KitOn(MapIdentity map)
     {
         var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId);
-        return _data is null ? Planning.KitList.Empty : Planning.Kit(Planning.PlanFor(_data, active, map.NormalizedName, _done), PicksOn(map));
+        return _data is null ? Planning.KitList.Empty : Planning.Kit(Planning.PlanFor(_data, active, map.NormalizedName, _done, StoryNow()), PicksOn(map));
     }
 
     // A raid loading's or a group pick's cue with the kit pictured (owner, 2026-10-03: the text notice "Loading … ·
@@ -1847,7 +1847,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             case RaidLoading:
                 var rank = _plan.ToList().FindIndex(p => p.NormalizedName == _raidMap?.NormalizedName);
                 var plan = _data is null || _raidMap is null ? null
-                    : Planning.PlanFor(_data, _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId), _raidMap.NormalizedName, _done);
+                    : Planning.PlanFor(_data, _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId), _raidMap.NormalizedName, _done, StoryNow());
                 // The plan's COMPLETE and PROGRESS quests, to check later which of them the raid actually completed.
                 Study.Game("raid.loading", ("raidMap", _raidMap?.NormalizedName), ("planRank", rank < 0 ? null : rank + 1), ("planTop", _plan.FirstOrDefault()?.NormalizedName),
                     ("bring", plan?.Requirements.Select(r => r.Text).ToList() ?? []),
@@ -2053,8 +2053,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             _picks.Adopt(_mode, quest => mapsOf.Value.GetValueOrDefault(quest) ?? []);
         }
         var picksByMap = _picks?.ByMap(_mode);
-        _plan = _data is null ? [] : Planning.Suggest(_data, active, done: _done, picksByMap: picksByMap);
-        _anyMap = _data is null ? [] : Planning.AnyMap(_data, active, _done);
+        _plan = _data is null ? [] : Planning.Suggest(_data, active, done: _done, picksByMap: picksByMap, story: StoryNow());
+        _anyMap = _data is null ? [] : Planning.AnyMap(_data, active, _done, StoryNow());
     }
 
     // ---- ticks: the objectives the player says are done ----
@@ -2227,6 +2227,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         var shownFix = _fix is not null && _fixMapId == _map?.Id ? _fix : null;
         var fix = _fix is not null && _fixMapId == railMap?.Id ? _fix : null;
         MapContent? content = null;
+        var story = StoryNow();
         var objectives = new List<ObjectiveView>();
         var extracts = new List<ExtractView>();
 
@@ -2240,6 +2241,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             MapContent ContentOf(MapIdentity map)
             {
                 var built = MapContentBuilder.Build(data, map.Id, active, _done);
+                built = built with { Markers = built.Markers.Select(m => m.Group is { } id && data.Tasks.GetValueOrDefault(id) is { Story: not null } task
+                    ? m with { Label = story.Name(data, task) } : m).ToList() };
                 if (side == RaidSide.Unknown)
                     return built;
                 var otherSide = side == RaidSide.Scav ? MarkerKind.ExtractPmc : MarkerKind.ExtractScav;
@@ -2274,17 +2277,17 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     height = Math.Abs(dy) > 3 ? dy : null;
                 }
                 var optional = Handovers.Optional(o.Quest, o.Objective);
-                objectives.Add(new ObjectiveView(o.Quest.Id, o.Quest.Name, _data.TraderName(o.Quest.Trader), o.Objective.Id,
-                    ObjectiveText(o.Objective, optional, _data, o.Quest),
+                objectives.Add(new ObjectiveView(o.Quest.Id, QuestList.Named(_data, o.Quest, story), o.Quest.Story is null ? _data.TraderName(o.Quest.Trader) : SessionTexts.QuestViewStory, o.Objective.Id,
+                    story.Words(_data, o.Quest, o.Objective.Id) ?? ObjectiveText(o.Objective, optional, _data, o.Quest),
                     o.Done, o.Places.Count > 0, distance, direction, height,
                     QuestTaxonomy.Classify(o.Objective.Type), Planning.Needs(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0, _sources),
                     bearing, o.Quest.Trader, Planning.NeedKey(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0))
                 {
-                    Short = shorts.GetValueOrDefault(o.Objective.Id) is { } few ? (optional ? SessionTexts.ObjectiveOptional(objective: few) : few) : null,
+                    Short = story.Words(_data, o.Quest, o.Objective.Id) ?? (shorts.GetValueOrDefault(o.Objective.Id) is { } few ? (optional ? SessionTexts.ObjectiveOptional(objective: few) : few) : null),
                     Handover = QuestCards.HandoverText(_data, o.Quest, o.Objective.Id),
                     HandoverCount = QuestCards.HandoverCount(o.Quest, o.Objective.Id),
                     ItemId = QuestCards.ItemOf(o.Objective),
-                    Description = ObjectiveText(o.Objective, optional: false, _data, o.Quest), Optional = optional,
+                    Description = story.Words(_data, o.Quest, o.Objective.Id) ?? ObjectiveText(o.Objective, optional: false, _data, o.Quest), Optional = optional,
                 });
             }
             var shownMap = railMap is null ? null : _data.Maps.GetValueOrDefault(railMap.Id);
@@ -2390,7 +2393,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             AnyMap = _anyMap,
             MapPlan = _data is not null && railMap is not null
                 ? _plan.FirstOrDefault(p => p.NormalizedName == railMap.NormalizedName)
-                  ?? Planning.PlanFor(_data, _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId), railMap.NormalizedName, _done)
+                  ?? Planning.PlanFor(_data, _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId), railMap.NormalizedName, _done, StoryNow())
                 : null,
             LastRaid = _lastRaidState is ({ } state, var endedAt, var endInLog) && _data?.CreateResolver().Resolve(state.ScenePath, state.LocationId) is { } lastMap
                 ? new LastRaidView(lastMap.Name, endInLog ? WallClock.Elapsed(state.RaidStartedAt!.Value, endedAt, Zone) : TimeSpan.Zero, state.Side, endedAt) { LengthKnown = endInLog }

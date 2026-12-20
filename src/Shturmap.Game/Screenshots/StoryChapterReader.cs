@@ -23,6 +23,7 @@ public enum StoryPartState
 /// </summary>
 public sealed record StoryChapterReading(string? ChapterId, IReadOnlyList<StoryPartState> Parts)
 {
+    public IReadOnlyDictionary<string, string> ObjectiveWords { get; init; } = new Dictionary<string, string>();
     public DateTimeOffset? ReadAt { get; init; }
     public string? State { get; init; }
     public IReadOnlyList<int> CurrentParts { get; init; } = [];
@@ -100,6 +101,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         var scale = Math.Min(w / 2560.0, h / 1440.0);
         var size = Math.Max(10, (int)Math.Round(26 * scale));
         var matches = new List<(int Part, StoryObjectiveCandidate Objective, bool Ticked)>();
+        var words = new Dictionary<string, string>(StringComparer.Ordinal);
         var uncertain = false;
         foreach (var line in lines.Where(l => l.Y > main.Bottom && l.Bottom < end && l.X >= main.X + 30 * scale
                      && l.X < main.X + 150 * scale).OrderBy(l => l.Y))
@@ -149,6 +151,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             }
             else
             {
+                words[winners[0].Objective.Id] = line.Text;
                 boxes[^1] = boxes[^1] with { ObjectiveId = winners[0].Objective.Id, Part = winners[0].Part + 1 };
                 if (!isOptional)
                     matches.Add((winners[0].Part, winners[0].Objective, tick.Value));
@@ -168,7 +171,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             var seen = matches.Where(m => m.Part == i).ToList();
             parts[i] = seen.All(m => m.Ticked) && required.SetEquals(seen.Select(m => m.Objective.Id)) ? StoryPartState.Done : StoryPartState.Active;
         }
-        return new StoryChapterReading(chapter.Id, parts) { State = state, ReadAt = readAt, Boxes = boxes, CurrentParts = current.Select(i => i + 1).ToList() };
+        return new StoryChapterReading(chapter.Id, parts) { State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Select(i => i + 1).ToList() };
     }
 
     private static (double Overlap, int Facts) Score(string text, StoryObjectiveCandidate objective)

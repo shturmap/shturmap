@@ -322,7 +322,7 @@ public sealed partial class QuestDetailsPane : UserControl
     private void OnNameClick(object sender, RoutedEventArgs e) => CardAsked?.Invoke(NameButton, Details.Card.QuestId);
 
     private void OnWikiClick(object sender, RoutedEventArgs e) =>
-        Study.Ui("wiki.open", ("quest", Details.Card.QuestId), ("name", Details.Card.Name), ("from", "questview"));
+        Study.Ui("wiki.open", ("quest", Details.Card.QuestId), ("objectives", Details.Card.Objectives.Count), ("from", "questview"));
 
     // ---- x:Bind helpers ----
 

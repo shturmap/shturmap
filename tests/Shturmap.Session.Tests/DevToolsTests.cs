@@ -21,6 +21,18 @@ public sealed class DevToolsTests : IDisposable
 
     private IReadOnlyList<GameEvent> Read(FakeGame game) => LogTailer.ReadSession(game.Session);
 
+    [Fact]
+    public void Story_words_and_chapter_chips_have_replay_verbs()
+    {
+        var (steps, errors) = DevScript.Parse("story words test-chapter 1\nquests chapter test-chapter");
+        Assert.Empty(errors);
+        var reading = DevScript.StoryOf(steps[0])!;
+        Assert.True(reading.WithWords);
+        Assert.Equal(new[] { 1 }, reading.Active);
+        Assert.True(DevScript.QuestsReads(steps[1]));
+        Assert.NotEmpty(DevScript.Parse("story words test-chapter 0").Errors);
+    }
+
     [Theory]
     [InlineData(GameMode.Pve, "Pve")]
     [InlineData(GameMode.Pvp, "Regular")]
