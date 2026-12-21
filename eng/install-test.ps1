@@ -62,7 +62,9 @@ if ($installed -ne "$version+$head") { Fail "the installed app is $installed, no
 Step "Installed $installed in $install"
 $entry = Get-ItemProperty $entryKey -ErrorAction SilentlyContinue
 if (-not $entry) { Fail "Windows' Apps entry ($entryKey) is missing." }
-if ($entry.DisplayVersion -ne $version) { Fail "Windows' Apps entry ($entryKey) says $($entry.DisplayVersion), not $version." }
+# Velopack lists a pre-release under Apps by its numbers alone: 0.9.0-beta.1 as 0.9.0 (release run of 0.9.0-beta.1).
+$listed = $version -replace '-.*$', ''
+if ($entry.DisplayVersion -ne $listed) { Fail "Windows' Apps entry ($entryKey) says $($entry.DisplayVersion), not $listed." }
 foreach ($shortcut in $shortcuts) { if (-not (Test-Path $shortcut)) { Fail "no shortcut $shortcut." } }
 Step "Windows lists it under Apps ($($entry.DisplayName) $($entry.DisplayVersion)); shortcuts on the desktop and in the Start menu"
 
