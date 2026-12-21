@@ -61,7 +61,8 @@ $installed = (Get-Item $exe).VersionInfo.ProductVersion
 if ($installed -ne "$version+$head") { Fail "the installed app is $installed, not $version+$head." }
 Step "Installed $installed in $install"
 $entry = Get-ItemProperty $entryKey -ErrorAction SilentlyContinue
-if (-not $entry -or $entry.DisplayVersion -ne $version) { Fail "Windows' Apps entry ($entryKey) is missing or not $version." }
+if (-not $entry) { Fail "Windows' Apps entry ($entryKey) is missing." }
+if ($entry.DisplayVersion -ne $version) { Fail "Windows' Apps entry ($entryKey) says $($entry.DisplayVersion), not $version." }
 foreach ($shortcut in $shortcuts) { if (-not (Test-Path $shortcut)) { Fail "no shortcut $shortcut." } }
 Step "Windows lists it under Apps ($($entry.DisplayName) $($entry.DisplayVersion)); shortcuts on the desktop and in the Start menu"
 
