@@ -18,6 +18,10 @@ public sealed partial class MainWindow
     // How far from the map's left edge the notes keep clear (DIP): 0 but for What's New's grid-pointer preview.
     private double _notesClearOf;
 
+    // How far from the map's right edge, past its margin, the notes keep clear (DIP): 0 but while the column of buttons and
+    // floors reaches up to them (NotesClearOfControls).
+    private double _notesClearRight;
+
     // It comes back as the player left it: on at first.
     private void LoadGridOnce()
     {
@@ -42,7 +46,7 @@ public sealed partial class MainWindow
         ViewModel.MapGrid = on;
         Map.ShowGrid = on;
         // The sheet's credit line names the grid drawn.
-        ViewModel.Attribution = AttributionFor(_snapshot?.Definition);
+        ViewModel.Attribution = AttributionFor(_previewMap ?? _snapshot?.Definition);
         PlaceInsideGrid();
     }
 
@@ -63,7 +67,7 @@ public sealed partial class MainWindow
         // While What's New previews the grid under the pointer, the notes stand right of the readout at the top left, so
         // YOU and POINTER are drawn as the feature draws them (MainWindow.WhatsNewPreviews, NotesClearOfReadout).
         MapNotes.Margin = _questsChosen ? QuestNotesMargin()
-            : new Thickness(Math.Max(16 + strips.Left, _notesClearOf), 16 + strips.Top, 16 + strips.Right, 16);
+            : new Thickness(Math.Max(16 + strips.Left, _notesClearOf), 16 + strips.Top, 16 + strips.Right + _notesClearRight, 16);
         MapControls.Margin = new Thickness(16, 16, 16 + strips.Right, 16 + strips.Bottom);
         // The buttons' column: 36 DIP, wider while the global hotkeys' combinations stand under + and − (QUESTVIEW §17).
         var buttons = MapButtonsWidth();
@@ -85,6 +89,28 @@ public sealed partial class MainWindow
         Map.SizeChanged += (_, _) => ControlsOverMap();
         MapFoot.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => ControlsOverMap());
         MapControls.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => ControlsOverMap());
+        MapNotes.SizeChanged += (_, _) => NotesClearOfControls();
+        MapControls.SizeChanged += (_, _) => NotesClearOfControls();
+        Map.SizeChanged += (_, _) => NotesClearOfControls();
+    }
+
+    // A short map lifts the column of buttons and floors at its right up to the notices; they then stand left of it, not
+    // over it (UI QA pass of 0.9.0-beta.1, F4: at 900×560 with a quest pinned the first fix's notice lay over two floors;
+    // DESIGN.md §4, "Screen anatomy"). With room, they keep the top centre. The quest view places its notes itself.
+    private void NotesClearOfControls()
+    {
+        if (_stopped || _questsChosen || MapNotes.Parent is not FrameworkElement room)
+            return;
+        // Where they stand, not where the margins say: the map's panel holds the stacked pane's row too.
+        var columnTop = MapControls.TransformToVisual(room).TransformPoint(new Windows.Foundation.Point(0, 0)).Y;
+        var notesFoot = MapNotes.TransformToVisual(room).TransformPoint(new Windows.Foundation.Point(0, 0)).Y + MapNotes.ActualHeight;
+        var meet = MapControls.Visibility == Visibility.Visible && MapControls.ActualHeight >= 1 && MapNotes.ActualHeight >= 1
+            && columnTop < notesFoot + 8;
+        var clear = meet ? MapControls.ActualWidth + 8 : 0;
+        if (Math.Abs(clear - _notesClearRight) < 0.5)
+            return;
+        _notesClearRight = clear;
+        PlaceInsideGrid();
     }
 
     // The map's own controls over the map while the grid shows, for its drawing: its names and labels keep off the WIKI MAP

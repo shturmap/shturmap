@@ -1159,7 +1159,7 @@ public sealed partial class MainWindow : Window
             : !vm.InRaid && s.Plan.Count == 0 ? AppTexts.HintNoQuestOnAMap
             : vm.InRaid && !vm.ScavRaid && !s.Objectives.Any(o => !o.Done) ? AppTexts.HintNothingLeftHere(count: s.ActiveQuestCount)
             : "";
-        vm.Attribution = AttributionFor(s.Definition);
+        vm.Attribution = AttributionFor(_previewMap ?? s.Definition);
         // The wiki's interactive map for this map: its page name plus "_Interactive_Map".
         vm.WikiMap = s.Map is { } shown ? Rules.OutsideLink.WikiMap(s.Data?.Maps.GetValueOrDefault(shown.Id)?.Wiki) : null;
     }
@@ -1330,6 +1330,9 @@ public sealed partial class MainWindow : Window
 
     private readonly HashSet<MapTiles> _tilesWatched = [];
 
+    // The map a What's New preview shows in place of the player's, whose credit line stands while it does.
+    private MapDefinition? _previewMap;
+
     // A map's tile render. If no tile can be had (offline without saved tiles, or none published), the grid sheet
     // stands in, said once per map, and the credit line follows.
     private MapTiles? TilesFor(MapDefinition definition, string? mapName)
@@ -1340,7 +1343,7 @@ public sealed partial class MainWindow : Window
         {
             tiles.Changed += () => DispatcherQueue.TryEnqueue(() =>
             {
-                ViewModel.Attribution = AttributionFor(_snapshot?.Definition);
+                ViewModel.Attribution = AttributionFor(_previewMap ?? _snapshot?.Definition);
                 if (tiles.Status == TileStatus.Unavailable && _sheetNoticeShown.Add(definition.Key))
                 {
                     AppLog.Warn($"Map render for {mapName} not loaded: no tile could be had");

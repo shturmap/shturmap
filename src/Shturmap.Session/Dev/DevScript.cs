@@ -509,10 +509,10 @@ public static class DevScript
     /// <summary>
     /// The version a "whatsnew" step names before what it does ("whatsnew 0.4.0 2"; owner, 2026-10-15, D10: a script
     /// reaches an older version's lines, 0.4.0's extracts preview among them), as docs/whats-new.md heads its section;
-    /// null for the newest version's card. A version has a dot, so a line's number is never taken for one.
+    /// null for the newest version's card. A version has a dot, so a line's number is never taken for one; a suffix (0.9.0-beta.1) is part of it.
     /// </summary>
     public static string? WhatsNewVersionOf(DevStep step) =>
-        step.Args.Count > 0 && step.Args[0].Contains('.', StringComparison.Ordinal) && Version.TryParse(step.Args[0], out _) ? step.Args[0] : null;
+        step.Args.Count > 0 && step.Args[0].Contains('.', StringComparison.Ordinal) && Version.TryParse(step.Args[0].Split('-', '+')[0], out _) ? step.Args[0] : null;
 
     /// <summary>
     /// A "show" step's quest, and whether its card is held at the quest's own row ("show Dandies at row"; owner,

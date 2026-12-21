@@ -19,7 +19,10 @@ from 0.7.3 `halloween` (Customs: bats bursting out of an example RAID LOADING, t
 by bats, whatever the date) or `infected` (Infected Factory as the data and the app draw it), and from 0.8.0 `taps`
 (Customs with an example position: two screenshot taps' plate and the area around it, then three taps' and the whole map)
 or `reading` (the made-up desk read anew: its item frames as outlines under the sweep, its parts filled in one by one, the
-last two left being read). A click on a line holds its preview; What's New
+last two left being read), and from 0.9.0-beta.1 `quests` (a made-up search with its suggestions, and a made-up quest's line as a
+graph), `pane` (a made-up quest's pinned pane: its brief, its objectives with pictures), `story` (made-up chapter chips and
+parts done and active), `lab` (The Lab's map as the data and the app draw it) or `hotkeys` (the optional keys on made-up
+key caps). A click on a line holds its preview; What's New
 opens no tour. A new feature gets a key of its own with its picture and preview (`Rules.WhatsNew.Previews`, the
 app's `MainWindow.WhatsNewPreviews`), never the tour. An older version's line about the tour (`tour`, `tour:5`)
 previews nothing and stays as it was written (until 0.7.0 a click on one opened the tour at that chapter). Only what is new for the player has a
@@ -34,6 +37,14 @@ A translation is `docs/whats-new.<code>.md` beside this file (`whats-new.de.md`)
 that language (docs/DESIGN.md §8, "Texts"): a section per version this file has, from the release the language came
 with on, each with this section's lines in the same order and their previews as they are, the names and words
 translated. A version the translation lacks, or whose lines aren't this section's, shows from this file.
+
+## 0.9.0-beta.1 · Mungo
+
+- quests · The Quests view · Search with suggestions, traders and story chapters, and a quest's line as a graph.
+- pane · One quest's details everywhere · Pin a quest: its raid brief and wiki pictures open at the right, in Plan, Quests and a raid.
+- story · Story from a screenshot · Screenshot the game's story chapter screen: chapter chips, parts done and active.
+- lab · The Lab, like the other maps · Each floor drawn in the other maps' style, from the community's map.
+- hotkeys · Optional keys · Step through and pin quests while the game has the focus. Off until you switch them on in settings.
 
 ## 0.8.0 · Forseti
 

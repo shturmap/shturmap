@@ -73,7 +73,7 @@ At 900x560 the same, the details under the web; the overview's head and the how-
 
 The last four stills extend the replay to active story work. `story words <chapter> <part>` injects a reading with
 fixed made-up matched objective lines; it accepts no screenshot text. `quests chapter <chapter>` uses the chapter chip's
-click handler. The placed example is Falling Skies part 1 on Woods; Batya part 1 currently has no supplied place.
+click handler. The placed example is Falling Skies part 15 on Woods (numbered in play order since 2026-12-20); Batya part 1 currently has no supplied place.
 
 - `plan-story-mark`: Plan lists and counts the active part on Woods; its place has a map mark. Its title includes the
   made-up copper beacon wording. Its state line retains the screenshot age.

@@ -313,6 +313,11 @@ public sealed class DevToolsTests : IDisposable
         // A tap and a leaving follow at once, the version or none.
         Assert.True(DevScript.FollowsAtOnce(steps[2]));
         Assert.False(DevScript.FollowsAtOnce(steps[1]));
+        // A version with a suffix is a version too (0.9.0-beta.1).
+        var (suffixed, none) = DevScript.Parse("whatsnew 0.9.0-beta.1 2");
+        Assert.Empty(none);
+        Assert.Equal("0.9.0-beta.1", DevScript.WhatsNewVersionOf(suffixed.Single()));
+        Assert.Equal((DevScript.WhatsNewAct.Point, 2), DevScript.WhatsNewOf(suffixed.Single())!.Value);
     }
 
     // "show <quest> at row" (owner, 2026-10-15, D10): the card held at the quest's own row, as a click on the row holds it;

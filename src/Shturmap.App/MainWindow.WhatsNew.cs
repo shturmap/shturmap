@@ -138,6 +138,11 @@ public sealed partial class MainWindow
             "halloween" => FeatureGlyph.Halloween,
             "taps" => FeatureGlyph.Taps,
             "reading" => FeatureGlyph.Reading,
+            "quests" => FeatureGlyph.Quests,
+            "pane" => FeatureGlyph.Pane,
+            "story" => FeatureGlyph.Story,
+            "lab" => FeatureGlyph.Lab,
+            "hotkeys" => FeatureGlyph.Hotkeys,
             _ => null,
         };
         if (feature is { } f)
@@ -300,7 +305,9 @@ public sealed partial class MainWindow
             "notes" => AppTexts.PreviewExampleNotes,
             "desk" or "desk-look" or "prices" or "reading" => AppTexts.PreviewExampleStash,
             "tasks" => AppTexts.PreviewExampleTasks,
-            "textsize" => AppTexts.PreviewExampleSetting,
+            "textsize" or "hotkeys" => AppTexts.PreviewExampleSetting,
+            "quests" or "pane" => AppTexts.PreviewExampleQuests,
+            "story" => AppTexts.PreviewExampleStory,
             _ when item.Preview.StartsWith("stash", StringComparison.Ordinal) => AppTexts.PreviewExampleStash,
             _ => AppTexts.PreviewExample,
         };
@@ -349,6 +356,14 @@ public sealed partial class MainWindow
                 break;
             case "reading":
                 PreviewReading(wanted, data, motion);
+                break;
+            case "quests" or "pane" or "story" or "hotkeys":
+                PreviewPlate(item.Preview);
+                break;
+            case "lab":
+                // The Lab as a PMC raid's map shows it, drawn like the other maps (DESIGN.md §4, "Map drawing"): nothing staged
+                // on it, so what shows is what the data and the app give it.
+                await PreviewSceneAsync(wanted, data, "the-lab", [], null, null, 0, pmc: true);
                 break;
             case "infected":
                 // Infected Factory as a PMC raid's map shows it: nothing staged on it, so what shows is what the data and the
@@ -462,6 +477,9 @@ public sealed partial class MainWindow
         Map.SetScene(scene, points is { Count: > 0 } ? Map.FramingAbove(scene, points, padding, foot, minMetres, head) : null);
         _scenes.Forget();
         ShowFloors();
+        // The credit line names who drew the map shown, the example's, until the preview ends (DESIGN.md §4, "Map drawing").
+        _previewMap = definition;
+        ViewModel.Attribution = AttributionFor(definition);
     }
 
     // An example extract list on Customs: some lit, one marked "??:??:??", the rest struck out; called out once the scene
@@ -615,6 +633,11 @@ public sealed partial class MainWindow
         WhatsNewPlateBox.Opacity = 1;
         WhatsNewPlateRise.Y = 0;
         ViewModel.PreviewHint = AppTexts.PreviewClickToPlan;
+        if (_previewMap is not null)
+        {
+            _previewMap = null;
+            ViewModel.Attribution = AttributionFor(_snapshot?.Definition);
+        }
         // The cue of the made-up tasks ends with its preview, as the stash cue's example does.
         if (_tasksExample)
         {

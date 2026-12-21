@@ -36,11 +36,14 @@ public static class WhatsNew
     /// name), the made-up desk's second reading stepping its first back ("desk-look"), the desk's prices' age and a copy's
     /// ("prices"), and a made-up pointer over Customs' grid, its square lit and POINTER under YOU ("grid-pointer"); and for
     /// 0.7.3's, Halloween's bats on Customs, whatever the date ("halloween"), and Infected Factory as the data and the app
-    /// draw it ("infected").
+    /// draw it ("infected"); and for 0.9.0-beta.1's, the Quests view's search and goal graph ("quests"), a pinned quest's pane
+    /// ("pane"), story progress as chips and parts ("story"), The Lab's map drawn like the others ("lab") and the optional
+    /// keys ("hotkeys"), each plate drawn by the app from made-up words.
     /// </summary>
     public static readonly IReadOnlySet<string> Previews = new HashSet<string>(StringComparer.Ordinal)
         { "replay", "extracts", "clock", "joined", "leaders", "stash", "stash-card", "stash-given", "notes", "desk", "tasks", "textsize", "glance", "grid",
-          "desk-look", "prices", "grid-pointer", "halloween", "infected", "taps", "reading" };
+          "desk-look", "prices", "grid-pointer", "halloween", "infected", "taps", "reading",
+          "quests", "pane", "story", "lab", "hotkeys" };
 
     /// <summary>
     /// Whether a line's preview stages a map of its own (the replay, the extract list, the objectives on one spot, the
@@ -50,7 +53,7 @@ public static class WhatsNew
     /// staged one (UI QA re-check of the grid's fixes, 2026-10-26, R3: the clock stood over the extract list's Customs until
     /// the pointer left the card).
     /// </summary>
-    public static bool StagesMap(string preview) => preview is "replay" or "extracts" or "joined" or "leaders" or "grid" or "grid-pointer" or "halloween" or "infected" or "taps";
+    public static bool StagesMap(string preview) => preview is "replay" or "extracts" or "joined" or "leaders" or "grid" or "grid-pointer" or "halloween" or "infected" or "taps" or "lab";
 
     /// <summary>
     /// Whether a line's preview is a short sequence (owner, 2026-10-27, D4 B): the features that move, the desk (a reading

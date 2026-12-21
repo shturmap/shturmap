@@ -43,5 +43,20 @@ public class FeatureGlyphsTests
         Assert.True(two.Pixels.Count(p => p.Alpha > 0) > 1000);
     }
 
+    // 0.9.0-beta.1's plates: each draws its words and lines on a panel of its own size, and no two are alike.
+    [Fact]
+    public void The_plates_of_0_9_0_draw_and_differ()
+    {
+        string[] words = Enumerable.Range(1, 12).Select(i => $"Word {i}").ToArray();
+        var plates = Enum.GetValues<PlatePicture>().Select(p =>
+        {
+            using var bitmap = FeatureGlyphs.Plate(p, words, 1);
+            Assert.True(bitmap.Width > 200 && bitmap.Height > 100, $"{p}: {bitmap.Width}x{bitmap.Height}");
+            Assert.True(bitmap.Pixels.Count(px => px.Alpha > 0) > 2000, p.ToString());
+            return string.Concat(bitmap.Pixels.Select(px => px.Alpha > 0 ? '#' : '.'));
+        }).ToList();
+        Assert.Equal(plates.Count, plates.Distinct().Count());
+    }
+
     public static TheoryData<FeatureGlyph> Glyphs() => new(Enum.GetValues<FeatureGlyph>());
 }

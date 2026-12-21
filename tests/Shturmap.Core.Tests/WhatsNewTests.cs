@@ -146,6 +146,11 @@ public class WhatsNewTests
     [InlineData("infected", true)]
     [InlineData("taps", true)]
     [InlineData("reading", true)]
+    [InlineData("quests", true)]
+    [InlineData("pane", true)]
+    [InlineData("story", true)]
+    [InlineData("lab", true)]
+    [InlineData("hotkeys", true)]
     [InlineData("tour", false)]
     [InlineData("tour:1", false)]
     [InlineData("tour:5", false)]
@@ -166,7 +171,7 @@ public class WhatsNewTests
     // stood over the extract list's Customs): only these stage a map of their own; the others lay a plate or a cue over it.
     [Fact]
     public void Only_the_map_previews_stage_a_map_of_their_own() =>
-        Assert.Equal(["extracts", "grid", "grid-pointer", "halloween", "infected", "joined", "leaders", "replay", "taps"], WhatsNew.Previews.Where(WhatsNew.StagesMap).Order(StringComparer.Ordinal));
+        Assert.Equal(["extracts", "grid", "grid-pointer", "halloween", "infected", "joined", "lab", "leaders", "replay", "taps"], WhatsNew.Previews.Where(WhatsNew.StagesMap).Order(StringComparer.Ordinal));
 
     // The features that move play a short sequence and hold its end (owner, 2026-10-27, D4 B): the desk, the glance and
     // the grid, 0.7.1's newest look, prices' age and grid under the pointer, and 0.8.0's screenshot taps and reading, in 4
@@ -205,6 +210,14 @@ public class WhatsNewTests
         Assert.Equal(["halloween", "infected"], sections.Single(s => s.Label == "0.7.3").Items.Select(i => i.Preview));
         // 0.8.0's two features, each its own key: the screenshot taps and the reading of a screenshot.
         Assert.Equal(["taps", "reading"], sections.Single(s => s.Label == "0.8.0").Items.Select(i => i.Preview));
+        // 0.9.0-beta.1 "Mungo": five lines, each its own key, its version written with a suffix.
+        var mungo = sections.Single(s => s.Label == "0.9.0-beta.1");
+        Assert.Equal(["quests", "pane", "story", "lab", "hotkeys"], mungo.Items.Select(i => i.Preview));
+        Assert.Equal("Mungo", mungo.Name);
+        Assert.Equal(new Version(0, 9, 0), mungo.Version);
+        Assert.Equal("NEW IN 0.9.0-beta.1 · MUNGO", WhatsNew.Heading(mungo));
+        Assert.Equal("Mungo", WhatsNew.NameOf(sections, WhatsNew.VersionOf("0.9.1")));
+        Assert.Equal(mungo.Label, sections[0].Label);
         Assert.All(sections.Where(s => s.Version >= new Version(0, 7, 0)).SelectMany(s => s.Items), item =>
         {
             Assert.True(WhatsNew.Previews.Contains(item.Preview), $"'{item.Preview}' ({item.Name}) isn't a preview of its own");

@@ -9,8 +9,8 @@ the preview at once, and each starts from the player's map put back ("leaving pu
 are held by `WhatsNewTests`, `ReplayTests` and `GridTests`; the checks below are for the stills.
 
 `whatsnew-previews.devscript` sets the player's map to Customs (`map customs`), shows 0.4.0's card (`whatsnew 0.4.0`),
-then points at `replay`, `extracts`, `clock` and `joined` there, 0.5.0's `stash`, 0.6.0's `notes` and 0.6.2's first
-`leaders` line, one after the other as a pointer moving down the cards (`whatsnew <version> <n>`), and lets go (`whatsnew
+then points at `replay`, `extracts`, `clock` and `joined` there, 0.5.0's `stash`, 0.6.0's `notes`, 0.6.2's first
+`leaders` line and 0.9.0-beta.1's five lines (`quests`, `pane`, `story`, `lab`, `hotkeys`), one after the other as a pointer moving down the cards (`whatsnew <version> <n>`), and lets go (`whatsnew
 leave`).
 
 ## Run it
@@ -28,7 +28,7 @@ $app.WaitForExit()
 ```
 
 - The stills go to `%TEMP%\shturmap-qa\whatsnew-previews\replay`, `extracts`, `clock`, `joined`, `stash`, `notes`,
-  `leaders` and `end`; then without `--window` (the default window) and with `--culture de-DE` for the other runs
+  `leaders`, `quests`, `pane`, `story`, `lab`, `hotkeys` and `end`; then without `--window` (the default window) and with `--culture de-DE` for the other runs
   (docs/QA.md, "Replay scripts"). The smallest window is where the controls and the PREVIEW label come closest.
 - `--dev-view`: a fake game of its own, no position (out of a raid there is no "you"); the app exits at the script's
   `exit`. `--verbose`: the app log (`$qa\data\logs`) has every step and each still's moment.
@@ -57,6 +57,16 @@ its end (in snapshots it shows its end at once).
 - **stash**: the SEEN IN YOUR STASH cue with example items, over the player's own Customs: not Woods (R3).
 - **notes**: the example quest card with two made-up notes on the plate, over the player's own Customs.
 - **leaders**: Streets' Scav Checkpoint, its extract and transit set apart on leaders, framed inside the strips.
+- **quests**: on the plate, a made-up search field with "ex" typed and three suggestions (a quest, a trader, a chapter, each
+  tagged), the first lit; beside them a made-up quest line as a graph, one node leading to two and those to a last, lit in
+  amber; the caption THE QUESTS VIEW, WITH EXAMPLE QUESTS under it, over the player's own Customs.
+- **pane**: a made-up pinned quest's pane on the plate: its name, PINNED, RAID BRIEF with two lines, OBJECTIVES with two
+  rows, each with a picture frame; nothing of the player's quests.
+- **story**: STORY, three chapter chips with the second lit, four parts of a chapter: two DONE, one ACTIVE, one NOT READ YET.
+- **lab**: The Lab's own map, drawn flat in the other maps' colours, framed inside the strips (`map.png`); no quest or
+  extract staged on it.
+- **hotkeys**: GLOBAL HOTKEYS with three made-up key caps (Ctrl+Alt+K, J, P) and their actions, under the caption OPTIONAL
+  KEYS, OFF UNTIL YOU SWITCH THEM ON.
 - **end**: the pointer gone: no label, no plate, no cue; the player's own Customs at the view it had.
 
 In every still: every label, map name and tag inside the grid's strips and off the window's controls; the PREVIEW label's

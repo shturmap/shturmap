@@ -23,10 +23,11 @@ $hash = "$setup.sha256"
 $tag = "v$version"
 # The release line's name, if the owner gave it one: docs\whats-new.md heads its first version with it ("## 0.4.0 -
 # Praetorian", with a middle dot); a patch release keeps it (owner, 2026-10-09: named major releases).
-$line = ([version]$version).ToString(2)
+# A suffixed version (0.9.0-beta.1) belongs to its numbers' line: the core before any "-" or "+".
+$line = ([version]($version -split '[-+]')[0]).ToString(2)
 $dot = [char]0x00B7  # the middle dot, spelled out: Windows PowerShell reads this file as ANSI
 $heading = Get-Content (Join-Path $root 'docs\whats-new.md') -Encoding utf8 |
-  Where-Object { $_ -match "^## $([regex]::Escape($line))\.\d+ $dot (.+)$" } | Select-Object -First 1
+  Where-Object { $_ -match "^## $([regex]::Escape($line))\.\d+(-[0-9A-Za-z.]+)? $dot (.+)$" } | Select-Object -First 1
 $named = if ($heading -match " $dot (.+)$") { " `"$($Matches[1].Trim())`"" } else { '' }
 $name = "Shturmap $version$named (private testing)"
 

@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Shturmap.App.Controls;
@@ -191,7 +191,7 @@ public sealed partial class MainWindow
         RaidPane.Motion = QuestsMotion;
         RaidPane.ShowGlance(vm.RaidNext, vm.RaidExit, compact);
         var tabs = strip
-            .Select(t => new RaidTabItem(t.QuestId, data?.Tasks.GetValueOrDefault(t.QuestId)?.Name ?? _raidDetails.DetailsOf<RaidQuestModel>(t.QuestId, null)?.Name ?? t.QuestId, t.Label,
+            .Select(t => new RaidTabItem(t.QuestId, data is not null && data.Tasks.ContainsKey(t.QuestId) ? Session.QuestList.NameOf(data, t.QuestId, s.Story) : _raidDetails.DetailsOf<RaidQuestModel>(t.QuestId, null)?.Name ?? t.QuestId, t.Label,
                 t.PickSlot is { } slot ? Linked.PickBrush(slot) : Resource("AmberBrush"), t.QuestId == shown))
             .ToList();
         var fresh = shown is not null && data is not null ? RaidQuestOf(s, data, shown, false, compact) : null;

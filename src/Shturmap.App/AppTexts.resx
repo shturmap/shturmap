@@ -480,6 +480,14 @@
     <value>AN EXAMPLE, NOT YOUR DAILIES</value>
     <comment>As PreviewExample, while What's New previews dailies and weeklies (the game's operational tasks, read from a screenshot of the Tasks screen): the cue of a reading with three made-up ones. Capitals.</comment>
   </data>
+  <data name="PreviewExampleQuests" xml:space="preserve">
+    <value>AN EXAMPLE, NOT YOUR QUESTS</value>
+    <comment>As PreviewExample, while What's New previews the Quests view or a pinned quest's pane, drawn from made-up quests. Capitals.</comment>
+  </data>
+  <data name="PreviewExampleStory" xml:space="preserve">
+    <value>AN EXAMPLE, NOT YOUR STORY</value>
+    <comment>As PreviewExample, while What's New previews story progress read from the game's story chapter screen: made-up chapters and parts. Capitals.</comment>
+  </data>
   <data name="PreviewExampleSetting" xml:space="preserve">
     <value>AN EXAMPLE, NOT YOUR SETTING</value>
     <comment>As PreviewExample, while What's New previews the text size: example lines at two of settings' text sizes on a plate; the player's own text size setting stays as it is. Capitals.</comment>
@@ -811,5 +819,105 @@
   <data name="NoticeReadingScreenshot" xml:space="preserve">
     <value>Reading your screenshot…</value>
     <comment>One-line notice at the top centre, only when a menu screenshot's reading has gone on for half a second with no stash desk to show for it (a Tasks screen, a picture of nothing the app reads, a slow first reading); it goes when the reading is done.</comment>
+  </data>
+  <data name="WhatsNewQuestsExample" xml:space="preserve">
+    <value>THE QUESTS VIEW, WITH EXAMPLE QUESTS</value>
+    <comment>What's New, the Quests line's preview: the line under the made-up search and quest line. Capitals.</comment>
+  </data>
+  <data name="WhatsNewPaneExample" xml:space="preserve">
+    <value>A PINNED QUEST'S DETAILS, WITH AN EXAMPLE QUEST</value>
+    <comment>What's New, the pinned quest's preview: the line under the made-up pane. Capitals.</comment>
+  </data>
+  <data name="WhatsNewStoryExample" xml:space="preserve">
+    <value>STORY PROGRESS, WITH EXAMPLE PARTS</value>
+    <comment>What's New, the story progress preview: the line under the made-up chapter chips and parts. Capitals.</comment>
+  </data>
+  <data name="WhatsNewHotkeysExample" xml:space="preserve">
+    <value>OPTIONAL KEYS, OFF UNTIL YOU SWITCH THEM ON</value>
+    <comment>What's New, the optional keys' preview: the line under the made-up key combinations. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleTyped" xml:space="preserve">
+    <value>ex</value>
+    <comment>What's New, the Quests preview: the letters typed in the made-up search field.</comment>
+  </data>
+  <data name="WhatsNewExampleQuest" xml:space="preserve">
+    <value>Example quest</value>
+    <comment>What's New, previews: a made-up quest's name.</comment>
+  </data>
+  <data name="WhatsNewExampleTrader" xml:space="preserve">
+    <value>Example trader</value>
+    <comment>What's New, the Quests preview: a made-up trader's name in the search suggestions.</comment>
+  </data>
+  <data name="WhatsNewExampleChapter" xml:space="preserve">
+    <value>Example chapter</value>
+    <comment>What's New, the Quests preview: a made-up story chapter's name in the search suggestions.</comment>
+  </data>
+  <data name="WhatsNewExampleKindQuest" xml:space="preserve">
+    <value>QUEST</value>
+    <comment>What's New, the Quests preview: tag on a made-up quest suggestion. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleKindTrader" xml:space="preserve">
+    <value>TRADER</value>
+    <comment>What's New, the Quests preview: tag on a made-up trader suggestion. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleKindStory" xml:space="preserve">
+    <value>STORY</value>
+    <comment>What's New, the Quests preview: tag on a made-up story chapter suggestion. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleQuestNumbered" xml:space="preserve">
+    <value>Quest {number}</value>
+    <comment>What's New, the Quests preview: a node of the made-up quest line. {number}: its place in the line, 1 to 4.</comment>
+  </data>
+  <data name="WhatsNewExampleBelongs" xml:space="preserve">
+    <value>A TRADER'S QUEST</value>
+    <comment>What's New, the pinned quest preview: under the made-up quest's name, whose it is. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleBriefHead" xml:space="preserve">
+    <value>RAID BRIEF</value>
+    <comment>What's New, the pinned quest preview: heading of the made-up quest's raid brief. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleBriefOne" xml:space="preserve">
+    <value>Find the example item.</value>
+    <comment>What's New, the pinned quest preview: first line of the made-up raid brief.</comment>
+  </data>
+  <data name="WhatsNewExampleBriefTwo" xml:space="preserve">
+    <value>Hand it over after the raid.</value>
+    <comment>What's New, the pinned quest preview: second line of the made-up raid brief.</comment>
+  </data>
+  <data name="WhatsNewExampleObjectivesHead" xml:space="preserve">
+    <value>OBJECTIVES</value>
+    <comment>What's New, the pinned quest preview: heading of the made-up quest's objectives. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleObjectiveOne" xml:space="preserve">
+    <value>Find the example item</value>
+    <comment>What's New, the pinned quest preview: a made-up objective.</comment>
+  </data>
+  <data name="WhatsNewExampleObjectiveTwo" xml:space="preserve">
+    <value>Hand over the example item</value>
+    <comment>What's New, the pinned quest preview: a made-up objective.</comment>
+  </data>
+  <data name="WhatsNewExamplePinned" xml:space="preserve">
+    <value>PINNED</value>
+    <comment>What's New, the pinned quest preview: the pin's word on the made-up pane. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleChapterNumbered" xml:space="preserve">
+    <value>Chapter {number}</value>
+    <comment>What's New, the story progress preview: a made-up chapter chip. {number}: 1 to 3.</comment>
+  </data>
+  <data name="WhatsNewExamplePartNumbered" xml:space="preserve">
+    <value>Part {number}</value>
+    <comment>What's New, the story progress preview: a made-up part of the chapter. {number}: 1 to 4.</comment>
+  </data>
+  <data name="WhatsNewExampleDone" xml:space="preserve">
+    <value>DONE</value>
+    <comment>What's New, the story progress preview: a made-up part's state. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleActive" xml:space="preserve">
+    <value>ACTIVE</value>
+    <comment>What's New, the story progress preview: a made-up part's state. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleNotRead" xml:space="preserve">
+    <value>NOT READ YET</value>
+    <comment>What's New, the story progress preview: a made-up part's state. Capitals.</comment>
   </data>
 </root>

@@ -40,6 +40,37 @@ public enum FeatureGlyph
     /// <summary>Feedback while a screenshot is read (0.8.0): the desk's cells, two read with their figures, two still the
     /// screenshot's outlines under the sweep's band.</summary>
     Reading,
+
+    /// <summary>The Quests view (0.9.0-beta.1): a search field with its magnifier above a quest's line as a small graph.</summary>
+    Quests,
+
+    /// <summary>One quest's details everywhere (0.9.0-beta.1): the pinned pane at the right, its title, lines and a picture.</summary>
+    Pane,
+
+    /// <summary>Story progress (0.9.0-beta.1): chapter chips, one lit, above parts done and active.</summary>
+    Story,
+
+    /// <summary>The Lab's map (0.9.0-beta.1): two floors, their areas in the maps' flat colours and dark walls.</summary>
+    Lab,
+
+    /// <summary>The optional keys (0.9.0-beta.1): two key caps with an arrow up and an arrow down.</summary>
+    Hotkeys,
+}
+
+/// <summary>The plates of 0.9.0-beta.1's previews (<see cref="FeatureGlyphs.Plate"/>).</summary>
+public enum PlatePicture
+{
+    /// <summary>A search with its suggestions and a quest's line as a graph.</summary>
+    Quests,
+
+    /// <summary>A pinned quest's pane: head, brief, objectives with pictures.</summary>
+    Pane,
+
+    /// <summary>Chapter chips and a chapter's parts, done and active.</summary>
+    Story,
+
+    /// <summary>Three optional key combinations with their actions.</summary>
+    Hotkeys,
 }
 
 /// <summary>
@@ -63,6 +94,12 @@ public static class FeatureGlyphs
         MapRenderer.DrawFeatureGlyph(canvas, glyph);
         return bitmap;
     }
+
+    /// <summary>
+    /// A plate of 0.9.0-beta.1's previews, drawn from made-up words the caller gives in the order the picture's drawing says
+    /// (MapRenderer.DrawPlate): the app's own colours and type, no real names, no bundled image.
+    /// </summary>
+    public static SKBitmap Plate(PlatePicture picture, IReadOnlyList<string> words, float scale) => MapRenderer.DrawPlate(picture, words, scale);
 
     /// <summary>One step of the text size preview: its caption ("NORMAL") and the sizes its lines are drawn at, in DIP.</summary>
     public sealed record TextStepSample(string Caption, float Name, float Note, float Label);
@@ -345,6 +382,121 @@ public static partial class MapRenderer
                     canvas.DrawRect(r, band);
                 foreach (var r in outlines)
                     canvas.DrawRect(r, outlineEdge);
+                break;
+            }
+            case FeatureGlyph.Quests:
+            {
+                // A search field with its magnifier, and under it a quest's line as a graph: one quest leading to two, which
+                // lead to the last, lit in amber.
+                var field = SKRect.Create(5.5f, 3.5f, 45, 9);
+                using var fieldFill = FillOf(cell);
+                using var edge = StrokeOf(lineStrong, 1);
+                canvas.DrawRect(field, fieldFill);
+                canvas.DrawRect(field, edge);
+                using var glass = StrokeOf(Muted, 1.2f, SKStrokeCap.Round);
+                canvas.DrawCircle(10.5f, 8, 2.2f, glass);
+                canvas.DrawLine(12, 9.5f, 14, 11, glass);
+                using var typed = StrokeOf(Ink, 1.4f);
+                canvas.DrawLine(18, 8, 26, 8, typed);
+                using var link = StrokeOf(lineStrong, 1);
+                canvas.DrawLine(28, 19, 20, 22, link);
+                canvas.DrawLine(28, 19, 36, 22, link);
+                canvas.DrawLine(20, 25, 28, 28, link);
+                canvas.DrawLine(36, 25, 28, 28, link);
+                foreach (var r in new[] { SKRect.Create(24.5f, 15.5f, 7, 4), SKRect.Create(16.5f, 21.5f, 7, 4), SKRect.Create(32.5f, 21.5f, 7, 4) })
+                {
+                    canvas.DrawRect(r, fieldFill);
+                    canvas.DrawRect(r, edge);
+                }
+                using var lit = StrokeOf(Amber, 1.4f);
+                canvas.DrawRect(SKRect.Create(24.5f, 27.5f, 7, 4), fieldFill);
+                canvas.DrawRect(SKRect.Create(24.5f, 27.5f, 7, 4), lit);
+                break;
+            }
+            case FeatureGlyph.Pane:
+            {
+                // The pinned pane at the right of a window: its head in amber, text lines, a picture with its mountain.
+                using var pane = FillOf(cell);
+                using var edge = StrokeOf(lineStrong, 1);
+                canvas.DrawRect(SKRect.Create(4.5f, 3.5f, 14, 27), edge);
+                var box = SKRect.Create(22.5f, 3.5f, 29, 27);
+                canvas.DrawRect(box, pane);
+                canvas.DrawRect(box, edge);
+                using var head = StrokeOf(Amber, 1.8f);
+                canvas.DrawLine(26, 8, 40, 8, head);
+                using var text = StrokeOf(Muted, 1.2f);
+                canvas.DrawLine(26, 13, 47, 13, text);
+                canvas.DrawLine(26, 16.5f, 43, 16.5f, text);
+                var picture = SKRect.Create(26.5f, 20.5f, 21, 7);
+                canvas.DrawRect(picture, edge);
+                using var hill = StrokeOf(Ink.WithAlpha(180), 1.1f);
+                canvas.DrawLine(29, 26.5f, 33, 22.5f, hill);
+                canvas.DrawLine(33, 22.5f, 36.5f, 26.5f, hill);
+                canvas.DrawLine(36.5f, 26.5f, 39, 24, hill);
+                canvas.DrawLine(39, 24, 42, 26.5f, hill);
+                break;
+            }
+            case FeatureGlyph.Story:
+            {
+                // Three chapter chips, the second lit in amber; under them three parts: two done, one active.
+                using var edge = StrokeOf(lineStrong, 1);
+                using var lit = StrokeOf(Amber, 1.4f);
+                canvas.DrawRect(SKRect.Create(5.5f, 4.5f, 14, 7), edge);
+                canvas.DrawRect(SKRect.Create(21.5f, 4.5f, 14, 7), lit);
+                canvas.DrawRect(SKRect.Create(37.5f, 4.5f, 14, 7), edge);
+                using var tick = StrokeOf(Green, 1.5f, SKStrokeCap.Round);
+                using var text = StrokeOf(Muted, 1.2f);
+                for (var i = 0; i < 2; i++)
+                {
+                    var y = 17.5f + i * 6;
+                    canvas.DrawLine(6.5f, y, 8.5f, y + 2, tick);
+                    canvas.DrawLine(8.5f, y + 2, 12, y - 2, tick);
+                    canvas.DrawLine(16, y, 40, y, text);
+                }
+                using var active = FillOf(Amber);
+                canvas.DrawCircle(9.5f, 29.5f, 2.2f, active);
+                using var now = StrokeOf(Ink, 1.4f);
+                canvas.DrawLine(16, 29.5f, 34, 29.5f, now);
+                break;
+            }
+            case FeatureGlyph.Lab:
+            {
+                // Two floors one above the other as the flat drawing has them: areas in their colours, dark walls round.
+                using var wall = StrokeOf(Palette.Sk(Palette.Ground), 1.6f);
+                using var areaA = FillOf(Green.WithAlpha(110));
+                using var areaB = FillOf(Amber.WithAlpha(110));
+                using var areaC = FillOf(Muted.WithAlpha(110));
+                foreach (var top in new[] { 4.5f, 18.5f })
+                {
+                    canvas.DrawRect(SKRect.Create(8, top, 12, 11), areaA);
+                    canvas.DrawRect(SKRect.Create(20, top, 16, 11), areaB);
+                    canvas.DrawRect(SKRect.Create(36, top, 12, 11), areaC);
+                    canvas.DrawRect(SKRect.Create(8, top, 40, 11), wall);
+                    canvas.DrawLine(20, top, 20, top + 11, wall);
+                    canvas.DrawLine(36, top, 36, top + 11, wall);
+                }
+                using var rim = StrokeOf(lineStrong, 1);
+                canvas.DrawRect(SKRect.Create(7.5f, 3.5f, 41, 13), rim);
+                canvas.DrawRect(SKRect.Create(7.5f, 17.5f, 41, 13), rim);
+                break;
+            }
+            case FeatureGlyph.Hotkeys:
+            {
+                // Two key caps, one with an arrow up (previous), one with an arrow down (next).
+                using var capFill = FillOf(cell);
+                using var edge = StrokeOf(lineStrong, 1);
+                using var arrow = StrokeOf(Amber, 1.6f, SKStrokeCap.Round);
+                foreach (var (left, up) in new[] { (7.5f, true), (30.5f, false) })
+                {
+                    var key = SKRect.Create(left, 7.5f, 18, 18);
+                    canvas.DrawRect(key, capFill);
+                    canvas.DrawRect(key, edge);
+                    canvas.DrawLine(left + 9, 12, left + 9, 21, arrow);
+                    var tip = up ? 12 : 21;
+                    var back = up ? 16 : 17;
+                    canvas.DrawLine(left + 9, tip, left + 5.5f, back, arrow);
+                    canvas.DrawLine(left + 9, tip, left + 12.5f, back, arrow);
+                }
                 break;
             }
         }

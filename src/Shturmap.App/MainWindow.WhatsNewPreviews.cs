@@ -441,6 +441,57 @@ public sealed partial class MainWindow
         WhatsNewPlate.Visibility = Visibility.Visible;
     }
 
+    // ---- 0.9.0-beta.1: the quest view's features ----
+
+    // A still on the plate for the Quests view, the pinned quest's pane, story progress and the optional keys: drawn by the map's
+    // code from made-up words (FeatureGlyphs.Plate), nothing of the player's quests, story or keys, and no real quest's name.
+    private void PreviewPlate(string preview)
+    {
+        static string Num(int n) => n.ToString(UiLanguage.Culture);
+        var (picture, words, note) = preview switch
+        {
+            "quests" => (PlatePicture.Quests, (IReadOnlyList<string>)
+                [AppTexts.WhatsNewExampleTyped, AppTexts.WhatsNewExampleQuest, AppTexts.WhatsNewExampleTrader, AppTexts.WhatsNewExampleChapter,
+                 AppTexts.WhatsNewExampleKindQuest, AppTexts.WhatsNewExampleKindTrader, AppTexts.WhatsNewExampleKindStory,
+                 AppTexts.WhatsNewExampleQuestNumbered(number: Num(1)), AppTexts.WhatsNewExampleQuestNumbered(number: Num(2)),
+                 AppTexts.WhatsNewExampleQuestNumbered(number: Num(3)), AppTexts.WhatsNewExampleQuestNumbered(number: Num(4))],
+                AppTexts.WhatsNewQuestsExample),
+            "pane" => (PlatePicture.Pane, (IReadOnlyList<string>)
+                [AppTexts.WhatsNewExampleQuest, AppTexts.WhatsNewExampleBelongs, AppTexts.WhatsNewExampleBriefHead, AppTexts.WhatsNewExampleBriefOne,
+                 AppTexts.WhatsNewExampleBriefTwo, AppTexts.WhatsNewExampleObjectivesHead, AppTexts.WhatsNewExampleObjectiveOne,
+                 AppTexts.WhatsNewExampleObjectiveTwo, AppTexts.WhatsNewExamplePinned],
+                AppTexts.WhatsNewPaneExample),
+            "story" => (PlatePicture.Story, (IReadOnlyList<string>)
+                [AppTexts.WhatsNewExampleKindStory, AppTexts.WhatsNewExampleChapterNumbered(number: Num(1)),
+                 AppTexts.WhatsNewExampleChapterNumbered(number: Num(2)), AppTexts.WhatsNewExampleChapterNumbered(number: Num(3)),
+                 AppTexts.WhatsNewExamplePartNumbered(number: Num(1)), AppTexts.WhatsNewExamplePartNumbered(number: Num(2)),
+                 AppTexts.WhatsNewExamplePartNumbered(number: Num(3)), AppTexts.WhatsNewExamplePartNumbered(number: Num(4)),
+                 AppTexts.WhatsNewExampleDone, AppTexts.WhatsNewExampleDone, AppTexts.WhatsNewExampleActive, AppTexts.WhatsNewExampleNotRead],
+                AppTexts.WhatsNewStoryExample),
+            _ => (PlatePicture.Hotkeys, (IReadOnlyList<string>)
+                [ViewTexts.SettingsHotkeys, "Ctrl+Alt+K", "Ctrl+Alt+J", "Ctrl+Alt+P", ViewTexts.HotkeyPrevious, ViewTexts.HotkeyNext, ViewTexts.HotkeyPin],
+                AppTexts.WhatsNewHotkeysExample),
+        };
+        var scale = (float)Math.Max(2, Content?.XamlRoot?.RasterizationScale ?? 1);
+        using var bitmap = FeatureGlyphs.Plate(picture, words, scale);
+        var image = new Image
+        {
+            Source = bitmap.ToWriteableBitmap(),
+            Width = bitmap.Width / scale,
+            Height = bitmap.Height / scale,
+            Stretch = Stretch.Fill,
+            HorizontalAlignment = HorizontalAlignment.Center,
+        };
+        // The picture is its own frame, so the plate's box steps back, as it does for a card.
+        WhatsNewPlateBox.Child = image;
+        WhatsNewPlateBox.Width = image.Width;
+        WhatsNewPlateBox.Padding = new Thickness(0);
+        WhatsNewPlateBox.BorderThickness = new Thickness(0);
+        WhatsNewPlateBox.Background = null;
+        WhatsNewPlateNote.Text = note;
+        WhatsNewPlate.Visibility = Visibility.Visible;
+    }
+
     // ---- the squad grid ----
 
     // Customs with the grid, whether or not the player has it on, and a made-up position that moves from C5's top right
