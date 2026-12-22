@@ -9,7 +9,7 @@ using Shturmap.Session.Reporting;
 namespace Shturmap.App;
 
 // The developer view's ways into the main window (docs/DESIGN.md §8, "Developer aids"): F12 opens the view, F9 takes
-// the last position again; the view's triggers open the window's own dialogs and lines.
+// the last position again, F11 takes a request (MainWindow.Request); the view's triggers open the window's own dialogs and lines.
 public sealed partial class MainWindow
 {
     private Dev.DevController? _dev;
@@ -28,6 +28,7 @@ public sealed partial class MainWindow
     {
         add(Windows.System.VirtualKey.F12, DevOpenView);
         add(Windows.System.VirtualKey.F9, () => _dev?.Repeat());
+        AddRequestShortcut();
     }
 
     public void DevOpenView()
@@ -432,6 +433,7 @@ public sealed partial class MainWindow
         // in at the place the log line gives.
         if (CuePanel.Visibility == Visibility.Visible && CuePanel.ActualHeight > 0)
             await DevCueSnapshotAsync(folder);
+        await DevRequestSnapshotAsync(folder);
         // The review window, when open, at the step's own moment (review.png).
         if (_review is not null)
         {

@@ -852,6 +852,11 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 Say(reviewSaid);
                 AppLog.Info("Developer view: " + reviewSaid);
                 break;
+            case "request":
+                // F11 and its dialog (docs/DESIGN.md §8, "Developer aids", *Requests*), through the code the keys call.
+                if (DevScript.RequestOf(step) is { } request)
+                    Say(await window.DevRequestStepAsync(request.Act, request.Text));
+                break;
             case "note":
                 // A note on a quest, as the field on its card adds one ("note Dandies \"Behind the bar\"", then "show
                 // Dandies" for its card). For this session only, as "tick": a script leaves no notes.
