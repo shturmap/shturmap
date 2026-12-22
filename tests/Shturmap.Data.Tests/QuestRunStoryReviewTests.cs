@@ -56,6 +56,22 @@ public sealed class QuestRunStoryReviewTests
         Assert.Empty(QuestRunStoryReview.Open(Quests(QuestRunStoryReview.Apply(File(), Reviews).Json)));
     }
 
+    // A note to read is got somewhere; a level, a loyalty or another quest is done nowhere on a map.
+    [Theory]
+    [InlineData("condition", "CompletableItem", true)]
+    [InlineData("useItem", null, true)]
+    [InlineData("condition", "TraderLoyalty", false)]
+    [InlineData("condition", "Quest", false)]
+    [InlineData("condition", "GlobalVariableValue", false)]
+    [InlineData("giveItem", null, false)]
+    public void What_is_done_at_a_place_is_told_by_its_type_and_kind(string type, string? kind, bool open)
+    {
+        var quests = Quests(File());
+        var kills = Objective(quests, Kills);
+        (kills["type"], kills["kind"]) = (type, kind);
+        Assert.Equal(open, QuestRunStoryReview.Open(quests).Any(o => o.Objective == Kills));
+    }
+
     [Fact]
     public void Reviews_set_maps_places_items_and_reasons_and_touch_only_their_quests_lines()
     {

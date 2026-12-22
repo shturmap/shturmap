@@ -87,14 +87,14 @@ those facts came from (each chapter's, and the item pages and guide templates it
 
 - the pages changed or gone since they were read, with the chapters and parts they serve. Read what changed (the page's
   history on the wiki), then run `quest-run` and `quest-run publish`; for a changed guide, review its parts again;
-- the objectives done at a place (find, visit, shoot, extract, plant) with neither a map nor a reviewed reason.
+- the objectives done at a place (find, visit, shoot, extract, plant, use, and the notes and tapes to read) with neither a map nor a reviewed reason.
   `QuestCorrectionsTests` fails on these too, so a chapter a patch adds can't bring one in unseen.
 
 A run reads maps from the wiki's objective list only, never from its guide. For an objective it leaves open, read the
 guide, compare with the game's own words and zones, and write one JSON object a line into a file outside the
 repository: `{"objective":"<id>","maps":["<map id>"],"page":<page id>,"rev":<revision>,"by":["wiki","game"]}`, or
-`"reason"` in place of `"maps"`: `anywhere` (any map, or bought), `made` (crafted or unpacked), `given` (from a trader
-or a quest), `unknown` (no source says). `"items":"game"` puts the game's own item back where the wiki's line named
+`"reason"` in place of `"maps"`: `anywhere` (any map), `made` (crafted in the hideout), `given` (from a trader: a reward,
+bought or sent), `story` (from someone else in the story), `unpacked` (from another item), `unknown` (no source says). `"items":"game"` puts the game's own item back where the wiki's line named
 another, `"count":"game"` its own count, and `"maps":[]` takes away a map a hand-over's line only speaks of. A guide
 template a chapter's page takes in is watched once named: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
 `quest-run story-review <file>` checks every line and writes them; later runs keep them and name in their summary those

@@ -16,13 +16,15 @@ namespace Shturmap.Cli.QuestRun;
 internal static class QuestRunStoryReview
 {
     /// <summary>The objective types done at a place: one without a map needs a reviewed reason.</summary>
-    public static readonly IReadOnlyList<string> PlaceTypes = ["findItem", "visit", "shoot", "extract", "plantItem"];
+    public static readonly IReadOnlyList<string> PlaceTypes = ["findItem", "visit", "shoot", "extract", "plantItem", "useItem"];
 
-    /// <summary>Why an objective has no map: on any map or bought; made in the hideout or unpacked; got from a trader or
-    /// in a quest; or no source says.</summary>
-    public static readonly IReadOnlyList<string> Reasons = [Anywhere, "made", "given", "unknown"];
+    /// <summary>The one kind of condition done at a place: a note, tape or file to get and read. The others (a level, a
+    /// loyalty, another quest) are done nowhere on a map.</summary>
+    public const string PlaceKind = "CompletableItem";
 
-    public const string Anywhere = "anywhere";
+    /// <summary>Why an objective has no map: on any map; made in the hideout; got from a trader; got in the story from
+    /// someone else; unpacked from another item; or no source says.</summary>
+    public static readonly IReadOnlyList<string> Reasons = ["anywhere", "made", "given", "story", "unpacked", "unknown"];
 
     public sealed record Moved(long Page, string? Title, long Read, long? Now, IReadOnlyList<string> Names);
 
@@ -30,10 +32,12 @@ internal static class QuestRunStoryReview
     public static List<(string Name, string Objective, string Type)> Open(IEnumerable<JsonObject> quests)
     {
         var list = quests as IReadOnlyList<JsonObject> ?? quests.ToList();
-        return Objectives(list).Where(x => PlaceTypes.Contains(Text(x.Objective, "type")) && !HasMaps(x.Objective)
+        return Objectives(list).Where(x => AtPlace(x.Objective) && !HasMaps(x.Objective)
                 && (x.Objective["review"] as JsonObject)?["reason"] is null)
             .Select(x => (Name(list, x.Quest), Text(x.Objective, "id")!, Text(x.Objective, "type")!)).ToList();
     }
+
+    private static bool AtPlace(JsonObject o) => PlaceTypes.Contains(Text(o, "type")) || Text(o, "kind") == PlaceKind;
 
     /// <summary>Takes the published file's reviewed maps over into a run's new entries, and says which it could not:
     /// a review holds while the objective is of the same type, items and zones.</summary>
