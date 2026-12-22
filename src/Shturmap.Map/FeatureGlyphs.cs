@@ -44,7 +44,7 @@ public enum FeatureGlyph
     /// <summary>The Quests view (0.9.0-beta.1): a search field with its magnifier above a quest's line as a small graph.</summary>
     Quests,
 
-    /// <summary>One quest's details everywhere (0.9.0-beta.1): the pinned pane at the right, its title, lines and a picture.</summary>
+    /// <summary>One quest's details everywhere (0.9.0-beta.1): the pane at the right, its title, lines and a picture.</summary>
     Pane,
 
     /// <summary>Story progress (0.9.0-beta.1): chapter chips, one lit, above parts done and active.</summary>
@@ -55,15 +55,19 @@ public enum FeatureGlyph
 
     /// <summary>The optional keys (0.9.0-beta.1): two key caps with an arrow up and an arrow down.</summary>
     Hotkeys,
+
+    /// <summary>The quests through a raid (0.9.0-beta.2): marked rows at the left, the next quest's pane at the right, a line
+    /// from the player's dot to its place between them.</summary>
+    RaidQuests,
 }
 
-/// <summary>The plates of 0.9.0-beta.1's previews (<see cref="FeatureGlyphs.Plate"/>).</summary>
+/// <summary>The plates of 0.9.0's betas' previews (<see cref="FeatureGlyphs.Plate"/>).</summary>
 public enum PlatePicture
 {
     /// <summary>A search with its suggestions and a quest's line as a graph.</summary>
     Quests,
 
-    /// <summary>A pinned quest's pane: head, brief, objectives with pictures.</summary>
+    /// <summary>A quest's pane: head, brief, objectives with pictures.</summary>
     Pane,
 
     /// <summary>Chapter chips and a chapter's parts, done and active.</summary>
@@ -71,6 +75,9 @@ public enum PlatePicture
 
     /// <summary>Three optional key combinations with their actions.</summary>
     Hotkeys,
+
+    /// <summary>A raid's quests by distance, two marked, and the next one's pane beside them.</summary>
+    RaidQuests,
 }
 
 /// <summary>
@@ -96,7 +103,7 @@ public static class FeatureGlyphs
     }
 
     /// <summary>
-    /// A plate of 0.9.0-beta.1's previews, drawn from made-up words the caller gives in the order the picture's drawing says
+    /// A plate of 0.9.0's betas' previews, drawn from made-up words the caller gives in the order the picture's drawing says
     /// (MapRenderer.DrawPlate): the app's own colours and type, no real names, no bundled image.
     /// </summary>
     public static SKBitmap Plate(PlatePicture picture, IReadOnlyList<string> words, float scale) => MapRenderer.DrawPlate(picture, words, scale);
@@ -415,7 +422,7 @@ public static partial class MapRenderer
             }
             case FeatureGlyph.Pane:
             {
-                // The pinned pane at the right of a window: its head in amber, text lines, a picture with its mountain.
+                // The pane at the right of a window: its head in amber, text lines, a picture with its mountain.
                 using var pane = FillOf(cell);
                 using var edge = StrokeOf(lineStrong, 1);
                 canvas.DrawRect(SKRect.Create(4.5f, 3.5f, 14, 27), edge);
@@ -497,6 +504,40 @@ public static partial class MapRenderer
                     canvas.DrawLine(left + 9, tip, left + 5.5f, back, arrow);
                     canvas.DrawLine(left + 9, tip, left + 12.5f, back, arrow);
                 }
+                break;
+            }
+            case FeatureGlyph.RaidQuests:
+            {
+                // The lists at the left, two rows marked; the player's dot with a dashed line to the next place; the pane at
+                // the right, its head in the mark's colour.
+                using var side = FillOf(cell);
+                using var edge = StrokeOf(lineStrong, 1);
+                using var text = StrokeOf(Muted, 1.2f);
+                foreach (var box in new[] { SKRect.Create(4.5f, 3.5f, 15, 27), SKRect.Create(36.5f, 3.5f, 15, 27) })
+                {
+                    canvas.DrawRect(box, side);
+                    canvas.DrawRect(box, edge);
+                }
+                for (var i = 0; i < 3; i++)
+                {
+                    var y = 9.5f + i * 7.5f;
+                    canvas.DrawLine(9, y, 17, y, text);
+                    if (i == 2)
+                        continue;
+                    using var mark = StrokeOf(PickColors[i], 1.8f);
+                    canvas.DrawLine(6.5f, y - 2.5f, 6.5f, y + 2.5f, mark);
+                }
+                using var head = StrokeOf(PickColors[0], 1.8f);
+                canvas.DrawLine(39, 9.5f, 47, 9.5f, head);
+                canvas.DrawLine(39, 15, 49, 15, text);
+                canvas.DrawLine(39, 19, 46, 19, text);
+                using var way = StrokeOf(PickColors[0], 1.2f);
+                way.PathEffect = SKPathEffect.CreateDash([2.4f, 1.8f], 0);
+                canvas.DrawLine(24.5f, 24, 31.5f, 11, way);
+                using var you = FillOf(Ink);
+                canvas.DrawCircle(24, 25, 2.2f, you);
+                using var place = FillOf(PickColors[0]);
+                canvas.DrawCircle(32, 10, 2.2f, place);
                 break;
             }
         }

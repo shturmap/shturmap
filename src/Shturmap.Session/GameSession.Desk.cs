@@ -53,9 +53,9 @@ public sealed partial class GameSession
     private readonly SemaphoreSlim _deskPricesWake = new(0, 1);
 
     // What a new page after a raid took away, for its notice's UNDO (owner, 2026-10-26: "Button + fresh after raid"; CLEAR
-    // gone, 2026-10-27), or settings' CLEAR THE DESK (owner, 2026-11-01): the page to put back, and the change it showed;
-    // until a reading comes, or it is put back. The notice's going is the window's to say: it drops the link (the page held
-    // here is then let go with the next reading).
+    // gone, 2026-10-27), settings' CLEAR THE DESK (owner, 2026-11-01), or the × at a window's head (owner, 2026-12-22): the
+    // page to put back, and the change it showed; until a reading comes, or it is put back. The notice's going is the
+    // window's to say: it drops the link (the page held here is then let go with the next reading).
     private sealed record DeskUndoHeld(int Id, GameMode Mode, DeskPage Page, DeskChange? Change);
 
     private DeskUndoHeld? _deskUndo;
@@ -231,11 +231,47 @@ public sealed partial class GameSession
     }
 
     /// <summary>
+    /// The × at a container window's head on the desk (owner, 2026-12-22; docs/DESIGN.md §4, *The stash desk*, *Taking a
+    /// window off*): that window alone taken off the page of the mode in hand, its contents out of the totals and of
+    /// desk.json (<see cref="DeskLedger.Remove"/>); the next screenshot that shows it open brings it back. Its notice
+    /// offers UNDO as CLEAR THE DESK's does. False where the page has no such window.
+    /// </summary>
+    public async Task<bool> RemoveDeskWindowAsync(string window)
+    {
+        await _gate.WaitAsync();
+        try
+        {
+            var mode = _mode;
+            if (_desk.Remove(mode, window) is not { } had)
+                return false;
+            // As in ClearDeskAsync: one page is held for UNDO, the one this took the window off.
+            _deskFreshOwed = null;
+            _deskUndo = new DeskUndoHeld(++_deskUndoIds, mode, had, _deskChangeMode == mode ? _deskChange : null);
+            AppLog.Info($"Desk window taken off by the player ({mode}): {window}");
+            Study.Ui("desk.remove", ("cells", had.Region(window)!.Cells.Count));
+            SaveDeskIfDirty();
+            Publish();
+            Say(DeskRemoved(had.Region(window)!.Title), DeskUndoSeconds, undo: new DeskUndoOffer(_deskUndo.Id, _deskReadings));
+            return true;
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    /// <summary>What the notice of a window taken off says: "Key case removed from the desk."; "Container removed from the
+    /// desk." for one whose title wasn't read.</summary>
+    public static string DeskRemoved(string? title) =>
+        string.IsNullOrWhiteSpace(title) ? SessionTexts.DeskWindowRemovedUnnamed : SessionTexts.DeskWindowRemoved(name: title);
+
+    /// <summary>
     /// The notice's UNDO (owner, 2026-10-26; kept with the new page after a raid when CLEAR went, 2026-10-27; settings'
-    /// CLEAR THE DESK's too, 2026-11-01): the page a new page after a raid took away put back as the mode's, the page the
-    /// first reading after the raid would have made of the page before it, or the page CLEAR THE DESK forgot, as it was
-    /// (its regions, cells, picks and reading times), standing at once (it is no reading: nothing comes in). False when that
-    /// page is no longer held: a reading came since, or it was put back already.
+    /// CLEAR THE DESK's too, 2026-11-01; a window's ×, 2026-12-22): the page a new page after a raid took away put back as
+    /// the mode's, the page the first reading after the raid would have made of the page before it, or the page CLEAR THE
+    /// DESK forgot or a window was taken off, as it was (its regions, cells, picks and reading times), standing at once (it
+    /// is no reading: nothing comes in). False when that page is no longer held: a reading came since, or it was put back
+    /// already.
     /// </summary>
     public async Task<bool> UndoDeskAsync(int id)
     {

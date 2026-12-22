@@ -304,6 +304,10 @@
     <value>Got a position, but couldn't tell which map it is on. Pick the map and take another screenshot.</value>
     <comment>Notice: a screenshot's position without the game's logs, off the map shown.</comment>
   </data>
+  <data name="ObjectiveTimes" xml:space="preserve">
+    <value>{objective} ×{count}</value>
+    <comment>Quest details, an objective that is done several times over where the game's sentence doesn't say how often ("Eliminate any target ×15"). {objective}: the objective's text from the game data.</comment>
+  </data>
   <data name="ObjectiveOptional" xml:space="preserve">
     <value>{objective} (optional)</value>
     <comment>Raid card and quest card: an objective tarkov.dev marks optional. {objective}: the objective's text from the game data, or a few words of it.</comment>
@@ -867,6 +871,14 @@
   <data name="DeskFreshAfterRaid" xml:space="preserve">
     <value>A new desk page after the raid.</value>
     <comment>Notice when the first stash or gear screenshot read after a raid starts the stash desk's page anew (owner, 2026-10-26): nothing of the page from before the raid is kept, only what this screenshot showed. An UNDO link stands beside it while the notice does (about 8 s) and no other screenshot is read meanwhile; it keeps the page from before the raid with this screenshot taken into it. "Desk" is the stash desk, the view beside Plan (PLAN | DESK); "page" is what the desk shows, the regions read so far.</comment>
+  </data>
+  <data name="DeskWindowRemoved" xml:space="preserve">
+    <value>{name} removed from the desk.</value>
+    <comment>Notice after the × at a container window's head on the stash desk (owner, 2026-12-22): that window and what it holds were taken off the desk's page. {name}: the container's name as the game's window titles it ("Key case"). An UNDO link stands beside it for about 8 s, while no screenshot is read. "Desk" is the stash desk, the view beside Plan (PLAN | DESK).</comment>
+  </data>
+  <data name="DeskWindowRemovedUnnamed" xml:space="preserve">
+    <value>Container removed from the desk.</value>
+    <comment>As DeskWindowRemoved, for a container window whose name couldn't be read.</comment>
   </data>
   <data name="DeskCleared" xml:space="preserve">
     <value>Desk cleared.</value>

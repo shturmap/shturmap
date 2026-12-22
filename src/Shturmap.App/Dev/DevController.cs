@@ -761,6 +761,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 if (DevScript.DeskOf(step) is { } desk)
                     Say(desk.Probe ? await window.DevDeskProbedAsync(desk)
                         : desk.Act == DevScript.DeskAct.Clear ? await window.DevDeskClearAsync()
+                        : desk.Act is DevScript.DeskAct.Remove or DevScript.DeskAct.FocusRemove ? await window.DevDeskRemoveAsync(desk)
                         : window.DevDesk(desk));
                 break;
             case "story":

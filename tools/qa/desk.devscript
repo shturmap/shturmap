@@ -24,12 +24,12 @@ wait 7
 snapshot %TEMP%\shturmap-qa\desk\first
 
 # The page's foot (UI QA pass of step 2, F3): where the page runs past the desk, "MORE BELOW ▾" stands there (first);
-# the WZ window's cell, the page's last, pointed at scrolls it to its end, and the mark is gone.
-desk point wz 0 0
+# the stash's last item, the page's last too since 2026-12-22, pointed at scrolls it to its end, and the mark is gone.
+desk point stash 0 8
 wait 1
 snapshot %TEMP%\shturmap-qa\desk\end
-# Back to the page's top (LOADOUT's first cell pointed at), so the stills after stand as before.
-desk point loadout
+# Back to the page's top (the first window's first cell pointed at), so the stills after stand as before.
+desk point zhuk
 
 # The Zhuk's cell in the backpack: its window's head and the stem light up; the rail says "One of 2 items".
 desk point backpack 0 0
@@ -123,4 +123,23 @@ snapshot %TEMP%\shturmap-qa\desk\after
 desk show
 wait 1
 snapshot %TEMP%\shturmap-qa\desk\back
+
+# The × at a window's head (owner, 2026-12-22): on both windows in front, the keyboard on the wallets'; clicked, that window
+# goes and the notice offers UNDO. Then on the folded ones, the page scrolled to them: the wallets' clicked, the page
+# stays where it is scrolled to.
+desk 1
+wait 7
+desk remove wz focus
+wait 1
+snapshot %TEMP%\shturmap-qa\desk\close
+desk remove wz
+wait 1
+snapshot %TEMP%\shturmap-qa\desk\removed
+desk 2
+wait 3
+desk point zhuk
+wait 1
+desk remove wz
+wait 1
+snapshot %TEMP%\shturmap-qa\desk\removed-folded
 exit

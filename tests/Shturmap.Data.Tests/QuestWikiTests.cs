@@ -79,6 +79,17 @@ public sealed class QuestWikiTests
         Assert.Null(Data(null).RaidBrief(Quest, "en"));
     }
 
+    [Theory]
+    [InlineData("PopulationCensusThirdOfficeRightLampDesk.png", "Population Census Third Office Right Lamp Desk")]
+    [InlineData("ITARNotSoLonelyBathroomMap.png", "ITAR Not So Lonely Bathroom Map")]
+    [InlineData("Populationcensus3spawn.png", "Populationcensus 3spawn")]
+    [InlineData("Mill_outside_Map.JPG", "Mill outside Map")]
+    [InlineData("TerraGroup security post Building.png", "TerraGroup security post Building")]
+    [InlineData("UrbanMedicineSpawn05 02.png", "Urban Medicine Spawn 05 02")]
+    [InlineData("Ambulances Again 8.1.png", "Ambulances Again 8.1")]
+    [InlineData("MP5SD.webp", "MP5SD")]
+    public void A_files_name_reads_as_words(string file, string words) => Assert.Equal(words, QuestPicture.Words(file));
+
     [Fact]
     public void Pictures_form_a_set_per_objective_and_place_in_the_given_order()
     {
@@ -87,7 +98,7 @@ public sealed class QuestWikiTests
         var result = QuestCorrections.Apply(QuestCorrectionsTests.Tasks(), FileWith(new JsonArray(), pictures), GameMode.Pve);
         var sets = Data(result).PictureSets(Quest);
         Assert.Equal([("zone_a", 2), ("zone_b", 1), (null, 1)], sets.Select(s => (s.Place, s.Pictures.Count)));
-        Assert.Equal(["Made up b.png", "A made-up caption"], sets[0].Pictures.Select(p => p.Shown));
+        Assert.Equal(["Made up b", "A made-up caption"], sets[0].Pictures.Select(p => p.Shown));
         Assert.Equal("https://escapefromtarkov.fandom.com/wiki/File:Made_up_b.png", sets[0].Pictures[0].FilePage.AbsoluteUri);
         Assert.Empty(Data(result).PictureSets("aaaaaaaaaaaaaaaaaaaa0009"));
     }

@@ -102,6 +102,9 @@ public sealed record QuestLine(string QuestId, ObjectiveKind Kind, string Name, 
     /// <summary>What a screen reader says of the row: the quest, its trader, what it asks here and its note.</summary>
     public string Spoken => Rules.RowKeys.Spoken(Name, TraderName, Synopsis, Note);
 
+    /// <summary>A story part that waits for another (docs/QUESTVIEW.md §19).</summary>
+    public bool Waiting { get; init; }
+
     /// <summary>Which of the picks' colours the quest has on the map of its row (picks are kept per map), or -1.</summary>
     public int PickSlot { get; init; } = -1;
 
@@ -248,7 +251,7 @@ public sealed record FloorChoice(int Index, string Name, bool Shown, bool Player
 {
     public Microsoft.UI.Xaml.Media.Brush Foreground => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Shown ? "AmberBrush" : "InkBrush"];
 
-    public Microsoft.UI.Xaml.Media.Brush Border => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Shown ? "AmberBrush" : "LineBrush"];
+    public Microsoft.UI.Xaml.Media.Brush Border => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Shown ? "AmberBrush" : "LineStrongBrush"];
 
     public Visibility PlayerVisibility => PlayerHere ? Visibility.Visible : Visibility.Collapsed;
 }
@@ -324,10 +327,15 @@ public sealed record PlanCard(
 
     public Visibility UnmarkVisibility => Marked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>On a map's row, the picks' glyphs come first, each in its colour, then a hairline.</summary>
-    public Visibility FoldedPicksVisibility => Picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>What stands on the map's row: a story part that waits for another has no glyph, as nothing counts it.</summary>
+    public IReadOnlyList<QuestLine> PickGlyphs => Picked.Where(q => !q.Waiting).ToList();
 
-    public Visibility PickDividerVisibility => Picked.Count > 0 && Finish.Count + Progress.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public IReadOnlyList<QuestLine> ProgressGlyphs => Progress.Where(q => !q.Waiting).ToList();
+
+    /// <summary>On a map's row, the picks' glyphs come first, each in its colour, then a hairline.</summary>
+    public Visibility FoldedPicksVisibility => PickGlyphs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility PickDividerVisibility => PickGlyphs.Count > 0 && Finish.Count + ProgressGlyphs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Microsoft.UI.Xaml.Media.Brush CardBorder =>
         (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Expanded ? "LineStrongBrush" : "LineBrush"];
@@ -339,7 +347,7 @@ public sealed record PlanCard(
     public Visibility ProgressVisibility => Expanded && Progress.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>On a folded card, a hairline between the glyphs of quests to complete and those to progress.</summary>
-    public Visibility GlyphDividerVisibility => Finish.Count > 0 && Progress.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility GlyphDividerVisibility => Finish.Count > 0 && ProgressGlyphs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility RequirementsVisibility => Expanded && Requirements.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
@@ -350,7 +358,7 @@ public sealed record PlanCard(
     public Visibility StashNoteVisibility => StashNote && Expanded && Requirements.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Microsoft.UI.Xaml.Media.Brush CardBackground =>
-        (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Expanded ? "RaisedBrush" : "RailBrush"];
+        Expanded ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["RaisedBrush"] : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
     /// <summary>
     /// A card without a row in the list: the card of a map on screen that none of your quests is on (owner, 2026-10-08:
@@ -373,7 +381,7 @@ public sealed record PlanCard(
     public Visibility OperationalGlyphsVisibility => OperationalGlyphs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>A hairline between the quests' glyphs and the operational ones, when both are there.</summary>
-    public Visibility OperationalDividerVisibility => OperationalGlyphs.Count > 0 && Picked.Count + Finish.Count + Progress.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility OperationalDividerVisibility => OperationalGlyphs.Count > 0 && PickGlyphs.Count + Finish.Count + ProgressGlyphs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>The open card's OPERATIONAL rows: the map's tasks, then the any-map tasks after a hairline.</summary>
     public IReadOnlyList<OperationalLine> Operational { get; init; } = [];

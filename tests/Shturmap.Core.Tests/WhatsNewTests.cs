@@ -102,6 +102,20 @@ public class WhatsNewTests
         Assert.Empty(WhatsNew.Due(sections, "0.5.0", false));
     }
 
+    // A beta's section is newer than the beta before it and older than the release: a tester who closed 0.9.0-beta.1's lines
+    // gets 0.9.0-beta.2's.
+    [Fact]
+    public void A_betas_lines_show_after_the_beta_before_it()
+    {
+        static string Lines(string version) => $"## {version}\n\n- quests · Name · Text.\n\n";
+        var sections = WhatsNew.Parse(Lines("0.8.0") + Lines("0.9.0-beta.1") + Lines("0.9.0") + Lines("0.9.0-beta.10") + Lines("0.9.0-beta.2"));
+        Assert.Equal(["0.9.0", "0.9.0-beta.10", "0.9.0-beta.2", "0.9.0-beta.1", "0.8.0"], sections.Select(s => s.Label));
+        Assert.Equal(["0.9.0", "0.9.0-beta.10", "0.9.0-beta.2"], WhatsNew.Due(sections, "0.9.0-beta.1", false).Select(s => s.Label));
+        Assert.Empty(WhatsNew.Due(sections, "0.9.0", false));
+        Assert.False(WhatsNew.IsNewer(sections[1], "0.9.0-beta.10"));
+        Assert.True(WhatsNew.IsNewer(sections[4], null));
+    }
+
     // The app's own list: short, few, and only previews the app knows.
     [Fact]
     public void The_apps_list_keeps_to_the_cards_rules()
@@ -151,6 +165,7 @@ public class WhatsNewTests
     [InlineData("story", true)]
     [InlineData("lab", true)]
     [InlineData("hotkeys", true)]
+    [InlineData("raid-quests", true)]
     [InlineData("tour", false)]
     [InlineData("tour:1", false)]
     [InlineData("tour:5", false)]
@@ -217,7 +232,10 @@ public class WhatsNewTests
         Assert.Equal(new Version(0, 9, 0), mungo.Version);
         Assert.Equal("NEW IN 0.9.0-beta.1 · MUNGO", WhatsNew.Heading(mungo));
         Assert.Equal("Mungo", WhatsNew.NameOf(sections, WhatsNew.VersionOf("0.9.1")));
-        Assert.Equal(mungo.Label, sections[0].Label);
+        // 0.9.0-beta.2: one line, first in the list.
+        Assert.Equal("0.9.0-beta.2", sections[0].Label);
+        Assert.Equal(["raid-quests"], sections[0].Items.Select(i => i.Preview));
+        Assert.Equal("NEW IN 0.9.0-beta.2 · MUNGO", WhatsNew.Heading(sections[0]));
         Assert.All(sections.Where(s => s.Version >= new Version(0, 7, 0)).SelectMany(s => s.Items), item =>
         {
             Assert.True(WhatsNew.Previews.Contains(item.Preview), $"'{item.Preview}' ({item.Name}) isn't a preview of its own");
@@ -317,7 +335,7 @@ public class WhatsNewTests
             Assert.True(UiLanguage.IsWritten(language), $"{name}: '{language}' is neither offered nor being translated (UiLanguage)");
             foreach (var section in WhatsNew.Parse(File.ReadAllText(file)))
             {
-                var source = english.FirstOrDefault(s => s.Version == section.Version);
+                var source = english.FirstOrDefault(s => s.Label == section.Label);
                 Assert.True(source is not null, $"{name}: {section.Label} isn't a version of docs/whats-new.md");
                 if (!UiLanguage.IsSupported(language) && !source.Items.Select(i => i.Preview).SequenceEqual(section.Items.Select(i => i.Preview)))
                     continue;

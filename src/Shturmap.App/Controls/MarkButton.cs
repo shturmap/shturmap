@@ -13,7 +13,7 @@ namespace Shturmap.App.Controls;
 public sealed partial class MarkButton : ToggleButton
 {
     private readonly MarkerGlyph _icon = new();
-    private readonly TextBlock _words = new() { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _words = new() { TextLineBounds = TextLineBounds.Tight, VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     // One tooltip for the button's whole life, as the marker's (KeepToggle).
     private readonly ToolTip _tip = new();
     private string? _quest;

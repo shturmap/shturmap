@@ -22,13 +22,13 @@
     <!-- A quest it needs or opens (docs/QUESTVIEW.md §7): 26 DIP high on Raised in a LineStrong frame, Amber on an answer's
          longest remaining chain, its type glyph, its name and its state mark; done, its words step back. A click chooses it. -->
     <DataTemplate x:Key="QuestChip" x:DataType="controls:QuestChipItem">
-      <Button MinHeight="26" Padding="8,2" Background="{StaticResource RaisedBrush}" BorderBrush="{x:Bind controls:QuestDetailsPane.ChipFrame(OnChain)}" BorderThickness="1"
+      <Button MinHeight="26" Padding="8,5" Background="{StaticResource RaisedBrush}" BorderBrush="{x:Bind controls:QuestDetailsPane.ChipFrame(OnChain)}" BorderThickness="1"
               Click="OnChipClick" IsEnabled="{x:Bind Link.Known}" Tag="{x:Bind Link.QuestId}"
               AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Link, State)}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <controls:KindGlyph Kind="{x:Bind Link.Kind}" Brush="{x:Bind controls:QuestDetailsPane.GlyphBrush(Link.Mark)}" VerticalAlignment="Center" />
-          <TextBlock Text="{x:Bind Link.Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Link.Mark)}" TextWrapping="Wrap" VerticalAlignment="Center" />
-          <TextBlock Text="{x:Bind Link.Number}" FontSize="11.5" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Visibility="{x:Bind controls:QuestDetailsPane.NumberShown(Link)}" />
+          <TextBlock Text="{x:Bind Link.Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Link.Mark)}" TextWrapping="Wrap" TextLineBounds="Tight" VerticalAlignment="Center" />
+          <TextBlock Text="{x:Bind Link.Number}" FontSize="11.5" Foreground="{StaticResource MutedBrush}" TextLineBounds="Tight" VerticalAlignment="Center" Visibility="{x:Bind controls:QuestDetailsPane.NumberShown(Link)}" />
           <ContentControl Content="{x:Bind controls:QuestDetailsPane.StateMark(Link.Mark)}" VerticalAlignment="Center" IsTabStop="False" />
         </StackPanel>
       </Button>
@@ -49,14 +49,14 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <controls:KindGlyph Kind="{x:Bind Card.Kind}" Brush="{x:Bind GlyphBrush, Mode=OneWay}" Margin="0,2,0,0" />
+        <controls:KindGlyph Kind="{x:Bind Card.Kind}" Brush="{x:Bind GlyphBrush, Mode=OneWay}" Margin="0,-1,0,0" />
         <StackPanel Grid.Column="1">
           <TextBlock Text="{x:Bind Card.Text}" TextWrapping="Wrap" Foreground="{x:Bind TextBrush, Mode=OneWay}" />
-          <TextBlock Text="{x:Bind Card.Typed}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+          <TextBlock Text="{x:Bind Card.Typed}" Foreground="{StaticResource MutedBrush}" FontSize="12.5" TextWrapping="Wrap"
                      Visibility="{x:Bind controls:CardLook.ShownIf(Card.Typed)}" />
           <TextBlock Text="{x:Bind Card.Where}" Foreground="{StaticResource MutedBrush}" FontSize="12.5" TextWrapping="Wrap"
                      Visibility="{x:Bind controls:CardLook.ShownIf(Card.Where)}" />
-          <TextBlock Text="{x:Bind With}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
+          <TextBlock Text="{x:Bind With}" Foreground="{StaticResource AmberBrush}" FontSize="12.5" TextWrapping="Wrap"
                      Visibility="{x:Bind controls:CardLook.ShownIf(With)}" />
           <!-- In a raid, what it takes: Bring, With, Wear, Use, Without (§8). -->
           <Border HorizontalAlignment="Left" Padding="4,0" Margin="-4,0" Visibility="{x:Bind TakesShown, Mode=OneWay}"
@@ -70,7 +70,7 @@
                     Padding="3,0" VerticalAlignment="Center">
               <TextBlock Text="?" FontSize="10" FontWeight="SemiBold" Foreground="{StaticResource AmberBrush}" />
             </Border>
-            <TextBlock Text="{x:Bind Card.Possible}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" VerticalAlignment="Center" />
+            <TextBlock Text="{x:Bind Card.Possible}" Foreground="{StaticResource MutedBrush}" FontSize="12.5" TextWrapping="Wrap" VerticalAlignment="Center" />
           </StackPanel>
           <TextBlock Text="{x:Bind Card.Ticked}" Style="{StaticResource StatusText}" FontSize="12" Foreground="{StaticResource MutedBrush}"
                      Visibility="{x:Bind controls:CardLook.ShownIf(Card.Ticked)}" />
@@ -105,7 +105,7 @@
        nothing is cut. -->
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="True"
                 AutomationProperties.Name="{x:Bind Details.Card.Name}">
-    <StackPanel x:Name="Body" Padding="14,12,14,20" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
+    <StackPanel x:Name="Body" Padding="14,12,14,20" Spacing="16" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
 
       <!-- The head: the trader's portrait (a story chapter's or step's the book glyph, §7), the type glyph and the name, the
            facts; under them the state with where it came from, in the quest card's state style, and at its right the marking
@@ -124,7 +124,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <controls:KindGlyph Kind="{x:Bind Details.Card.Kind}" Brush="{StaticResource AmberBrush}" Margin="0,3,0,0" />
+              <controls:KindGlyph Kind="{x:Bind Details.Card.Kind}" Brush="{StaticResource AmberBrush}" />
               <TextBlock Grid.Column="1" Text="{x:Bind Details.Name, Mode=OneWay}" Style="{StaticResource TitleText}" />
             </Grid>
             <TextBlock Text="{x:Bind Details.Card.OwnWords, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
@@ -152,8 +152,8 @@
           <Line X1="1" Y1="0" X2="1" Y2="1" Stretch="Fill" Stroke="{StaticResource AmberBrush}" StrokeThickness="2" StrokeDashArray="1 1" HorizontalAlignment="Left" />
           <StackPanel Padding="8,2,0,2">
             <TextBlock Text="{x:Bind local:Caps.Of(StaleHead), Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
-            <TextBlock Text="{x:Bind StaleLine(Details.Progress), Mode=OneWay}" FontSize="12" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap" />
-            <TextBlock Text="{x:Bind StaleDrift(Details.Progress), Mode=OneWay}" FontSize="12" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap"
+            <TextBlock Text="{x:Bind StaleLine(Details.Progress), Mode=OneWay}" FontSize="12.5" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind StaleDrift(Details.Progress), Mode=OneWay}" FontSize="12.5" Foreground="{StaticResource InkBrush}" TextWrapping="Wrap"
                        Visibility="{x:Bind StaleDriftShown(Details.Progress), Mode=OneWay}" />
           </StackPanel>
         </Grid>
@@ -174,7 +174,7 @@
                 <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="34" Glyph="{x:Bind controls:CardLook.NeedGlyph(Kind)}" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
-                  <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                  <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12.5" TextWrapping="Wrap"
                              Visibility="{x:Bind controls:CardLook.ShownIf(Where)}" />
                   <Grid ColumnSpacing="5" Visibility="{x:Bind controls:CardLook.ShownIf(Mark)}">
                     <Grid.ColumnDefinitions>
@@ -182,9 +182,9 @@
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
                     <FontIcon Glyph="&#xE80A;" FontSize="10" Foreground="{StaticResource InkBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
-                    <TextBlock Grid.Column="1" Text="{x:Bind Mark}" FontSize="12" TextWrapping="Wrap" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Mark}" FontSize="12.5" TextWrapping="Wrap" />
                   </Grid>
-                  <TextBlock Text="{x:Bind Source}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
+                  <TextBlock Text="{x:Bind Source}" Foreground="{StaticResource AmberBrush}" FontSize="12.5" TextWrapping="Wrap"
                              Visibility="{x:Bind controls:CardLook.ShownIf(Source)}" />
                 </StackPanel>
               </Grid>
@@ -208,7 +208,7 @@
                   <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
                 <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="24" Glyph="{x:Bind controls:CardLook.NeedGlyph(Kind)}" VerticalAlignment="Top" />
-                <TextBlock Grid.Column="1" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="{x:Bind Text}" /><Run Text="  " /><Run Text="{x:Bind Where}" FontSize="12" Foreground="{StaticResource MutedBrush}" /></TextBlock>
+                <TextBlock Grid.Column="1" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="{x:Bind Text}" /><Run Text="  " /><Run Text="{x:Bind Where}" FontSize="12.5" Foreground="{StaticResource MutedBrush}" /></TextBlock>
               </Grid>
             </DataTemplate>
           </ItemsControl.ItemTemplate>
@@ -330,7 +330,7 @@
                 <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="34" />
                 <StackPanel Grid.Column="1" VerticalAlignment="Center">
                   <TextBlock Text="{x:Bind ItemName}" TextWrapping="Wrap" />
-                  <TextBlock Text="{x:Bind Offer}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" />
+                  <TextBlock Text="{x:Bind Offer}" Foreground="{StaticResource MutedBrush}" FontSize="12.5" TextWrapping="Wrap" />
                 </StackPanel>
               </Grid>
             </DataTemplate>

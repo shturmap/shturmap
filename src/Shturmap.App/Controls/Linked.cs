@@ -188,7 +188,7 @@ public static class Linked
 
     // The map's own colours for the picks, as brushes: full for markers, glyphs and frames, at 11 % behind rows.
     private static readonly Brush[] PickBrushes = [.. Shturmap.Map.MapRenderer.PickColors.Select(c => (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(255, c.Red, c.Green, c.Blue)))];
-    private static readonly Brush[] PickTints = [.. Shturmap.Map.MapRenderer.PickColors.Select(c => (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(0x1C, c.Red, c.Green, c.Blue)))];
+    private static readonly Brush[] PickTints = [.. Shturmap.Map.MapRenderer.PickColors.Select(c => (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(MarkGround.Share, c.Red, c.Green, c.Blue)))];
 
     private static int Wrap(int slot) => ((slot % PickBrushes.Length) + PickBrushes.Length) % PickBrushes.Length;
 
@@ -721,6 +721,7 @@ public static class Linked
                 if (LitRows.Remove(element, out var glyphs))
                     Rest(glyphs);
                 Weaken(element);
+                Lightened.Remove(element);
                 // Rows are rebuilt with every snapshot, and a row that goes while the pointer is on it gets no
                 // PointerExited: its focus would stay (the quest lit, the map pulsing, its hover card open) until
                 // the pointer entered something else. So it lets go as it leaves, and of everything: what lies
@@ -967,17 +968,25 @@ public static class Linked
         else if (LitRows.Remove(element, out var glyphs))
             Rest(glyphs);
         var row = !GetInline(element);
+        var shown = _shownQuest is not null && GetShowsShown(element) && GetQuest(element) == _shownQuest;
+        // A marked quest's row has a ground of its own, so no grain stands behind its words; shown as well, its colour lies on
+        // the shown row's ground.
+        var tint = PickTint(element);
+        var marked = row && element is not Picture && !ReferenceEquals(tint, Clear);
+        Brush Fill(Brush brush) => marked ? Solid(brush, shown ? (Windows.UI.Color)Application.Current.Resources["RaisedColor"] : GroundOf(element)) : brush;
         SetBackground(element, level switch
         {
-            Rules.LinkLevel.Same when lit && row && _still => Bar((Brush)Application.Current.Resources["LinkBrush"]),
-            Rules.LinkLevel.Same => (Brush)Application.Current.Resources["LinkBrush"],
-            Rules.LinkLevel.Related => (Brush)Application.Current.Resources["LinkSoftBrush"],
-            _ when _shownQuest is not null && GetShowsShown(element) && GetQuest(element) == _shownQuest => (Brush)Application.Current.Resources["RaisedBrush"],
+            Rules.LinkLevel.Same when lit && row && _still => Bar(Fill((Brush)Application.Current.Resources["LinkBrush"])),
+            Rules.LinkLevel.Same => Fill((Brush)Application.Current.Resources["LinkBrush"]),
+            Rules.LinkLevel.Related => Fill((Brush)Application.Current.Resources["LinkSoftBrush"]),
+            _ when shown && !marked => (Brush)Application.Current.Resources["RaisedBrush"],
             // A held trader's quest, its own row: the bar of the static look over its fill.
-            _ when row && GetQuest(element) is { } quest && _held.Contains(quest) => Bar(PickTint(element)),
-            _ => PickTint(element),
+            _ when row && GetQuest(element) is { } quest && _held.Contains(quest) => Bar(Fill(tint)),
+            _ => Fill(tint),
         });
         Strengthen(element, level == Rules.LinkLevel.Same);
+        if (level != Rules.LinkLevel.Same)
+            Lighten(element, marked);
     }
 
     // A pick's row, and a row that serves picks, in the pick's colour (the first's, where it serves several); else none.
@@ -985,6 +994,72 @@ public static class Linked
         _picks.Count > 0 && !GetUntinted(element) && QuestsOf(element).Where(_picks.Contains).Select(SlotOf).DefaultIfEmpty(-1).Min() is >= 0 and var slot
             ? PickTints[slot]
             : Clear;
+
+    private static readonly Dictionary<(Windows.UI.Color Brush, Windows.UI.Color Ground), Brush> Solids = [];
+
+    // A see-through brush as it looks on a ground.
+    private static Brush Solid(Brush brush, Windows.UI.Color ground)
+    {
+        if (brush is not SolidColorBrush { Color: var over } see)
+            return brush;
+        var alpha = (byte)Math.Round(over.A * see.Opacity);
+        var key = (Windows.UI.Color.FromArgb(alpha, over.R, over.G, over.B), ground);
+        if (!Solids.TryGetValue(key, out var solid))
+            Solids[key] = solid = new SolidColorBrush(Windows.UI.Color.FromArgb(255, MarkGround.On(ground.R, over.R, alpha), MarkGround.On(ground.G, over.G, alpha), MarkGround.On(ground.B, over.B, alpha)));
+        return solid;
+    }
+
+    // The ground a row lies on: the nearest solid one around it, else the rail's.
+    private static Windows.UI.Color GroundOf(FrameworkElement element)
+    {
+        for (var at = VisualTreeHelper.GetParent(element); at is not null; at = VisualTreeHelper.GetParent(at))
+        {
+            if (at is FrameworkElement around && Background(around) is SolidColorBrush { Color.A: 255 } ground)
+                return ground.Color;
+        }
+        return (Windows.UI.Color)Application.Current.Resources["RailColor"];
+    }
+
+    // The marked rows' muted words, with what they stood in before.
+    private static readonly Dictionary<FrameworkElement, List<(TextBlock Words, object Own)>> Lightened = [];
+
+    // On a mark's colour the muted words are a step lighter, or they would be hard to read there.
+    private static void Lighten(FrameworkElement element, bool marked)
+    {
+        if (marked ? !element.IsLoaded : !Lightened.ContainsKey(element))
+            return;
+        var light = (Brush)Application.Current.Resources["MutedOnMarkBrush"];
+        if (!marked)
+        {
+            Lightened.Remove(element, out var words);
+            foreach (var (text, own) in words!.Where(w => ReferenceEquals(w.Words.Foreground, light)))
+            {
+                if (own == DependencyProperty.UnsetValue)
+                    text.ClearValue(TextBlock.ForegroundProperty);
+                else
+                    text.Foreground = (Brush)own;
+            }
+            return;
+        }
+        var muted = (Brush)Application.Current.Resources["MutedBrush"];
+        if (!Lightened.TryGetValue(element, out var found))
+            Lightened[element] = found = [];
+        // Words set again since are muted again: found again.
+        void Walk(DependencyObject node)
+        {
+            for (var i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+            {
+                var child = VisualTreeHelper.GetChild(node, i);
+                if (child is TextBlock text && ReferenceEquals(text.Foreground, muted))
+                {
+                    found.Add((text, text.ReadLocalValue(TextBlock.ForegroundProperty)));
+                    text.Foreground = light;
+                }
+                Walk(child);
+            }
+        }
+        Walk(element);
+    }
 
     // A need cell is filled by its own dark cell and its picture: its tint lies over both (Picture.Tint).
     private static Brush? Background(FrameworkElement element) => element switch

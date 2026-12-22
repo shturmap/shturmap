@@ -4,7 +4,7 @@ namespace Shturmap.Map;
 
 public static partial class MapRenderer
 {
-    // The plates of 0.9.0-beta.1's What's New previews (FeatureGlyphs.Plate): a still each, drawn from made-up words in the
+    // The plates of 0.9.0's betas' What's New previews (FeatureGlyphs.Plate): a still each, drawn from made-up words in the
     // design system's colours, as TextSizes is. The words come in the order each picture names.
     internal static SKBitmap DrawPlate(PlatePicture picture, IReadOnlyList<string> words, float scale)
     {
@@ -13,6 +13,7 @@ public static partial class MapRenderer
             PlatePicture.Quests => (330f, 190f),
             PlatePicture.Pane => (250f, 230f),
             PlatePicture.Story => (300f, 170f),
+            PlatePicture.RaidQuests => (400f, 150f),
             _ => (300f, 120f),
         };
         var bitmap = new SKBitmap(new SKImageInfo((int)Math.Ceiling(width * scale), (int)Math.Ceiling(height * scale), SKColorType.Rgba8888, SKAlphaType.Premul));
@@ -30,6 +31,9 @@ public static partial class MapRenderer
                 break;
             case PlatePicture.Story:
                 DrawStoryPlate(canvas, W);
+                break;
+            case PlatePicture.RaidQuests:
+                DrawRaidQuestsPlate(canvas, W);
                 break;
             default:
                 DrawHotkeysPlate(canvas, W);
@@ -175,6 +179,51 @@ public static partial class MapRenderer
             }
             PlateText(canvas, w(4 + i), 36, y, 12, i == 3 ? Muted : Ink);
             PlateText(canvas, w(8 + i), 286, y, 9, state, bold: true, align: SKTextAlign.Right);
+        }
+    }
+
+    // Words: 0 to 5 the three quests by distance, each its name and its distance, the first two marked; 6 the pane's NEXT, 7 the
+    // objectives' heading (capitals), 8 and 9 the next quest's two objectives.
+    private static void DrawRaidQuestsPlate(SKCanvas canvas, Func<int, string> w)
+    {
+        var panel = Palette.Sk(Palette.Panel);
+        var line = Palette.Sk(Palette.LineStrong);
+        PlateBox(canvas, SKRect.Create(0.5f, 0.5f, 165, 149), panel, line);
+        for (var i = 0; i < 3; i++)
+        {
+            var top = 14f + i * 42;
+            if (i < 2)
+            {
+                using var tint = FillOf(PickColors[i].WithAlpha(0x1C));
+                canvas.DrawRect(SKRect.Create(1, top, 164, 36), tint);
+                using var bar = FillOf(PickColors[i]);
+                canvas.DrawRect(SKRect.Create(1, top, 3, 36), bar);
+            }
+            PlateText(canvas, w(2 * i), 14, top + 22, 12.5f, Ink, bold: true);
+            PlateText(canvas, w(2 * i + 1), 154, top + 22, 12, i < 2 ? PickColors[i] : Muted, bold: true, align: SKTextAlign.Right);
+        }
+        // The way from the player to the next quest's place, as the map draws it.
+        using (var way = StrokeOf(PickColors[0], 1.4f))
+        {
+            way.PathEffect = SKPathEffect.CreateDash([5, 4], 0);
+            canvas.DrawLine(180, 118, 200, 38, way);
+        }
+        using (var you = FillOf(Ink))
+            canvas.DrawCircle(179, 122, 4, you);
+        using (var place = FillOf(PickColors[0]))
+            canvas.DrawCircle(201, 34, 4.5f, place);
+        PlateBox(canvas, SKRect.Create(214.5f, 0.5f, 185, 149), panel, line);
+        using (var tab = FillOf(PickColors[0]))
+            canvas.DrawRect(SKRect.Create(215, 1, 3, 26), tab);
+        PlateText(canvas, w(6), 228, 19, 9.5f, Amber, bold: true);
+        PlateText(canvas, w(0), 228, 48, 15, Ink, bold: true);
+        PlateText(canvas, w(7), 228, 74, 9.5f, Muted, bold: true);
+        for (var i = 0; i < 2; i++)
+        {
+            var y = 96f + i * 26;
+            using var tick = StrokeOf(line, 1);
+            canvas.DrawRect(SKRect.Create(228.5f, y - 9.5f, 10, 10), tick);
+            PlateText(canvas, w(8 + i), 246, y, 11.5f, Ink);
         }
     }
 

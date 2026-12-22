@@ -425,7 +425,7 @@ public sealed class DevToolsTests : IDisposable
         var (steps, errors) = DevScript.Parse(string.Join('\n', "desk", "desk 2", "desk point backpack", "desk point stash 4 1", "desk plan",
             "desk show", "desk 4", "DESK open Stash", "desk open", "desk point stash 4", "desk fold"));
         const string said = "'desk' takes a reading (1 to 3), 'point|pin|copy <region> [<i> <j> | <slot>]', 'unpin [<region> <i> <j> | all]', "
-                            + "'pick <region> <i> <j> | <slot> <n>', 'rule match|under:<n>|over:<n>', 'plan', 'show [<n>]', 'prices', 'probe <n>' or 'clear'";
+                            + "'pick <region> <i> <j> | <slot> <n>', 'rule match|under:<n>|over:<n>', 'plan', 'show [<n>]', 'remove <window> [focus]', 'prices', 'probe <n>' or 'clear'";
         Assert.Equal([$"line 7: {said}", $"line 8: {said}", $"line 9: {said}", $"line 10: {said}", $"line 11: {said}"], errors);
         Assert.Equal(
             [
@@ -459,6 +459,16 @@ public sealed class DevToolsTests : IDisposable
         var (steps, errors) = DevScript.Parse(string.Join('\n', "desk clear", "DESK Clear", "desk undo", "desk clear all"));
         Assert.Equal(2, errors.Count);
         Assert.Equal([new DevScript.DeskStep(DevScript.DeskAct.Clear), new DevScript.DeskStep(DevScript.DeskAct.Clear)],
+            steps.Select(s => DevScript.DeskOf(s)!));
+    }
+
+    // 2026-12-22 (owner): "remove <window>" the × at a window's head clicked, with "focus" the keyboard on it.
+    [Fact]
+    public void The_desk_step_takes_a_window_off()
+    {
+        var (steps, errors) = DevScript.Parse(string.Join('\n', "desk remove Zhuk", "desk remove zhuk focus", "desk remove", "desk remove zhuk twice"));
+        Assert.Equal(2, errors.Count);
+        Assert.Equal([new DevScript.DeskStep(DevScript.DeskAct.Remove, 0, "zhuk"), new DevScript.DeskStep(DevScript.DeskAct.FocusRemove, 0, "zhuk")],
             steps.Select(s => DevScript.DeskOf(s)!));
     }
 

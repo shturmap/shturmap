@@ -55,7 +55,7 @@ a third view out of a raid, QUESTS beside PLAN | DESK, with every quest in a lis
 needs and leads to, the way to an unlock, Kappa or Lightkeeper with their progress, and a quest's details; in a raid
 the quest that comes next stands at the right by itself, with its brief, objectives, gear and pictures, no click
 needed (owner, 2026-12-22).
-docs/QUESTVIEW.md binds until built.
+docs/QUESTVIEW.md describes it.
 
 **Not goals** (declined on purpose; don't add them): hideout tracking, loot or container maps beyond what quests
 need, item scanning by hotkey, ammo charts, squad sharing (Shturmap sending, syncing or showing other players'
@@ -1244,7 +1244,7 @@ quoting it anywhere new.
   item is its receiver alone, without stock, grip, magazine or sight, and its icon was barely a weapon ("When a weapon
   is required for a quest … barely recognisable as a weapon using that icon"). Every cell that pictures a gun (BRING's
   rows and cells, the quest card's objective and BRING cells, the item card, the kit cue, a hand-over's cell; the desk's and
-  the in-raid glance's cells since 2026-12-22, by the preset's grid image, owner) shows the
+  the in-raid glance's cells since 2026-12-22, by the preset's grid image, owner, and with them the desk's card) shows the
   icon of the gun's default preset instead (tarkov.dev's `properties.defaultPreset`: an item of its own, the gun
   assembled as the traders sell it, its icon at the same `assets.tarkov.dev/<id>-icon.webp`, 64×64, about 1.7 KB: an
   item icon like any other, fetched and kept under the terms above), in the same square cell. Links, the item card
@@ -1394,7 +1394,7 @@ quoting it anywhere new.
   The corrections parser accepts older files without the field, validates eight lower-case hex characters per
   hash and carries the hashes to the reader without giving the objective a readable description. A new offline
   check run and `quest-run publish` regenerate and publish the field; the developer cache is never an app input.
-  **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
+  **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11). The wiki's pictures
   of an objective's place are shown to players, each with its caption and the credit "Picture: {uploader}, Escape from
   Tarkov Wiki · {licence}" linked to the file's page, without " · {licence}" where the record carries none (owner,
   2026-12-18: the wiki names no author; the uploader comes from the file's imageinfo, within the fetch rules here),
@@ -1514,7 +1514,7 @@ quoting it anywhere new.
    screenshots move the player. Nothing in a raid requires input. Defaults must be right without configuration.
    **The quest at the right** (owner, 2026-12-22): in a raid the pane opens by itself and shows the quest NEXT names,
    changing with it (a change needs another place at least 15 m and 15 % nearer); clicking another quest, marking and
-   closing are optional, and nothing in a raid needs them. docs/QUESTVIEW.md §8 binds until built.
+   closing are optional, and nothing in a raid needs them (docs/QUESTVIEW.md §8).
 2. **Glanceable from a second monitor.** High contrast on a dark ground, the important line first and largest (the
    glance's distances), sizes by the type roles ("Design system"). No animation beyond what helps the eye follow a
    change, the raid replay at a raid's end (§1's exception), and the tour (§1's second exception, owner, 2026-10-09:
@@ -1541,7 +1541,7 @@ quoting it anywhere new.
    its first frame (*The tour*).
    **Quest view** (owner, 2026-12-11; approved 2026-12-12): out of a raid a third view, PLAN | DESK | QUESTS, three
    words in the one frame, chosen by the player only. Beside the map, in Plan and in a raid, the pane at the right shows
-   one quest, with a row of tabs for the marked ones. docs/QUESTVIEW.md §2, §8 and §15 bind until built.
+   one quest, with a row of tabs for the marked ones (docs/QUESTVIEW.md §2, §8 and §15).
 4. **Minimal surface.** Every control earns its place. Prefer an automatic behaviour over a button, a sensible
    default over a setting. Messages are one line and dismiss themselves.
 5. **Clear requirements.** What a raid needs (keys, items to bring) is shown before the raid, unprompted, and next
@@ -1666,7 +1666,7 @@ quoting it anywhere new.
     off on the way to the map). A click on a quest, in a list, on the map or on a tab, shows it in the pane at the
     right and does nothing else. Marking it for the coming raid is a control of its own, on the row and in the pane,
     and the only one ("Picks"). Resting the pointer on it opens a short card that asks for nothing. The same in Plan
-    and in a raid; docs/QUESTVIEW.md §8 and §15 bind until built.
+    and in a raid (docs/QUESTVIEW.md §8 and §15).
 11. **Show when the view changes by itself.** When Shturmap changes its view without being asked (a raid
     loading, a transit, a Scav raid starting, the raid over, loading cancelled, the group picking a raid, an extract
     list read), a cue holds the middle of the map for 5 s (owner, 2026-10-01; first 2.8 s, then longer, sharper and
@@ -1860,6 +1860,7 @@ a new hue may not. Each kind colour has one meaning (owner, 2026-10-03: one symb
 | `Cell` | `#1A1B18` | the inventory cell behind item icons | CellColor · — · — |
 | `Ink` | `#D9D5C4` | text; on the map every label, and the symbols that are neither a quest's nor the player's (spawn rings, padlocks, switches, an item's loose spots) | InkColor · labels, Ink · `--ink` |
 | `Muted` | `#8A8778` | secondary text; what happens after the raid or at a trader; done objectives | MutedColor · Muted · `--muted` |
+| `MutedOnMark` | `#A4A190` | `Muted` on a marked quest's row (owner, 2026-12-22) | MutedOnMarkColor · — · — |
 | `Amber` | `#C9AD62` | the one accent: quests, objectives, distances, "on"; on the stash desk, keep for a quest (2026-10-19) | AmberColor, SystemAccentColor · Amber · `--amber` |
 | `AmberHover` | `#D6BE7E` | the accent under the pointer | SystemAccentColorLight1 · — · `--amber-hover` |
 | `AmberHi` | `#E2CF9C` | focus rings (a `Ground` line inside), link hover on the web | SystemAccentColorLight2, SystemControlFocusVisualPrimaryBrush (QA pass, 2026-10-15; WinUI's white ring until then) · — · `--amber-hi` |
@@ -1911,11 +1912,20 @@ website class:
 | the tour's band | 13 / 30 / 15: eyebrow, title, the chapter's lines | — |
 
 New text uses a role, not a new size; the few in-between sizes in XAML (10, 10.5, 11.5) are badges and hints that
-fit a fixed box.
+fit a fixed box. The same kind of line has the same size in Plan, in a raid and in Quests (owner, 2026-12-22): an
+objective and a raid brief 14, a second line 12.5, a tab's name 12.5 and the small line under it 11. A second line and a
+heading are `Muted` everywhere; only the raid brief's heading is `Ink`.
 
 **Shape and spacing.** Square corners everywhere (`ControlCornerRadius` and `OverlayCornerRadius` 0, no
 `border-radius` on the web); flat panels; 1 px hairlines in `Line`, the selected one in `LineStrong`; map symbols wear
-a dark collar (see "Visual language"). Spacing in the app steps 2–3 px inside a row, 6–10 px between lines, 12–18 px
+a dark collar (see "Visual language"). What can be clicked has a `LineStrong` edge, `Muted` under the pointer, a tick box
+a `Muted` one, `Ink` under the pointer; amber stays the edge of what is on or chosen (owner, 2026-12-22). A button's words
+stand in the middle of its height: their text box is their capitals' (`TextLineBounds="Tight"`, or `ButtonWords` where the
+content is plain text), with 3 px more padding above and below for the height it had; a field, whose words take no such box,
+has 3 px more above and less below (owner, 2026-12-22). `Tight` moves words, it doesn't sharpen them (compared pixel by
+pixel, 2026-12-22): what decides is how many pixels a letter has, its size, its weight and the screen's scaling. A quest's
+or objective's symbol stands level with the capitals of its first line. Lists and fields use the palette's `Ink` and
+`Muted`, on `Panel`, never WinUI's whites. Spacing in the app steps 2–3 px inside a row, 6–10 px between lines, 12–18 px
 between groups, 20 px above a section label; the rail is 384 px, the status bar 40 px. The website lays out on a 96 px
 grid with a 72 px reference column, rows 80 px apart (52 px on phones), gaps from 8 to 56 px.
 
@@ -2007,7 +2017,18 @@ key pressed, the ping, the pulse, the cue, the extract list's roll call); with t
 end at once. The website follows the reader's "reduce motion": what moves only with the reader's own scrolling stays
 (the logo, the route marker, without easing; owner, 2026-10-02), the rest stops.
 
-**Icons.** Segoe Fluent Icons in the app, drawn glyphs on the map (`Glyphs`), one symbol with one meaning everywhere
+**Film grain** (owner, 2026-12-22; `Rules.FilmGrain`, `Grain`). One still thing of our own drawing gives the grounds some
+material; it is off in a Windows contrast theme, takes no pointer and is nothing to a screen reader (`Atmosphere`). It lies
+on `Rail` and `Ground`: the rail, the status bar, the shortcuts' strip, the quest pane and Quests' head and middle. Never on
+the map, its controls, a picture, a field, a button or a raised card, and not behind a marked quest's row: its tint is one
+solid colour, worked out on the ground the row lies on (`Rules.MarkGround`), and its muted words are `MutedOnMark`, at least
+4.5:1 on every mark's colour (`DesignTokenTests`). One square of 512 × 512 dots, a dot one pixel of the screen at any
+scaling, laid side by side without a seam, never stretched. Its strength is one standard deviation of 2 levels of 255
+(owner, 2026-12-22, in place of 5), cut at 2.5 deviations; the limit is `Muted` at 4.5:1 against the lightest dot on `Rail`,
+which 6 levels would reach (`FilmGrainTests`). No radiation sign or other emblem behind the content (owner, 2026-12-22).
+No other texture, and nothing of it moves.
+
+**Icons.** Segoe Fluent Icons in the app at 16 px, their own grid (10 for a small close cross or chevron), drawn glyphs on the map (`Glyphs`), one symbol with one meaning everywhere
 ("Visual language", the list of checked symbols); quest types by glyph, never by colour. Text links that leave
 Shturmap end in "↗". The website draws its few symbols itself, in the same colours.
 
@@ -2674,7 +2695,7 @@ through the same timer and player, at its real volume.
     host, §2). So: a card at the top of Plan's rail, under the MAP picker (and the update band), in the panel's
     colour with a `Line` hairline. NEW IN 0.4.0 · PRAETORIAN in the eyebrow style in amber (the version and its
     release's name, below), × in its corner (`E711`, as on a notice),
-    up to five lines per version, each a 56×34 picture and the thing's name over one note line, then a note that says
+    up to five lines per version (a beta counts as a version of its own, before its release: `Rules.WhatsNew.OrderOf`), each a 56×34 picture and the thing's name over one note line, then a note that says
     what the lines do, counted over every version the card shows (`Rules.WhatsNew.FootOf`): "Point at one: the map
     shows it. Click: it stays." where any line previews, none where none does (only an older version's lines about
     the tour), one line at 900×560 in each language (UI QA pass of the squad grid, F9, 2026-10-26: "Point at one: the map
@@ -2689,7 +2710,8 @@ through the same timer and player, at its real volume.
     its ninth more, and the pointer's arrow on it; for 0.7.3's Halloween a bat with an extract's triangle in its claws, and an
     extract's symbol for the infected maps; for 0.8.0's screenshot taps the taps' plate's pips, two amber and one outlined,
     beside an amber view inside a larger one around the player's dot, and for the reading two of the desk's cells read
-    beside three outlines under the sweep's band), or, on an older version's line about the tour (`tour`,
+    beside three outlines under the sweep's band; for 0.9.0-beta.2's quests in a raid
+    marked rows, the next quest's pane and the line to its place between them), or, on an older version's line about the tour (`tour`,
     `tour:5`), the tour's drawn pointer as the tour draws it, white on a dark rim at 1.2 times, in the middle of the
     picture's place (owner, 2026-10-15: until then a tour line had none, the one gap in the column;
     `MainWindow.TourPointerShape`). **Each feature its own picture and preview, never the tour** (owner, 2026-10-27, from
@@ -2960,7 +2982,7 @@ through the same timer and player, at its real volume.
     2026-10-19; the UI QA passes of 2026-10-19), PLAN | DESK at its head above the MAP list (*The stash desk*, below).
     Plan's rows, its hint and ANY MAP stand aside meanwhile; the update band pinned under MAP stays.
   - *Raid* (owner, 2026-12-22; principle 10; docs/QUESTVIEW.md §8 and
-    §15 bind until built, and git keeps the card this replaces): **Plan's lists, live, beside the map, and the quest
+    §15; git keeps the card this replaces): **Plan's lists, live, beside the map, and the quest
     that comes next in the pane at the right.** The raid is Plan's screen gone live (owner, 2026-10-01), so the rail
     keeps Plan's width, 384 DIP, and Plan's rows, and never turns into something else. From the top:
     - **The head**, outside what scrolls (owner, 2026-10-08: the time left always in view): the map's name with the
@@ -3323,10 +3345,12 @@ through the same timer and player, at its real volume.
     art's own 64 px) in steps of 8 (each a whole number of pixels at every Windows scale from 100 to 200 %) at which the
     three columns (LOADOUT's eight cells, the middle column's widest row, the stash's ten; *What it mirrors*) fit the
     desk's width and the stash fits its height, the windows in a fourth column right of the stash where the width
-    allows, else under the stash. **Windows never shrink the page** (owner, 2026-10-27, in the chat, on the windows that
+    allows, else in the stash's column, the newest screenshot's over it, the others under it (owner, 2026-12-22; until
+    then all under it). **Windows never shrink the page** (owner, 2026-10-27, in the chat, on the windows that
     shrank the desk: "windows never shrink the page; it scrolls for them"; docs/NEXT.md, 2026-10-26, *Decided after the
     build*; `DeskPageRules.Arrangement.Held`): a container's window never counts in the height the cells must fit, the
-    cell size stays the desk's own and the page scrolls further for them; nothing seen is lost. Not taken: a closed case's
+    cell size stays the desk's own and the page scrolls further for them, for the stash under them where they stand over
+    it (2026-12-22); nothing seen is lost. Not taken: a closed case's
     window leaving the page (its contents would leave the totals), both, or no change. Until then the windows under the
     stash and the windows' own column counted, so each case opened shrank the cells (on the owner's page on a 2560
     monitor's desk 80 DIP with no window, 56 with one or two, 48 with three, 40 from six). The size follows the desk's
@@ -3354,7 +3378,8 @@ through the same timer and player, at its real volume.
     scrolling; the made-up desk at 64 on a 2560 monitor's desk, its two windows beside the stash, unscrolled, at 72 on a
     desk of 2544 × 1401, at 40 in three columns at 1600×900 with its windows under the stash, whose column then runs past
     the desk, so the page scrolls (LOADOUT and the middle column fit), and at 40 in one column at 900×560, LOADOUT first,
-    scrolling. Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
+    scrolling (at these last two sizes the newest screenshot's windows stand first since 2026-12-22, the cells as they
+    were). Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
     wasted screen space … Find the optimal solution"; the coordinator's rule): the largest size at which the page's
     widest row fit the width and its tallest column the height, the page flowed into as many columns as that took, what
     was folded counting as its fold line, so every reading could change the size and the shape (the owner's page,
@@ -3372,11 +3397,13 @@ through the same timer and player, at its real volume.
     game's column, TACTICAL RIG, then POCKETS and SPECIAL SLOTS side by side, then BACKPACK, then POUCH, each under its
     own head, a container region (the rig, the backpack, the pouch) its own container's slot box, two cells square, at
     the left and its grid right of it on one row, as the game draws them; right, STASH, ten cells wide, its rows as read;
-    the windows (below) in a fourth column right of the stash where the desk's width allows, else under the stash. The
-    three columns never move for a window. Nothing folds and nothing re-flows: a screenshot of the stash alone leaves
+    the windows (below) in a fourth column right of the stash where the desk's width allows, else in the stash's: **the
+    newest screenshot's windows at its top, the stash under them** (owner, 2026-12-22; `DeskPageRules.InFront`, `Blocks`;
+    until then every window under the stash, where the case just opened was out of view), an earlier screenshot's after
+    the stash. LOADOUT and the middle column never move for a window. Nothing folds and nothing re-flows: a screenshot of the stash alone leaves
     LOADOUT and the middle column where they stood, one that changed the backpack brings the backpack's cells in where
-    it stands. At the smallest window the same blocks stand in one column in the same order (*Its place*), LOADOUT
-    first and the stash past the middle column, scrolling. The game scrolls the middle column and the stash each on its
+    it stands. At the smallest window the same blocks stand in one column in the same order (*Its place*), the
+    newest screenshot's windows, then LOADOUT, and the stash past the middle column, scrolling. The game scrolls the middle column and the stash each on its
     own, so a screenshot is one page of each and shows some regions and not others: a region never read stands as its
     place, a region not in the last screenshot keeps its last reading, marked (both below). Until 2026-10-25 the regions
     stood in reading order in one column, or the gear's and the stash's where both fit (the addendum, A(2); its other
@@ -3399,7 +3426,8 @@ through the same timer and player, at its real volume.
       baseline a pixel lower, so a name without its spacing keeps a thousandth of an em). A box draws its item as a cell
       does (the art, the figure top right, the "?" plate, the keep notch, the condition, the count; *The cell*) at the
       box's size and the page's type sizes, its art the item's
-      grid image at the box's top, so the figure's band covers the short name it prints (a weapon's wide); an empty slot
+      grid image, never turned (*The cell*, *The picture*; until 2026-12-22 always at the box's top, a pistol half under
+      its figure's band over an empty half box); an empty slot
       is an empty box, the cell's ground in its frame. No grid under the boxes. Until 2026-10-25 a strip of slot cells
       (80×40 DIP a slot, 164×40 a weapon) one per filled slot, without names (the card named the slot), the empty ones
       left out: the boxes' height was the strip's reason, which a fixed shape no longer weighs.
@@ -3439,7 +3467,12 @@ through the same timer and player, at its real volume.
       at once, without motion (the desk moves four ways and no more, *Fun*), and stepped back again when the pointer
       leaves it. Its cards and clicks as ever, and the totals count it all along. **The fixed layout stays** (layout A,
       2026-10-25): nothing of LOADOUT, the middle column or the stash changes height or place when a region steps back or
-      is pointed at; only the windows' tail gets shorter, and it stands at the page's foot. The decision page as first
+      is pointed at; only the windows' tail gets shorter, and it stands at the page's foot. **What is open in the game
+      stands first** (owner, 2026-12-22): the newest screenshot's windows at the top of their column, over the stash; the
+      next screenshot sends those it doesn't show after the stash, whole while their look lasts, the newest first, then
+      folded. **A new reading brings the page back to its top** (owner, 2026-12-22; `DeskBoard`), where those windows
+      are: once a reading, as its outline comes up, at once and without motion; scrolled after that, the page stays where
+      the player put it. The decision page as first
       written folded old regions to their heads, which changes the page's height: that was the fold of 2026-10-19 to 25,
       which the owner replaced with the fixed layout, so only the windows fold. Not taken: A (a new page after a raid by
       itself), C (a list of what is worth acting on over the grid), D (CLEAR kept as built). **Its head is dated** as
@@ -3464,8 +3497,11 @@ through the same timer and player, at its real volume.
     - **A container in a grid** (a bag in a bag, a Zhuk rig in the backpack) is a cell with its own price, its figure
       ending in "+" (*The cell*), until a screenshot with its floating window open (the same or a later one) is read.
       Then the window's grid stands under a head of its own, "<NAME> · IN THE <REGION>" ("ZHUK · IN THE BACKPACK"),
-      in the windows' place (right of the stash, else under it; until 2026-10-25 right after its region), in reading
-      order, a stem from it to its cell; pointing at either lights the other (the linked highlight,
+      in the windows' place (*The newest look in front*; until 2026-10-25 right after its region), a stem from it to its
+      cell. **Of one screenshot's windows the one on top in the game stands first** (owner, 2026-12-22;
+      `DeskPlace.Under`, `DeskLedger.Stacked`): a Key case opened from an Items case over the Items case. The layout tells
+      it where one window's title bar stands inside another's outline; where no window covers another, the one attached
+      stands before the one it is attached to. Pointing at either lights the other (the linked highlight,
       "Visual language"). The cell may lie under its own window: it is read from its label where that shows, with its
       footprint (owner's second test, 2026-10-25: the Beta 2 backpack in the backpack's grid, its top row over its
       window; §2, *The layout round*). The "+" drops, the cell's figure stays the container's own, and the contents
@@ -3476,8 +3512,11 @@ through the same timer and player, at its real volume.
       below). **Several containers of one name** (three wallets): the window's grid stands under its name after the
       region that holds them all, attached to none, with a muted line saying so ("Not attached: 3 wallets on the
       page"), and counts in that region's total; split between ON YOU and the stash, counted in neither, and its line
-      says so. The windows
-      attached to none stand last among the windows. **Two containers of one name** are both kept (build ruling,
+      says so. A line stands only where it says something the head and the totals don't (owner, 2026-12-22;
+      `DeskPageRules.NotAttached`): a window whose one container of its name has another window of its own, or whose
+      container the page doesn't show and which counts where it did, has none; one no total counts says so ("Its container
+      isn't on the page, so no total counts it."). The windows
+      attached to none stand last among the folded ones. **Two containers of one name** are both kept (build ruling,
       2026-12-22; until then a window was its title alone, and a second Key case took the first one's place and its keys
       off the page; `DeskLedger.Placed`, `Likeness`): a window is another look at the page's window of its name when two
       thirds of the emptier look's items are in the fuller one, wherever they lie (the game's SORT moves them all), or
@@ -3486,7 +3525,8 @@ through the same timer and player, at its real volume.
       screenshot: so where the items tell too little (one or two of them, a look too blank, the same kinds in other
       amounts, as money is), it is one container for as long as the page shows no second of its name. A container has one
       window: of two windows with the same one cell to attach to, the one attached to it already stays, else none is.
-      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long.
+      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long
+      and not kept (*What leaves the page*).
       **A weapon's mods** are unseen the same way: its figure is the bare gun's, with the "+".
     The desk never guesses contents, and a total counts only the cells read. The mirror is drawn from catalogue art
     (tarkov.dev's grid images, §3) at the positions and footprints read; no pixel of the screenshot is kept.
@@ -3523,7 +3563,14 @@ through the same timer and player, at its real volume.
     name on the page) that three readings in a row didn't show is dropped; a window with no cell read (no item, no "one of
     N") whose title names no container of the catalogue, or that has none, is never kept, read or loaded (owner's second
     test, 2026-10-25: a pistol's rounds "0/17" in the stash, read "Ø/17", made a window of one cell of nothing; until then
-    only a window of no cell and no title). A window attached to its container stays however long it goes unseen. Each
+    only a window of no cell and no title). A window attached to its container stays however long it goes unseen. **So does
+    a container's window whose container is out of the picture** (owner, 2026-12-22; `DeskLedger.Gone`,
+    `DeskRegion.LastIn`): one whose title names a container of the catalogue and in which items were read stays however
+    many readings show neither it nor its container (the stash scrolled on), and its contents count on in the part, ON YOU
+    or the stash, its container was last seen in. The three readings are for every other window. Until then a stash
+    scrolled past its cases lost their contents from its total, and the cases three readings later. The player takes a
+    single window away by the × at its head (*Taking a window off*, below); settings' CLEAR THE DESK and the new page after
+    a raid take the whole page. Each
     region keeps when the screenshot that last showed it was taken and how many readings have missed it since (§8, "The desk file"; for the
     head's "BACKPACK · 23:08", above).
   - **The head line** (the addendum, B1; until 2026-10-25 *The head line and the fold*). Over the page, in muted capitals, "ON YOU 1.01 M ₽ · STASH
@@ -3616,8 +3663,32 @@ through the same timer and player, at its real volume.
     control on the desk for a page grown messy, taken out when the newest look came to stand in front; this is a reset
     for a page gone wrong, out of the way in settings, where the desk's own view stays as it is. A desk file 0.7.0's CLEAR
     left (a page of no region) shows as a page and can be cleared the same way.
+  - **Taking a window off** (owner, 2026-12-22; `DeskPageRules.Removable`, `GameSession.RemoveDeskWindowAsync`,
+    `DeskLedger.Remove`). A container's window stays on the page for good (*What leaves the page*), so one looked at once
+    and done with needs a way off it. Every container window, in front, under the stash or folded, has a × right of its
+    head's words: the app's small close cross ("Icons", 10 px in a 24 DIP button), muted, on the raised ground while pointed
+    at. Its tooltip and its name for a screen reader say what it does and to which: "Remove from the desk: Key case". The
+    keyboard reaches it by Tab, and stays on the next window's × after a removal. LOADOUT, the middle column and the stash
+    have none, nor has the in-raid glance, whose page goes by itself. A head keeps 28 DIP for it, so its words wrap before
+    it. While a screenshot is read the windows it shows have none: its reading would bring them back at once.
+    A click takes that window off the page and out of `desk.json`, its contents out of the totals; its container's figure
+    ends in "+" again. A window opened from it stays, attached to none, and counts on where it did (`DeskRegion.LastIn`).
+    It copies no price and pins no card, nothing comes in, the totals change at once, and the page stays where it is
+    scrolled to. **The next screenshot that shows the container open brings it back**; one that doesn't, doesn't. Its
+    notice "Key case removed from the desk." offers UNDO as CLEAR THE DESK's does, by the same rule and the same 8 s: the
+    page back as it was, while no reading came; of two windows taken off one after the other it brings back the last. The
+    last window of a page that holds nothing else taken off leaves no page, as before the mode's first reading.
   - **The cell** (B1): the game's layout, with the price where the game prints the short name. Built (step B,
     2026-10-19, part 2: the view; what gives way where a cell is narrow, *As built*).
+    - **The picture** is the item's grid image, a gun's its default preset's (§3), and the short name it prints never shows
+      in a cell with its figure (2026-12-22; `DeskCells.Art`; a stepped-back cell, which has no band, shows it faint). An
+      image of its cell's shape fills the cell, its name under the figure's band. Of any other the strip with the name isn't
+      drawn: one turned a quarter with its cell fills it without the strip, which ran down its side; a gun's preset of
+      another footprint than the cell read (the player's own is folded or has other parts), and a slot's item of another
+      shape, stand in the room under the band. An image one row high has its item in that strip too, so in a slot of another
+      shape the item's square icon, which prints no name, stands instead: a pistol in the holster's box, a face cover, the
+      armband; not a long rifle's, less than two fifths as wide there. The cell keeps the screenshot's footprint. The in-raid
+      glance's slots follow the same rule since 2026-12-22; until then they had the icon always, a rifle a sliver in it.
     - **Top right**, the cell's figure: where the flea is the better sale (its net at the last low after the fee at
       least the best trader's price), the flea's listing price at the last low as the flea shows it ("1.00 M"); else the
       best trader's price (owner, 2026-10-19, after the test: the Dorm 104 key showed "~11k", its net, while the flea
@@ -3781,7 +3852,8 @@ through the same timer and player, at its real volume.
     nothing and its word goes; a changed one comes in where it stands, as a reading's changed region does; at the end the
     totals count up. The page under way is the page in hand with the regions read so far merged in as the reading's end
     merges them and the outline where nothing is read yet (`DeskUnderway.Compose`); its time stays the page's, so nothing
-    steps back before the reading is taken. A one-line notice, "Reading your screenshot…", only where 1.5 s pass with no
+    steps back before the reading is taken. The windows the screenshot shows stand first from the outline on, and the page
+    is back at its top with it (owner, 2026-12-22; *What it mirrors*). A one-line notice, "Reading your screenshot…", only where 1.5 s pass with no
     desk on screen for the reading (a Tasks screen, a picture of nothing the app reads, a slow first reading); once up it
     stands 2 s at the least, so it can be read, and goes when the reading is done or the desk comes up with it, or at
     those 2 s where that came sooner (`DeskReadingRules.NoticeAfter`, `NoticeStands`). The status bar's READING is the
@@ -4804,7 +4876,8 @@ spawns below).
   Interchange at the smallest window, "A Fuel Matter" and "The Bunker" on Reserve read as one). A name a line above or
   below another may end just short of it: the two read as two lines. A selected label that finds no free place goes on
   the right anyway, over symbols but never over another label: where a label stands there, on the first of its other
-  sides that no label takes, and with all four under labels not at all (a UI check of 2026-11-01: at the smallest
+  sides that no label takes, and with all four under labels not at all; the player's marker and tag are drawn over it, so
+  a side clear of them comes first (UI QA pass of 2026-12-22) (a UI check of 2026-11-01: at the smallest
   window on Streets the held Ballet Lover's name went on its right over its door's key name, "Skybridge 46-48", lit too
   and placed before it, and read "SkBallet Lover18"; `LabelTests`); trimmed with "…" where it would run past the map's
   right edge. A side that would start past the map's left edge isn't free, nor, for a picked or pointed-at
@@ -5244,7 +5317,7 @@ matched screenshot words supply objective text and the part title after its chap
 and a small provenance note. Chapter filters under Quests' Story cell wrap and remain keyboard reachable (QUESTVIEW §3).
 
 **A quest has one place for everything about it, the pane at the right, and a short card for a glance** (owner,
-2026-12-22; docs/QUESTVIEW.md §15 binds until built, and until then the app's full card holds the pane's content).
+2026-12-22; docs/QUESTVIEW.md §15).
 Where other sections of this document say "the quest card" or "a quest's card" they mean the pane's details, and "the
 raid card" is the raid's rail, whose single objectives, with their needs and marks, the pane now shows.
 
@@ -6464,7 +6537,9 @@ reading's screenshot time) and `regions` in the order taken; a region: `key` (`l
 `backpack`, `pouch`, `stash`, `window:<its folded title>`, with `#2` and so on for a further container of the name),
 `kind`, `cols` and `rows`, its compartments (`parts`, each
 `[i, j, w, h]`), a window's `title` (the container's name as printed), `titleIds` (the items its title may name),
-`attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `readAt` (the time of
+`attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `lastIn` (`you` or
+`stash`, the part a window's container was last seen in; 2026-12-22, and a file without it takes the part the window
+counts in as it is read back); `readAt` (the time of
 the screenshot that last showed the region) and `missed` (how many readings in a row since didn't show it, when one or
 more; both owner, 2026-10-25); and `cells`, each with `i`, `j`, `w`, `h`, `ids` (one item, several for "one of N", none
 for unread), a slot's `slot`, `count` when more than one, `print` ("46/50"), `fir`, `holds` (`contents`, `mods`) and a
@@ -6472,10 +6547,11 @@ for unread), a slot's `slot`, `count` when more than one, `print` ("46/50"), `fi
 picked is still among the cell's candidates, gone with one in which it isn't; until 2026-10-25 only over one that showed
 the cell as it was). A mode's `regions` may be empty (the desk's CLEAR left it so, 2026-10-26 to 27), and it is read
 back so, the next reading the mode's first. Settings' CLEAR THE DESK (2026-11-01) takes the mode out of `modes`, as
-before its first reading; the other mode stays. Item ids and the containers' names only: no pixel,
+before its first reading; the other mode stays. A window's × (2026-12-22) takes that window out of `regions`. Item ids and the containers' names only: no pixel,
 no path, no other word. Read back, a window with
 no cell read whose title names no container (or that has none; until the owner's second test of 2026-10-25 only one of
-no cell and no title), and one attached to nothing that `missed` three readings, are left out (§4, *What it mirrors*); a
+no cell and no title), and one attached to nothing that `missed` three readings and isn't a container's window with items
+read in it (2026-12-22), are left out (§4, *What it mirrors*); a
 file written before 2026-10-25 has neither `readAt` nor `missed` on its regions: they take the page's `readAt`, and its
 windows attached to nothing, unseen for how long it can't say, are left out (the owner's file of 2026-10-19 lost
 "*ACE COVER", "ÄRMBANI" and two windows of no name so, and kept its Keys and Junk windows, attached to their cases).
@@ -6798,7 +6874,7 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   it, on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's
   own events call; alone, it leaves the innermost of them, so a script can check what a mouse does with things that
   lie inside one another), `place <fx> <fy>
-  [<fx> <fy>]`, `pointer <fx> <fy> | leave` (the mouse moved onto the map at those fractions of its size, through the code its own moves call, so a `snapshot` after it shows the grid's square under it lit and its reference in the readout, and the app log names the square; `leave`, off the map, as leaving does; 2026-10-26, "Map drawing", *The grid*, *Under the pointer*; the replay `tools\qa\grid-pointer.devscript`), `trail <x> <y> [<x> <y> ...]` (where the pointer has been in the main window, for the cards to tell where it is heading), `cards [enter | leave | tick <n>]` (the pointer onto the open card or off it, or a click on the box of the n-th objective on a quest's card, through the code its own events call; then the open cards' titles into the app log, with its time, and a quest's card's objectives, place and size), `lit` (what the linked highlight lights into the app log, with its time, and whether a lost focus is still waiting: the wait is 0.25 s, a `snapshot` takes longer; 2026-11-01, "Quest cards", `Rules.LinkGrace`), `deco spider|stone [<n>]|cross [<n>]|pumpkin hover|click | hits` (Halloween's figure under the pointer or clicked, through the code the pointer's own events call, the n-th tombstone or cross standing from the left, 1 without a number, what it did into the app log with its time: the reaction, or why nothing, and a still taken about 0.1 s after the step; `hits`, what the window's own hit test finds at places of the decoration, the map or a figure, on the web, the thread, the spider, the tape, the mound, the fog, the tree, the glow and each figure; owner, 2026-11-01, "Halloween", *The reactions*; the replay `tools\qa\deco-reactions.devscript`), `pos <x> <y> <z> [yaw]`, `exits <name> [<name> ...] | all` (the game's extract list as a screenshot taken now shows it, taken by the session from where text recognition hands its reading over, so the window calls it out as a real one; names with spaces "quoted", a name ending in `?` marked "??:??:??", `all` every extract of the raid's map for the side; 2026-10-15, for the roll call's replay), `repeat`, `taps [<n>] [<seconds>]` (screenshot taps: n screenshots at the last position, that far apart, 2 and 0.2 s without them, each written then; 2026-11-04, "Screen anatomy", *Screenshot taps*; the replay `tools\qa\screenshot-taps.devscript`), `age <min>`, `walk <s>`, `trigger report|crash|update|offline|404|503|nogame|reload|notice`, `choose <folder> | game | auto` ("Choose game folder…" with that folder, with the view's fake game, or FIND AUTOMATICALLY), `whatsnew [<version>] [<n>]` (the newest version's What's New card, as help's link shows it, or with a version, `0.4.0`, that version's card alone, so a script reaches an older version's lines, 0.4.0's `extracts` preview among them; owner, 2026-10-15, D10; with n, the pointer on its n-th line, so its preview starts; alone, off it), `whatsnew [<version>] click <n>` (the pointer onto its n-th line and a tap there, through the code the pointer's own events call, so a line about the tour opens it there), `whatsnew leave` (the pointer off the line it is on, as leaving the card does, or the tour's layer coming over it), `replay` (the made-up raid of What's New's preview replayed on Customs, as at a raid's end), `stash` (the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it), `tasks [<n>] [ended]` (the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, from where the reading hands its rows over on: n made-up tasks, 3 without a number and at most 9, a survival on Streets of Tarkov ending in 25 minutes, a kill with its condition on Customs, a weekly's two hand-overs on any map, a kill without a countdown on Shoreline, a line of no known kind on Woods, then a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve (seven to nine reach the cue's "+N"; QA pass of 2026-10-19, F3) and a kill on Ground Zero at 0 % with no single count, the rail's "0%" (UI QA re-check of 94591a5, F3); with `ended` one more that runs out 3 s later; the operational tasks' file isn't written that run; owner, 2026-10-19, B; it calls the cue of the tasks read as a real reading does, and a second `tasks` in the run counts its countdowns down from the first, so the same table again is the same tasks and calls none), `desk [<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> | rule match|under:<n>|over:<n> | plan | show [<n>] | prices | probe <n> | clear` (`clear` settings opened as the gear opens it and its CLEAR THE DESK clicked through the code the click calls, which closes settings: the mode's page forgotten, or the made-up desk let go, which counts as a page for the link and comes back with the notice's UNDO, and the notice "Desk cleared." with UNDO for 8 s; the app log says where the notice and its UNDO stand in the window and whether settings, a popup no still of the window shows, still stands over them; design review of 0.7.5, 2026-11-01, when it found settings over the notice; until 2026-10-27 `desk clear` and `desk undo` were the desk's own CLEAR and its UNDO, which went; `prices` the made-up desk's flea prices a tenth up, the same reading, as the session's new prices bring them when tarkov.dev's next file comes in, and `probe <n>` its reading n, each saying in its line how many of the page's pictures the frame before and the first frame after drew, of how many in view, a cell coming in counted apart: `DeskBoard.PicturesDrawnAsync`, 2026-10-26, the replay `tools\qa\desk-prices.devscript`; step C, 2026-10-19: `pin` a cell right-clicked, its card pinned in the rail or unpinned; `copy` a cell clicked, its flash, decode and notice, the clipboard left alone in a script, the app log saying what would have been copied; `unpin` a pinned card's pin clicked, `all` or nothing named every pin; `pick` a "?" cell's n-th candidate, from 1, clicked on its card; `rule` the copy's rule as the card's − and + set it, saved in the session's settings; a slot by its key, "desk pin loadout headwear"; the made-up stash desk of `-Desk`, its reading n as a reading in the menus brings it, 1 to 4 (`open <region>`, a folded region's name clicked, went with the fold, 2026-10-25); `point` the pointer on a region's cell at that grid place, or its first cell, as the pointer's events do, so a still shows a window's light and the rail's card; `plan` and `show` PLAN and DESK at the rail's head, `show <n>` the n-th pinned line in the rail's foot clicked, from the top (UI QA pass of the desk's second round, F3, 2026-10-19); step B, 2026-10-19; the replay `tools\qa\desk.devscript`), `quests [show] | plan | choose <id or name> | card <id or name> | search [<text>] | chip active|done|kappa | trader [<name or id>] | story | open|close <id or name> | scroll top|end|<dip> | details top|end|<dip> | tile <id or name> | focus <id or name> | endings <key> | web left|right|top|end|<x> <y> | esc | pointer on|off` (the quest view, docs/QUESTVIEW.md, through the code the player's clicks, keys and typing call: QUESTS or PLAN at the rail's head, a row clicked, a quest card's IN THE QUEST WEB → clicked, words typed into the search, a filter chip or a portrait clicked, the list's or the details' scroller moved, Esc as the window takes it, the pointer onto the list or off it; each line says the view, the chosen quest, the filters and how many rows show; slice 1, 2026-12-18; `tile` a tile in the web clicked, `focus` a tile given the keyboard's focus as Tab brings it there and into view, `endings` something of a story chapter's endings clicked by its key (tools/qa/story-endings.md), `web` the web's scroller at its left or right end, its top or foot, or at that many DIP across and down; each line then also says the web's columns as depth:tiles shown, + what a summary stands for, its size, its place's and where it is scrolled; slice 2, 2026-12-18; `chip couldstart`, `map <name>|all` (the map menu's choice), `filters clear` (Clear filters), `ask needs|opens [<quest>]`, `ask kappa`, `ask unlock [<n>]` (a question asked: for the quest or the chosen one, Kappa's What's left?, the n-th unlock row's), `answer clear`, `later` (Show or Hide later quests), `done` (the graph's done quests shown or folded) and `graph first|goal` (First steps, Go to goal →), each line then also saying the answer's question, groups as id:rows, count and graph, and the goal graph's tiles, steps, tiles a row and size; slice 3, 2026-12-18; `picture <n>|close`, the details' n-th picture thumbnail clicked, the quest's pictures over the middle, or the pictures closed, docs/QUESTVIEW.md §16; `story`, the Story button clicked, and `open|close <chapter>`, a story chapter opened or closed as Right and Left on its row do, docs/QUESTVIEW.md §3), `pane show <id or name> | close | open | done | width <dip> | step <quest or item> | back | crumb <n> | items [<n>]` (the quest pane in Plan or Quests, docs/QUESTVIEW.md §15: a click on the quest as its row, its marker, its tab or a tile takes it; ×; ‹ Quest details; the done objectives unfolded or folded; the splitter dragged to that width and let go, kept in `details.width`; a quest chip or an item in the pane clicked, opened as a step; ← Back; the breadcrumb's n-th part, 0 the shown quest; the details' n-th Show the items clicked, docs/QUESTVIEW.md §7; each line says the quest shown, the steps, the widths and Quests' middle), `hotkey on|off|<action>|refuse <action>|start|record <action> [<combination>]|reset <action>|game [<key> ...]|settings [close]` (the optional global hotkeys, docs/QUESTVIEW.md §17, never asked of Windows in a script: every combination counts as registered but those refused; settings' tick; an action run as a press of its combination runs it; a refusal from then on; a start's registration with its notice; a row's box clicked, or a combination pressed in it; Reset; the game's bindings made up; settings opened for a still), `raid show <id or name> | next | close | open | done | more | picture <n>|close | rail top|end | left <minutes>` (the raid's pane, docs/QUESTVIEW.md §8, through the code the player's clicks call: a quest clicked, the Next tab, ×, Quest details on the map, the done objectives' row, the fold's row, a picture clicked or the pictures closed; the raid's lists scrolled, and the clock at that many minutes left, for a still), `pictures open <id or name> [<k>] | grid | large <k> | next | previous | close` (a quest's pictures over the middle, docs/QUESTVIEW.md §16: its k-th picture's thumbnail clicked, out of a raid showing the quest first; All pictures; the k-th picture clicked; Right and Left in One large; ← Back; each line says the quest, where, the view and the picture), `wiki demo <id or name> | active [...] | pictures shown|loading|failed|offline|mixed | off` (made-up raid briefs and pictures, drawn by the app and never the wiki's or the game's, for those quests or every active one in place of the corrections file's, docs/QUESTVIEW.md §9, §10; `pictures`, their state; `off`, the corrections file's again), `story words <chapter> <part>` (a made-up matched reading, with fixed test objective lines kept through the ordinary consumer), `quests chapter <chapter>` (the chapter filter chip), `story read <chapter> [done <n>...] [active <n>...] [unread <n>...] | fail | age <days> | undo` (a made-up reading of the game's story chapter screen, as a screenshot taken now would give it, handed to the consumer the story reader will feed: the parts named done, active or unread by number or range from 1, the others not started, a chapter the data doesn't have told as one that couldn't be read; `fail` a story screen that couldn't be read at all; `age` every reading of the mode that many days older; `undo` the standing notice's UNDO clicked; docs/QUESTVIEW.md §19, before the reader exists; the replay `tools\qa\story-progress.devscript`), `glance [<n>]` (the made-up in-raid glance's reading n, 1 a drawer, 2 a body, as a raid screenshot of an inventory screen brings it, in a raid only: its plate at the top of the map's column for 6 s, or waiting while a cue is up; 2026-10-19; the replay `tools\qa\glance.devscript`), `tour end` (ends the tour as Esc does), `textsize normal|larger|largest` (settings' Text size chosen as its row chooses it and saved in the session's settings; the window's text, the map and the smallest window follow at once, so a `snapshot` before and after pictures the change while Shturmap runs; under `--text-scale` the run's factor stands whatever the step; UI QA pass of 2026-10-19, F4), `language <culture>` (settings' Language for the run, chosen as its row chooses it and not saved: `en-US`, `de-DE`, `qps-ploc`; the window's texts, the desk's page and cards among them, follow at once and the game data in the new language a moment later, so a `snapshot` before and after pictures a switch with the desk's cards up, which the layout check's `-SwitchCheck` can't; release QA pass of 2026-10-19, F1), `wait <s>`,
+  [<fx> <fy>]`, `pointer <fx> <fy> | leave` (the mouse moved onto the map at those fractions of its size, through the code its own moves call, so a `snapshot` after it shows the grid's square under it lit and its reference in the readout, and the app log names the square; `leave`, off the map, as leaving does; 2026-10-26, "Map drawing", *The grid*, *Under the pointer*; the replay `tools\qa\grid-pointer.devscript`), `trail <x> <y> [<x> <y> ...]` (where the pointer has been in the main window, for the cards to tell where it is heading), `cards [enter | leave | tick <n>]` (the pointer onto the open card or off it, or a click on the box of the n-th objective on a quest's card, through the code its own events call; then the open cards' titles into the app log, with its time, and a quest's card's objectives, place and size), `lit` (what the linked highlight lights into the app log, with its time, and whether a lost focus is still waiting: the wait is 0.25 s, a `snapshot` takes longer; 2026-11-01, "Quest cards", `Rules.LinkGrace`), `deco spider|stone [<n>]|cross [<n>]|pumpkin hover|click | hits` (Halloween's figure under the pointer or clicked, through the code the pointer's own events call, the n-th tombstone or cross standing from the left, 1 without a number, what it did into the app log with its time: the reaction, or why nothing, and a still taken about 0.1 s after the step; `hits`, what the window's own hit test finds at places of the decoration, the map or a figure, on the web, the thread, the spider, the tape, the mound, the fog, the tree, the glow and each figure; owner, 2026-11-01, "Halloween", *The reactions*; the replay `tools\qa\deco-reactions.devscript`), `pos <x> <y> <z> [yaw]`, `exits <name> [<name> ...] | all` (the game's extract list as a screenshot taken now shows it, taken by the session from where text recognition hands its reading over, so the window calls it out as a real one; names with spaces "quoted", a name ending in `?` marked "??:??:??", `all` every extract of the raid's map for the side; 2026-10-15, for the roll call's replay), `repeat`, `taps [<n>] [<seconds>]` (screenshot taps: n screenshots at the last position, that far apart, 2 and 0.2 s without them, each written then; 2026-11-04, "Screen anatomy", *Screenshot taps*; the replay `tools\qa\screenshot-taps.devscript`), `age <min>`, `walk <s>`, `trigger report|crash|update|offline|404|503|nogame|reload|notice`, `choose <folder> | game | auto` ("Choose game folder…" with that folder, with the view's fake game, or FIND AUTOMATICALLY), `whatsnew [<version>] [<n>]` (the newest version's What's New card, as help's link shows it, or with a version, `0.4.0`, that version's card alone, so a script reaches an older version's lines, 0.4.0's `extracts` preview among them; owner, 2026-10-15, D10; with n, the pointer on its n-th line, so its preview starts; alone, off it), `whatsnew [<version>] click <n>` (the pointer onto its n-th line and a tap there, through the code the pointer's own events call, so a line about the tour opens it there), `whatsnew leave` (the pointer off the line it is on, as leaving the card does, or the tour's layer coming over it), `replay` (the made-up raid of What's New's preview replayed on Customs, as at a raid's end), `stash` (the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it), `tasks [<n>] [ended]` (the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, from where the reading hands its rows over on: n made-up tasks, 3 without a number and at most 9, a survival on Streets of Tarkov ending in 25 minutes, a kill with its condition on Customs, a weekly's two hand-overs on any map, a kill without a countdown on Shoreline, a line of no known kind on Woods, then a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve (seven to nine reach the cue's "+N"; QA pass of 2026-10-19, F3) and a kill on Ground Zero at 0 % with no single count, the rail's "0%" (UI QA re-check of 94591a5, F3); with `ended` one more that runs out 3 s later; the operational tasks' file isn't written that run; owner, 2026-10-19, B; it calls the cue of the tasks read as a real reading does, and a second `tasks` in the run counts its countdowns down from the first, so the same table again is the same tasks and calls none), `desk [<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> | rule match|under:<n>|over:<n> | plan | show [<n>] | remove <window> [focus] | prices | probe <n> | clear` (`remove` the × at a window's head clicked, or with `focus` the keyboard put on it, the app log saying how far the page was scrolled before and after, both totals and whether UNDO is offered, 2026-12-22; `clear` settings opened as the gear opens it and its CLEAR THE DESK clicked through the code the click calls, which closes settings: the mode's page forgotten, or the made-up desk let go, which counts as a page for the link and comes back with the notice's UNDO, and the notice "Desk cleared." with UNDO for 8 s; the app log says where the notice and its UNDO stand in the window and whether settings, a popup no still of the window shows, still stands over them; design review of 0.7.5, 2026-11-01, when it found settings over the notice; until 2026-10-27 `desk clear` and `desk undo` were the desk's own CLEAR and its UNDO, which went; `prices` the made-up desk's flea prices a tenth up, the same reading, as the session's new prices bring them when tarkov.dev's next file comes in, and `probe <n>` its reading n, each saying in its line how many of the page's pictures the frame before and the first frame after drew, of how many in view, a cell coming in counted apart: `DeskBoard.PicturesDrawnAsync`, 2026-10-26, the replay `tools\qa\desk-prices.devscript`; step C, 2026-10-19: `pin` a cell right-clicked, its card pinned in the rail or unpinned; `copy` a cell clicked, its flash, decode and notice, the clipboard left alone in a script, the app log saying what would have been copied; `unpin` a pinned card's pin clicked, `all` or nothing named every pin; `pick` a "?" cell's n-th candidate, from 1, clicked on its card; `rule` the copy's rule as the card's − and + set it, saved in the session's settings; a slot by its key, "desk pin loadout headwear"; the made-up stash desk of `-Desk`, its reading n as a reading in the menus brings it, 1 to 4 (`open <region>`, a folded region's name clicked, went with the fold, 2026-10-25); `point` the pointer on a region's cell at that grid place, or its first cell, as the pointer's events do, so a still shows a window's light and the rail's card; `plan` and `show` PLAN and DESK at the rail's head, `show <n>` the n-th pinned line in the rail's foot clicked, from the top (UI QA pass of the desk's second round, F3, 2026-10-19); step B, 2026-10-19; the replay `tools\qa\desk.devscript`), `quests [show] | plan | choose <id or name> | card <id or name> | search [<text>] | chip active|done|kappa | trader [<name or id>] | story | open|close <id or name> | scroll top|end|<dip> | details top|end|<dip> | tile <id or name> | focus <id or name> | endings <key> | web left|right|top|end|<x> <y> | esc | pointer on|off` (the quest view, docs/QUESTVIEW.md, through the code the player's clicks, keys and typing call: QUESTS or PLAN at the rail's head, a row clicked, a quest card's IN THE QUEST WEB → clicked, words typed into the search, a filter chip or a portrait clicked, the list's or the details' scroller moved, Esc as the window takes it, the pointer onto the list or off it; each line says the view, the chosen quest, the filters and how many rows show; slice 1, 2026-12-18; `tile` a tile in the web clicked, `focus` a tile given the keyboard's focus as Tab brings it there and into view, `endings` something of a story chapter's endings clicked by its key (tools/qa/story-endings.md), `web` the web's scroller at its left or right end, its top or foot, or at that many DIP across and down; each line then also says the web's columns as depth:tiles shown, + what a summary stands for, its size, its place's and where it is scrolled; slice 2, 2026-12-18; `chip couldstart`, `map <name>|all` (the map menu's choice), `filters clear` (Clear filters), `ask needs|opens [<quest>]`, `ask kappa`, `ask unlock [<n>]` (a question asked: for the quest or the chosen one, Kappa's What's left?, the n-th unlock row's), `answer clear`, `later` (Show or Hide later quests), `done` (the graph's done quests shown or folded) and `graph first|goal` (First steps, Go to goal →), each line then also saying the answer's question, groups as id:rows, count and graph, and the goal graph's tiles, steps, tiles a row and size; slice 3, 2026-12-18; `picture <n>|close`, the details' n-th picture thumbnail clicked, the quest's pictures over the middle, or the pictures closed, docs/QUESTVIEW.md §16; `story`, the Story button clicked, and `open|close <chapter>`, a story chapter opened or closed as Right and Left on its row do, docs/QUESTVIEW.md §3), `pane show <id or name> | close | open | done | width <dip> | step <quest or item> | back | crumb <n> | items [<n>]` (the quest pane in Plan or Quests, docs/QUESTVIEW.md §15: a click on the quest as its row, its marker, its tab or a tile takes it; ×; ‹ Quest details; the done objectives unfolded or folded; the splitter dragged to that width and let go, kept in `details.width`; a quest chip or an item in the pane clicked, opened as a step; ← Back; the breadcrumb's n-th part, 0 the shown quest; the details' n-th Show the items clicked, docs/QUESTVIEW.md §7; each line says the quest shown, the steps, the widths and Quests' middle), `hotkey on|off|<action>|refuse <action>|start|record <action> [<combination>]|reset <action>|game [<key> ...]|settings [close]` (the optional global hotkeys, docs/QUESTVIEW.md §17, never asked of Windows in a script: every combination counts as registered but those refused; settings' tick; an action run as a press of its combination runs it; a refusal from then on; a start's registration with its notice; a row's box clicked, or a combination pressed in it; Reset; the game's bindings made up; settings opened for a still), `raid show <id or name> | next | close | open | done | more | picture <n>|close | rail top|end | left <minutes>` (the raid's pane, docs/QUESTVIEW.md §8, through the code the player's clicks call: a quest clicked, the Next tab, ×, Quest details on the map, the done objectives' row, the fold's row, a picture clicked or the pictures closed; the raid's lists scrolled, and the clock at that many minutes left, for a still), `pictures open <id or name> [<k>] | grid | large <k> | next | previous | close` (a quest's pictures over the middle, docs/QUESTVIEW.md §16: its k-th picture's thumbnail clicked, out of a raid showing the quest first; All pictures; the k-th picture clicked; Right and Left in One large; ← Back; each line says the quest, where, the view and the picture), `wiki demo <id or name> | active [...] | pictures shown|loading|failed|offline|mixed | off` (made-up raid briefs and pictures, drawn by the app and never the wiki's or the game's, for those quests or every active one in place of the corrections file's, docs/QUESTVIEW.md §9, §10; `pictures`, their state; `off`, the corrections file's again), `story words <chapter> <part>` (a made-up matched reading, with fixed test objective lines kept through the ordinary consumer), `quests chapter <chapter>` (the chapter filter chip), `story read <chapter> [done <n>...] [active <n>...] [unread <n>...] | fail | age <days> | undo` (a made-up reading of the game's story chapter screen, as a screenshot taken now would give it, handed to the consumer the story reader will feed: the parts named done, active or unread by number or range from 1, the others not started, a chapter the data doesn't have told as one that couldn't be read; `fail` a story screen that couldn't be read at all; `age` every reading of the mode that many days older; `undo` the standing notice's UNDO clicked; docs/QUESTVIEW.md §19, before the reader exists; the replay `tools\qa\story-progress.devscript`), `glance [<n>]` (the made-up in-raid glance's reading n, 1 a drawer, 2 a body, as a raid screenshot of an inventory screen brings it, in a raid only: its plate at the top of the map's column for 6 s, or waiting while a cue is up; 2026-10-19; the replay `tools\qa\glance.devscript`), `tour end` (ends the tour as Esc does), `textsize normal|larger|largest` (settings' Text size chosen as its row chooses it and saved in the session's settings; the window's text, the map and the smallest window follow at once, so a `snapshot` before and after pictures the change while Shturmap runs; under `--text-scale` the run's factor stands whatever the step; UI QA pass of 2026-10-19, F4), `language <culture>` (settings' Language for the run, chosen as its row chooses it and not saved: `en-US`, `de-DE`, `qps-ploc`; the window's texts, the desk's page and cards among them, follow at once and the game data in the new language a moment later, so a `snapshot` before and after pictures a switch with the desk's cards up, which the layout check's `-SwitchCheck` can't; release QA pass of 2026-10-19, F1), `wait <s>`,
   `snapshot <folder>`, `exit`, `note <id or name> <text>` (adds a note to the quest as the field on its card does, for
   the session only; the quest one word or quoted, `\n` in the text a line break), `request press | write <text> | save |
   cancel` (*Requests*, below: F11 pressed, the words typed, `\n` a line break, Save or Cancel, through the code the keys call;
@@ -7042,7 +7118,8 @@ what runs on under a window or a tooltip, and a shape of several items, by the l
 1440p picture in all. The page goes to the desk's
 ledger (`GameSession.Desk`: `DeskLedger.Apply`, `desk.json`, the window's attachment; a region read too blank keeps the
 page's, one read in part keeps the page's rest, cut at the column's foot, under a window or not in view, and a window
-attached to nothing that three readings didn't show leaves the page, and the app log says each; 2026-10-25; a window
+attached to nothing that three readings didn't show leaves the page, a container's window with items read in it excepted
+since 2026-12-22, and the app log says each; 2026-10-25; a window
 with no cell read whose title names no container is never kept, the owner's second test of 2026-10-25), and a reading asks for the item file again when it is due,
 as the desk on screen does (`RefreshDeskPrices`, `WatchDeskPricesAsync`, `DeskPricesTiming`; §3; five minutes from
 2026-10-26 until 2026-10-27; ten minutes, a reading's alone, until 2026-10-26; an hour until 2026-10-19). Then, outside the gate, the readings log's file (`ReadingLog`;

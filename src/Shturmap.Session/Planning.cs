@@ -552,9 +552,13 @@ public static class Planning
     /// together, so two that would read the same keep the places that tell them apart. Empty when the data isn't in
     /// English: the rules are written for English texts.
     /// </summary>
-    public static IReadOnlyDictionary<string, string> ObjectiveSynopses(GameData data, IEnumerable<Shturmap.Map.ObjectiveOnMap> objectives, IReadOnlySet<string> mapIds)
+    public static IReadOnlyDictionary<string, string> ObjectiveSynopses(GameData data, IEnumerable<Shturmap.Map.ObjectiveOnMap> objectives, IReadOnlySet<string> mapIds) =>
+        ObjectivePhrases(data, objectives, mapIds).ToDictionary(p => p.Key, p => p.Value.Text, StringComparer.Ordinal);
+
+    /// <summary>The phrases of <see cref="ObjectiveSynopses"/>, to be joined in an order of one's own (<see cref="QuestSynopsis.Join"/>).</summary>
+    public static IReadOnlyDictionary<string, SynopsisPhrase> ObjectivePhrases(GameData data, IEnumerable<Shturmap.Map.ObjectiveOnMap> objectives, IReadOnlySet<string> mapIds)
     {
-        var lines = new Dictionary<string, string>(StringComparer.Ordinal);
+        var lines = new Dictionary<string, SynopsisPhrase>(StringComparer.Ordinal);
         if (data.Language != "en")
             return lines;
         var here = mapIds.Select(id => data.Maps.GetValueOrDefault(id)?.Name).OfType<string>().ToList();
@@ -568,7 +572,7 @@ public static class Planning
             {
                 var id = sources.First(s => ReferenceEquals(s.Source, phrase.Source)).Id;
                 if (phrase.Text.Length > 0)
-                    lines[id] = phrase.Text;
+                    lines[id] = phrase;
             }
         }
         return lines;

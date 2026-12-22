@@ -254,10 +254,10 @@ internal sealed class EndingsSections(Action<string> pressed, List<EndingsButton
     {
         glyph.VerticalAlignment = VerticalAlignment.Center;
         var words = Text(text, 13);
-        words.VerticalAlignment = VerticalAlignment.Center;
+        (words.VerticalAlignment, words.TextLineBounds) = (VerticalAlignment.Center, TextLineBounds.Tight);
         var line = Line(glyph, words, string.IsNullOrEmpty(more) ? null : Text(more, 11.5, "MutedBrush"), 6, default);
         if (line.Children[^1] is TextBlock end)
-            end.VerticalAlignment = VerticalAlignment.Center;
+            (end.VerticalAlignment, end.TextLineBounds) = (VerticalAlignment.Center, TextLineBounds.Tight);
         var chip = new Button { MinHeight = 26, Padding = new Thickness(8, 2, 8, 2), Background = Res("RaisedBrush"), BorderBrush = Res("LineStrongBrush"), BorderThickness = new Thickness(1), Content = line };
         AutomationProperties.SetName(chip, said);
         chip.Click += (_, _) => pressed(key);

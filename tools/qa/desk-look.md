@@ -48,8 +48,9 @@ copied away before the next (docs/QA.md, "Replay scripts").
   start), their grids, boxes and slot names faint, no figure, count or change on their cells; the POUCH still the dashed
   frame of a region never read (never faint: it was never read). The Zhuk's and the wallets' windows one line each, each
   in a hairline frame as wide as the windows' column, "ZHUK · IN THE BACKPACK · 14:02 ▸"; the Zhuk's stem still runs to
-  its head. The page's shape, the cell size and every head's place as in `first` (compare the two at the same size: only
-  the windows' tail is shorter). The head line's totals as in `first` plus the backpack's new LEDX: the stepped-back
+  its head. The two stand after the stash, which so moves up to its column's top where they stood over it in `first`
+  (1600×900; owner, 2026-12-22); the page's shape, the cell size and every other head's place as in `first`, at 900×560
+  less the windows' height (compare the two at the same size). The head line's totals as in `first` plus the backpack's new LEDX: the stepped-back
   regions still count.
 - `rig-pointed`: the rig whole, its figures and counts back, its card in the rail; every other stepped-back region as in
   `stepped-back`.
@@ -61,5 +62,6 @@ copied away before the next (docs/QA.md, "Replay scripts").
 - `copied-old`: the stash shown whole while its LEDX is clicked, the notice "970,000 ₽ copied · 3% under the last low ·
   price 52 min old", the age in amber.
 - `again`: as `stepped-back` (the backpack read anew, nothing comes in, the same regions stepped back).
-- Nowhere: CLEAR or UNDO in the desk's head, a region that moves or resizes as it steps back or is pointed at, a figure
+- Nowhere: CLEAR or UNDO in the desk's head, a region but the windows and what stood under them that moves as it steps
+  back, or any that resizes or moves when it is pointed at, a figure
   on a stepped-back cell that isn't pointed at, the age over the head line or cut.

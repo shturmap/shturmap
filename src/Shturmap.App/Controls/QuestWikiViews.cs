@@ -19,12 +19,19 @@ internal static class Wiki
 
     public static Style Style(string key) => (Style)Application.Current.Resources[key];
 
-    public static TextBlock Text(string text, double size, string brush = "InkBrush", string? style = null) => new()
+    /// <param name="brush">Its colour; without one a style's own, or Ink without a style.</param>
+    public static TextBlock Text(string text, double size, string? brush = null, string? style = null)
     {
-        Text = text, FontSize = size, Foreground = Brush(brush), TextWrapping = TextWrapping.Wrap,
-        FontFamily = (FontFamily)Application.Current.Resources["UiFont"],
-        Style = style is null ? null : Style(style),
-    };
+        var block = new TextBlock
+        {
+            Text = text, FontSize = size, TextWrapping = TextWrapping.Wrap,
+            FontFamily = (FontFamily)Application.Current.Resources["UiFont"],
+            Style = style is null ? null : Style(style),
+        };
+        if (brush is not null || style is null)
+            block.Foreground = Brush(brush ?? "InkBrush");
+        return block;
+    }
 
     /// <summary>A link in the note style that opens an address on the wiki in the browser, its words wrapping.</summary>
     public static HyperlinkButton Link(string text, Uri? to, double size, string brush = "MutedBrush")
@@ -63,7 +70,7 @@ public sealed partial class BriefView : Grid
         };
         Children.Add(frame);
         var body = new StackPanel { Spacing = 4 };
-        var head = Wiki.Text(SessionTexts.QuestViewBriefHead, 11, style: "EyebrowText");
+        var head = Wiki.Text(SessionTexts.QuestViewBriefHead, 11, "InkBrush", "EyebrowText");
         head.Margin = new Thickness(0);
         head.Text = Caps.Of(head.Text);
         body.Children.Add(head);
@@ -78,13 +85,13 @@ public sealed partial class BriefView : Grid
         AutomationProperties.SetName(this, SessionTexts.QuestViewBriefHead);
     }
 
-    // The line in body type 13 at 1.4, its source mark after its last word: [n] in Amber 11, underlined under the pointer, a
+    // The line in body type 14 at 1.4, its source mark after its last word: [n] in Amber 11, underlined under the pointer, a
     // hit box of at least 26 × 26 DIP.
     private static RichTextBlock Line(RaidBrief brief, RaidBriefLine line, int n)
     {
         var block = new RichTextBlock
         {
-            FontFamily = (FontFamily)Application.Current.Resources["UiFont"], FontSize = 13, LineHeight = 18.2, Foreground = Wiki.Brush("InkBrush"),
+            FontFamily = (FontFamily)Application.Current.Resources["UiFont"], FontSize = 14, LineHeight = 19.6, Foreground = Wiki.Brush("InkBrush"),
             TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = false,
         };
         var paragraph = new Paragraph();

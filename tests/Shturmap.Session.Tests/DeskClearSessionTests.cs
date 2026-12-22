@@ -119,6 +119,40 @@ public class DeskClearSessionTests
         Assert.Equal(["stash"], DeskLedger.Load(DeskFile(rig)).Page(GameMode.Pve)!.Regions.Select(r => r.Key));
     }
 
+    // The × at a window's head (owner, 2026-12-22): that window alone off the page and out of desk.json, in this mode; its
+    // notice says which and offers the same UNDO, which puts the page back as it was. No reading: nothing comes in.
+    [Fact]
+    public async Task A_window_taken_off_can_be_put_back()
+    {
+        await using var rig = Rig(() => null);
+        var desk = new DeskLedger();
+        var window = new DeskRegion(DeskRegion.WindowKey("Key case"), DeskRegionKind.ContainerWindow, 5, 4, [WaterAt(0)]) { Title = "Key case", TitleIds = [Wallet] };
+        desk.Apply(GameMode.Pve, new DeskPage(At, [Stash(new DeskCell(0, 0, 1, 1, [Wallet]) { Holds = DeskHolds.Contents }), window]));
+        desk.Apply(GameMode.Pvp, new DeskPage(At, [window]));
+        desk.Save(DeskFile(rig));
+        rig.Log("Session mode: Pve");
+        await rig.StartAsync();
+        var before = (await rig.Until(s => s.Data is not null && s.Sources is not null && s.Mode == GameMode.Pve && s.Desk is not null, "the PvE page")).Desk!;
+
+        Assert.False(await rig.Session.RemoveDeskWindowAsync("stash"));
+        Assert.True(await rig.Session.RemoveDeskWindowAsync(window.Key));
+        var after = rig.Snapshot.Desk!;
+        Assert.Equal(["stash"], after.Sheet.Page.Regions.Select(r => r.Key));
+        Assert.Equal(before.Reading, after.Reading);
+        Assert.True(after.Sheet.Totals.Stash < before.Sheet.Totals.Stash);
+        var file = DeskLedger.Load(DeskFile(rig));
+        Assert.Null(file.Page(GameMode.Pve)!.Region(window.Key));
+        Assert.NotNull(file.Page(GameMode.Pvp)!.Region(window.Key));
+        var notice = Assert.Single(rig.Said, n => n.Undo is not null);
+        Assert.Equal("Key case removed from the desk.", notice.Text);
+        Assert.Equal("Container removed from the desk.", GameSession.DeskRemoved(" "));
+
+        Assert.True(await rig.Session.UndoDeskAsync(notice.Undo!.Id));
+        Assert.Equal(before.Sheet.Totals.Stash, rig.Snapshot.Desk!.Sheet.Totals.Stash);
+        Assert.NotNull(DeskLedger.Load(DeskFile(rig)).Page(GameMode.Pve)!.Region(window.Key));
+        Assert.False(await rig.Session.RemoveDeskWindowAsync("window:none"));
+    }
+
     // Nothing to forget: the notice says so all the same, with no UNDO, and the file is left as it was.
     [Fact]
     public async Task Clearing_a_mode_with_no_page_offers_no_undo()

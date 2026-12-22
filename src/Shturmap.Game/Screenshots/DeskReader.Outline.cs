@@ -55,7 +55,7 @@ public sealed partial class DeskReader
                 Parts = parts,
             };
             if (place.Kind == DeskRegionKind.ContainerWindow)
-                region = region with { Title = place.Title };
+                region = region with { Title = place.Title, Under = place.Under };
             regions.Add(region);
         }
 

@@ -47,14 +47,16 @@ public sealed partial class PictureBoard : Grid
         names.Children.Add(_title);
         head.Children.Add(names);
         _backWords = Wiki.Text("", 13);
+        _backWords.TextLineBounds = TextLineBounds.Tight;
         var esc = Wiki.Text(ViewTexts.PicturesEsc, 11.5, "MutedBrush");
         esc.VerticalAlignment = VerticalAlignment.Center;
+        esc.TextLineBounds = TextLineBounds.Tight;
         var back = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         back.Children.Add(_backWords);
         back.Children.Add(esc);
         BackButton = new Button
         {
-            Content = back, Padding = new Thickness(10, 6, 10, 6), BorderBrush = Wiki.Brush("LineStrongBrush"), Background = Wiki.Brush("CardBrush"),
+            Content = back, Padding = new Thickness(10, 9, 10, 9), BorderBrush = Wiki.Brush("LineStrongBrush"), Background = Wiki.Brush("CardBrush"),
             VerticalAlignment = VerticalAlignment.Top,
         };
         BackButton.Click += (_, _) => BackClicked?.Invoke();
@@ -295,9 +297,11 @@ public sealed partial class PictureBoard : Grid
 
     private Button StepButton(string words, bool enabled, int by)
     {
+        var face = Wiki.Text(words, 13);
+        face.TextLineBounds = TextLineBounds.Tight;
         var button = new Button
         {
-            Content = Wiki.Text(words, 13), Padding = new Thickness(12, 6, 12, 6), BorderBrush = Wiki.Brush("LineStrongBrush"), IsEnabled = enabled,
+            Content = face, Padding = new Thickness(12, 9, 12, 9), BorderBrush = Wiki.Brush("LineStrongBrush"), IsEnabled = enabled,
         };
         button.Click += (_, _) =>
         {

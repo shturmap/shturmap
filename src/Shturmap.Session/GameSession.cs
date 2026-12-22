@@ -2302,7 +2302,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             // (Handovers; owner, 2026-10-05).
             var railObjectives = (railContent?.Objectives ?? []).Where(o => !Handovers.Folds(o.Quest, o.Objective.Id) && !QuestCards.OutOfSight(o.Objective)).ToList();
             // Each objective in a few words, for the raid card's lines (English data only).
-            var shorts = Planning.ObjectiveSynopses(_data, railObjectives, sameArtwork);
+            var shorts = Planning.ObjectivePhrases(_data, railObjectives, sameArtwork);
             foreach (var o in railObjectives)
             {
                 double? distance = null, height = null, bearing = null;
@@ -2325,7 +2325,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     QuestTaxonomy.Classify(o.Objective.Type), Planning.Needs(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0, _sources),
                     bearing, o.Quest.Trader, Planning.NeedKey(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0))
                 {
-                    Short = story.Words(_data, o.Quest, o.Objective.Id) ?? (shorts.GetValueOrDefault(o.Objective.Id) is { } few ? (optional ? SessionTexts.ObjectiveOptional(objective: few) : few) : null),
+                    Short = story.Words(_data, o.Quest, o.Objective.Id) ?? (shorts.GetValueOrDefault(o.Objective.Id)?.Text is { } few ? (optional ? SessionTexts.ObjectiveOptional(objective: few) : few) : null),
+                    Phrase = story.Words(_data, o.Quest, o.Objective.Id) is null ? shorts.GetValueOrDefault(o.Objective.Id) : null,
                     Handover = QuestCards.HandoverText(_data, o.Quest, o.Objective.Id),
                     HandoverCount = QuestCards.HandoverCount(o.Quest, o.Objective.Id),
                     ItemId = QuestCards.ItemOf(o.Objective),

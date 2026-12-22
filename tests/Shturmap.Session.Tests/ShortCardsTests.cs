@@ -25,7 +25,10 @@ public class ShortCardsTests
     {
         Assert.Equal(["o1", "o2", "o3", "o9"], ShortCards.Lines(Open(12), [], "o9").Shown);
         Assert.Equal(["o1", "o2", "o3", "o4"], ShortCards.Lines(Open(12), [], "o2").Shown);
-        Assert.Equal(["o9"], ShortCards.Lines(Open(12), [], "o9", most: 2).Shown);
+        Assert.Equal(["o1", "o9"], ShortCards.Lines(Open(12), [], "o9", most: 2).Shown);
+        var one = ShortCards.Lines(Open(2), [], "o2", most: 1);
+        Assert.Equal(["o2"], one.Shown);
+        Assert.Equal(1, one.More);
         // A place of an objective that is done, or another quest's.
         Assert.Equal(["o1", "o2", "o3", "o4"], ShortCards.Lines(Open(12), [], "x").Shown);
     }

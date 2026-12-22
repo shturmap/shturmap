@@ -125,7 +125,7 @@ public class DeskPageRulesTests
     public void Every_region_stands_in_its_place_read_or_not()
     {
         var blocks = DeskPageRules.Blocks(Made());
-        Assert.Equal(["loadout", "rig", "pockets", "special", "backpack", "pouch", "stash", "window:zhuk", "window:wz"], blocks.Select(b => b.Key));
+        Assert.Equal(["window:zhuk", "window:wz", "loadout", "rig", "pockets", "special", "backpack", "pouch", "stash"], blocks.Select(b => b.Key));
         Assert.Equal(["pouch"], blocks.Where(b => b.Placeholder).Select(b => b.Key));
         Assert.All(DeskPageRules.Blocks([]), b => Assert.True(b.Placeholder));
         Assert.Equal(7, DeskPageRules.Blocks([]).Count);
@@ -183,7 +183,8 @@ public class DeskPageRulesTests
             // Counted as the placeholder: POCKETS four cells wide, SPECIAL SLOTS three, the stash ten; the page's shape and
             // its columns' heights as with those regions never read, at every desk.
             Assert.Equal((4 * 40 + 1, 3 * 40 + 1, 10 * 40 + 1),
-                (DeskPageRules.BlockWidth(blocks[2], 40), DeskPageRules.BlockWidth(blocks[3], 40), DeskPageRules.BlockWidth(blocks[6], 40)));
+                (Width(DeskRegionKind.Pockets), Width(DeskRegionKind.SpecialSlots), Width(DeskRegionKind.Stash)));
+            double Width(DeskRegionKind kind) => DeskPageRules.BlockWidth(blocks.Single(b => b.Kind == kind), 40);
             foreach (var (w, h) in Desks)
             {
                 var drawn = DeskPageRules.Layout(headed, w, h);
@@ -215,7 +216,67 @@ public class DeskPageRulesTests
         Assert.Equal(full.Totals.Stash, bare.Totals.Stash);
     }
 
-    // The windows stand in a fourth column right of the stash where the width allows, else under the stash; the three
+    // The newest screenshot's windows stand at the top of their column, over the stash or in the fourth column, in the
+    // page's order; an earlier one's after the stash, the newest look's whole and first, the folded as the page reads
+    // (owner, 2026-12-22). The cell size, the columns and the stash's own height are the same wherever a window stands.
+    [Fact]
+    public void The_newest_screenshots_windows_stand_over_the_stash_and_earlier_ones_under_it()
+    {
+        var at = new DateTimeOffset(2026, 1, 1, 14, 31, 0, TimeSpan.Zero);
+        static DeskRegion Case(string name, DateTimeOffset at, string? holder = null) => new("window:" + name, DeskRegionKind.ContainerWindow, 7, 7, [])
+            { Title = name, ReadAt = at, AttachedTo = holder is null ? null : new DeskAnchor(holder, 0, 0) };
+        var stash = new DeskRegion("stash", DeskRegionKind.Stash, 10, 13, []) { ReadAt = at };
+        List<DeskRegion> page =
+        [
+            Case("junk", at - TimeSpan.FromSeconds(60), "stash") with { Missed = 2 }, Case("grenades", at - TimeSpan.FromSeconds(30), "stash") with { Missed = 1 }, Case("keys", at, "window:items"), Case("items", at, "stash"), stash,
+            Case("money", at - TimeSpan.FromMinutes(9)), Case("meds", at - TimeSpan.FromMinutes(5), "stash"),
+        ];
+        string[] front = ["window:keys", "window:items"], back = ["window:grenades", "window:junk", "window:meds", "window:money"];
+        Assert.Equal([.. front, "loadout", "rig", "pockets", "special", "backpack", "pouch", "stash", .. back], DeskPageRules.Blocks(page).Select(b => b.Key));
+        foreach (var (w, h) in Desks)
+        {
+            var laid = DeskPageRules.Layout(page, w, h);
+            Assert.All(front.Concat(back), key => Assert.Equal(laid.WindowsBeside ? 3 : laid.OneColumn ? 0 : 2, laid.ColumnOf(key)));
+            var folded = DeskPageRules.Layout(page.Select(r => r.Kind == DeskRegionKind.ContainerWindow ? r with { ReadAt = at - TimeSpan.FromMinutes(9) } : r).ToList(), w, h);
+            Assert.Equal((laid.Shape, laid.StashHeight), (folded.Shape, folded.StashHeight));
+        }
+        // While a newer screenshot is read the page's time stays, and so do the windows in front.
+        page.Add(Case("ammo", at + TimeSpan.FromMinutes(5)));
+        Assert.Equal(["window:ammo", .. front], DeskPageRules.Blocks(page, at).Select(b => b.Key).Take(3));
+    }
+
+    // The × that takes a window off the page (owner, 2026-12-22): every container window has one, in front, under the stash or
+    // folded, and nothing else; while a screenshot is read not the windows it shows. Its head's words keep clear of it. The
+    // made-up desk with a window taken off counts without it.
+    [Fact]
+    public void Every_window_has_an_x_and_nothing_else()
+    {
+        foreach (var reading in new[] { 1, 2 })
+        {
+            var view = DeskExample.View(reading, GameMode.Pve, 1, null, DateTimeOffset.UnixEpoch);
+            Assert.Equal(["window:wz", "window:zhuk"], view.Sheet.Page.Regions.Where(r => DeskPageRules.Removable(r, view)).Select(r => r.Key).Order());
+        }
+        var first = DeskExample.View(1, GameMode.Pve, 1, null, DateTimeOffset.UnixEpoch);
+        var under = DeskExample.Underway(1, null, 3, GameMode.Pve, 1, null, DateTimeOffset.UnixEpoch);
+        Assert.DoesNotContain(under.Sheet.Page.Regions, r => DeskPageRules.Removable(r, under));
+        // Reading 2 shows the backpack alone: the windows of the page before keep theirs.
+        under = DeskExample.Underway(2, first.Sheet.Page, 0, GameMode.Pve, 2, null, DateTimeOffset.UnixEpoch);
+        Assert.Equal(2, under.Sheet.Page.Regions.Count(r => DeskPageRules.Removable(r, under)));
+
+        var zhuk = first.Sheet.Page.Region("window:zhuk")!;
+        Assert.Equal("Remove from the desk: " + zhuk.Title, DeskPageRules.RemoveTip(zhuk));
+        Assert.Equal("Remove from the desk", DeskPageRules.RemoveTip(zhuk with { Title = null }));
+        var words = new string('W', 40);
+        var room = DeskPageRules.BlockHeight(new DeskBlock(zhuk.Key, zhuk.Kind, zhuk), 40, 400 + DeskPageRules.CloseRoom, head: _ => words);
+        Assert.Equal(DeskPageRules.BlockHeight(new DeskBlock("stash", DeskRegionKind.Stash, zhuk with { Kind = DeskRegionKind.Stash }), 40, 400, head: _ => words), room);
+
+        var without = DeskExample.Without(first, zhuk.Key, null);
+        Assert.Null(without.Sheet.Page.Region(zhuk.Key));
+        Assert.True(without.Sheet.Totals.OnYou < first.Sheet.Totals.OnYou);
+        Assert.Equal((first.Sheet.Totals.Stash, first.Reading), (without.Sheet.Totals.Stash, without.Reading));
+    }
+
+    // The windows stand in a fourth column right of the stash where the width allows, else in the stash's; the three
     // fixed columns never move for a window.
     [Fact]
     public void The_windows_stand_beside_the_stash_where_the_width_allows_else_under_it()
@@ -223,10 +284,10 @@ public class DeskPageRulesTests
         var page = OwnersPage();
         var beside = DeskPageRules.Arrange(page, 56, 2176);
         Assert.True(beside.WindowsBeside);
-        Assert.Equal([0, 1, 1, 1, 1, 1, 2, 3], beside.Columns);
+        Assert.Equal([3, 0, 1, 1, 1, 1, 1, 2], beside.Columns);
         var under = DeskPageRules.Arrange(page, 56, 2000);
         Assert.False(under.WindowsBeside);
-        Assert.Equal([0, 1, 1, 1, 1, 1, 2, 2], under.Columns);
+        Assert.Equal([2, 0, 1, 1, 1, 1, 1, 2], under.Columns);
         // The fixed columns as wide either way; the stash's as wide as the window under it.
         Assert.Equal(beside.ColumnWidths.Take(2), under.ColumnWidths.Take(2));
         Assert.Equal(11 * 56 + 1, under.ColumnWidths[2]);
@@ -613,10 +674,14 @@ public class DeskPageRulesTests
         Assert.Equal("Not attached: WZ ×2 on the page, on you and in the stash; counted in neither", DeskPageRules.NotAttached(Region("window:wz")));
         Assert.Null(DeskPageRules.NotAttached(Region("window:zhuk")));
         Assert.Null(DeskPageRules.NotAttached(Region("stash")));
+        // One that counts like an attached one says nothing: its one cell is another window's, or its container is out of the
+        // picture (owner, 2026-12-22).
+        foreach (var count in new[] { 0, 1 })
+            Assert.Null(DeskPageRules.NotAttached(Region("window:wz") with { Part = DeskPart.Stash, Region = Region("window:wz").Region with { SameName = count } }));
         var alone = Region("window:wz") with { Part = DeskPart.Stash, Region = Region("window:wz").Region with { SameName = 3, SameNameIn = ["stash"] } };
         Assert.Equal("Not attached: WZ ×3 on the page", DeskPageRules.NotAttached(alone));
-        var none = alone with { Region = alone.Region with { SameName = 0 } };
-        Assert.Equal("Not attached: no WZ on the page", DeskPageRules.NotAttached(none));
+        var none = alone with { Part = DeskPart.Neither, Region = alone.Region with { SameName = 0 } };
+        Assert.Equal("Its container isn't on the page, so no total counts it.", DeskPageRules.NotAttached(none));
     }
 
     [Fact]

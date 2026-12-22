@@ -62,10 +62,9 @@ before. The rulings this slice made stand under *As built* in §6.
 day): the left side lists quests and never turns into details; the right side shows one quest, in Plan, in Quests and
 in a raid alike; pointing at a quest gives a short look. A click shows a quest and does nothing else; marking for the
 raid is a control of its own; *pinning* is gone as a word and as an action. §8, §15 and §17 are written anew for it,
-and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **Built so far** *(build ruling, 2026-12-22)*: the guide line to NEXT,
+and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **As built** *(build ruling, 2026-12-22)*: all of it, the guide line to NEXT,
 the marker on every row, the pane with its tabs, × and `‹ Quest details`, Mark for raid, what says a row's quest is
-shown, and the raid's rail and pane (§8). **Not built yet**: until its part lands, pointing at a quest still opens the
-full quest card; its text is this file's before 2026-12-22. What was built for them and stays, stays by name below.
+shown, the raid's rail and pane (§8) and the short card in the full card's place. What was built for them and stays, stays by name below.
 
 **Built of the raid's details, the briefs and the pictures** *(build ruling, 2026-12-18)*: §9's briefs and §10's
 pictures with their credits and offline lines, the details' Sources differ marks (§7), a shown quest keeping its last
@@ -785,12 +784,16 @@ quest is shown. Outside what scrolls, from the top:
   this raid's next step)*. The summary line and the RAID heading go: the lists say it.
 - **A quest's row** is Plan's row (DESIGN.md, "Design system"): type glyph, name (14 semibold when shown), a line of
   what is still open here in a few words (12.5 `Muted`, at most two lines), then at the right the nearest open place's
-  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). Without a known place `On this
+  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). What the distance is of stands first in the
+  words. Without a known place `On this
   map` or `Anywhere` stands for the distance (§11), `On this map` first where both hold. No need cells, portrait, ticks or single objectives in the rail: the pane has
   them. Marked quests first in their own group, each group nearest first; the row that is shown and the rows that are
   marked look as §15 says. A story part that waits for another (§19) says `Waiting for part {number}` as its second line
   and has neither a distance nor `Anywhere`, so it stands last in its group. Rows change place only at a new position,
   a tick, a mark or a log event, and at once, without motion.
+- **Required before optional** (owner, 2026-12-22): the words, the distance, NEXT and the tick shortcut go by a quest's
+  required objectives open on this map; by its optional ones, marked `(optional)`, only where no required one is open
+  here. In the pane and the short card the required ones stand before the optional ones (`RaidRows.ToDo`, `Order`).
 - **Operational rows** stay as they are (DESIGN.md, *Operational tasks*): no click, no marker, no card.
 - **While the raid loads** the head says the raid's length, CHECK YOUR KIT comes first, and the pane is closed: the
   map stands whole under the RAID LOADING cue. The pane comes with the raid's start.
@@ -812,7 +815,8 @@ what is left:
   quests *(build ruling)*. A quest beside the player that isn't marked doesn't come up by itself while a marked one
   has a place here.
 - **What NEXT is**: the nearest open objective with a place on this raid's map, among the marked quests; where none of
-  them has one, among all of the raid's active quests and active story parts, optional objectives included.
+  them has one, among all of the raid's active quests and active story parts, an optional objective only where its quest
+  has no required one open here.
   Operational tasks, unobserved, completed and failed quests, hand-overs and objectives without a place never count.
   Distance is the straight horizontal line from the raid map's last fix to the nearest supplied possible place; zones
   use their supplied position; height is a readout, not a distance. A fix from another map is not used.
@@ -874,7 +878,7 @@ what is left:
    per item with a 24 DIP cell, the name (13) and what it is for and where (12, `Muted`), counted as BRING counts,
    without prices, sources or having-it marks *(build ruling)*;
 3. `Open objectives`, at the head's right `Position {age} ago` (`Muted`, as the status bar's age ticks). First those
-   with a place on this map, nearest first: glyph, text, `{map} · {place}` as today's line, the distance (22, `Amber`)
+   with a place on this map, required before optional, nearest first: glyph, text, `{map} · {place}` as today's line, the distance (22, `Amber`)
    over its direction (relative to the facing for 45 s after a fix, then map directions; height where known; principle
    8), and the tick box. Then the others in the quest's order, `Muted`, with `On this map`, `Anywhere`, another map's name or `After
    raid` where the distance stands. Each with its several-places line, what it takes in today's words where the raid
@@ -912,7 +916,7 @@ changes the floor or moves the view. With the grid on, the button stands under i
 - **Where**: under the quest's head, in the planning details and in a raid (owner, 2026-12-12; approved from the
   mock-up's defaults).
 - **Look**: on `Panel`, a 3 DIP `LineStrong` bar at its left *(spec ruling)*, padding 8 × 10; head `Raid brief` in
-  the section head's style; lines in body type 13, line height 1.4; the credit under them, `From the wiki ·
+  the section head's style; lines in body type 14, line height 1.4 (owner, 2026-12-22; until then 13); the credit under them, `From the wiki ·
   {licence}` (CC BY-NC-SA for the wiki's text) in the note style.
 - **A source mark per line** (owner, 2026-12-12; approved from the mock-up): after each line `[{n}]` in
   `Amber`, 11, underlined under the pointer, at least 26 × 26 DIP to hit; tooltip `Wiki: {section}`;
@@ -947,7 +951,7 @@ changes the floor or moves the view. With the grid on, the button stands under i
   corrections deliverable: quest id, objective id and supplied place id distinguish the sets, including multiple
   possible places. Do not assign a page's pictures to a place by their incidental page order or by whichever possible
   point is nearest. Require a verified file-page link, image reference, uploader and licence before displaying a set
-  entry; omit entries without them, without manufacturing credits. For a missing caption use the supplied file title
+  entry; omit entries without them, without manufacturing credits. For a missing caption use the supplied file title in words, without its ending
   without `File:`, as in the review window. External links use the existing wiki-link validation. The corrections
   delivery contract supplies these records; this does not settle §11's picture transport/storage question.
 - **Fetched before a raid** (owner, 2026-12-11; approved 2026-12-12): the pictures of active quests are fetched when a
@@ -1299,10 +1303,10 @@ it and this text differ, this text wins.
   `LineStrong` frame with a 4 DIP bar at its left, its name semibold, in a raid a small nub at the rail's edge towards
   the pane; the tab with a 3 DIP line at its foot; on the map square brackets around each of its places and its name
   in `Ink`. *Marked* is always the mark's colour: the row's tint (11 %), its marker, the bar of its tab, the ring on
-  the map. A quest can be both. Pointing keeps today's amber fill, 18 %.
+  the map. A quest can be both: its row then keeps the mark's tint, on `Raised`. Pointing keeps today's amber fill, 18 %.
 - **The tabs** stand at the pane's top, on `Rail`: in a raid `Next` first, with its glyph, the quest it follows under
   it in `Muted` and that quest's colour as its bar; then one tab per marked quest of the map, in the order they were
-  marked, a 3 DIP bar in its colour and its name; last, where the quest shown isn't marked, its own tab with a hollow
+  marked, a 3 DIP bar in its colour and its name (12.5; the small line under it 11); last, where the quest shown isn't marked, its own tab with a hollow
   amber bar and `Not marked`, or `Done`, which goes when another quest is shown. The shown tab is on `Raised` with the
   `Ink` line. A tab is at most 190 DIP wide (`Next` 150), at least 42 high, its name on up to two lines; tabs that
   don't fit wrap into another row. They are the only switch between marked quests besides the list. × at their right,
@@ -1328,8 +1332,8 @@ it and this text differ, this text wins.
   says in their place (§8); what to bring as cells, one or two with their names, more with their counts alone, in a raid
   what is still needed (§8, *Keep for this quest*). A story chapter shows its current part's. Pointing at one
   objective, its row or its place, puts that one among those shown, never under `and {count} more`; another place of
-  the same quest makes the card anew. 330 DIP wide, at most 260 high: larger text drops the wiki line, the names of what to bring,
-  then objectives, rather than making a taller card.
+  the same quest makes the card anew. 330 DIP wide, at most 260 high: with longer words or larger text the wiki line goes, then the names of what to
+  bring, then whole objectives into `and {count} more`; an objective is never cut short, and only a single one that needs more makes the card taller.
   **Ticks** (owner, 2026-12-22): each objective has the pane's tick box and does what that does. Ticked, it stays where it
   is, struck through, and another click takes the tick off; no objective moves up in its place until the card closes.
   **It can be entered** (owner, 2026-12-22): the pointer may go onto it, by the rules item cards have (DESIGN.md,
@@ -1645,7 +1649,7 @@ the game wrote and updates that chapter. It never shows a story state as certain
     whenever the states are resolved and is stored nowhere, so older readings gain it. Once the other part is done or
     failed, or the logs show this one started, it goes on as any other part.
   - *No work yet* *(build ruling, 2026-12-22)*: it is never NEXT, has no guide line, counts in no `Complete` or
-    `Progress`, suggests no map and brings nothing into `Bring`. Plan and a raid list it last under `Progress`, or
+    `Progress`, suggests no map, has no glyph on a map's row and brings nothing into `Bring`. Plan and a raid list it last under `Progress`, or
     in its place among the marked quests or under `Any map`, with the words where a row says what to do; on a map with
     nothing else of yours the card's summary says them. Its places are drawn on the map only while its details are open.
 - **Local words** (owner, 2026-12-20): successful current-part matches retain the screenshot's objective lines by

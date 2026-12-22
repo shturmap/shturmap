@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using SkiaSharp;
 
 namespace Shturmap.Map.Tests;
 
@@ -52,6 +53,29 @@ public partial class DesignTokenTests
             Assert.True(Palette.All.TryGetValue(token, out var expected), $"App.xaml's {key} has no palette colour '{token}'");
             Assert.Equal(expected, hex);
         }
+    }
+
+    // A marked quest's row: its tint, 11 % of the mark's colour, on the grounds such a row lies on (Linked.Solid).
+    [Fact]
+    public void Muted_words_on_a_marked_row_reach_4_5_to_1_on_every_marks_colour()
+    {
+        foreach (var ground in new[] { Palette.Rail, Palette.Panel, Palette.Raised })
+        {
+            foreach (var mark in MapRenderer.PickColors)
+            {
+                var under = Palette.Sk(ground);
+                byte On(byte from, byte to) => (byte)Math.Round(from + (to - from) * (0x1C / 255.0));
+                var tinted = new SKColor(On(under.Red, mark.Red), On(under.Green, mark.Green), On(under.Blue, mark.Blue));
+                var ratio = (Luminance(Palette.Sk(Palette.MutedOnMark)) + 0.05) / (Luminance(tinted) + 0.05);
+                Assert.True(ratio >= 4.5, $"{Palette.MutedOnMark} on {mark} over {ground}: {ratio:0.00}");
+            }
+        }
+    }
+
+    private static double Luminance(SKColor c)
+    {
+        static double Part(byte v) => v / 255.0 is var s && s <= 0.04045 ? s / 12.92 : Math.Pow((s + 0.055) / 1.055, 2.4);
+        return 0.2126 * Part(c.Red) + 0.7152 * Part(c.Green) + 0.0722 * Part(c.Blue);
     }
 
     [Fact]
