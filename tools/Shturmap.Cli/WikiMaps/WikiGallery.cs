@@ -2,8 +2,12 @@ using System.Text.RegularExpressions;
 
 namespace Shturmap.Cli.WikiMaps;
 
-/// <summary>A gallery entry of a wiki page: the file's title (normalised as the wiki does) and its caption.</summary>
-internal sealed record GalleryPicture(string File, string Caption);
+/// <summary>A gallery entry of a wiki page: the file's title (normalised as the wiki does) and its caption; and, where the
+/// page was read with the maps' names, the wiki title of the map it was taken on.</summary>
+internal sealed record GalleryPicture(string File, string Caption)
+{
+    public string? Map { get; init; }
+}
 
 /// <summary>A page's gallery pictures and which of them may be a map, by the study's rules (wiki-mapcrops
 /// select_quests.py, classify.py): "map" or "marked" in the caption, or "map" in the file's name, and not the size of a

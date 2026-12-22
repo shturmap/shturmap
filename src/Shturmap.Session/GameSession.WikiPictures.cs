@@ -18,15 +18,37 @@ public sealed partial class GameSession
     // The pictures whose load is watched already, so each ends in one change.
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, bool> _picturesWatched = new(StringComparer.Ordinal);
 
-    /// <summary>The quest's raid brief in the language in use, else its English one; null without one (§9, §11).</summary>
+    // A quest's brief and picture sets as laid out for the raid's map, kept so the details, asked again with every change
+    // of the session, see the same ones and stay as they are.
+    private sealed record WikiPlaces(GameData Data, string? RaidMap, string Language)
+    {
+        public System.Collections.Concurrent.ConcurrentDictionary<string, RaidBrief?> Briefs { get; } = new(StringComparer.Ordinal);
+
+        public System.Collections.Concurrent.ConcurrentDictionary<string, IReadOnlyList<QuestPictureSet>> Sets { get; } = new(StringComparer.Ordinal);
+    }
+
+    private WikiPlaces? _wikiPlaces;
+
+    private WikiPlaces PlacesOf(GameData data)
+    {
+        var (map, language) = (_raidMap?.Id, Shturmap.Core.UiLanguage.Code);
+        return _wikiPlaces is { } kept && ReferenceEquals(kept.Data, data) && kept.RaidMap == map && kept.Language == language
+            ? kept : _wikiPlaces = new(data, map, language);
+    }
+
+    /// <summary>The quest's raid brief in the language in use, else its English one; null without one (§9, §11). In a raid
+    /// the lines of its map come first (§20).</summary>
     public RaidBrief? QuestBrief(GameData data, string quest) =>
-        MadeUpBrief(quest) ?? data.RaidBrief(quest, Shturmap.Core.UiLanguage.Code);
+        MadeUpBrief(quest) ?? PlacesOf(data).Briefs.GetOrAdd(quest, q => data.RaidBrief(q, Shturmap.Core.UiLanguage.Code) is { } brief
+            ? QuestWikiPlaces.Ordered(data, brief, _raidMap?.Id) : null);
 
     /// <summary>The quest's facts the wiki and tarkov.dev disagree on, from the corrections file (§7.4).</summary>
     public IReadOnlyList<SourcesDifference> QuestSourcesOf(GameData data, string quest) => MadeUpDifferences(quest) ?? QuestSources.Of(data, quest);
 
-    /// <summary>The wiki's picture sets of the quest's objectives' places (§10).</summary>
-    public IReadOnlyList<QuestPictureSet> QuestPictureSets(GameData data, string quest) => MadeUpPictureSets(quest) ?? data.PictureSets(quest);
+    /// <summary>The wiki's picture sets of the quest's objectives' places (§10), by map and place, in a raid its map's
+    /// first (§20).</summary>
+    public IReadOnlyList<QuestPictureSet> QuestPictureSets(GameData data, string quest) =>
+        MadeUpPictureSets(quest) ?? PlacesOf(data).Sets.GetOrAdd(quest, q => QuestWikiPlaces.Ordered(data, q, data.PictureSets(q), _raidMap?.Id));
 
     /// <summary>
     /// What the details show of these sets (<see cref="QuestPictureShelf.Plan"/>): a picture not had yet is asked of the

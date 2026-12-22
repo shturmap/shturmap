@@ -164,7 +164,10 @@ public sealed class QuestRunBriefsTests : IDisposable
         Assert.Contains("3 is not in Guide", QuestRunBriefs.Problem(input, Brief(("Bring 3 grenades to the Old Mill.", "Guide"), ("Check the crate.", "Guide"))));
         Assert.Contains("Lighthouse is not in", QuestRunBriefs.Problem(input, Brief(("The crate is at the Lighthouse instead.", "Guide"), ("Check the crate.", "Guide"))));
         Assert.Contains("not one of the question's sections", QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Trivia"), ("Check the crate.", "Guide"))));
-        Assert.Contains("2 or 3 lines", QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Guide"))));
+        // One fact is one line; a page of several places has a line for each.
+        Assert.Null(QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Guide"))));
+        Assert.Contains("1 to 4 lines", QuestRunBriefs.Problem(input, Brief([.. Enumerable.Repeat(("Behind the locked door.", "Guide"), 5)])));
+        Assert.Contains("1 to 4 lines", QuestRunBriefs.Problem(input, Brief()));
         Assert.NotNull(QuestRunBriefs.Problem(input, JsonValue.Create("lines")!));
     }
 
@@ -338,6 +341,7 @@ public sealed class QuestRunBriefsTests : IDisposable
     [Theory]
     [InlineData("== Licensing ==\n{{Copyright fairuse}}", null, null)]
     [InlineData("File uploaded with MsUpload\n[[Category:Location images]]", null, "site")]
+    [InlineData("{{Copyright CC-BY-NC-SA 4.0}}", null, "CC BY-NC-SA 4.0")]
     [InlineData("{{Information|description=x|author=[[User:Made Up|Made Up]]}}\n{{CC-BY-SA-3.0}}", "Made Up", "CC BY-SA 3.0")]
     [InlineData("{{Information|author=Made Up}}\n{{PD}}", "Made Up", "Public domain")]
     public void A_file_pages_credit_comes_only_from_what_it_says(string content, string? author, string? licence)

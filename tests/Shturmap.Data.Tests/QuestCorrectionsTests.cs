@@ -214,8 +214,13 @@ public sealed class QuestCorrectionsTests
             foreach (var field in new[] { "value", "other", "was" })
                 if ((fact[field] is JsonObject handOver ? handOver["items"] : fact[field]) is JsonArray values)
                     foreach (var value in values)
-                        Assert.Matches("^[0-9a-f]{24}$", fact["kind"]!.GetValue<string>() == "unlockedBy"
-                            ? value![0]!.GetValue<string>() : value!.GetValue<string>());
+                    {
+                        if (fact["kind"]!.GetValue<string>() == "keys")
+                            Assert.All(value!.AsArray(), k => Assert.Matches("^[0-9a-f]{24}$", k!.GetValue<string>()));
+                        else
+                            Assert.Matches("^[0-9a-f]{24}$", fact["kind"]!.GetValue<string>() == "unlockedBy"
+                                ? value![0]!.GetValue<string>() : value!.GetValue<string>());
+                    }
             Check(fact);
         }
         // Added quests (story chapters and steps): game ids, short classes, zone ids and a short proper name. The game's
@@ -233,7 +238,7 @@ public sealed class QuestCorrectionsTests
             Assert.Equal("CC BY-NC-SA", part["wiki"]!["licence"]!.GetValue<string>());
             var brief = Shturmap.Data.Wiki.QuestWiki.ReadBriefs(part["brief"] is { } b ? new JsonArray(b.DeepClone()) : null);
             Assert.Equal(part["brief"] is null ? 0 : 1, brief.Count);
-            Assert.All(brief, x => Assert.True(x.Quest == part["id"]!.GetValue<string>() && x.Lines.Count is 2 or 3 && x.Lines.All(l => l.Text.Length <= 160)));
+            Assert.All(brief, x => Assert.True(x.Quest == part["id"]!.GetValue<string>() && x.Lines.Count is >= Shturmap.Cli.QuestRun.QuestRunBriefs.MinLines and <= Shturmap.Cli.QuestRun.QuestRunBriefs.MostLines && x.Lines.All(l => l.Text.Length <= 160)));
             var facts = part.DeepClone().AsObject();
             facts.Remove("brief");
             Short(facts);

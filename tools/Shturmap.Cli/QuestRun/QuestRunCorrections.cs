@@ -38,7 +38,8 @@ internal static class QuestRunCorrections
         return null;
     }
 
-    public static CorrectionsDraft Write(string runFolder, QuestRunManifest manifest, IEnumerable<QuestFact> facts)
+    /// <summary>The run's tarkov.dev tasks as the app loads them, by mode and id.</summary>
+    internal static Dictionary<string, IReadOnlyDictionary<string, ApiTask>> Loaded(QuestRunManifest manifest)
     {
         var loaded = new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>();
         var json = new JsonSerializerOptions(QuestRunReader.Json) { NumberHandling = JsonNumberHandling.AllowReadingFromString };
@@ -51,10 +52,18 @@ internal static class QuestRunCorrections
             loaded[mode] = QuestRunFacts.Entries(raw?["data"]?["tasks"]).Select(t => t.Deserialize<ApiTask>(json)!)
                 .ToDictionary(t => t.Id, StringComparer.Ordinal);
         }
+        return loaded;
+    }
+
+    public static CorrectionsDraft Write(string runFolder, QuestRunManifest manifest, IEnumerable<QuestFact> facts)
+    {
+        var loaded = Loaded(manifest);
         var repository = RepositoryRoot();
         var published = repository is null ? null : Path.Combine(repository, "data", "quest-corrections.json");
         var list = facts as IReadOnlyList<QuestFact> ?? facts.ToList();
-        var wikiQuests = QuestRunPictures.Quests(manifest, list);
+        var read = QuestRunWikiRead.Of(published is not null && File.Exists(published) ? File.ReadAllText(published) : null);
+        var wikiQuests = QuestRunPictures.Quests(manifest, list, read);
+        var mapNames = QuestRunPictures.MapNames(manifest);
         List<JsonObject>? quests = null;
         if (QuestRunFacts.StorySource(manifest) is { } spt)
         {
@@ -74,22 +83,57 @@ internal static class QuestRunCorrections
         // The raid briefs and the pictures, from the answers the run's snapshot counts (docs/QUESTVIEW.md §9, §10).
         var book = QuestRunJudge.Read(manifest);
         var (site, credits) = QuestRunPictures.Credits(manifest);
-        var briefs = QuestRunBriefs.Records(wikiQuests, book, site);
-        var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book), site, credits);
+        var briefs = QuestRunBriefs.Records(wikiQuests, book, site, mapNames);
+        var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book, mapNames), site, credits);
+        var keys = QuestRunKeys.Corrections(wikiQuests, loaded, QuestRunPictures.ItemNames(manifest), read);
+        // What was read by hand on the pages, while its sections stay as they were.
+        var (holding, dropped) = read.Against(QuestRunWikiLeftOut.Pages(manifest, wikiQuests).ToDictionary(p => p.Page, p => p.Sections));
+        manifest.Notes.AddRange(dropped);
+        // The keys a review read a story objective needs; a trader quest's are corrections of tarkov.dev's.
+        foreach (var o in (quests ?? []).SelectMany(q => (q["objectives"] as JsonArray ?? []).OfType<JsonObject>()))
+            if (holding.FirstOrDefault(r => r["keys"] is not null && r["objective"]!.GetValue<string>() == o["id"]!.GetValue<string>())?["keys"] is { } needed)
+                o["keys"] = needed.DeepClone();
+        keys.AddRange(PictureMaps(wikiQuests, loaded, pictures));
+        // The parts under ids of ours are carried over from the published file; their spots are found anew.
+        var ours = read.Parts.ToList();
+        foreach (var o in ours.SelectMany(p => p["objectives"]!.AsArray().OfType<JsonObject>()))
+            o.Remove("possibleLocations");
+        var (traders, locks) = QuestRunSpots.Read(manifest);
+        manifest.Notes.AddRange(QuestRunSpots.Fill([.. quests ?? [], .. ours],
+            QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath), traders, locks, pictures, new(holding)));
         var draft = Build(manifest.Run, list, loaded, published is not null && File.Exists(published) ? File.ReadAllText(published) : null, quests,
-            briefs, pictures);
+            briefs, pictures, holding, keys, ours);
         File.WriteAllText(Path.Combine(runFolder, "corrections.draft.json"), draft.Json, new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(runFolder, "corrections.diff.txt"), draft.Diff, new UTF8Encoding(false));
         manifest.Corrections = draft.Summary;
         return draft;
     }
 
+    /// <summary>The map of a trader quest's objective tarkov.dev gives none, where every picture its page shows of it was
+    /// taken on one map (docs/QUESTVIEW.md §20). Not for an item found in raid, of which a picture shows only one spot, nor
+    /// for what is done with a trader.</summary>
+    internal static List<JsonObject> PictureMaps(IEnumerable<WikiQuest> quests, IReadOnlyDictionary<string, IReadOnlyDictionary<string, ApiTask>> loaded, IReadOnlyList<JsonObject> pictures)
+    {
+        var shown = pictures.ToLookup(p => p["objective"]!.GetValue<string>(), p => p["map"]?.GetValue<string>(), StringComparer.Ordinal);
+        return [.. quests.Where(q => !q.Story).SelectMany(quest => loaded.OrderBy(l => l.Key, StringComparer.Ordinal)
+            .SelectMany(mode => (mode.Value.GetValueOrDefault(quest.Id)?.Objectives ?? [])
+                .Where(o => o is { FoundInRaid: false, Maps: null or { Count: 0 }, Zones: null or { Count: 0 }, PossibleLocations: null or { Count: 0 } }
+                    && o.Type is "findItem" or "findQuestItem" or "visit" or "plantItem" or "plantQuestItem" or "mark" or "useItem" or "extract")
+                .Where(o => shown[o.Id].Distinct().ToList() is [not null])
+                .Select(o => new JsonObject
+                {
+                    ["quest"] = quest.Id, ["objective"] = o.Id, ["kind"] = "maps", ["value"] = new JsonArray(shown[o.Id].First()), ["was"] = new JsonArray(),
+                    ["by"] = "wiki", ["wiki"] = quest.Rev, ["modes"] = new JsonArray(mode.Key),
+                })))];
+    }
+
     public static CorrectionsDraft Build(int run, IEnumerable<QuestFact> current,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, ApiTask>> loaded, string? published = null,
-        IReadOnlyList<JsonObject>? quests = null, IReadOnlyList<JsonObject>? briefs = null, IReadOnlyList<JsonObject>? pictures = null)
+        IReadOnlyList<JsonObject>? quests = null, IReadOnlyList<JsonObject>? briefs = null, IReadOnlyList<JsonObject>? pictures = null,
+        IReadOnlyList<JsonObject>? wikiRead = null, IReadOnlyList<JsonObject>? keys = null, IReadOnlyList<JsonObject>? parts = null)
     {
         var facts = current.OrderBy(f => f.Fact, StringComparer.Ordinal).ToList();
-        var entries = new List<JsonObject>();
+        var entries = (keys ?? []).ToList();
         var notes = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var fact in facts)
         {
@@ -253,14 +297,16 @@ internal static class QuestRunCorrections
         // The story parts the wiki alone told of, until the run finds the game's own.
         var last = published is null ? null : QuestCorrections.Parse(published);
         var endings = (last?.StoryEndings ?? []).Select(e => e.DeepClone().AsObject()).ToList();
-        var wikiParts = QuestRunWikiParts.Carry(last?.WikiParts ?? [], quests, last?.Quests ?? [], out var replaced, endings);
+        var wikiParts = QuestRunWikiParts.Carry(parts ?? last?.WikiParts ?? [], quests, last?.Quests ?? [], out var replaced, endings);
         replaced.AddRange(QuestRunStoryEndings.Unplaced(endings, [.. added, .. wikiParts]).Select(p => $"story endings: part {p} is on no way; read the wiki's endings again"));
         foreach (var line in replaced)
             diff.AppendLine(line);
         var output = new StringBuilder();
         output.AppendLine($"{{\"format\":1,\"run\":{run.ToString(CultureInfo.InvariantCulture)},\"facts\":[");
-        for (var i = 0; i < merged.Count; i++)
-            output.AppendLine("  " + merged[i].ToJsonString() + (i + 1 == merged.Count ? "" : ","));
+        var keysOf = merged.ToLookup(f => f["kind"]!.GetValue<string>() == QuestRunKeys.Kind);
+        var others = keysOf[false].ToList();
+        for (var i = 0; i < others.Count; i++)
+            output.AppendLine("  " + others[i].ToJsonString() + (i + 1 == others.Count ? "" : ","));
         output.AppendLine("],\"quests\":[");
         for (var i = 0; i < added.Count; i++)
             output.AppendLine("  " + added[i].ToJsonString() + (i + 1 == added.Count ? "" : ","));
@@ -271,7 +317,9 @@ internal static class QuestRunCorrections
         for (var i = 0; i < (pictures?.Count ?? 0); i++)
             output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
         // Names for quest items tarkov.dev has none for are read by hand (story-review); the app uses one only while that holds.
-        foreach (var (section, records) in new[] { ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts), ("storyEndings", endings) })
+        var readByHand = QuestRunWikiRead.Sorted(wikiRead ?? QuestRunWikiRead.Of(published).Records).ToList();
+        foreach (var (section, records) in new[] { (QuestCorrections.ObjectiveKeys, (IReadOnlyList<JsonObject>)keysOf[true].ToList()), ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts), ("storyEndings", endings),
+            (QuestRunWikiRead.Section, (IReadOnlyList<JsonObject>)readByHand) })
         {
             if (records.Count == 0)
                 continue;
