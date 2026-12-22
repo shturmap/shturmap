@@ -3352,10 +3352,12 @@ through the same timer and player, at its real volume.
     art's own 64 px) in steps of 8 (each a whole number of pixels at every Windows scale from 100 to 200 %) at which the
     three columns (LOADOUT's eight cells, the middle column's widest row, the stash's ten; *What it mirrors*) fit the
     desk's width and the stash fits its height, the windows in a fourth column right of the stash where the width
-    allows, else under the stash. **Windows never shrink the page** (owner, 2026-10-27, in the chat, on the windows that
+    allows, else in the stash's column, the newest screenshot's over it, the others under it (owner, 2026-12-22; until
+    then all under it). **Windows never shrink the page** (owner, 2026-10-27, in the chat, on the windows that
     shrank the desk: "windows never shrink the page; it scrolls for them"; docs/NEXT.md, 2026-10-26, *Decided after the
     build*; `DeskPageRules.Arrangement.Held`): a container's window never counts in the height the cells must fit, the
-    cell size stays the desk's own and the page scrolls further for them; nothing seen is lost. Not taken: a closed case's
+    cell size stays the desk's own and the page scrolls further for them, for the stash under them where they stand over
+    it (2026-12-22); nothing seen is lost. Not taken: a closed case's
     window leaving the page (its contents would leave the totals), both, or no change. Until then the windows under the
     stash and the windows' own column counted, so each case opened shrank the cells (on the owner's page on a 2560
     monitor's desk 80 DIP with no window, 56 with one or two, 48 with three, 40 from six). The size follows the desk's
@@ -3383,7 +3385,8 @@ through the same timer and player, at its real volume.
     scrolling; the made-up desk at 64 on a 2560 monitor's desk, its two windows beside the stash, unscrolled, at 72 on a
     desk of 2544 × 1401, at 40 in three columns at 1600×900 with its windows under the stash, whose column then runs past
     the desk, so the page scrolls (LOADOUT and the middle column fit), and at 40 in one column at 900×560, LOADOUT first,
-    scrolling. Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
+    scrolling (at these last two sizes the newest screenshot's windows stand first since 2026-12-22, the cells as they
+    were). Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
     wasted screen space … Find the optimal solution"; the coordinator's rule): the largest size at which the page's
     widest row fit the width and its tallest column the height, the page flowed into as many columns as that took, what
     was folded counting as its fold line, so every reading could change the size and the shape (the owner's page,
@@ -3401,11 +3404,13 @@ through the same timer and player, at its real volume.
     game's column, TACTICAL RIG, then POCKETS and SPECIAL SLOTS side by side, then BACKPACK, then POUCH, each under its
     own head, a container region (the rig, the backpack, the pouch) its own container's slot box, two cells square, at
     the left and its grid right of it on one row, as the game draws them; right, STASH, ten cells wide, its rows as read;
-    the windows (below) in a fourth column right of the stash where the desk's width allows, else under the stash. The
-    three columns never move for a window. Nothing folds and nothing re-flows: a screenshot of the stash alone leaves
+    the windows (below) in a fourth column right of the stash where the desk's width allows, else in the stash's: **the
+    newest screenshot's windows at its top, the stash under them** (owner, 2026-12-22; `DeskPageRules.InFront`, `Blocks`;
+    until then every window under the stash, where the case just opened was out of view), an earlier screenshot's after
+    the stash. LOADOUT and the middle column never move for a window. Nothing folds and nothing re-flows: a screenshot of the stash alone leaves
     LOADOUT and the middle column where they stood, one that changed the backpack brings the backpack's cells in where
-    it stands. At the smallest window the same blocks stand in one column in the same order (*Its place*), LOADOUT
-    first and the stash past the middle column, scrolling. The game scrolls the middle column and the stash each on its
+    it stands. At the smallest window the same blocks stand in one column in the same order (*Its place*), the
+    newest screenshot's windows, then LOADOUT, and the stash past the middle column, scrolling. The game scrolls the middle column and the stash each on its
     own, so a screenshot is one page of each and shows some regions and not others: a region never read stands as its
     place, a region not in the last screenshot keeps its last reading, marked (both below). Until 2026-10-25 the regions
     stood in reading order in one column, or the gear's and the stash's where both fit (the addendum, A(2); its other
@@ -3468,7 +3473,12 @@ through the same timer and player, at its real volume.
       at once, without motion (the desk moves four ways and no more, *Fun*), and stepped back again when the pointer
       leaves it. Its cards and clicks as ever, and the totals count it all along. **The fixed layout stays** (layout A,
       2026-10-25): nothing of LOADOUT, the middle column or the stash changes height or place when a region steps back or
-      is pointed at; only the windows' tail gets shorter, and it stands at the page's foot. The decision page as first
+      is pointed at; only the windows' tail gets shorter, and it stands at the page's foot. **What is open in the game
+      stands first** (owner, 2026-12-22): the newest screenshot's windows at the top of their column, over the stash; the
+      next screenshot sends those it doesn't show after the stash, whole while their look lasts, the newest first, then
+      folded. **A new reading brings the page back to its top** (owner, 2026-12-22; `DeskBoard`), where those windows
+      are: once a reading, as its outline comes up, at once and without motion; scrolled after that, the page stays where
+      the player put it. The decision page as first
       written folded old regions to their heads, which changes the page's height: that was the fold of 2026-10-19 to 25,
       which the owner replaced with the fixed layout, so only the windows fold. Not taken: A (a new page after a raid by
       itself), C (a list of what is worth acting on over the grid), D (CLEAR kept as built). **Its head is dated** as
@@ -3493,8 +3503,11 @@ through the same timer and player, at its real volume.
     - **A container in a grid** (a bag in a bag, a Zhuk rig in the backpack) is a cell with its own price, its figure
       ending in "+" (*The cell*), until a screenshot with its floating window open (the same or a later one) is read.
       Then the window's grid stands under a head of its own, "<NAME> · IN THE <REGION>" ("ZHUK · IN THE BACKPACK"),
-      in the windows' place (right of the stash, else under it; until 2026-10-25 right after its region), in reading
-      order, a stem from it to its cell; pointing at either lights the other (the linked highlight,
+      in the windows' place (*The newest look in front*; until 2026-10-25 right after its region), a stem from it to its
+      cell. **Of one screenshot's windows the one on top in the game stands first** (owner, 2026-12-22;
+      `DeskPlace.Under`, `DeskLedger.Stacked`): a Key case opened from an Items case over the Items case. The layout tells
+      it where one window's title bar stands inside another's outline; where no window covers another, the one attached
+      stands before the one it is attached to. Pointing at either lights the other (the linked highlight,
       "Visual language"). The cell may lie under its own window: it is read from its label where that shows, with its
       footprint (owner's second test, 2026-10-25: the Beta 2 backpack in the backpack's grid, its top row over its
       window; §2, *The layout round*). The "+" drops, the cell's figure stays the container's own, and the contents
@@ -3820,7 +3833,8 @@ through the same timer and player, at its real volume.
     nothing and its word goes; a changed one comes in where it stands, as a reading's changed region does; at the end the
     totals count up. The page under way is the page in hand with the regions read so far merged in as the reading's end
     merges them and the outline where nothing is read yet (`DeskUnderway.Compose`); its time stays the page's, so nothing
-    steps back before the reading is taken. A one-line notice, "Reading your screenshot…", only where 1.5 s pass with no
+    steps back before the reading is taken. The windows the screenshot shows stand first from the outline on, and the page
+    is back at its top with it (owner, 2026-12-22; *What it mirrors*). A one-line notice, "Reading your screenshot…", only where 1.5 s pass with no
     desk on screen for the reading (a Tasks screen, a picture of nothing the app reads, a slow first reading); once up it
     stands 2 s at the least, so it can be read, and goes when the reading is done or the desk comes up with it, or at
     those 2 s where that came sooner (`DeskReadingRules.NoticeAfter`, `NoticeStands`). The status bar's READING is the

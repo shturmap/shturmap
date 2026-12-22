@@ -394,7 +394,7 @@ public sealed class DeskLedger
                         : region.Covered.Any(r => r.Overlaps(c.Rect)) && !region.Cells.Any(n => !n.IsSlot && n.Rect.Overlaps(c.Rect)));
                 merged = region with { Cells = region.Cells.Concat(kept).OrderBy(c => c.IsSlot ? 0 : 1).ThenBy(c => c.J).ThenBy(c => c.I).ToList() };
             }
-            merged = merged with { Covered = [], CoveredSlots = [], Unread = 0, Partial = false, LastIn = before?.LastIn, ReadAt = reading.ReadAt, Missed = 0 };
+            merged = merged with { Covered = [], CoveredSlots = [], Unread = 0, Partial = false, Under = 0, LastIn = before?.LastIn, ReadAt = reading.ReadAt, Missed = 0 };
             // A reading too blank to stand for the region: the page's version stays, unchanged, shown all the same.
             if (before is not null && Blank(before, region, merged))
             {
@@ -426,6 +426,7 @@ public sealed class DeskLedger
                 regions.Add(region with { Missed = region.Missed + 1 });
         }
         var page = Attach(new DeskPage(reading.ReadAt, regions));
+        page = page with { Regions = Stacked(page.Regions, reading.Regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow).ToDictionary(r => r.Key, r => r.Under, StringComparer.Ordinal)) };
         // A window attached to nothing that three readings in a row didn't show leaves the page (owner, 2026-10-25): what the
         // reading made of a misread heading or a region's grid, which nothing would ever take away. A real container's stays
         // (Gone).
@@ -446,6 +447,25 @@ public sealed class DeskLedger
                 changed.Remove(window.Key);
         }
         return new Merged(page, changed, refused, keptFrom, dropped, reading);
+    }
+
+    /// <summary>
+    /// A page's regions with a screenshot's windows in the order they stand in on the desk (owner, 2026-12-22): the one on top
+    /// in the game first, as far as the reading tells which lies over which (<see cref="DeskRegion.Under"/>); else a window
+    /// before the one its container is in. Every other region keeps its place.
+    /// </summary>
+    /// <param name="under">The screenshot's windows by their key on the page, each with how many lie over it.</param>
+    internal static IReadOnlyList<DeskRegion> Stacked(IReadOnlyList<DeskRegion> regions, IReadOnlyDictionary<string, int> under)
+    {
+        int Depth(DeskRegion window)
+        {
+            var depth = 0;
+            for (var at = window; depth < regions.Count && at?.AttachedTo is { } a; depth++)
+                at = regions.FirstOrDefault(r => r.Key == a.Region);
+            return depth;
+        }
+        var windows = new Queue<DeskRegion>(regions.Where(r => under.ContainsKey(r.Key)).OrderBy(r => under[r.Key]).ThenByDescending(Depth));
+        return regions.Select(r => under.ContainsKey(r.Key) ? windows.Dequeue() : r).ToList();
     }
 
     /// <summary>

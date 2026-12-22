@@ -318,6 +318,24 @@ public sealed class DeskLedgerTests : IDisposable
         Assert.Equal((0, DeskPart.Stash), (page.Region("window:keys")!.SameName, page.PartOf(page.Region("window:keys")!)));
     }
 
+    // A screenshot's windows keep the order they lie in in the game, the one on top first (owner, 2026-12-22); where the
+    // reading can't tell, a window stands before the one its container is in; the other regions keep their places.
+    [Fact]
+    public void A_screenshots_windows_keep_the_order_they_lie_in()
+    {
+        static IEnumerable<string> Order(DeskPage page) => page.Regions.Select(r => r.Key);
+        var items = Window("Items", [Wallet], Case(0, 0));
+        var stash = Stash(Cell(4, 4, 2, 2, Wallet) with { Holds = DeskHolds.Contents });
+        Assert.Equal(["window:keys", "window:items", "stash"], Order(new DeskLedger().Apply(GameMode.Pve, Page(0, items, Keys(0, 20), stash)).Page));
+        // The Items case clicked to the front again: it lies over the keys.
+        var ledger = new DeskLedger();
+        Assert.Equal(["window:items", "window:keys", "stash"],
+            Order(ledger.Apply(GameMode.Pve, Page(0, Keys(0, 20) with { Under = 1 }, items, stash)).Page));
+        Assert.All(ledger.Page(GameMode.Pve)!.Regions, r => Assert.Equal(0, r.Under));
+        // The windows of the screenshot before come after this one's.
+        Assert.Equal(["stash", "window:keys", "window:items"], Order(ledger.Apply(GameMode.Pve, Page(1, stash, Keys(0, 20))).Page));
+    }
+
     // An item whose foot a window hides (build ruling, 2026-12-22): its count, condition and mark weren't read, nor how tall
     // it is; the page's stands where it may be the one.
     [Fact]

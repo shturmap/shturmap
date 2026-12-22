@@ -178,6 +178,11 @@ public sealed record DeskRegion(string Key, DeskRegionKind Kind, int Cols, int R
     /// whose container no reading has shown.</summary>
     public DeskPart? LastIn { get; init; }
 
+    /// <summary>For a window: how many windows lie over it, one over the other, on its screenshot; 0 for the one on top and
+    /// where the reading can't tell. Only on a reading: the page keeps the windows in that order
+    /// (<see cref="DeskLedger.Stacked"/>).</summary>
+    public int Under { get; init; }
+
     /// <summary>The grid's compartments in its units (a rig's pockets, the pockets, the special slots), for the mirror.</summary>
     public IReadOnlyList<DeskRect> Parts { get; init; } = [];
 

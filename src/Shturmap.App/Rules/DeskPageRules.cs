@@ -19,7 +19,8 @@ public sealed record DeskBlock(string Key, DeskRegionKind Kind, DeskRegion? Regi
 /// The desk page's layout and words (owner, 2026-10-25, decision 1 of the layout round: A, the GEAR tab mirrored and fixed;
 /// docs/DESIGN.md §4, *Its place*, *What it mirrors*, *The head line*): the game's GEAR tab's shape in three columns at a
 /// fixed cell size (LOADOUT as the game's slot grid; TACTICAL RIG, POCKETS and SPECIAL SLOTS, BACKPACK and POUCH; STASH),
-/// every region in its place whether or not the last screenshot showed it, the windows right of the stash or under it;
+/// every region in its place whether or not the last screenshot showed it, the windows right of the stash, or the newest
+/// screenshot's over it and the earlier ones' under it (owner, 2026-12-22);
 /// the cell's size by the desk's size alone; the regions' heads, dated where the last screenshot didn't show them; the
 /// "Not attached" line and the head line. Until 2026-10-25 the page folded what a reading didn't change and flowed into
 /// as many columns as filled the desk (owner, 2026-10-19).
@@ -98,18 +99,32 @@ public static class DeskPageRules
     /// <summary>Whether a region's own container's slot box stands beside its grid: TACTICAL RIG, BACKPACK, POUCH.</summary>
     public static bool HasBox(DeskRegionKind kind) => DeskRegion.IsContainer(kind);
 
-    /// <summary>The page's blocks in their places: the seven fixed regions in the game's order, each as the page in hand has
-    /// it or a placeholder where no reading showed it (or one made from its heading alone, <see cref="HeadingAlone"/>), then
-    /// the windows in reading order (each after the region its container is in, those attached to none at the end;
-    /// <see cref="DeskPage.InReadingOrder"/>).</summary>
-    public static IReadOnlyList<DeskBlock> Blocks(IReadOnlyList<DeskRegion> regions)
+    /// <summary>The page's blocks in their places, each column's from its top down: the newest screenshot's windows
+    /// (<see cref="InFront"/>) in the page's order (the one on top in the game, else a window before its holder;
+    /// <see cref="DeskLedger.Stacked"/>); the seven fixed regions in the game's order, each as the page in hand has it or a
+    /// placeholder where no reading showed it (or one made from its heading alone, <see cref="HeadingAlone"/>); the earlier
+    /// screenshots' windows, those of the newest look first, the newest of them on top, then the folded ones in reading order
+    /// (each after the region its container is in, those attached to none at the end; <see cref="DeskPage.InReadingOrder"/>).
+    /// Until 2026-12-22 every window stood after the stash.</summary>
+    /// <param name="regions">The page in hand's regions, in the page's order.</param>
+    /// <param name="readAt">When the page's newest screenshot was taken (<see cref="DeskPage.ReadAt"/>); by default its regions'
+    /// newest.</param>
+    public static IReadOnlyList<DeskBlock> Blocks(IReadOnlyList<DeskRegion> regions, DateTimeOffset? readAt = null)
     {
-        var blocks = Fixed.Select(kind => Read(regions, kind) is { } region
-            ? new DeskBlock(region.Key, kind, region)
-            : new DeskBlock(DeskRegion.KeyOf(kind), kind, null)).ToList();
-        blocks.AddRange(regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow).Select(r => new DeskBlock(r.Key, r.Kind, r)));
-        return blocks;
+        var page = new DeskPage(readAt ?? regions.Select(r => r.ReadAt).DefaultIfEmpty().Max(), regions);
+        static DeskBlock Of(DeskRegion region) => new(region.Key, region.Kind, region);
+        var open = regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow && !SteppedBack(r, page))
+            .OrderByDescending(r => r.ReadAt == DateTimeOffset.MinValue ? page.ReadAt : r.ReadAt).ToLookup(r => InFront(r, page), Of);
+        var places = Fixed.Select(kind => Read(regions, kind) is { } region ? Of(region) : new DeskBlock(DeskRegion.KeyOf(kind), kind, null));
+        var back = page.InReadingOrder().Where(r => Folds(r, page)).Select(Of);
+        return [.. open[true], .. places, .. open[false], .. back];
     }
+
+    /// <summary>Whether a region is one of the newest screenshot's windows, which stand at the top of their column, over the
+    /// stash (owner, 2026-12-22): what the player has open is what the desk was asked about. An earlier screenshot's stand
+    /// under it, and fold there once their look is over (<see cref="Folds"/>).</summary>
+    public static bool InFront(DeskRegion region, DeskPage page) =>
+        region.Kind == DeskRegionKind.ContainerWindow && region.Missed == 0 && !SteppedBack(region, page);
 
     /// <summary>The page's region of a fixed kind, or null where it stands as never read: none of that kind on the page, or
     /// one a reading made from its heading alone (<see cref="HeadingAlone"/>). The one rule of what was read, for the dashed
@@ -150,7 +165,7 @@ public static class DeskPageRules
         /// <summary>The page's height: the lane over it, its tallest column, the room under it.</summary>
         public double Height => Lane + ColumnHeights.Max() + PageBottom;
 
-        /// <summary>The stash's own height in its column, the windows under it not counted.</summary>
+        /// <summary>The stash's own height in its column, the windows over and under it not counted.</summary>
         public double StashHeight { get; init; }
 
         /// <summary>What has to fit the desk's height for the size to stand: the stash, never the windows (owner,
@@ -162,9 +177,10 @@ public static class DeskPageRules
         /// <summary>Whether it fits a desk this wide (with the page's margins) and the stash this high.</summary>
         public bool Fits(double deskWidth, double deskHeight) => Width + 2 * Margin <= deskWidth && Held <= deskHeight;
 
-        /// <summary>What the page's shape is: the size, each block's column and the columns' widths (a layout anew only when
-        /// it changes).</summary>
-        public string Shape => Cell.ToString(CultureInfo.InvariantCulture) + ":" + string.Join(",", Columns) + ":" +
+        /// <summary>What the page's shape is: the size, each block's column (wherever in it a window stands) and the columns'
+        /// widths (a layout anew only when it changes).</summary>
+        public string Shape => Cell.ToString(CultureInfo.InvariantCulture) + ":" +
+                               string.Join(",", Blocks.Zip(Columns).OrderBy(b => b.First.Key, StringComparer.Ordinal).Select(b => b.Second)) + ":" +
                                string.Join(",", ColumnWidths.Select(w => w.ToString(CultureInfo.InvariantCulture)));
 
         /// <summary>The column a block stands in, by its key; −1 for none.</summary>
@@ -183,31 +199,32 @@ public static class DeskPageRules
     /// The page's cell size and columns for a desk this wide and this high (owner, 2026-10-25, decision 1 of the layout
     /// round: the cell size follows the desk's size alone, never what was read): the largest size of <see cref="Sizes"/>
     /// at which the three columns (LOADOUT's eight cells, the middle column's widest row, the stash's ten) fit the desk's
-    /// width and the stash its height, the windows in a fourth column right of the stash where the width allows, else under
-    /// the stash; the windows never count in the height (owner, 2026-10-27: "windows never shrink the page; it scrolls for
+    /// width and the stash its height, the windows in a fourth column right of the stash where the width allows, else in the
+    /// stash's (<see cref="Blocks"/>); the windows never count in the height (owner, 2026-10-27: "windows never shrink the page; it scrolls for
     /// them"). Where the middle column, LOADOUT or the windows are taller than the desk at that size, the page scrolls. Where no size fits the stash's height, 40, scrolling; where even 40 doesn't fit the
     /// three columns' width (the smallest window's desk, 516 DIP), the same blocks in one column at 40, scrolling. A
     /// placeholder and a region the last screenshot didn't show count as one read. Until 2026-10-25 the page flowed into
     /// columns, what was folded counting as its fold line (owner, 2026-10-19: "the cells fill the desk").
     /// </summary>
-    /// <param name="regions">The page in hand's regions in reading order.</param>
+    /// <param name="regions">The page in hand's regions in the page's order.</param>
     /// <param name="deskHeight">The page's room under the head line; infinity for the width alone.</param>
     /// <param name="textScale">The size text is drawn at against the size written (the heads' and lines' heights).</param>
     /// <param name="head">Each region's head without its date ("ZHUK · IN THE BACKPACK"), its name without: each head
     /// takes the room of its dated form at its widest (<see cref="Reserved"/>) whether it is dated or not, so a date never
     /// moves what is under it (UI QA pass of step 2, F1).</param>
+    /// <param name="readAt">When the page's newest screenshot was taken (<see cref="Blocks"/>).</param>
     public static Arrangement Layout(IReadOnlyList<DeskRegion> regions, double deskWidth, double deskHeight = double.PositiveInfinity, double textScale = 1,
-        Func<DeskRegion, string>? head = null)
+        Func<DeskRegion, string>? head = null, DateTimeOffset? readAt = null)
     {
         Arrangement? scrolling = null;
         foreach (var size in Sizes.Reverse())
         {
-            scrolling = Arrange(regions, size, deskWidth, textScale, head: head);
+            scrolling = Arrange(regions, size, deskWidth, textScale, head: head, readAt: readAt);
             if (scrolling.Fits(deskWidth, deskHeight))
                 return scrolling;
         }
         // None fits: the last arranged, the smallest size's (Sizes[0]), scrolling.
-        return scrolling!.Width + 2 * Margin <= deskWidth ? scrolling : Arrange(regions, Sizes[0], deskWidth, textScale, oneColumn: true, head: head);
+        return scrolling!.Width + 2 * Margin <= deskWidth ? scrolling : Arrange(regions, Sizes[0], deskWidth, textScale, oneColumn: true, head: head, readAt: readAt);
     }
 
     /// <summary>The cell's size for these regions on a desk this wide and high (<see cref="Layout"/>).</summary>
@@ -217,16 +234,17 @@ public static class DeskPageRules
     /// <summary>
     /// The page at a cell size: LOADOUT in the first column; TACTICAL RIG, POCKETS beside SPECIAL SLOTS, BACKPACK and POUCH
     /// in the second; STASH in the third; the windows in a fourth where the page with it fits <paramref name="deskWidth"/>,
-    /// else under the stash. <paramref name="oneColumn"/>: the same blocks in the same order in one column. Each block stands
+    /// else in the stash's, the newest screenshot's over it and the earlier ones' under it. <paramref name="oneColumn"/>: the same
+    /// blocks in the same order in one column, the newest screenshot's windows at its top. Each block stands
     /// under the one before by <see cref="BlockGap"/>: its head, the "Not attached" line of a window attached to none, what
     /// it holds (<see cref="ContentHeight"/>), <see cref="HeadGap"/> apart. The heads' and lines' heights are estimates of
     /// the drawn text (a line about 1.4 of its size, the words about half an em a letter), a little over rather than under,
     /// so a page said to fit doesn't scroll.
     /// </summary>
     public static Arrangement Arrange(IReadOnlyList<DeskRegion> regions, double size, double deskWidth = double.PositiveInfinity, double textScale = 1,
-        bool oneColumn = false, Func<DeskRegion, string>? head = null)
+        bool oneColumn = false, Func<DeskRegion, string>? head = null, DateTimeOffset? readAt = null)
     {
-        var blocks = Blocks(regions).ToList();
+        var blocks = Blocks(regions, readAt).ToList();
         var widths = blocks.Select(b => BlockWidth(b, size)).ToList();
         int Find(DeskRegionKind kind) => blocks.FindIndex(b => b.Kind == kind);
         var pockets = Find(DeskRegionKind.Pockets);
@@ -477,7 +495,7 @@ public static class DeskPageRules
         region.ReadAt != DateTimeOffset.MinValue && region.ReadAt < page.ReadAt - Look;
 
     /// <summary>Whether a region folds to its head line: a container's window stepped back (owner, 2026-10-27, D1 B: "older
-    /// windows fold to one line"). The windows stand at the page's tail, so the three columns never move for it.</summary>
+    /// windows fold to one line"). It stands at the page's tail, so the three columns never move for it.</summary>
     public static bool Folds(DeskRegion region, DeskPage page) => region.Kind == DeskRegionKind.ContainerWindow && SteppedBack(region, page);
 
     /// <summary>A stepped-back region's grid, slot boxes and slot names: faint, at 25 % (the decision page drew 22 %), its
