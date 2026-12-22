@@ -38,12 +38,13 @@ public static class WhatsNew
     /// 0.7.3's, Halloween's bats on Customs, whatever the date ("halloween"), and Infected Factory as the data and the app
     /// draw it ("infected"); and for 0.9.0-beta.1's, the Quests view's search and goal graph ("quests"), a pinned quest's pane
     /// ("pane"), story progress as chips and parts ("story"), The Lab's map drawn like the others ("lab") and the optional
-    /// keys ("hotkeys"), each plate drawn by the app from made-up words.
+    /// keys ("hotkeys"), and for 0.9.0-beta.2's, the quests through a raid ("raid-quests"), each plate drawn by the app from
+    /// made-up words.
     /// </summary>
     public static readonly IReadOnlySet<string> Previews = new HashSet<string>(StringComparer.Ordinal)
         { "replay", "extracts", "clock", "joined", "leaders", "stash", "stash-card", "stash-given", "notes", "desk", "tasks", "textsize", "glance", "grid",
           "desk-look", "prices", "grid-pointer", "halloween", "infected", "taps", "reading",
-          "quests", "pane", "story", "lab", "hotkeys" };
+          "quests", "pane", "story", "lab", "hotkeys", "raid-quests" };
 
     /// <summary>
     /// Whether a line's preview stages a map of its own (the replay, the extract list, the objectives on one spot, the
@@ -151,7 +152,7 @@ public static class WhatsNew
                 items.Add(new Item(parts[0], parts[1], parts[2]));
         }
         Close();
-        return sections.Select(s => s with { Name = s.Name ?? NameOf(sections, s.Version) }).OrderByDescending(s => s.Version).ToList();
+        return sections.Select(s => s with { Name = s.Name ?? NameOf(sections, s.Version) }).OrderByDescending(s => OrderOf(s.Label)).ToList();
     }
 
     /// <summary>
@@ -164,7 +165,7 @@ public static class WhatsNew
     /// <param name="translated">The translation's sections, or null where the language has none.</param>
     public static IReadOnlyList<Section> InLanguage(IReadOnlyList<Section> english, IReadOnlyList<Section>? translated) =>
         translated is null ? english
-            : english.Select(e => translated.FirstOrDefault(t => t.Version == e.Version) is { } t
+            : english.Select(e => translated.FirstOrDefault(t => t.Label == e.Label) is { } t
                 && t.Items.Select(i => i.Preview).SequenceEqual(e.Items.Select(i => i.Preview))
                     ? t with { Label = e.Label, Name = t.Name ?? e.Name }
                     : e).ToList();
@@ -194,6 +195,24 @@ public static class WhatsNew
     }
 
     /// <summary>
+    /// Where a version stands among the others, its beta counted, so a tester who has seen 0.9.0-beta.1's lines still gets
+    /// 0.9.0-beta.2's: the number first, then the beta ("-beta.2" is 2), the release itself after all its betas. Null for a
+    /// text that is no version.
+    /// </summary>
+    public static (Version Number, int Beta)? OrderOf(string? text)
+    {
+        if (VersionOf(text) is not { } number)
+            return null;
+        const string mark = "-beta.";
+        var at = text!.IndexOf(mark, StringComparison.Ordinal);
+        return (number, at >= 0 && int.TryParse(text[(at + mark.Length)..].Split('.', '+')[0], out var beta) ? beta : int.MaxValue);
+    }
+
+    /// <summary>Whether a section is newer than the version last seen (<see cref="OrderOf"/>); any is where none was.</summary>
+    public static bool IsNewer(Section section, string? seen) =>
+        OrderOf(seen) is not { } last || Nullable.Compare(OrderOf(section.Label), last) > 0;
+
+    /// <summary>
     /// The sections the card shows now, newest first. A first start shows none: help opens instead, and the newest
     /// version counts as seen. After an update from a version before the card existed, nothing says which version that
     /// was: the newest section only. Otherwise every section newer than the one last seen.
@@ -204,9 +223,9 @@ public static class WhatsNew
     {
         if (firstStart || sections.Count == 0)
             return [];
-        if (VersionOf(seen) is not { } last)
+        if (OrderOf(seen) is null)
             return [sections[0]];
-        return sections.Where(s => s.Version > last).ToList();
+        return sections.Where(s => IsNewer(s, seen)).ToList();
     }
 
     /// <summary>The words the card heads a section with: "NEW IN 0.4.0 · PRAETORIAN".</summary>

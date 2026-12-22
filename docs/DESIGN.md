@@ -2699,7 +2699,7 @@ through the same timer and player, at its real volume.
     host, §2). So: a card at the top of Plan's rail, under the MAP picker (and the update band), in the panel's
     colour with a `Line` hairline. NEW IN 0.4.0 · PRAETORIAN in the eyebrow style in amber (the version and its
     release's name, below), × in its corner (`E711`, as on a notice),
-    up to five lines per version, each a 56×34 picture and the thing's name over one note line, then a note that says
+    up to five lines per version (a beta counts as a version of its own, before its release: `Rules.WhatsNew.OrderOf`), each a 56×34 picture and the thing's name over one note line, then a note that says
     what the lines do, counted over every version the card shows (`Rules.WhatsNew.FootOf`): "Point at one: the map
     shows it. Click: it stays." where any line previews, none where none does (only an older version's lines about
     the tour), one line at 900×560 in each language (UI QA pass of the squad grid, F9, 2026-10-26: "Point at one: the map
@@ -2714,7 +2714,8 @@ through the same timer and player, at its real volume.
     its ninth more, and the pointer's arrow on it; for 0.7.3's Halloween a bat with an extract's triangle in its claws, and an
     extract's symbol for the infected maps; for 0.8.0's screenshot taps the taps' plate's pips, two amber and one outlined,
     beside an amber view inside a larger one around the player's dot, and for the reading two of the desk's cells read
-    beside three outlines under the sweep's band), or, on an older version's line about the tour (`tour`,
+    beside three outlines under the sweep's band; for 0.9.0-beta.2's quests in a raid
+    marked rows, the next quest's pane and the line to its place between them), or, on an older version's line about the tour (`tour`,
     `tour:5`), the tour's drawn pointer as the tour draws it, white on a dark rim at 1.2 times, in the middle of the
     picture's place (owner, 2026-10-15: until then a tour line had none, the one gap in the column;
     `MainWindow.TourPointerShape`). **Each feature its own picture and preview, never the tour** (owner, 2026-10-27, from
@@ -2985,7 +2986,7 @@ through the same timer and player, at its real volume.
     2026-10-19; the UI QA passes of 2026-10-19), PLAN | DESK at its head above the MAP list (*The stash desk*, below).
     Plan's rows, its hint and ANY MAP stand aside meanwhile; the update band pinned under MAP stays.
   - *Raid* (owner, 2026-12-22; principle 10; docs/QUESTVIEW.md §8 and
-    §15 bind until built, and git keeps the card this replaces): **Plan's lists, live, beside the map, and the quest
+    §15; git keeps the card this replaces): **Plan's lists, live, beside the map, and the quest
     that comes next in the pane at the right.** The raid is Plan's screen gone live (owner, 2026-10-01), so the rail
     keeps Plan's width, 384 DIP, and Plan's rows, and never turns into something else. From the top:
     - **The head**, outside what scrolls (owner, 2026-10-08: the time left always in view): the map's name with the

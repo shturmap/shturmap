@@ -143,6 +143,7 @@ public sealed partial class MainWindow
             "story" => FeatureGlyph.Story,
             "lab" => FeatureGlyph.Lab,
             "hotkeys" => FeatureGlyph.Hotkeys,
+            "raid-quests" => FeatureGlyph.RaidQuests,
             _ => null,
         };
         if (feature is { } f)
@@ -176,7 +177,7 @@ public sealed partial class MainWindow
             EndPreview(restore: true);
         }
         if (!SnapshotMode && _whatsNewShown.FirstOrDefault() is { } newest
-            && (WhatsNew.VersionOf(_session.GetSetting(WhatsNewSetting)) is not { } seen || newest.Version > seen))
+            && WhatsNew.IsNewer(newest, _session.GetSetting(WhatsNewSetting)))
             _session.SetSetting(WhatsNewSetting, newest.Label);
         Study.Ui("whatsnew.close", ("how", how));
     }
@@ -306,7 +307,7 @@ public sealed partial class MainWindow
             "desk" or "desk-look" or "prices" or "reading" => AppTexts.PreviewExampleStash,
             "tasks" => AppTexts.PreviewExampleTasks,
             "textsize" or "hotkeys" => AppTexts.PreviewExampleSetting,
-            "quests" or "pane" => AppTexts.PreviewExampleQuests,
+            "quests" or "pane" or "raid-quests" => AppTexts.PreviewExampleQuests,
             "story" => AppTexts.PreviewExampleStory,
             _ when item.Preview.StartsWith("stash", StringComparison.Ordinal) => AppTexts.PreviewExampleStash,
             _ => AppTexts.PreviewExample,
@@ -357,7 +358,7 @@ public sealed partial class MainWindow
             case "reading":
                 PreviewReading(wanted, data, motion);
                 break;
-            case "quests" or "pane" or "story" or "hotkeys":
+            case "quests" or "pane" or "story" or "hotkeys" or "raid-quests":
                 PreviewPlate(item.Preview);
                 break;
             case "lab":
