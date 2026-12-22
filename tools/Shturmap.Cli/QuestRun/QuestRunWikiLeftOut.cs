@@ -78,8 +78,8 @@ internal static class QuestRunWikiLeftOut
                 if (words.Count(char.IsLetter) >= MinWords)
                 {
                     var mine = lines.Where(l => l.Anchor == section.Anchor || l.Anchor == section.Heading).ToList();
-                    var became = section.LeftOut ?? read.ReasonOf(page.Page, section, QuestRunWikiRead.Text)
-                        ?? (WikiSections.IsObjectives(section.Root) ? WikiLeftOut.Objective : mine.Count > 0 ? Used : ByRule(words, objectives));
+                    var became = section.LeftOut ?? (WikiSections.IsObjectives(section.Root) ? WikiLeftOut.Objective : mine.Count > 0 ? Used : null)
+                        ?? read.ReasonOf(page.Page, section, QuestRunWikiRead.Text) ?? ByRule(words, objectives);
                     // One of several spawns, told by its picture under its own heading.
                     if (became is null && Regex.IsMatch(section.Heading, @"\bspawns?\b", RegexOptions.IgnoreCase) && WikiSections.Pictures(section).Any(p => files.Contains("File:" + p.File)))
                         became = WikiLeftOut.Pictured;

@@ -80,6 +80,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         var pages = manifest.Items.Where(i => i.Source == "wiki" && i.Key.StartsWith("page:", StringComparison.Ordinal))
             .ToDictionary(i => long.Parse(i.Key[5..], CultureInfo.InvariantCulture));
         var found = new Dictionary<string, WikiQuest>(StringComparer.Ordinal);
+        var corrected = CorrectedKeys();
         foreach (var mode in new[] { "pve", "regular" })
         {
             var raw = Data(manifest, mode + "/tasks");
@@ -119,8 +120,9 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
                         ["text"] = TextOf(o),
                         ["maps"] = new JsonArray([.. (o["maps"] as JsonArray ?? []).Select(m => (JsonNode)(maps.GetValueOrDefault(MapId(m)) ?? MapId(m)))]),
                     }).ToList();
-                var keys = (task["neededKeys"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(k => k["keys"] as JsonArray ?? [])
-                    .Select(k => k is JsonValue v ? v.GetValue<string>() : k?["id"]?.GetValue<string>()).OfType<string>()
+                // The page's keys where the corrections name them: tarkov.dev's may be ones the page does not know.
+                var keys = (corrected.TryGetValue(id, out var own) ? own : (task["neededKeys"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(k => k["keys"] as JsonArray ?? [])
+                        .Select(k => k is JsonValue v ? v.GetValue<string>() : k?["id"]?.GetValue<string>()).OfType<string>())
                     .Select(k => itemTexts.GetValueOrDefault(k + " Name") ?? k).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                 var items = WikiText.ItemTables(source.Content).Select(Named)
                     .Where(r => r.Name.Length > 0 && !keys.Contains(r.Name, StringComparer.OrdinalIgnoreCase)).Distinct().ToList();
@@ -152,6 +154,15 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         return found.Values.OrderBy(q => q.Id, StringComparer.Ordinal).ToList();
         static string MapId(JsonNode? m) => m is JsonValue v ? v.GetValue<string>() : m?["id"]?.GetValue<string>() ?? "";
     }
+
+    /// <summary>The keys the published corrections give quests by their wiki pages, by quest.</summary>
+    private static Dictionary<string, List<string>> CorrectedKeys() =>
+        QuestRunCorrections.RepositoryRoot() is { } root && Path.Combine(root, "data", "quest-corrections.json") is var path && File.Exists(path)
+            ? (JsonNode.Parse(File.ReadAllText(path))?["facts"] as JsonArray ?? []).OfType<JsonObject>()
+                .Where(f => f["kind"]?.GetValue<string>() == "neededKeys" && f["value"] is JsonArray)
+                .GroupBy(f => f["quest"]!.GetValue<string>(), StringComparer.Ordinal)
+                .ToDictionary(g => g.Key, g => g.First()["value"]!.AsArray().Select(k => k!.GetValue<string>()).ToList(), StringComparer.Ordinal)
+            : [];
 
     /// <summary>Item names by id: tarkov.dev's English ones, and the corrections file's for quest items it has none for.</summary>
     internal static IReadOnlyDictionary<string, string> ItemNames(QuestRunManifest manifest)
@@ -356,7 +367,8 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             return (null, []);
         var json = JsonNode.Parse(File.ReadAllText(item.Path));
         return (json?["site"]?.GetValue<string>(),
-            json?["files"]?.Deserialize<Dictionary<string, PictureCredit>>(QuestRunReader.Json) ?? []);
+            // The licence as this build reads the templates: the listing keeps what an earlier one made of them.
+            (json?["files"]?.Deserialize<Dictionary<string, PictureCredit>>(QuestRunReader.Json) ?? []).ToDictionary(f => f.Key, f => f.Value with { Licence = LicenceOf(f.Value.Templates) }, StringComparer.Ordinal));
     }
 
     private static Dictionary<string, PictureCredit> ReadListing(string path)
@@ -382,11 +394,17 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         var templates = Regex.Matches(content, @"\{\{\s*([^|}\n]+?)\s*[|}]").Select(m => m.Groups[1].Value.Trim()).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
         var author = Regex.Match(content, @"\|\s*(?:author|artist)\s*=\s*((?:\[\[[^\]]*\]\]|[^|\n}])+)", RegexOptions.IgnoreCase) is { Success: true } a
             && WikiText.StripMarkup(Regex.Replace(a.Groups[1].Value, @"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", "$1")) is { Length: > 0 } name ? name : null;
+        return new PictureCredit(file, url, uploader, author, LicenceOf(templates), templates);
+    }
+
+    private static string? LicenceOf(IEnumerable<string> templates)
+    {
         string? licence = "site";
         foreach (var t in templates)
         {
-            if (Regex.IsMatch(t, @"^cc[- ]?(by|zero|0)", RegexOptions.IgnoreCase))
-                licence = Regex.Replace(t.ToUpperInvariant(), @"^CC[- ]?", "CC ").Replace("-", " ").Replace("CC BY ", "CC BY-").Trim();
+            // "CC-BY-SA-4.0", and "Copyright CC-BY-NC-SA 4.0".
+            if (Regex.IsMatch(t, @"^(copyright )?cc[- ]?(by|zero|0)", RegexOptions.IgnoreCase))
+                licence = Regex.Replace(Regex.Replace(t.ToUpperInvariant(), @"^(COPYRIGHT )?CC[- ]?", "CC "), @"-(?=[\d.]+$)", " ").Replace("CC BY SA", "CC BY-SA").Trim();
             else if (Regex.IsMatch(t, @"^(pd|public ?domain)", RegexOptions.IgnoreCase))
                 licence = "Public domain";
             else if (Regex.IsMatch(t, @"fair ?use|copyright|nonfree|non-free|license|licence", RegexOptions.IgnoreCase))
@@ -395,7 +413,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
                 break;
             }
         }
-        return new PictureCredit(file, url, uploader, author, licence, templates);
+        return licence;
     }
 
     /// <summary>The draft's picture records: placed pictures with a file page, its uploader and a licence (none for fair

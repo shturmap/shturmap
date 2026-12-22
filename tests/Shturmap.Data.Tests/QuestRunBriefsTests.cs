@@ -341,6 +341,7 @@ public sealed class QuestRunBriefsTests : IDisposable
     [Theory]
     [InlineData("== Licensing ==\n{{Copyright fairuse}}", null, null)]
     [InlineData("File uploaded with MsUpload\n[[Category:Location images]]", null, "site")]
+    [InlineData("{{Copyright CC-BY-NC-SA 4.0}}", null, "CC BY-NC-SA 4.0")]
     [InlineData("{{Information|description=x|author=[[User:Made Up|Made Up]]}}\n{{CC-BY-SA-3.0}}", "Made Up", "CC BY-SA 3.0")]
     [InlineData("{{Information|author=Made Up}}\n{{PD}}", "Made Up", "Public domain")]
     public void A_file_pages_credit_comes_only_from_what_it_says(string content, string? author, string? licence)
