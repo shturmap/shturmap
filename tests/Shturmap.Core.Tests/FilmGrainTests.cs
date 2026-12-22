@@ -2,7 +2,7 @@ using Shturmap.App.Rules;
 
 namespace Shturmap.Core.Tests;
 
-/// <summary>The film grain's square (docs/DESIGN.md §4, *Grain and the worn sign*).</summary>
+/// <summary>The film grain's square (docs/DESIGN.md §4, *Film grain*).</summary>
 public class FilmGrainTests
 {
     private static readonly sbyte[] Dots = FilmGrain.Dots();

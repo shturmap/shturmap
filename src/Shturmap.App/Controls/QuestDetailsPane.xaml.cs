@@ -38,12 +38,7 @@ public sealed partial class QuestDetailsPane : UserControl
         _raid = raid;
         Take(details, inAnswer, chain);
         InitializeComponent();
-        Scroller.SizeChanged += (_, _) =>
-        {
-            FitBody();
-            Sign.Room = Scroller.ActualHeight - Body.ActualHeight;
-        };
-        Body.SizeChanged += (_, _) => Sign.Room = Scroller.ActualHeight - Body.ActualHeight;
+        Scroller.SizeChanged += (_, _) => FitBody();
         if (InRaid)
             LayRaid();
         // No longer than the session keeps: it would cut the rest (QuestNotes).

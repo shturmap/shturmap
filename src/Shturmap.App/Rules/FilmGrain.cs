@@ -1,7 +1,7 @@
 namespace Shturmap.App.Rules;
 
 /// <summary>
-/// The film grain on the window's own grounds (docs/DESIGN.md §4, *Grain and the worn sign*; owner, 2026-12-22): one square of
+/// The film grain on the window's own grounds (docs/DESIGN.md §4, *Film grain*; owner, 2026-12-22): one square of
 /// dots, worked out once from a fixed seed and laid side by side without a seam. A dot is so many levels of 255 lighter
 /// or darker than the ground it lies on.
 /// </summary>
