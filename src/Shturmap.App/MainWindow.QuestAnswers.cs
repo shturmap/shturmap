@@ -89,7 +89,7 @@ public sealed partial class MainWindow
             _questAnswerOf = null;
             return;
         }
-        var of = (ask, data, s.Quests, _questLaterShown, _questDoneShown, UiLanguage.Code);
+        var of = (ask, data, s.Quests, s.Story, _questLaterShown, _questDoneShown, UiLanguage.Code);
         if (_questAnswer is not null && Equals(_questAnswerOf, of))
             return;
         _questAnswerOf = of;
@@ -163,7 +163,7 @@ public sealed partial class MainWindow
     // its title and what it says of the small web below (§6).
     private void ShowMiddleHead()
     {
-        if (_questAnswer is not { Graph: var graph } || _snapshot?.Data is not { } data)
+        if (_questAnswer is not { Graph: var graph, Ask.Question: not QuestQuestion.Ending } || _snapshot?.Data is not { } data)
         {
             QuestMiddleHead.Children.Clear();
             QuestMiddleHead.Visibility = Visibility.Collapsed;

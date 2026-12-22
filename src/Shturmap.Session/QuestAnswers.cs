@@ -17,12 +17,18 @@ public enum QuestQuestion
 
     /// <summary>What do I still need? on an unlock's row: the quest that unlocks it.</summary>
     Unlock,
+
+    /// <summary>The way to an ending of a story chapter: its card, its row or its box clicked (§21).</summary>
+    Ending,
 }
 
 /// <summary>A question asked: what it asks and the quest it is about (for Kappa the quest that gives the container, for
-/// an unlock the quest that unlocks it).</summary>
-public sealed record QuestAsk(QuestQuestion Question, string QuestId, QuestUnlock? Unlock = null)
+/// an unlock the quest that unlocks it, for an ending its story chapter).</summary>
+/// <param name="Ending">The ending's id in the chapter's record.</param>
+public sealed record QuestAsk(QuestQuestion Question, string QuestId, QuestUnlock? Unlock = null, string? Ending = null)
 {
+    public static QuestAsk To(string chapter, string ending) => new(QuestQuestion.Ending, chapter, Ending: ending);
+
     public static QuestAsk Needs(string questId) => new(QuestQuestion.Needs, questId);
 
     public static QuestAsk Opens(string questId) => new(QuestQuestion.Opens, questId);
@@ -84,6 +90,11 @@ public sealed record QuestAnswer(QuestAsk Ask, string Title, string Count, IRead
 
     /// <summary>The quests on the longest remaining chain.</summary>
     public IReadOnlySet<string> Chain { get; init; } = new HashSet<string>();
+
+    /// <summary>The way to an ending: how many of its rows are done, under "{n} done · Show"; 0 for none.</summary>
+    public int Done { get; init; }
+
+    public bool DoneShown { get; init; }
 }
 
 /// <summary>
@@ -107,6 +118,8 @@ public static class QuestAnswers
     {
         if (!data.Tasks.ContainsKey(ask.QuestId))
             return null;
+        if (ask.Question == QuestQuestion.Ending)
+            return EndingsList.Answer(StoryPath.Of(data, story ?? StoryView.None, quests, ask.QuestId), ask, doneShown);
         quests = StoryProgress.WithActive(data, quests, story ?? StoryView.None);
         return ask.Question == QuestQuestion.Opens ? new Walk(data, quests, ask, story).Opens(laterShown, doneShown) : new Walk(data, quests, ask, story).Needs(doneShown);
     }

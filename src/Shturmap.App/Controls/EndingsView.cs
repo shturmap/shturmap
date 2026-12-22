@@ -22,11 +22,16 @@ internal sealed partial class EndingsView : Grid
     // A box travelling further than this draws above the rest (§12).
     private const double Raise = 8;
 
+    // The least height the head leaves the graph; under it the head scrolls with the graph.
+    private const double LeastGraph = 200;
+
     // How far down the player's place stands once it is brought into view.
     private const double BringTo = 0.12;
 
+    private readonly EndingsHeadView _head = new();
+    private readonly StackPanel _page = new() { HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
     private readonly ScrollViewer _scroll;
-    private readonly GrabCanvas _content = new() { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top };
+    private readonly GrabCanvas _content = new() { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), HorizontalAlignment = HorizontalAlignment.Left };
     private readonly Canvas _lines = new() { IsHitTestVisible = false };
     private readonly Canvas _boxes = new();
     private readonly Canvas _leaving = new() { IsHitTestVisible = false };
@@ -41,6 +46,9 @@ internal sealed partial class EndingsView : Grid
     private string? _details;
     private string? _language;
 
+    // The head's height where it scrolls with the graph, else 0; the viewport's height.
+    private double _above, _view;
+
     // Where the player stood when the graph last brought it into view; null before it did.
     private string? _brought;
     private (uint Pointer, Point At, double Y)? _drag;
@@ -50,9 +58,14 @@ internal sealed partial class EndingsView : Grid
         _content.Children.Add(_lines);
         _content.Children.Add(_boxes);
         _content.Children.Add(_leaving);
+        _page.Children.Add(_content);
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        Children.Add(_head);
+        _head.Pressed += key => Pressed?.Invoke(key);
         _scroll = new ScrollViewer
         {
-            Content = _content,
+            Content = _page,
             HorizontalScrollMode = ScrollMode.Disabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollMode = ScrollMode.Enabled,
@@ -63,6 +76,7 @@ internal sealed partial class EndingsView : Grid
             FontFamily = (FontFamily)Application.Current.Resources["UiFont"],
             Foreground = Res("InkBrush"),
         };
+        SetRow(_scroll, 1);
         Children.Add(_scroll);
         // Ground fading in at the foot (40 DIP) while more of the graph lies there.
         var ground = Colour("GroundBrush");
@@ -70,6 +84,7 @@ internal sealed partial class EndingsView : Grid
         brush.GradientStops.Add(new GradientStop { Color = Windows.UI.Color.FromArgb(0, ground.R, ground.G, ground.B), Offset = 0 });
         brush.GradientStops.Add(new GradientStop { Color = ground, Offset = 1 });
         _fade = new Rectangle { Fill = brush, Height = 40, VerticalAlignment = VerticalAlignment.Bottom, IsHitTestVisible = false, Visibility = Visibility.Collapsed };
+        SetRow(_fade, 1);
         Children.Add(_fade);
 
         _scroll.ViewChanged += (_, _) => ShowFade(_scroll.VerticalOffset);
@@ -84,7 +99,8 @@ internal sealed partial class EndingsView : Grid
         _content.PointerCaptureLost += (_, e) => EndDrag(e.Pointer.PointerId);
     }
 
-    /// <summary>A part's row, an answer or a decision, or an ending clicked, by its key: "part:…", "fork:…", "end:…".</summary>
+    /// <summary>Something clicked, by its key: a part's row, a decision or one of its answers, or an ending in the graph
+    /// ("part:…", "fork:…", "end:…"), the same of a box above it, a card ("card:…") or <see cref="EndingsHeadView.All"/>.</summary>
     public event Action<string>? Pressed;
 
     /// <summary>The graph's scroller: PgUp and PgDn while the focus is in it.</summary>
@@ -138,11 +154,11 @@ internal sealed partial class EndingsView : Grid
         var place = layout.Boxes.FirstOrDefault(b => _shown[b.Box.Key].Buttons.Any(x => x.Action == key))
             ?? layout.Boxes.FirstOrDefault(b => b.Box is EndingsStretchBox stretch && path.Words.Stretches.First(s => s.Id == stretch.Id).Parts.Any(p => key == "part:" + p.Part + (p.Continued ? "+" : "")));
         if (place is not null)
-            _scroll.ChangeView(null, Top(place.Y, layout), null, disableAnimation: !Motion);
+            _scroll.ChangeView(null, Top(place.Y), null, disableAnimation: !Motion);
     }
 
-    /// <summary>A shown box's button by what it does, or null.</summary>
-    public EndingsButton? ButtonOf(string action) => _shown.Values.SelectMany(b => b.Buttons).FirstOrDefault(b => b.Action == action);
+    /// <summary>A shown button in the graph, else above it, by what it does; or null.</summary>
+    public EndingsButton? ButtonOf(string action) => _shown.Values.SelectMany(b => b.Buttons).FirstOrDefault(b => b.Action == action) ?? _head.ButtonOf(action);
 
 #if DEVTOOLS
     /// <summary>The developer script's "quests endings": something in the graph clicked, through the code its click calls.</summary>
@@ -179,7 +195,28 @@ internal sealed partial class EndingsView : Grid
 
     // ---- the layout ----
 
-    private double Top(double y, EndingsLayout layout) => Math.Clamp(y - _scroll.ViewportHeight * BringTo, 0, Math.Max(0, layout.Height - _scroll.ViewportHeight));
+    private double Top(double y) => Math.Clamp(_above + y - _view * BringTo, 0, Math.Max(0, _above + (Layout?.Height ?? 0) - _view));
+
+    // The head over the graph, or in a low window at the top of what scrolls.
+    private void PlaceHead(StoryPath path, double width, double height, bool motion)
+    {
+        _head.Show(EndingsHead.Of(path, _chosen), width, motion);
+        TextScale.Probe(_head);
+        _head.Width = width;
+        _head.Measure(new Size(width, double.PositiveInfinity));
+        var tall = _head.DesiredSize.Height;
+        var inside = height - tall < LeastGraph;
+        if (inside != ReferenceEquals(_head.Parent, _page))
+        {
+            var focused = FocusManager.GetFocusedElement(XamlRoot) as EndingsButton;
+            var how = focused is not null && Holds(_head, focused) ? focused.FocusState : FocusState.Unfocused;
+            ((Panel)_head.Parent).Children.Remove(_head);
+            (inside ? _page.Children : Children).Insert(0, _head);
+            if (how != FocusState.Unfocused)
+                focused!.Focus(how);
+        }
+        (_above, _view) = inside ? (tall, height) : (0, height - tall);
+    }
 
     private void Lay(bool motion)
     {
@@ -187,6 +224,7 @@ internal sealed partial class EndingsView : Grid
         var (width, height) = (Math.Min(ActualWidth, _scroll.ViewportWidth > 0 ? _scroll.ViewportWidth : ActualWidth), ActualHeight);
         if (_path is not { } path || width < 1 || height < 1)
             return;
+        PlaceHead(path, ActualWidth, height, motion);
         var graph = EndingsGraph.Build(path, _chosen, _doneShown, _open);
         var oldY = _scroll.VerticalOffset;
         // Where everything is drawn now in the viewport, travel included, before anything changes.
@@ -210,7 +248,7 @@ internal sealed partial class EndingsView : Grid
             return Math.Ceiling(view.DesiredSize.Height);
         });
         Layout = layout;
-        _content.Width = layout.Width;
+        _page.Width = _content.Width = layout.Width;
         _content.Height = layout.Height;
         var way = _chosen is { } chosen && !path.IsOpen(chosen) ? "MutedBrush" : "AmberBrush";
         var order = new List<string>();
@@ -231,10 +269,10 @@ internal sealed partial class EndingsView : Grid
         // Where the player is comes into view the first time the graph shows, and after a reading moved it.
         var now = layout.Boxes.FirstOrDefault(b => b.Box.Now);
         var at = now is null ? "" : now.Box is EndingsStretchBox stretch ? stretch.Rows.FirstOrDefault(r => r.Step.Now)?.Key ?? now.Box.Key : now.Box.Key;
-        var newY = Math.Min(oldY, Math.Max(0, layout.Height - height));
+        var newY = Math.Min(oldY, Math.Max(0, _above + layout.Height - _view));
         if (_brought != at)
         {
-            newY = now is null ? 0 : Top(now.Y, layout);
+            newY = now is null ? 0 : Top(now.Y);
             _brought = at;
         }
 
@@ -394,7 +432,7 @@ internal sealed partial class EndingsView : Grid
     // ---- scrolling ----
 
     private void ShowFade(double y) =>
-        _fade.Visibility = Layout is { } layout && layout.Height - y - _scroll.ActualHeight > 0.5 ? Visibility.Visible : Visibility.Collapsed;
+        _fade.Visibility = Layout is { } layout && _above + layout.Height - y - _scroll.ActualHeight > 0.5 ? Visibility.Visible : Visibility.Collapsed;
 
     // A drag on the graph's empty space moves it (a mouse or a pen; touch pans the scroller itself).
     private void OnPressed(object sender, PointerRoutedEventArgs e)

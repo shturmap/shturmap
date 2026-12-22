@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Shturmap.App.Rules;
 using Shturmap.Core;
+using Shturmap.App.Controls;
 using Shturmap.Session;
 
 namespace Shturmap.App;
@@ -31,7 +32,8 @@ public sealed partial class MainWindow
     {
         if (s.Data is not { } data)
             return;
-        var chapter = StoryPath.ChapterOf(data, _questChosen)
+        // An ending's way stays while other quests are shown, as every answer does.
+        var chapter = (_questAsk is { Question: QuestQuestion.Ending } to ? to.QuestId : null) ?? StoryPath.ChapterOf(data, _questChosen)
             ?? (_questChosen is { } quest && _endings?.Words.Titles.ContainsKey(quest) == true ? _endings.Endings.Chapter : null);
         var of = chapter is null ? null : (object)(data, s.Quests, s.Story, chapter, UiLanguage.Code);
         if (of is not null && Equals(of, _endingsOf))
@@ -47,8 +49,11 @@ public sealed partial class MainWindow
         if (!shown || _endings is not { } path)
             return;
         EndingsPane.Motion = QuestsMotion;
-        EndingsPane.Show(path, null, EndingsShown(path), motion && !came);
+        EndingsPane.Show(path, EndingLit, EndingsShown(path), motion && !came);
     }
+
+    // The ending whose way is lit: the one the list answers for.
+    private string? EndingLit => _questAsk is { Question: QuestQuestion.Ending } ask ? ask.Ending : null;
 
     // What the details show, as the graph names it: a part's row, or for the part a decision is made in, the decision.
     private string? EndingsShown(StoryPath path) =>
@@ -61,8 +66,21 @@ public sealed partial class MainWindow
         if (_endings is not { } path || _snapshot is not { } s)
             return;
         var id = key[(key.IndexOf(':') + 1)..];
-        var part = key.StartsWith("fork:", StringComparison.Ordinal) ? path.Words.Forks[id].Part
-            : key.StartsWith("end:", StringComparison.Ordinal) ? path.Ending(id).Last : id.TrimEnd('+');
+        if (key == EndingsHeadView.All || key == "card:" + EndingLit)
+        {
+            ClearAnswer("endings");
+            return;
+        }
+        if (key.StartsWith("card:", StringComparison.Ordinal) || key.StartsWith("end:", StringComparison.Ordinal))
+        {
+            if (EndingLit != id)
+                Ask(QuestAsk.To(path.Endings.Chapter, id), "endings");
+            // Every way is back for a closed one: into view with the decision that closed it.
+            if (path.ClosedBy(id) is { } by)
+                EndingsPane.Bring("fork:" + by.Fork);
+            return;
+        }
+        var part = key.StartsWith("fork:", StringComparison.Ordinal) ? path.Words.Forks[id].Part : id.TrimEnd('+');
         _endingsRow = key;
         if (part == _questChosen)
             UpdateQuests(s, fromPlayer: true);

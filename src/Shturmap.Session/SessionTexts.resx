@@ -1743,4 +1743,144 @@
     <value>Last raid: {part}.</value>
     <comment>Screen reader, a story chapter with several endings: said after an ending. {part}: the title of its last part.</comment>
   </data>
+  <data name="EndingsShowTheWay" xml:space="preserve">
+    <value>{chapter} · Show the way to</value>
+    <comment>Head above the graph of a story chapter's endings (docs/QUESTVIEW.md §21): the endings follow as buttons.</comment>
+  </data>
+  <data name="EndingsShowTheWayNotRead" xml:space="preserve">
+    <value>{chapter} · Not read yet · Show the way to</value>
+    <comment>The same while no screenshot of the chapter was read.</comment>
+  </data>
+  <data name="EndingsNextStep" xml:space="preserve">
+    <value>Your next step</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21), and of a group in the list.</comment>
+  </data>
+  <data name="EndingsHowToRead" xml:space="preserve">
+    <value>Not read yet. Open {chapter} in the game's story screen and take a screenshot.</value>
+    <comment>In that box while nothing of the chapter was read.</comment>
+  </data>
+  <data name="EndingsFirstDecision" xml:space="preserve">
+    <value>First decision</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21) while nothing was read.</comment>
+  </data>
+  <data name="EndingsNextDecision" xml:space="preserve">
+    <value>Next decision</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21).</comment>
+  </data>
+  <data name="EndingsPartsFromHere" xml:space="preserve">
+    <value>{count, plural, one {# part} other {# parts}} from here</value>
+    <comment>In that box: how many parts of the chapter come before the decision.</comment>
+  </data>
+  <data name="EndingsNoDecision" xml:space="preserve">
+    <value>None left on this way.</value>
+    <comment>In the box Next decision: every decision is made.</comment>
+  </data>
+  <data name="EndingsFinished" xml:space="preserve">
+    <value>Finished</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21): the last part is done.</comment>
+  </data>
+  <data name="EndingsFinishedLine" xml:space="preserve">
+    <value>You escaped. Another ending needs a profile reset or Prestige.</value>
+    <comment>In that box.</comment>
+  </data>
+  <data name="EndingsDecideNowFinal" xml:space="preserve">
+    <value>Decide now · it can't be undone</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21): the part with a decision is active.</comment>
+  </data>
+  <data name="EndingsOnlyPrice" xml:space="preserve">
+    <value>This changes the price, not the ending.</value>
+    <comment>In that box, for a decision that closes no ending.</comment>
+  </data>
+  <data name="EndingsAnswerCloses" xml:space="preserve">
+    <value>{answer}: closes {endings} for good.</value>
+    <comment>In that box, once per answer. {answer} is an answer's word, such as Accept; {endings} one ending's name or several joined.</comment>
+  </data>
+  <data name="EndingsForAnswer" xml:space="preserve">
+    <value>For {ending}: {answer}</value>
+    <comment>The answer an ending needs; {answer} is an answer's word inside a sentence, such as accept.</comment>
+  </data>
+  <data name="EndingsHours" xml:space="preserve">
+    <value>72 hours are running</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21): Prapor's tasks have a time limit.</comment>
+  </data>
+  <data name="EndingsHoursTitle" xml:space="preserve">
+    <value>Finish Prapor's tasks in time</value>
+    <comment>In that box.</comment>
+  </data>
+  <data name="EndingsHoursLine" xml:space="preserve">
+    <value>Too late, and Prapor wants your Kappa container. Survivor stays open either way.</value>
+    <comment>In that box; Survivor is an ending's name.</comment>
+  </data>
+  <data name="EndingsConflict" xml:space="preserve">
+    <value>Your screenshots don't agree</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21): they show parts of different endings.</comment>
+  </data>
+  <data name="EndingsConflictLine" xml:space="preserve">
+    <value>They show parts of different endings, so none is left out. A new screenshot of {chapter} settles it.</value>
+    <comment>In that box.</comment>
+  </data>
+  <data name="EndingsConflictLog" xml:space="preserve">
+    <value>Your screenshots and your log don't agree</value>
+    <comment>Head of a box above the graph of a story chapter's endings (docs/QUESTVIEW.md §21).</comment>
+  </data>
+  <data name="EndingsConflictLogLine" xml:space="preserve">
+    <value>The log shows {trader}'s quest {quest} done, which closes {ending}. The way you were on leads there alone, and the wiki doesn't say what is left, so no ending is left out.</value>
+    <comment>In that box.</comment>
+  </data>
+  <data name="EndingsWant" xml:space="preserve">
+    <value>Want {ending}?</value>
+    <comment>Starts a line above the graph of a story chapter's endings (docs/QUESTVIEW.md §21) about a trader's quest that closes an ending.</comment>
+  </data>
+  <data name="EndingsRival" xml:space="preserve">
+    <value>{trader}'s quest {quest} closes it, and you can be offered it at any time.</value>
+    <comment>Goes on after Want Savior?</comment>
+  </data>
+  <data name="EndingsWayTo" xml:space="preserve">
+    <value>The way to {ending}</value>
+    <comment>The list's complete answer: the way to an ending of a story chapter.</comment>
+  </data>
+  <data name="EndingsAhead" xml:space="preserve">
+    <value>{parts, plural, one {# part} other {# parts}} to go, {decisions, plural, =0 {no decisions left} one {# decision ahead} other {# decisions ahead}}</value>
+    <comment>Under The way to Savior: what is still ahead.</comment>
+  </data>
+  <data name="EndingsAheadCase" xml:space="preserve">
+    <value>{least} parts to go, or {most} if you give the case to Prapor, {decisions, plural, =0 {no decisions left} one {# decision ahead} other {# decisions ahead}}</value>
+    <comment>The same while the player hasn't decided who gets the armored case.</comment>
+  </data>
+  <data name="EndingsAll" xml:space="preserve">
+    <value>{parts, plural, one {# part} other {# parts}}, {decisions, plural, =0 {no decisions} one {# decision} other {# decisions}}</value>
+    <comment>Under The way to Savior while nothing was read.</comment>
+  </data>
+  <data name="EndingsAllCase" xml:space="preserve">
+    <value>{least} parts, or {most} if you give the case to Prapor, {decisions, plural, =0 {no decisions} one {# decision} other {# decisions}}</value>
+    <comment>The same while the player hasn't decided who gets the armored case.</comment>
+  </data>
+  <data name="EndingsYouReached" xml:space="preserve">
+    <value>You reached this ending.</value>
+    <comment>Under The way to Savior once it is reached.</comment>
+  </data>
+  <data name="EndingsWouldBe" xml:space="preserve">
+    <value>This is what its way would be.</value>
+    <comment>After what closed an ending, over the parts of its way.</comment>
+  </data>
+  <data name="EndingsAfterThat" xml:space="preserve">
+    <value>After that</value>
+    <comment>Head of a group in the list of a story chapter with endings (docs/QUESTVIEW.md §21): what follows the next step.</comment>
+  </data>
+  <data name="EndingsInOrder" xml:space="preserve">
+    <value>In order</value>
+    <comment>Head of the same rows where nothing is read or the ending is closed.</comment>
+  </data>
+  <data name="EndingsTheEnding" xml:space="preserve">
+    <value>The ending</value>
+    <comment>Head of the last group in the list of a story chapter with endings (docs/QUESTVIEW.md §21).</comment>
+  </data>
+  <data name="EndingsEitherWay" xml:space="preserve">
+    <value>Either way works</value>
+    <comment>Under a decision in the list of a story chapter with endings (docs/QUESTVIEW.md §21) that closes no ending.</comment>
+  </data>
+  <data name="EndingsInTime" xml:space="preserve">
+    <value>In time, you keep your Kappa</value>
+    <comment>Under Prapor's tasks in the list of a story chapter with endings (docs/QUESTVIEW.md §21).</comment>
+  </data>
 </root>

@@ -87,7 +87,7 @@ internal static class EndingsPieces
     }
 
     // A drawing on a square of its own size, scaled to another.
-    private static Viewbox Drawing(string path, double square, double size, string? fill, string? stroke, double thickness)
+    public static Viewbox Drawing(string path, double square, double size, string? fill, string? stroke, double thickness)
     {
         var canvas = new Canvas { Width = square, Height = square };
         canvas.Children.Add(new Path
@@ -198,9 +198,27 @@ internal sealed partial class EndingsButton : Button
     /// <summary>It unfolds what follows it: a screen reader says whether that stands open.</summary>
     public bool? Expandable { get; set; }
 
+    private bool? _toggled;
+
+    /// <summary>It stays pressed while what it stands for is chosen: a screen reader says so. Null for a plain button.</summary>
+    public bool? Toggled
+    {
+        get => _toggled;
+        set
+        {
+            var was = _toggled;
+            _toggled = value;
+            if (was is { } before && value is { } now && before != now)
+                FrameworkElementAutomationPeer.FromElement(this)?.RaisePropertyChangedEvent(TogglePatternIdentifiers.ToggleStateProperty, State(before), State(now));
+        }
+    }
+
+    private static ToggleState State(bool on) => on ? ToggleState.On : ToggleState.Off;
+
     protected override AutomationPeer OnCreateAutomationPeer() => new Peer(this);
 
-    private sealed partial class Peer(EndingsButton owner) : ButtonAutomationPeer(owner), Microsoft.UI.Xaml.Automation.Provider.IExpandCollapseProvider
+    private sealed partial class Peer(EndingsButton owner) : ButtonAutomationPeer(owner), Microsoft.UI.Xaml.Automation.Provider.IExpandCollapseProvider,
+        Microsoft.UI.Xaml.Automation.Provider.IToggleProvider
     {
         private readonly EndingsButton _owner = owner;
 
@@ -218,8 +236,16 @@ internal sealed partial class EndingsButton : Button
                 Invoke();
         }
 
-        protected override object GetPatternCore(PatternInterface patternInterface) =>
-            patternInterface == PatternInterface.ExpandCollapse ? _owner.Expandable is null ? null! : this : base.GetPatternCore(patternInterface);
+        public ToggleState ToggleState => State(_owner.Toggled == true);
+
+        public void Toggle() => Invoke();
+
+        protected override object GetPatternCore(PatternInterface patternInterface) => patternInterface switch
+        {
+            PatternInterface.ExpandCollapse => _owner.Expandable is null ? null! : this,
+            PatternInterface.Toggle => _owner.Toggled is null ? null! : this,
+            _ => base.GetPatternCore(patternInterface),
+        };
     }
 
     /// <summary>The pointer came (1) or went (0).</summary>

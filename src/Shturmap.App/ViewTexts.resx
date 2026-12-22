@@ -1556,4 +1556,16 @@
     <value>← Back to the endings</value>
     <comment>A quest's pictures in the quest view, over the ways to a story chapter's endings: the button that closes them and shows the ways again.</comment>
   </data>
+  <data name="EndingsAllWays" xml:space="preserve">
+    <value>All</value>
+    <comment>Button before the endings of a story chapter (docs/QUESTVIEW.md §21): no ending's way is lit.</comment>
+  </data>
+  <data name="EndingsDone" xml:space="preserve">
+    <value>{count} done · Show</value>
+    <comment>Button over the rows of a way to an ending: shows what is done.</comment>
+  </data>
+  <data name="EndingsDoneFold" xml:space="preserve">
+    <value>{count} done · Fold</value>
+    <comment>The same button while those rows show.</comment>
+  </data>
 </root>

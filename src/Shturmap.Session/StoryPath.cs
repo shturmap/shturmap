@@ -264,6 +264,25 @@ public sealed class StoryPath
     public IReadOnlyList<string> Afterwards(string ending) =>
         Endings.Parts.Where(p => p.Aside && p.Endings.Contains(ending) && Words.Stretches.All(s => s.Parts.All(x => x.Part != p.Part))).Select(p => p.Part).ToList();
 
+    /// <summary>The trader's quest that closes an ending and that nobody announces; null for a chapter without one.</summary>
+    public (string Fork, string Ending, string Trader, string Quest)? Rival
+    {
+        get
+        {
+            foreach (var fork in Endings.Forks.Where(f => Words.Forks[f.Id].AnyTime))
+                foreach (var side in fork.Sides)
+                    if (Closes(fork.Id, side.Id).FirstOrDefault() is { } ending && side.When.Select(w => _data.Tasks.GetValueOrDefault(w.Quest)).OfType<ApiTask>().FirstOrDefault() is { } quest)
+                        return (fork.Id, ending, _data.TraderName(quest.Trader), quest.Name);
+            return null;
+        }
+    }
+
+    /// <summary>A part of the record that is no step of a way: during or after the last raid; null for any other.</summary>
+    public StoryStep? Aside(string part) => Endings.Parts.Any(p => p.Part == part && p.Aside) && Words.Titles.ContainsKey(part) ? Step(part, null, false, false) : null;
+
+    /// <summary>A part as the list's row has it.</summary>
+    internal QuestRow Row(string part) => QuestList.Row(_data, _quests, _data.Tasks[part], _story);
+
     /// <summary>The endings a part leads to; every one for another chapter's.</summary>
     public IReadOnlyList<string> On(StoryStep step) => Endings.Parts.FirstOrDefault(p => p.Part == step.Part)?.Endings is { } own ? Words.Order.Where(own.Contains).ToList() : Words.Order;
 

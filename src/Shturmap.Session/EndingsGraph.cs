@@ -155,6 +155,13 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
     /// <summary>"In Falling Skies, part 13" for another chapter's part, else "Part 7".</summary>
     public static string Where(StoryPath path, string part) => path.Elsewhere(part) is { } other ? SessionTexts.EndingsInChapter(chapter: other.Chapter, number: other.Number) : path.Number(part);
 
+    /// <summary>What a decision decides, or that it comes up only on one answer to an earlier one.</summary>
+    public static string Tag(StoryPath path, StoryChoice choice) => choice.Head is { } head && path.Words.Heads.GetValueOrDefault(head) is { } only ? only : choice.Words.Tag;
+
+    /// <summary>An answer inside a sentence: "accept"; a quest's name as it is.</summary>
+    public static string Inside(StoryForkWords fork, string side) =>
+        fork.Sides[side].Word is var word && fork.AnyTime ? word : char.ToLower(word[0], UiLanguage.Culture) + word[1..];
+
     /// <summary>"Closed when you refused Kerman's offer."</summary>
     public static string WhyClosed(StoryPath path, string ending) =>
         path.ClosedBy(ending) is { } by && path.Words.Forks[by.Fork].Sides[by.Side].Closed is { } why ? SessionTexts.EndingsClosedWhy(why: why) : SessionTexts.EndingsClosed + ".";
@@ -336,7 +343,7 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
         private EndingsForkBox Fork(StoryChoice choice, IReadOnlyList<string> endings, bool inside)
         {
             var where = Where(path, choice.Part);
-            var tag = choice.Head is { } head && path.Words.Heads.GetValueOrDefault(head) is { } only ? only : choice.Words.Tag;
+            var tag = Tag(path, choice);
             var word = choice.Taken is null && choice.Now ? choice.Words.Timed ? SessionTexts.EndingsRunningNow : SessionTexts.EndingsDecideNow : null;
             return new EndingsForkBox(choice.Id, choice.Words.Decides, choice.Words.Question, where, tag, word,
                 inside ? choice.Fork.Sides.Select(s => Answer(choice, s, endings)).ToList() : [], endings)

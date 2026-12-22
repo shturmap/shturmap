@@ -128,14 +128,38 @@ public sealed record QuestRow(string QuestId, string Name, ObjectiveKind Kind, s
     /// block with a dotted Amber rule.</summary>
     public StoryNote? Progress { get; init; }
 
+    /// <summary>Its place on the way through a story chapter with endings (§21); null for every other row.</summary>
+    public QuestWay? Way { get; init; }
+
     // Records compare their lists by reference; a row's notes compare by their words.
     public bool Equals(QuestRow? other) =>
         other is not null && QuestId == other.QuestId && Name == other.Name && Kind == other.Kind && TraderId == other.TraderId
         && TraderName == other.TraderName && Level == other.Level && Mark == other.Mark && Kappa == other.Kappa && Lightkeeper == other.Lightkeeper
         && DoneByLater == other.DoneByLater && Story == other.Story && Steps == other.Steps && Open == other.Open && Chapter == other.Chapter
-        && Progress == other.Progress && Notes.SequenceEqual(other.Notes);
+        && Progress == other.Progress && Way == other.Way && Notes.SequenceEqual(other.Notes);
 
     public override int GetHashCode() => HashCode.Combine(QuestId, Name, Mark, Notes.Count);
+}
+
+/// <summary>A row of a story chapter with endings (§21, *The list*): a part, a decision or an ending.</summary>
+/// <param name="Key">What a click shows: "part:…", "fork:…", "end:…".</param>
+/// <param name="Over">The small heads over the row: its stretch's title, and for which answer it holds.</param>
+/// <param name="Said">What a screen reader says of it.</param>
+public sealed record QuestWay(string Key, IReadOnlyList<string> Over, string Said)
+{
+    /// <summary>A part's number and word; null for a decision or an ending.</summary>
+    public EndingsRow? Step { get; init; }
+
+    /// <summary>A decision: it decides the ending; null for a part or an ending.</summary>
+    public bool? Decides { get; init; }
+
+    /// <summary>The line under a decision or an ending.</summary>
+    public string? Line { get; init; }
+
+    public bool Equals(QuestWay? other) =>
+        other is not null && Key == other.Key && Said == other.Said && Step == other.Step && Decides == other.Decides && Line == other.Line && Over.SequenceEqual(other.Over);
+
+    public override int GetHashCode() => HashCode.Combine(Key, Line);
 }
 
 /// <summary>A group of the list (docs/QUESTVIEW.md §3): <see cref="QuestList.ActiveGroup"/>,
@@ -352,7 +376,7 @@ public static class QuestList
             groups.Add(new QuestGroup(ActiveGroup, SessionTexts.QuestViewActive, active));
         // Story: outside every trader's count (§3); its chapters folded (build ruling, 2026-12-19).
         var storyRows = StoryRows(data, rows, shown, open,
-            narrowed: pieces.Count > 0 || filter.Chips.Count > 0 || filter.Map is not null || filter.Chapter is not null);
+            narrowed: pieces.Count > 0 || filter.Chips.Count > 0 || filter.Map is not null || filter.Chapter is not null, chapter => StoryPath.Of(data, story, quests, chapter));
         // Its head the overview of the chapters' progress, its how-to under it (§19).
         if (storyRows.Count > 0)
             groups.Add(new QuestGroup(StoryGroup, story.Overview(data), storyRows) { Note = SessionTexts.StoryHowTo });
@@ -610,7 +634,7 @@ public static class QuestList
     /// Story quests no chapter lists come last.
     /// </summary>
     private static List<QuestRow> StoryRows(GameData data, IReadOnlyList<QuestRow> rows, IReadOnlyList<QuestRow> shown, IReadOnlySet<string>? open,
-        bool narrowed)
+        bool narrowed, Func<string, StoryPath?> path)
     {
         var facts = QuestFacts.Of(data);
         var all = rows.Where(r => r.Story).ToDictionary(r => r.QuestId, StringComparer.Ordinal);
@@ -624,7 +648,9 @@ public static class QuestList
             var isOpen = open?.Contains(chapter) == true || narrowed && stepsShown.Count > 0;
             var row = all[chapter];
             list.Add(row with { Steps = steps.Count, Open = isOpen, Notes = [SessionTexts.QuestViewStorySteps(count: steps.Count), .. row.Notes] });
-            if (isOpen)
+            if (isOpen && path(chapter) is { } ways)
+                list.AddRange(EndingsList.Rows(ways, stepsShown.Select(id => all[id]).ToList(), all: stepsShown.Count == steps.Count));
+            else if (isOpen)
                 list.AddRange(stepsShown.Select(id => all[id] with { Chapter = chapter, Notes = all[id].Notes.Where(n => n != all[id].Progress?.Line).ToList() }));
         }
         list.AddRange(facts.Story.Where(id => !facts.Chapters.ContainsKey(id) && !facts.ChapterOf.ContainsKey(id) && showing.Contains(id)).Select(id => all[id]));

@@ -57,6 +57,8 @@ public sealed partial class MainWindow
         QuestListRows.ChapterToggled += (chapter, open) => SetChapterOpen(chapter, open, "key");
         QuestListRows.UnlockAsked += unlock => Ask(QuestAsk.For(unlock), "unlock");
         QuestListRows.LaterToggled += ToggleLater;
+        QuestListRows.DoneToggled += ToggleDone;
+        QuestListRows.WayChosen += OnEndingsPressed;
         // A tile clicked shows its quest (§15).
         QuestWebPane.Chosen += quest => ShowInPane(quest, "tile");
         QuestPanel.SizeChanged += (_, _) => ArrangeQuestBody();
@@ -277,7 +279,7 @@ public sealed partial class MainWindow
         QuestCatalogue.Text = Session.QuestList.Catalogue(data);
         QuestAskNeeds.IsEnabled = QuestAskOpens.IsEnabled = _questChosen is not null;
         QuestListRows.MotionOnLeave = QuestsMotion;
-        QuestListRows.Show(_questsList, _questAnswer, _questChosen, fromPlayer, QuestsMotion);
+        QuestListRows.Show(_questsList, _questAnswer, _questChosen, _endings is { } ways ? EndingsShown(ways) : null, fromPlayer, QuestsMotion);
         ShowAnswerHeader(fromPlayer && QuestsMotion);
         var wasOpen = QuestsQuestPane.IsOpen;
         var middle = QuestMiddleNow(data);

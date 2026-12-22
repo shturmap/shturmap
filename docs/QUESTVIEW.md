@@ -1904,8 +1904,8 @@ under it. If it leaves the graph less than 200 DIP, it scrolls with the graph *(
   frame and a 4 DIP `Amber` bar, its head in `Amber`: the question; what each answer closes for good; and with an open
   ending chosen which answer it needs, `For {ending}: {answer}.` At Prapor's tasks it says that 72 hours are running and
   what being late costs.
-- **The decision nobody announces**: while Savior and another ending are open and neither trader quest is done, one line
-  under the boxes says that Skier's quest closes Savior. A click shows that decision.
+- **The decision nobody announces**: once something is read, while Savior and another ending are open and neither trader
+  quest is done, one line under the boxes says that Skier's quest closes Savior. A click shows that decision.
 
 ### The graph
 
@@ -1948,12 +1948,14 @@ A graph of decisions, not of parts, from the first part at the top to the ending
 ### The list
 
 - The chapter open in the list shows its parts under the stretches' titles, decisions between them, in play order. With
-  an ending known as closed its own parts are left out.
+  an ending known as closed its own parts are left out. A search finds a part by its short title and a decision by its
+  question too; a list narrowed by filters or a search keeps only what they find.
 - **The way to an ending** is a complete answer (§6): title `The way to {ending}`; the count `{parts} parts to go,
   {decisions} decisions ahead` (while the armored case is open: the smaller number, and the larger `if you give the case
   to Prapor`). Then `{n} done · Show`, `Your next step`, `After that`, `The ending`. For a closed ending what closed it,
-  and all its parts under `In order`. For a reached one `You reached this ending.`
+  and all its parts under `In order`. For a reached one `You reached this ending.`, what is done and the ending.
 - It replaces another answer and another answer replaces it. `Clear answer`, `All` and Esc end it.
+- `Show` there and `Show` in the graph's `Done so far` unfold each their own *(build ruling, 2026-12-22)*.
 
 ### The details
 
@@ -2052,11 +2054,11 @@ texts about endings, decisions, stretches and parts come from the corrections fi
 | a card's reward | {money}, {count, plural, one {# case} other {# cases}} · Keepsakes only |
 | next step | Your next step · Not read yet. Open {chapter} in the game's story screen and take a screenshot. · Part {number} · {state} · Finished · You escaped. Another ending needs a profile reset or Prestige. |
 | next decision | First decision · Next decision · {count, plural, one {# part} other {# parts}} from here · {tag} · In {chapter}, part {number} · {tag} · None left on this way. |
-| decide now | Decide now · it can't be undone · {answer}: closes {endings} for good. · For {ending}: {answer}. · 72 hours are running · Finish Prapor's tasks in time · Too late, and Prapor wants your Kappa container. Survivor stays open either way. |
+| decide now | Decide now · it can't be undone · {answer}: closes {endings} for good. · For {ending}: {answer}. · This changes the price, not the ending. · 72 hours are running · Finish Prapor's tasks in time · Too late, and Prapor wants your Kappa container. Survivor stays open either way. |
 | readings that disagree | Your screenshots and your log don't agree · The log shows {trader}'s quest {quest} done, which closes {ending}. The way you were on leads there alone, and the wiki doesn't say what is left, so no ending is left out. · Your screenshots don't agree · They show parts of different endings, so none is left out. A new screenshot of {chapter} settles it. |
 | the trader quest | Want {ending}? {trader}'s quest {quest} closes it, and you can be offered it at any time. |
 | graph | Done so far · {count, plural, one {# part} other {# parts}} · {least} or {most} parts · {done} of {all} done · {count} parts, done · Show · Everything done is shown · Fold it · {count} done · Show · Closes {endings} for good. · {endings, plural, one {# is} other {# are}} closed for good. (by name) · For {ending} · Your choice · Decide now · Running now · Part {number}, continued · Optional · From the wiki |
-| list | The way to {ending} · {parts} parts to go, {decisions} decisions ahead · {parts} parts, {decisions} decisions · {least} parts, or {most} if you give the case to Prapor · no decisions left · You reached this ending. · {what closed it} This is what its way would be. · Your next step · After that · In order · The ending · Either way works |
+| list | The way to {ending} · {parts} parts to go, {decisions} decisions ahead · {parts} parts, {decisions} decisions · {least} parts, or {most} if you give the case to Prapor · no decisions left · You reached this ending. · {what closed it} This is what its way would be. · Your next step · After that · In order · The ending · Either way works · For {ending}: {answer} · In time, you keep your Kappa · In both cases |
 | details, an ending | Story · {chapter} · Ending · What happens · What it means for you · With every ending · What you get · {count} EXP · Only from this ending: {keepsakes}. · Decisions on the way · For the way out · During the last raid · During and after the last raid · Closed {when}. Another ending needs a profile reset or Prestige. |
 | details, a decision | Story · {chapter} · Decision · Decided in {chapter}, part {number} · Still ahead · Your two answers · How it can go · Leads to · In part · Every ending that is open stays open. · Each answer closes at least one ending for good. This can't be undone. |
 | details, the chapter | Four ways to end it · {parts} parts, {count, plural, one {# ending} other {# endings}} · You get out of Tarkov in all four. They differ in what you leave behind. · The ending is final. Another one needs a profile reset or Prestige. |
