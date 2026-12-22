@@ -945,7 +945,9 @@ opens a chapter in the game's story screen and takes a screenshot with the game'
   at most 2% bright ink is empty, 8–60% is ticked; intermediate ink, a missing frame or a filled region is unread.
   The threshold is 150/255 in the brightest channel. The game dims a finished objective's frame and tick to 91 on a
   ground of 17, so a box with nothing at 150 is measured again at 64 and counts only when ticked; a dimmed box without
-  a tick is unread *(build ruling, 2026-12-22)*. The boxes are looked for beside the word "Main", since Windows can read
+  a tick is unread *(build ruling, 2026-12-22)*. A failed objective has a dark red frame (121, 34, 30) round a brighter
+  red cross or bar (231, 54, 54): measured on the pixels at least twice as red as green or blue, it is failed, never
+  ticked, and the game's "(FAILED)" before its words is left out *(build ruling, 2026-12-22)*. The boxes are looked for beside the word "Main", since Windows can read
   the green mark before the heading as a letter. Only ACTIVE is evidenced by the supplied story samples; any other
   banner word fails with state not recognised. Other-state samples remain unverified.
 - **Matching:** the objective word fingerprints specified in §3 identify visible parts, with typed item, map and
@@ -959,7 +961,10 @@ opens a chapter in the game's story screen and takes a screenshot with the game'
   the reading are probably started, with their own text and possibly-active work, never done (owner, 2026-12-20;
   QUESTVIEW §19); unmet needs stay not started. The visible part is active unless all its required objectives are
   ticked, or all its visible ones are and another visible part needs it completed: the game lists some required
-  conditions under Optional objectives *(build ruling, 2026-12-22)*. Where several parts are visible together, each
+  conditions under Optional objectives *(build ruling, 2026-12-22)*. A part is failed where one of its visible required
+  objectives is and none of them is open. Where several parts have an objective of the very same words, the line is the one
+  part's that needs a part on the screen, before any other fact; with none or several of those, the best fit's, and a tie
+  stays unread *(build ruling, 2026-12-22)*. Where several parts are visible together, each
   keeps its box-based state. Numbers follow play order
   (§3 of QUESTVIEW); state inference is by part id.
   Off-screen parts never produce per-part failure notices.

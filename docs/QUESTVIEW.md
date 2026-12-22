@@ -1545,8 +1545,9 @@ the game wrote and updates that chapter. It never shows a story state as certain
   remain the fallback and appear on a second muted objective line when different. Details add a small provenance note. No text is retained from a failed match, flavour text or
   unrelated regions. Diagnostics report counts; these local words never enter logs, reports or shipped data.
 - **What is kept** *(build ruling)*: per game mode, `story.<mode>` in shturmap.db: per chapter the screenshot file's
-  time, matched objective words and each part's state as read: `done`, `active`, `probably started`, `not started` or
-  `unread` (a part the reading couldn't make out). The previous record is kept for Undo until the next reading of that chapter.
+  time, matched objective words and each part's state as read: `done`, `active`, `probably started`, `not started`,
+  `failed` or `unread` (a part the reading couldn't make out). A failed part *(build ruling, 2026-12-22)* says `Failed`,
+  is no active work, starts nothing that needs it done, and stays failed off the screen until the game shows it active or done. The previous record is kept for Undo until the next reading of that chapter.
 - **A part's state, in this order**: done when the logs imply it (a quest that needs the part strictly done is active
   or done, §6's *Done because a later quest shows it*), shown `Done (a later quest shows it)`; else as read; else
   unknown. A part read as done stays done.

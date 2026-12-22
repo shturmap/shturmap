@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Shturmap.Core.Quests;
 using Shturmap.Game.Screenshots;
+using SkiaSharp;
 
 namespace Shturmap.Game.Tests;
 
@@ -328,6 +329,94 @@ public sealed class StoryChapterReaderTests
         lines[3] = lines[3] with { Text = "Unknown Chapter" };
         Assert.Null(Read(lines, part).ChapterId);
         Assert.Equal("current part not identified", StoryChapterReader.Read(new PictureOcr(2560, 1440, Lines()), [Chapter(part)], _ => null, At)!.Failure);
+    }
+
+    [Theory]
+    [InlineData(false, StoryPartState.Failed)]
+    [InlineData(true, StoryPartState.Active)]
+    public void A_part_whose_visible_objective_failed_is_failed_unless_another_is_open(bool open, StoryPartState expected)
+    {
+        var lines = Lines();
+        lines.Add(Line("(FAILED) Hand over the silver dish", 297, 580));
+        if (open)
+            lines.Add(Line("Repair the iron mast", 297, 625));
+        var lost = new StoryPartCandidate("lost",
+        [
+            new("test-dish", "giveItem", "silver dish", [], [], false), new("test-mast", "plantItem", "Repair the iron mast", [], [], false),
+        ], []);
+        var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, lines),
+            [Chapter(Part("one", "Locate the copper antenna on Test Coast"), lost, Part("after", "Locate the brass receiver", "lost"))],
+            box => box.MidY is > 575 and < 610 ? null : false, At, box => box.MidY is > 575 and < 610)!;
+        Assert.Null(read.Failure);
+        Assert.Equal(StoryPartState.Active, read.PartStates["one"]);
+        Assert.Equal(expected, read.PartStates["lost"]);
+        Assert.Equal(StoryPartState.NotStarted, read.PartStates["after"]);
+        Assert.Equal(open ? [1, 2] : [1], read.CurrentParts);
+        Assert.Equal("Hand over the silver dish", read.ObjectiveWords["test-dish"]);
+        Assert.True(read.Boxes[1].Failed);
+        Assert.False(read.Boxes[1].Ticked);
+    }
+
+    [Fact]
+    public void The_same_words_in_several_parts_are_the_one_part_s_that_needs_a_part_on_the_screen()
+    {
+        var lines = Lines();
+        lines.Add(Line("Wait for the bosun's signal", 297, 580));
+        StoryPartCandidate Wait(string id, string need) => Part(id, "Wait for the bosun's signal", need);
+        var one = Part("one", "Locate the copper antenna on Test Coast");
+        var two = Part("two", "Locate the silver dish", "wait-one");
+        StoryChapterReading Of(params StoryPartCandidate[] parts) => StoryChapterReader.Read(new PictureOcr(2560, 1440, lines),
+            [Chapter(parts)], box => box.MidY < 570, At)!;
+        var read = Of(one, Wait("wait-one", "one"), two, Wait("wait-two", "two"));
+        Assert.Null(read.Failure);
+        Assert.Equal([StoryPartState.Done, StoryPartState.Active, StoryPartState.NotStarted, StoryPartState.NotStarted], read.Parts);
+        Assert.Equal(2, read.Boxes[1].Part);
+        // A trader's name among a part's facts, in the line too, doesn't outweigh what the screen shows.
+        StoryPartCandidate Hashed(string id, string need, string facts) => new(id, [new StoryObjectiveCandidate("test-objective-" + id, "condition", facts, [], [], false)
+        {
+            WordHashes = StoryObjectiveFingerprint.Create("Wait for the bosun's signal"),
+        }], [need]);
+        Assert.Equal(2, Of(one, Hashed("wait-one", "one", ""), two, Hashed("wait-two", "two", "Bosun")).Boxes[1].Part);
+        // Two that follow the same part, or none that follows one on the screen: never guessed.
+        Assert.Equal(StoryChapterReader.CurrentPartNotIdentified, Of(one, Wait("wait-one", "one"), Wait("wait-two", "one")).Failure);
+        Assert.Equal(StoryChapterReader.CurrentPartNotIdentified, Of(one, two, Wait("wait-one", "two"), Wait("wait-two", "two")).Failure);
+    }
+
+    [Theory]
+    [InlineData(18, true)]
+    [InlineData(26, true)]
+    [InlineData(26, false)]
+    [InlineData(38, true)]
+    public void A_red_box_with_a_cross_or_a_bar_is_failed_and_no_other_box_is(int size, bool cross)
+    {
+        using var picture = new SKBitmap(size + 8, size + 8);
+        var box = SKRectI.Create(4, 4, size, size);
+        void Draw(SKColor frame, SKColor mark, bool marked = true)
+        {
+            for (var y = 0; y < picture.Height; y++)
+                for (var x = 0; x < picture.Width; x++)
+                {
+                    int bx = x - 4, by = y - 4, thick = Math.Max(2, size / 8);
+                    var inside = bx >= 0 && by >= 0 && bx < size && by < size;
+                    var onFrame = inside && (bx < 2 || by < 2 || bx >= size - 2 || by >= size - 2);
+                    var inset = bx >= size / 4 && bx < size * 3 / 4 && by >= size / 4 && by < size * 3 / 4;
+                    var onMark = marked && inset && (cross ? Math.Abs(bx - by) < thick || Math.Abs(bx + by - size + 1) < thick
+                        : Math.Abs(by - size / 2) < thick);
+                    picture.SetPixel(x, y, onFrame ? frame : onMark ? mark : new SKColor(19, 21, 22));
+                }
+        }
+        SKColor darkRed = new(121, 34, 30), red = new(231, 54, 54), pale = new(233, 224, 177), dimmed = new(91, 88, 72);
+        Draw(darkRed, red);
+        Assert.True(StoryCheckbox.Failed(picture, box));
+        Assert.Null(StoryCheckbox.Read(picture, box));
+        Assert.False(StoryCheckbox.Failed(picture, SKRectI.Create(20, 20, size, size)));
+        Draw(darkRed, red, marked: false);
+        Assert.False(StoryCheckbox.Failed(picture, box));
+        foreach (var colour in new[] { pale, dimmed })
+        {
+            Draw(colour, colour);
+            Assert.False(StoryCheckbox.Failed(picture, box));
+        }
     }
 
     [Fact]

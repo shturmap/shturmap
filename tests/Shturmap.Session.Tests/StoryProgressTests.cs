@@ -74,6 +74,24 @@ public class StoryProgressTests
         Assert.Equal(taken.Record.Parts.OrderBy(p => p.Key), loaded.Parts.OrderBy(p => p.Key));
     }
 
+    [Fact]
+    public void A_part_read_as_failed_stays_failed_off_the_screen_and_is_no_work_until_it_is_shown_again()
+    {
+        var data = Data();
+        var taken = StoryProgress.Take(data, Reading(StoryPartState.Active, StoryPartState.Failed), Record(("p2", StoryPartState.Active)), Shot)!;
+        var settings = new Dictionary<string, string>();
+        new StoryBook(k => settings.GetValueOrDefault(k), (k, v) => settings[k] = v).Take(GameMode.Pve, "ch", taken.Record);
+        var record = new StoryBook(k => settings.GetValueOrDefault(k), (k, v) => settings[k] = v).Get(GameMode.Pve, "ch")!;
+        Assert.Equal(StoryPartState.Failed, record.Parts["p2"]);
+        var story = View(record, Shot);
+        var quests = StoryProgress.WithActive(data, new Dictionary<string, QuestStatus>(), story);
+        Assert.False(quests.ContainsKey("p2"));
+        Assert.Equal("Failed", story.Note(data, quests, data.Tasks["p2"])!.Part);
+        foreach (var offScreen in new[] { StoryPartState.NotStarted, StoryPartState.ProbablyStarted, StoryPartState.Unread })
+            Assert.Equal(StoryPartState.Failed, StoryProgress.Take(data, Reading(StoryPartState.Active, offScreen), record, Shot)!.Record.Parts["p2"]);
+        Assert.Equal(StoryPartState.Active, StoryProgress.Take(data, Reading(StoryPartState.Done, StoryPartState.Active), record, Shot)!.Record.Parts["p2"]);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(8)]
