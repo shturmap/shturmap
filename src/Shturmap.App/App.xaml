@@ -113,6 +113,41 @@
       <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource LineStrongColor}" />
 
       <SolidColorBrush x:Key="DropDownButtonBackground" Color="Transparent" />
+      <!-- The words in lists and fields in the palette's Ink and Muted (owner, 2026-12-22); without these WinUI draws them in its own
+           white and greys. -->
+      <SolidColorBrush x:Key="ComboBoxForeground" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxForegroundPointerOver" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxForegroundPressed" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxForegroundFocused" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxForegroundFocusedPressed" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxDropDownForeground" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemForeground" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemForegroundPointerOver" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemForegroundPressed" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedUnfocused" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPressed" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxItemForegroundSelectedPointerOver" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="ComboBoxPlaceHolderForeground" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="ComboBoxPlaceHolderForegroundPointerOver" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="ComboBoxPlaceHolderForegroundPressed" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="ComboBoxPlaceHolderForegroundFocused" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="ComboBoxPlaceHolderForegroundFocusedPressed" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="TextControlForeground" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="TextControlForegroundPointerOver" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="TextControlForegroundFocused" Color="{StaticResource InkColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForeground" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundPointerOver" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="TextControlPlaceholderForegroundFocused" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="TextControlBackground" Color="{StaticResource PanelColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundPointerOver" Color="{StaticResource PanelColor}" />
+      <SolidColorBrush x:Key="TextControlBackgroundFocused" Color="{StaticResource PanelColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrush" Color="{StaticResource LineColor}" />
+      <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{StaticResource LineStrongColor}" />
+
+      <!-- The words of a field in the middle of its height: Bahnschrift stands high in its line (owner, 2026-12-22). -->
+      <Thickness x:Key="TextControlThemePadding">10,8,6,3</Thickness>
+
       <SolidColorBrush x:Key="DropDownButtonBorderBrush" Color="Transparent" />
 
       <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{StaticResource PanelColor}" />
