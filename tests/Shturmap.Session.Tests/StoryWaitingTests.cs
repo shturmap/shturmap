@@ -144,7 +144,7 @@ public sealed class StoryWaitingTests
         Assert.Empty(s.Plan);
         Assert.Equal("p3", Assert.Single(s.MapPlan!.Waiting).QuestId);
         Assert.Empty(s.MapPlan.Requirements);
-        var row = Assert.Single(RaidRows.Of(s.Objectives, s.MapPlan, new HashSet<string>(), s.AnyMap).Progress);
+        var row = Assert.Single(RaidRows.Of(s.Objectives, s.MapPlan, new HashSet<string>(), s.AnyMap, _ => RaidInstead.Anywhere).Progress);
         Assert.Equal(new RaidRow("p3", row.Name, row.Kind, Words, null, RaidInstead.Nothing), row);
         bool Drawn(MapContent? content) => content!.Markers.Any(m => m.Group == "p3");
         Assert.False(Drawn(StoryProgress.OnMap(s.Content, s.Quests, open: null)));
