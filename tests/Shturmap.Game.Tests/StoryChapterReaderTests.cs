@@ -382,6 +382,75 @@ public sealed class StoryChapterReaderTests
         Assert.Equal(StoryChapterReader.CurrentPartNotIdentified, Of(one, two, Wait("wait-one", "two"), Wait("wait-two", "two")).Failure);
     }
 
+    // A chapter that waits for the same trader three times, each wait beside the work it leads to; the game shows the newest
+    // parts alone, newest first.
+    [Theory]
+    [InlineData("wait-one", false, "one", true)]
+    [InlineData("two", false, "wait-one", true)]
+    [InlineData("wait-two", false, "two", true)]
+    [InlineData("three", false, "wait-two", true)]
+    [InlineData("wait-three", false, "three", true)]
+    [InlineData("four", false, "wait-three", true)]
+    public void A_repeated_wait_is_told_by_the_parts_around_it_at_every_stage(string newest, bool newestTicked, string earlier, bool earlierTicked)
+    {
+        const string wait = "Wait for the bosun's signal";
+        StoryPartCandidate Of(string id, string text, params string[] needs) => new(id, [new StoryObjectiveCandidate("test-objective-" + id, "visit", text, [], [], false)
+        {
+            WordHashes = StoryObjectiveFingerprint.Create(text),
+        }], needs);
+        StoryPartCandidate[] parts =
+        [
+            Of("one", "Locate the copper antenna"), Of("wait-one", wait, "one"), Of("two", "Locate the silver dish", "one"),
+            Of("wait-two", wait, "two"), Of("three", "Locate the iron mast", "two"), Of("wait-three", wait, "three"), Of("four", "Locate the brass receiver", "three"),
+        ];
+        string Words(string id) => parts.Single(p => p.Id == id).Objectives[0].Words;
+        var lines = Lines();
+        lines[^1] = lines[^1] with { Text = Words(newest) };
+        lines.Add(Line(Words(earlier), 297, 580));
+        var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(parts)], box => box.MidY < 570 ? newestTicked : earlierTicked, At)!;
+        Assert.Null(read.Failure);
+        Assert.Equal(StoryPartState.Active, read.PartStates[newest]);
+        Assert.Equal(StoryPartState.Done, read.PartStates[earlier]);
+        // The wait before the work, still on the screen under it, is the earlier one.
+        if (newest != "wait-two")
+            return;
+        lines.Add(Line(wait, 297, 625));
+        read = StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(parts)], box => box.MidY >= 570, At)!;
+        Assert.Null(read.Failure);
+        Assert.Equal(StoryPartState.Active, read.PartStates["wait-two"]);
+        Assert.Equal(StoryPartState.Done, read.PartStates["wait-one"]);
+    }
+
+    // Unfolded, the game lists every finished objective under the open ones: the same wait then stands there several times.
+    [Theory]
+    [InlineData("four", "wait-three", "three", "wait-two", "two", "wait-one", "one")]
+    [InlineData("wait-three", "three", "wait-two", "two", "wait-one", "one")]
+    [InlineData("three", "wait-two", "two", "wait-one", "one")]
+    [InlineData("wait-two", "two", "wait-one", "one")]
+    public void Repeated_waits_are_told_together_with_the_finished_objectives_unfolded(string newest, params string[] finished)
+    {
+        const string wait = "Wait for the bosun's signal";
+        StoryPartCandidate Of(string id, string text, params string[] needs) => new(id, [new StoryObjectiveCandidate("test-objective-" + id, "visit", text, [], [], false)
+        {
+            WordHashes = StoryObjectiveFingerprint.Create(text),
+        }], needs);
+        StoryPartCandidate[] parts =
+        [
+            Of("one", "Locate the copper antenna"), Of("wait-one", wait, "one"), Of("two", "Locate the silver dish", "one"),
+            Of("wait-two", wait, "two"), Of("three", "Locate the iron mast", "two"), Of("wait-three", wait, "three"), Of("four", "Locate the brass receiver", "three"),
+        ];
+        string Words(string id) => parts.Single(p => p.Id == id).Objectives[0].Words;
+        var lines = Lines();
+        lines[^1] = lines[^1] with { Text = Words(newest) };
+        for (var i = 0; i < finished.Length; i++)
+            lines.Add(Line(Words(finished[i]), 297, 580 + 45 * i));
+        var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(parts)], box => box.MidY >= 570, At)!;
+        Assert.Null(read.Failure);
+        Assert.Equal(StoryPartState.Active, read.PartStates[newest]);
+        Assert.All(finished, id => Assert.Equal(StoryPartState.Done, read.PartStates[id]));
+        Assert.All(parts.Select(p => p.Id).Except(finished.Append(newest)), id => Assert.NotEqual(StoryPartState.Done, read.PartStates[id]));
+    }
+
     [Theory]
     [InlineData(18, true)]
     [InlineData(26, true)]
