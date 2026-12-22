@@ -327,7 +327,7 @@ public sealed partial class MainWindow
     private string DevPaneNow()
     {
         var plan = PlanPaneShown ? PlanQuestPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
-        return $"{State}, shown {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
+        return $"{State}, {(PaneOpen ? "" : "closed, ")}shown {PaneQuest ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
             + $"width {Rules.PaneWidth.Format(_paneWidth)} kept, Plan's {plan}, Quests' middle {_questMiddle}";
     }
 

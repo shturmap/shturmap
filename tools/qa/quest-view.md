@@ -188,10 +188,10 @@ web's edges may cut tiles where it scrolls.
 - `pictures-offline`: no frame; one line under the objectives, "Pictures need the internet; everything else here works
   without them.".
 - `pictures-mixed`: each set's first picture drawn, its second failed, nothing empty.
-- `raid`: a raid loading took the window: the rail 384 DIP wide with the raid's lists; no switch, no pane.
+- `raid`: a raid loading took the window: the rail 384 DIP wide with the raid's lists; no switch; the pane as it stood.
 - `raid-waiting`: the raid started, no position yet: the head at the rail's top (CUSTOMS, PMC, the minutes and MIN), no
   NEXT or EXIT, the lists; the pane at the right on the first marked quest with work here, or with none the line `WAITING
-  FOR YOUR POSITION` alone; no Quest details on the map. raid-sides.md has the raid's layout.
+  FOR YOUR POSITION` and "Choose a quest". raid-sides.md has the raid's layout.
 - `raid-next`: a position: NEXT and EXIT, the pane on NEXT's quest under `FOLLOWING NEXT`, its brief and its objectives,
   each placed one's distance at its right.
 - `raid-held`: Shootout Picnic clicked: `STAYS ON THIS QUEST`, its objectives "Anywhere".
@@ -201,6 +201,6 @@ web's edges may cut tiles where it scrolls.
 - `raid-pictures-loading`: the frames "Loading picture…".
 - `raid-done`: Chemical - Part 4's first objective ticked: it left the open objectives, "Done objectives · 1" unfolded with
   its "DONE · TICKED BY YOU" line.
-- `raid-closed`: ×: the map whole, QUEST DETAILS at its top right, the rail as it was.
+- `raid-closed`: ×: the map whole, the strip QUEST DETAILS at its right, the rail as it was.
 - `raid-opened`: opened again and Shootout Picnic held once more.
 - `after`: the raid over: Plan as it was before the raid.

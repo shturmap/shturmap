@@ -38,13 +38,13 @@ public static class QuestTabs
     }
 
     /// <summary>A raid's tabs (§8): <c>Next</c> first, shown while the pane follows; then as in Plan, the held quest's tab
-    /// shown.</summary>
+    /// shown, or the marked one's that stands there while <c>Next</c> has nothing left to go to.</summary>
     /// <param name="done">Whether the held quest is done.</param>
     public static IReadOnlyList<QuestTab> InRaid(IReadOnlyList<KeyValuePair<string, int>> marks, RaidPaneView pane, bool done) =>
     [
         new QuestTab(pane.Follows ?? "", pane.Follows is { } quest ? marks.Where(m => m.Key == quest).Select(m => (int?)m.Value).FirstOrDefault() : null,
-            !pane.Held, pane is { Follows: null, Waiting: false } ? QuestTabWord.NoPlace : QuestTabWord.None, Next: true),
-        .. Of(marks, pane.Held ? pane.Quest : null, done),
+            !pane.Held && (pane.Follows is not null || pane.Quest is null), pane is { Follows: null, Waiting: false } ? QuestTabWord.NoPlace : QuestTabWord.None, Next: true),
+        .. Of(marks, pane.Held || pane.Follows is null ? pane.Quest : null, done),
     ];
 
     /// <summary>The tab before or after the one shown, round at the ends; null where there is no other.</summary>
@@ -55,9 +55,4 @@ public static class QuestTabs
             return null;
         return at < 0 ? (forward ? tabs[0] : tabs[^1]) : tabs[(at + (forward ? 1 : -1) + tabs.Count) % tabs.Count];
     }
-
-    /// <summary>What Quest details opens while the pane is closed (§15): the quest shown last, else the first marked one
-    /// on the map; null where there is nothing to show.</summary>
-    public static string? ToOpen(string? last, IEnumerable<KeyValuePair<string, int>> marks) =>
-        last ?? marks.Select(m => m.Key).FirstOrDefault();
 }

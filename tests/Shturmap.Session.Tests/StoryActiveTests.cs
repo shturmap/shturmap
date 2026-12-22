@@ -136,7 +136,7 @@ public sealed class StoryActiveTests
         Assert.True(objective.HasPlace);
         var nearest = new RaidDetails();
         Assert.Equal("test-part", nearest.Decide([new RaidCandidate(objective.QuestId, objective.ObjectiveId, 20, 0, 0)], new HashSet<string>())?.Quest);
-        var pane = nearest.View(new RaidPaneFacts(Running: true, Located: true, HasPlace: true, MarkedHere: null, Marked: null));
+        var pane = nearest.View(new RaidPaneFacts(Running: true, Open: true, Located: true, MarkedHere: null, Marked: null));
         Assert.Equal(new QuestTab("test-part", null, true, Next: true), Assert.Single(QuestTabs.InRaid([], pane, done: false)));
         Assert.True(await rig.Session.UndoStoryAsync(undo.Id));
         Assert.Equal(0, rig.Snapshot.ActiveQuestCount);

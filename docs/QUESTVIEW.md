@@ -63,7 +63,7 @@ day): the left side lists quests and never turns into details; the right side sh
 in a raid alike; pointing at a quest gives a short look. A click shows a quest and does nothing else; marking for the
 raid is a control of its own; *pinning* is gone as a word and as an action. §8, §15 and §17 are written anew for it,
 and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **As built** *(build ruling, 2026-12-22)*: all of it, the guide line to NEXT,
-the marker on every row, the pane with its tabs, × and `‹ Quest details`, Mark for raid, what says a row's quest is
+the marker on every row, the pane with its tabs, × and its strip, Mark for raid, what says a row's quest is
 shown, the raid's rail and pane (§8) and the short card in the full card's place. What was built for them and stays, stays by name below.
 
 **Built of the raid's details, the briefs and the pictures** *(build ruling, 2026-12-18)*: §9's briefs and §10's
@@ -795,17 +795,17 @@ quest is shown. Outside what scrolls, from the top:
   required objectives open on this map; by its optional ones, marked `(optional)`, only where no required one is open
   here. In the pane and the short card the required ones stand before the optional ones (`RaidRows.ToDo`, `Order`).
 - **Operational rows** stay as they are (DESIGN.md, *Operational tasks*): no click, no marker, no card.
-- **While the raid loads** the head says the raid's length, CHECK YOUR KIT comes first, and the pane is closed: the
-  map stands whole under the RAID LOADING cue. The pane comes with the raid's start.
+- **While the raid loads** the head says the raid's length, CHECK YOUR KIT comes first, and the
+  pane stands as in Plan (owner, 2026-12-22), the RAID LOADING cue over the map beside it.
 
 **The pane** is §15's: its width, splitter, tabs, close button, steps, ticks and notes are the same. The map takes
 what is left:
 
   | window | map, the quest shown | map, the pane closed |
   | --- | --- | --- |
-  | 1600 × 900 | 770 × 828 | 1216 × 828 |
-  | 1920 × 1080 | 1090 × 1008 | 1536 × 1008 |
-  | 2560 × 1400 | 1730 × 1328 | 2176 × 1328 |
+  | 1600 × 900 | 770 × 828 | 1198 × 828 |
+  | 1920 × 1080 | 1090 × 1008 | 1518 × 1008 |
+  | 2560 × 1400 | 1730 × 1328 | 2158 × 1328 |
   | 900 × 560 | 516 wide, the quest under it | 516 × 488 |
 
 **Which quest: Next, or the one clicked**
@@ -845,28 +845,30 @@ what is left:
 
 **Opening and closing**
 
-- **By itself**: when the raid starts, on a map where an active quest has an open place; and later, when one appears.
-  Nothing opens it for a Scav.
+- **As the player has it** (owner, 2026-12-22, in place of opening by itself at the raid's start): open or closed is §15's
+  one choice for Plan, Quests and a raid, from its loading on. Open, it goes on from Plan through the loading into the
+  raid at the same place and width, without a slide or a jump. Nothing in a raid opens or closes it but the player: no
+  raid's start or end, no position, no place that appears or goes. A Scav has none.
 - **Before the first position** (owner, 2026-12-22, in place of the decision of 2026-12-13): the pane shows the first
-  marked quest, in the order they were marked, that has work on this map: its brief, objectives and pictures, without
+  marked quest, in the order they were marked, that has work on this map, else the first marked, from the loading on: its brief, objectives and pictures, without
   distances or directions, and the line under the tabs says `Waiting for your position`. That is following, not held:
-  the first position hands over to NEXT. Without such a quest the pane says only `Waiting for your position`, and no
-  quest is chosen for the player. A quest's tab or a row's click shows and holds that quest at once, without
+  the first position hands over to NEXT. With nothing marked the pane says §15's *Nothing to show* under that line, and
+  no quest is chosen for the player. A quest's tab or a row's click shows and holds that quest at once, without
   distances.
-- **Close** (×): the map takes the room; the pane stays closed for this raid, through every later event, until the
-  player shows a quest or presses `‹ Quest details` at the map's top right, which brings back what was there,
+- **Close** (×): the map takes the room; the pane stays closed, through this raid and after it, until the
+  player shows a quest or presses the strip at the right edge (§15), which brings back what was there,
   following or held. Esc doesn't close it (§15).
-- **Nothing left to go to** *(build ruling, 2026-12-22, in place of the empty details)*: when a following pane has no
-  quest left, it closes and the map gets the room back; it opens again by itself if a place appears. A held quest
-  stays. The button then shows the first marked quest; without one there is no button.
-- **The raid's end** goes back to Plan with the quest Plan showed before, or none; marks stay. A cancelled loading
-  returns to Plan at once. **A transit** goes on with the same raid *(build ruling)*: what is held stays held and a
-  closed pane stays closed; while the next map loads the pane is closed as in any loading; NEXT is chosen afresh on
+- **Nothing left to go to** *(build ruling, 2026-12-22)*: a following pane with no quest left stays open, as the player
+  has it, and shows the first marked quest, its tab the shown one beside `Next` with `No place left`; without one, §15's
+  *Nothing to show*. No line stands under the tabs. It follows again as soon as a place appears. A held quest stays.
+- **The raid's end** goes back to Plan with the quest Plan showed before, or none, the pane open or closed as it is; marks stay. A cancelled loading
+  returns to Plan at once. **A transit** goes on with the same raid *(build ruling)*: what is held stays held, while the
+  next map loads too; NEXT is chosen afresh on
   the new map, and no position of an earlier map supplies a distance.
 - **A map looked at during the raid** (DESIGN.md, *The raid's map is not the map on screen*): the rail, NEXT and the
   pane stay the raid's. The other map draws its own marks, and a click on a quest's marker there shows that quest.
-- **While the raid loads and for a Scav** *(build ruling, 2026-12-22)*: there is no pane, so a click on a quest opens its
-  card, as it did.
+- **For a Scav** *(build ruling, 2026-12-22)*: there is no pane and no strip, so a click on a quest opens its card, as it
+  did; what the player chose holds for the raid after it.
 - **Held before the first position** *(build ruling, 2026-12-22)*: the line under the tabs says `Stays on this quest`, not
   `Waiting for your position`: it says what the pane does, and the row for NEXT is missing as before.
 
@@ -896,15 +898,14 @@ every open objective of every quest. The nearest always comes first, so what is 
 
 **A Scav raid** *(build ruling)*: a Scav makes no quest progress, so the rail keeps the Scav's own lists (FIND IN RAID
 and the ways out, DESIGN.md, *Scav raid*) under the same head, EXIT and OR; there is no NEXT, no marker, no pane and
-no button for it. An unknown side has the PMC's view; its switch to Scav closes the pane, and back opens it. **Story
+no strip for it. An unknown side has the PMC's view; its switch to Scav closes the pane, and back opens it. **Story
 parts** (owner, 2026-12-20) are quests here: an active part joins the lists, NEXT and the tabs, one that
 waits for another part the lists alone, or a tab where it is marked (§19); its head keeps the screenshot's
 age and doubt (§19); one without a supplied place offers no distance and can't be NEXT.
 
 **Floors**: a place on another floor keeps its arrow and floor letter on the map and its height in the objective's
-direction line; the floor picker stays at the map's lower right, clear of `‹ Quest details`. Showing a quest never
-changes the floor or moves the view. With the grid on, the button stands under its top strip and left of its right one
-*(build ruling)*.
+direction line; the floor picker stays at the map's lower right. Showing a quest never
+changes the floor or moves the view.
 
 **Focus in a raid** *(build ruling)*: nothing that happens by itself moves the keyboard focus. Everything else as §15.
 
@@ -1076,7 +1077,7 @@ newest state, which takes the pointer and the keyboard at once. **With Windows' 
 | motion | trigger | what moves | time, easing |
 | --- | --- | --- | --- |
 | **The view comes over the map** | QUESTS, or the pane's link | the quest view slides in from the map column's right edge; its rail body fades in as the old one fades out. Back: the quest view slides out to the right. The switch's chosen state changes at once | in 300 ms in-out; out 300 ms out; old rail body 105 ms out; new rail body 165 ms out after 75 ms |
-| **The pane opens or closes** (owner, 2026-12-20) | a quest shown, ×, `‹ Quest details`, a raid's start or end | the pane slides from or to the right while its map or middle gives up or recovers room, a map shown whole staying whole through it (§15) | 220 ms in-out; instant with effects off and in snapshots |
+| **The pane opens or closes** (owner, 2026-12-20) | a quest shown, ×, the strip | the pane slides out of its strip or back into it while its map or middle gives up or recovers room, a map shown whole staying whole through it (§15) | 220 ms in-out; instant with effects off and in snapshots |
 | **Another quest is chosen** | a row, tile, chip, search or goal | tiles that stay travel to their new places; new tiles fade in from 6 DIP below; tiles that go fade where they were; the lines wait, hidden, and fade in once the tiles have landed; the details' new contents fade in from 6 DIP below, the old fade where they were | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out; lines hidden 280 ms, then fade 120 ms out |
 | **An answer comes, unfolds or goes** | a question, `What's left?`, `Show {n} later quests`, `{n} done, hidden · Show` / `Fold`, `Clear answer` | the list's rows as *The list re-orders*; the middle's tiles as *Another quest is chosen*, every tile of the old and new graph or web; the answer's header fades in from 6 DIP below and out where it stands | as above; the header in 180 ms out after 60 ms, out 150 ms out |
 | **The list re-orders** | filters, search, the strip's filter, a state from the log, new data | surviving row instances travel from their drawn places to the new ones, neighbouring rows making room or closing gaps; new rows and heads fade in from 6 DIP below; departing rows fade where they stand. The pointer rule below and §3 apply | travel 280 ms in-out; in 180 ms out after 60 ms; out 150 ms out |
@@ -1196,7 +1197,8 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | raid, NEXT with nothing left | No place left on this map |
 | the pane's tabs | Next · under it the quest, or No place left · a tab's small word: Not marked · Done · tooltip of Next: Show the next quest and change with it as you move · accessible names: Next: {quest} · {quest}, marked · {quest}, not marked · {quest}, done · the row's: Quests to show here |
 | the line under the tabs, in a raid | Waiting for your position · Follows NEXT · changes to the next marked quest as you move · or: changes to the nearest quest as you move · tooltip: Changes only when another place is at least 15 m and 15% nearer · Stays on this quest · until you click Next or the raid ends |
-| the pane's button and × | ‹ Quest details · Close the quest details |
+| the pane's strip and × | QUEST DETAILS · Close the quest details |
+| the pane, nothing to show | Choose a quest · Click a quest in the list to see where to go, what to bring and what the place looks like. |
 | marking | Mark for raid · Marked · tooltips: Gives it a colour, a tab here and the top of the list · Click to take the mark off · on a row: Mark for raid · Marked for the raid. Click to take the mark off. · accessible names: Mark for raid: {quest} · Marked for raid: {quest} · item statuses: Shown · Marked |
 | the marked quests' group | Marked · Unmark all · tooltip: Takes the mark off every quest on this map · Nothing marked. The marker on a quest's row marks it for the raid. |
 | the quest in a raid | Open objectives · Position {age} ago · Anywhere · On this map · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Other maps · {here} (other maps: {others}) · Waiting for your position |
@@ -1238,13 +1240,13 @@ German line for the current English text again once German is back in `UiLanguag
 | | keys and texts |
 | --- | --- |
 | add | the rows of the table above from `raid, NEXT with nothing left` to `the short card`, and `a quest's picture credit` |
-| change | `RaidDetailsFixAge` Position {age} ago · `RaidDetailsOpen` ‹ Quest details · `CardPicked` MARKED · `PlanClearPicks` UNMARK ALL, `PlanClearPicksTip` Takes the mark off every quest on this map · `HotkeyPin` Mark or unmark |
+| change | `RaidDetailsFixAge` Position {age} ago · `CardPicked` MARKED · `PlanClearPicks` UNMARK ALL, `PlanClearPicksTip` Takes the mark off every quest on this map · `HotkeyPin` Mark or unmark |
 | change, help | `HelpNextRaid` Between raids: where to go, what you can complete, what to bring. In a raid: the same lists, with distances and directions; the quest NEXT names stands at the right by itself. · `HelpPointAtQuest` Point at a quest: a small card says what is open and what to bring, and the quest lights up everywhere. Move onto the card to tick an objective. Click the quest to see all of it at the right. · `HelpPicks` Mark a quest for the coming raid with the marker on its row, or with Mark for raid at the right; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked. · `HelpTicks` Done an objective? Tick its box at the right (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid. · `HelpNotes` A quest at the right ends in NOTES: your own words on it, each with the time you wrote it; add or delete, no editing. Any time, also in a raid, but nothing needs them; they stay on this PC. |
 | change, `AppTexts` | `HelpKeyMouseAction` Drag to pan, double-click to zoom in. Click a quest to see it at the right; its marker marks it for the raid · `WhatsNewPaneExample` A QUEST'S DETAILS, WITH AN EXAMPLE QUEST · `WhatsNewNotesExample` A QUEST'S NOTES, WITH EXAMPLES |
 | change, `MapTexts` | `LegendKeptQuest` A marked quest: ringed, in its mark's colour. · `LegendGuide` To the next marked place: dashed line in the mark's colour, with the distance. · `LegendOutOfView` Marked places out of view: chevron in the mark's colour, with a count. · `LegendKeptLock` A door a marked quest needs a key for: padlock in its colour, with the key's name. · new: The quest shown at the right: square brackets around its places. |
 | change, `SessionTexts` | `SettingsFileSetAside`, `SettingsFileNotKept`: "marks" for "picks" |
 | change, so "marks" means one thing | `SettingsForgetMarks` FORGET STASH MARKS, `SettingsForgetMarksTip` Takes back every mark for something seen in your stash, from screenshots and the game's log; the next screenshot marks again · `SessionTexts.StashForgotten` Forgot {count, plural, one {# stash mark} other {# stash marks}}. The next menu screenshot or log message marks again. |
-| remove | `RaidDetailsNearest`, `NearestTip`, `Pinned`, `PinnedTip`, `Pin`, `PinTip`, `Unpin`, `UnpinTip`, `Close`, `TabShown`, `TabAfter`, `TabPicked`, `TabTip`, `StripName`, `BookTip`, `BookName`, `LineActive`, `LineDone`, `Landmarks`, `Empty`, `EmptyNote` (all `RaidDetails…`) · `PaneEyebrow`, `PaneUnpin` · `QuestsPinned`, `QuestsDetailsCardTip` · `AppTexts.PickTip`, `PickPickedTip` (their places take the marking row's texts) |
+| remove | `RaidDetailsOpen` (the strip says `PaneName`), `RaidDetailsNearest`, `NearestTip`, `Pinned`, `PinnedTip`, `Pin`, `PinTip`, `Unpin`, `UnpinTip`, `Close`, `TabShown`, `TabAfter`, `TabPicked`, `TabTip`, `StripName`, `BookTip`, `BookName`, `LineActive`, `LineDone`, `Landmarks`, `Empty`, `EmptyNote` (all `RaidDetails…`) · `PaneEyebrow`, `PaneUnpin` · `QuestsPinned`, `QuestsDetailsCardTip` · `AppTexts.PickTip`, `PickPickedTip` (their places take the marking row's texts) |
 | keep | `RaidDetailsOpenObjectives`, `AfterRaid`, `Anywhere`, `OnThisMap`, `NoGear`, `Done`, `Waiting`, `Handoff`, `Hotkeys` · `PaneBack`, `PaneName`, `PaneWidthName` · `AppTexts.CueGroupPicked` (the game's group picking a map) · the desk's own pins (`DeskPinTip`, `DeskUnpinTip`, `DeskRailHint`), which keep their word |
 
 ## 14. What the mock-up fakes
@@ -1367,16 +1369,32 @@ it and this text differ, this text wins.
   (§2).
 - **One chosen quest for Plan and Quests** *(build ruling)*: the quest in Plan's pane is Quests' chosen quest (§3,
   *Choosing*): the list marks it, the questions ask about it, the graph marks it. Closing the pane leaves nothing
-  chosen and the questions off (§3), but the last quest is remembered for `‹ Quest details`. The choice is part of the
-  view memory (§2), kept across Plan, Desk, Quests and raids; a restart or a mode change starts with none. A raid has
+  chosen and the questions off (§3), but the last quest is remembered for the strip. The choice is part of the
+  view memory (§2), kept across Plan, Desk, Quests and raids; a restart or a mode change starts with none, and Plan then
+  shows its first marked quest (*Open or closed*). A raid has
   its own (§8) and never changes this one.
 - **The pane** (owner, 2026-12-19): at the right of the middle, from the middle's top (in Quests under its search
   header) to the status bar, on `Ground` with a 1 DIP `Line` rule at its left; under the tabs the content scrolls,
   padding 12 × 14.
-- **`‹ Quest details`**: while the pane is closed and there is something to show, a button flush at the map's top
-  right, 42 DIP high, on `Rail` in a `Line` frame. In Plan it shows the last quest shown, else the first marked one;
-  in a raid as §8 says. Without either, and in Quests, there is none. While the map's grid shows, it stands inside the
-  grid's strips, as the map's other buttons do *(build ruling, 2026-12-22)*.
+- **The strip** (owner, 2026-12-22, in place of a button on the map): while the pane is closed, a strip stands at the
+  right edge over the middle's whole height, in Plan, in Quests (under its search header) and in a PMC's raid, whether or
+  not a quest was shown before: at least 18 DIP wide, wider with larger text, on `Rail` with the splitter's 1 DIP `Line`
+  rule at its left; a chevron, 10 px, where the pane's × stands, and under it `QUEST DETAILS` (`EyebrowText`) turned a
+  quarter to the right, both `Muted`. Under the pointer the ground is `Raised`, the rule `LineStrong`, chevron and words
+  `Ink`. It has its own column, so it covers no map, control, floor list or grid strip. In a narrow window it is one line
+  along the bottom edge, its chevron up, a `Line` rule above it. A click anywhere on it, or Enter or Space, opens the
+  pane: on the quest shown last, else on Plan's first marked one, else on *Nothing to show*; in a raid as §8 says. Not on
+  the desk or for a Scav, where there is no pane, nor before the game data stands.
+- **Open or closed** (owner, 2026-12-22): one choice of the player's for Plan, Quests and a raid (§8), kept over a restart
+  in `details.open` in shturmap.db; open until they first close it. × or the hotkey closes it; the strip, the hotkey and
+  showing a quest open it, and nothing else does either. At a start it stands as it was left, without a slide, once
+  the game data stands. Open and the chosen quest are two things (`Session.QuestPaneState`):
+  with nothing chosen Plan's open pane chooses the map's first marked quest, which then stays as a clicked one does, its
+  mark taken off or not *(build ruling)*; a chosen quest the data drops, or a mode change, leaves the pane open. Which
+  quest a raid shows is its own (§8) and leaves Plan's as it was.
+- **Nothing to show** (owner, 2026-12-22): the open pane keeps its frame, its top row and ×, and says under them `Choose a
+  quest` (`TitleText`) and `Click a quest in the list to see where to go, what to bring and what the place looks like.`
+  (`NoteText`). In Quests the middle keeps its own line.
 - **The map keeps what it shows** (owner, 2026-12-22): a map shown whole stays whole as the pane opens, closes or is
   made wider, smaller or larger with the room it gets, without its middle leaving. A map the player zoomed or moved
   keeps its zoom and the point at its middle. Whole means as `0` or the map's button last fitted it, or as it came up;
@@ -1420,8 +1438,8 @@ it and this text differ, this text wins.
   their ring, and both keep chevrons at the map's edge when out of view. The guide line leads to NEXT's place in its
   mark's colour, and there is none while nothing is marked (DESIGN.md, "Picks"). In Plan every place of the shown
   quest is drawn as today.
-- **Motion** (owner, 2026-12-20): the pane slides in from and out to the right over 220 ms with §12's in-out easing;
-  the map or middle resizes with it; in the stacked form its height changes with the slide. Text is never scaled. An
+- **Motion** (owner, 2026-12-20): the pane slides out of its strip and back into it over 220 ms with §12's in-out easing;
+  the map or middle resizes with it; in the stacked form it rises from the strip at the bottom. Text is never scaled. An
   interrupted slide continues from its current position; closing retains the contents until the pane leaves. Another
   quest changes only the contents: in Plan and Quests as §12's *Another quest is chosen*, in a raid as its raid row,
   with no pane slide. A step enters the same way. In Plan a row that changes its group when it is marked travels there
@@ -1433,8 +1451,8 @@ it and this text differ, this text wins.
   Right to a row's marker and Left back, Enter or Space presses what has the focus. (The window-wide row keys removed
   on 2026-10-09 don't come back: these work only inside a focused list. Quests' list keeps §3's stops.) The tab row is
   one stop with Left and Right between tabs, Enter or Space showing one; then ×, the head's button, and the content in
-  reading order; Shift+Tab reverses. Showing a quest leaves the focus where it was; × puts it on `‹ Quest details`,
-  that button on the pane's scroller; a focus lost with what it stood on goes to the scroller. On the map markers are
+  reading order; Shift+Tab reverses. Showing a quest leaves the focus where it was; × puts it on the strip, which
+  is a Tab stop named `Quest details`, the strip on the pane's scroller, or on × where the pane has nothing to show; a focus lost with what it stood on goes to the scroller. On the map markers are
   no Tab stops, as today.
 - **For Narrator** *(build ruling)*: the pane is a landmark named `Quest details`. A row's name is its quest, trader,
   what is open and, in a raid, distance and direction; its item status `Shown`, `Marked` or both. The marker and the
@@ -1509,7 +1527,7 @@ the balanced grid chosen the same day over one row).
   | Mark or unmark | Ctrl+Alt+P | marks the quest shown, or takes its mark off (§15, *Marking*) | the same for the quest in Plan's pane |
   | Tick the nearest objective | Ctrl+Alt+T | ticks the objective NEXT names, or takes that tick off again (below) | nothing |
   | Pictures | Ctrl+Alt+O | opens the shown quest's pictures (§16), or closes them | the same in Plan and Quests |
-  | Details | Ctrl+Alt+D | closes the pane, or opens it as `‹ Quest details` does (§8) | the same in Plan and Quests |
+  | Details | Ctrl+Alt+D | closes the pane, or opens it as the strip does (§8) | the same in Plan and Quests |
   | Zoom in | Ctrl+Alt+Page Up | the map's + (DESIGN.md, *Keyboard*) | the same where a map shows |
   | Zoom out | Ctrl+Alt+Page Down | the map's − | the same where a map shows |
 
@@ -1580,7 +1598,7 @@ the balanced grid chosen the same day over one row).
   - **Settings**: a second tick under the first and its notes, `Show the shortcuts at the top of the window`, on unless
     unticked (`hotkeys.labels`), greyed while the hotkeys are off, applying at once; under it `Only the ones you can use
     at that moment.` Unticked, the main screen names no keys.
-  - The tooltips of `‹ Quest details`, the pictures' back button, +, −, ×, the marking button and the line under a raid's
+  - The tooltips of the strip, the pictures' back button, +, −, ×, the marking button and the line under a raid's
     tabs end with their combinations while the hotkeys are on.
 - **Help** lists them while they are on, under a heading of their own after KEYS, `GLOBAL HOTKEYS · WHILE THE GAME HAS
   THE FOCUS`, each with its combination; off, one line under KEYS: `Global hotkeys are off; Settings can switch them

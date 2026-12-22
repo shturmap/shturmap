@@ -161,11 +161,11 @@ public sealed partial class MainWindow
         return true;
     }
 
-    // The map's buttons, foot and Quest details stand under the pictures out of sight, and out of the screen reader's and
+    // The map's buttons and foot stand under the pictures out of sight, and out of the screen reader's and
     // the layout check's reach: transparent while the pictures cover them (they take no part in any motion).
     private void HideUnderPictures(bool hidden)
     {
-        foreach (var part in new UIElement[] { MapControls, MapFoot, QuestDetailsButton })
+        foreach (var part in new UIElement[] { MapControls, MapFoot })
         {
             part.Opacity = hidden ? 0 : 1;
             part.IsHitTestVisible = !hidden;

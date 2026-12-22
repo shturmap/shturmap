@@ -55,7 +55,7 @@ public sealed partial class MainWindow
             Mark: quest is not null && !_questsChosen && !_deskChosen,
             Tick: raid && _raidNext is not null,
             Pictures: _pictures is not null || PicturesPlaceNow is not null && _shortcutPictures.Any,
-            Details: raid ? PaneOpen || _raidPane.Offered : !_deskChosen && (PaneOpen || QuestToOpen(s) is not null),
+            Details: raid ? PaneOpen || _raidPane.Offered : !_deskChosen,
             Zoom: MapShows);
     }
 

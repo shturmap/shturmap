@@ -355,13 +355,30 @@ public sealed partial class DeskCellView : Grid
             var image = new Image { Source = bitmap, Stretch = Stretch.Uniform, Width = w, Height = h };
             Canvas.SetLeft(image, 1);
             Canvas.SetTop(image, 1);
+            // In a grid's cell an image drawn without its name's strip leaves room at its sides: the image's own ground and frame
+            // go on over the cell there, as the game draws the item's (UI QA pass, 2026-12-22: a graphics card turned a quarter
+            // stood between two grey strips), and its own frame isn't drawn inside.
+            var ground = place is { Cut: > 0 } && !slot ? GroundOf(path) : null;
+            if (ground is var (fill, line))
+            {
+                var under = new Rectangle { Width = w, Height = h, Fill = new SolidColorBrush(fill), Stroke = new SolidColorBrush(line), StrokeThickness = 1 };
+                Canvas.SetLeft(under, 1);
+                Canvas.SetTop(under, 1);
+                canvas.Children.Add(under);
+            }
             if (place is not null)
             {
                 (image.Width, image.Height) = (place.Width, place.Height);
                 Canvas.SetLeft(image, 1 + place.Left);
                 Canvas.SetTop(image, 1 + place.Top);
                 if (place.Cut > 0)
-                    image.Clip = new RectangleGeometry { Rect = new Rect(0, place.Cut, place.Width, Math.Max(0, place.Height - place.Cut)) };
+                {
+                    var frame = ground is null ? 0 : place.FramePixel;
+                    image.Clip = new RectangleGeometry
+                    {
+                        Rect = new Rect(frame, place.Cut, Math.Max(0, place.Width - 2 * frame), Math.Max(0, place.Height - place.Cut - frame)),
+                    };
+                }
                 if (place.Turned)
                 {
                     image.RenderTransformOrigin = new Point(0.5, 0.5);
@@ -375,6 +392,23 @@ public sealed partial class DeskCellView : Grid
             Shturmap.Session.AppLog.Debug("Desk cell art failed: " + e.Message);
         }
     }
+
+    // A grid image's ground and its frame's colour, by file: the middle colour down its two sides under the name, inside the
+    // frame, where the game leaves its ground bare; null where the file can't be read.
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, (Windows.UI.Color Ground, Windows.UI.Color Frame)?> Grounds = new();
+
+    private static (Windows.UI.Color Ground, Windows.UI.Color Frame)? GroundOf(string path) => Grounds.GetOrAdd(path, static file =>
+    {
+        using var image = SkiaSharp.SKBitmap.Decode(file);
+        if (image is null || image.Width < 8 || image.Height <= DeskCells.NameRows + 4)
+            return null;
+        var sides = Enumerable.Range(DeskCells.NameRows, image.Height - DeskCells.NameRows - 2)
+            .SelectMany(y => new[] { image.GetPixel(2, y), image.GetPixel(image.Width - 3, y) }).ToList();
+        byte Middle(Func<SkiaSharp.SKColor, byte> channel) => sides.Select(channel).Order().ElementAt(sides.Count / 2);
+        var line = image.GetPixel(0, image.Height - 1);
+        return (Windows.UI.Color.FromArgb(Middle(c => c.Alpha), Middle(c => c.Red), Middle(c => c.Green), Middle(c => c.Blue)),
+            Windows.UI.Color.FromArgb(line.Alpha, line.Red, line.Green, line.Blue));
+    });
 
     // A PNG's size from its header; null for any other file.
     private static (int Width, int Height)? PngSize(string path)

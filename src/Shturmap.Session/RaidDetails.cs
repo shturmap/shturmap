@@ -10,20 +10,20 @@ namespace Shturmap.Session;
 public sealed record RaidCandidate(string QuestId, string ObjectiveId, double Distance, int QuestOrder, int ObjectiveOrder);
 
 /// <summary>What of the raid decides whether its pane stands open, and on which quest (§8, *Opening and closing*).</summary>
-/// <param name="Running">The raid runs and isn't a Scav's; while one loads, and for a Scav, there is no pane.</param>
+/// <param name="Running">A raid loads or runs and isn't a Scav's: for a Scav there is no pane.</param>
+/// <param name="Open">Whether the player has the pane open (<see cref="QuestPaneState"/>).</param>
 /// <param name="Located">Whether there is a position on the raid's map.</param>
-/// <param name="HasPlace">Whether an active quest has an open place on the raid's map.</param>
 /// <param name="MarkedHere">The first marked quest, in marking order, with something left to do on the raid's map.</param>
 /// <param name="Marked">The first marked quest, whether or not it has.</param>
-public sealed record RaidPaneFacts(bool Running, bool Located, bool HasPlace, string? MarkedHere, string? Marked);
+public sealed record RaidPaneFacts(bool Running, bool Open, bool Located, string? MarkedHere, string? Marked);
 
 /// <summary>The raid's pane as it stands (§8).</summary>
 /// <param name="Up">Whether it is open.</param>
-/// <param name="Quest">The quest it shows, or would once opened; null where it says only that it waits for a position.</param>
+/// <param name="Quest">The quest it shows, or would once opened; null where there is none to show.</param>
 /// <param name="Held">Whether it stays on that quest; else it follows NEXT.</param>
 /// <param name="Follows">The quest its <c>Next</c> tab leads to, or null.</param>
 /// <param name="Waiting">Whether the raid has no position yet.</param>
-/// <param name="Offered">Whether Quest details stands at the map's top right.</param>
+/// <param name="Offered">Whether the closed pane's strip stands there to open it.</param>
 public sealed record RaidPaneView(bool Up, string? Quest, bool Held, string? Follows, bool Waiting, bool Offered);
 
 /// <summary>What stands in place of the distance of an objective without a place on the raid's map (§8, §11).</summary>
@@ -101,10 +101,6 @@ public sealed class RaidDetails
     /// <summary>The quest the player clicked, which the pane holds; null while it follows NEXT.</summary>
     public string? Held { get; private set; }
 
-    /// <summary>Closed by ×: it stays closed through every later event of this raid, until the player shows a quest or
-    /// opens it again.</summary>
-    public bool Closed { get; private set; }
-
     /// <summary>The objective decided last, or null.</summary>
     public (string Quest, string Objective)? Next => _next;
 
@@ -126,44 +122,25 @@ public sealed class RaidDetails
         return _next;
     }
 
-    /// <summary>The pane as it stands now. Following with a position and nothing left to go to it is closed and opens by
-    /// itself when a place appears; before the first position it shows the first marked quest with something to do here,
-    /// else no quest.</summary>
+    /// <summary>The pane as it stands now, open or closed as the player has it. Following, from the loading to the first
+    /// position it shows the first marked quest, one with something to do here before the others; with a position NEXT's, and
+    /// with nothing left to go to the first marked one. Without either there is no quest.</summary>
     public RaidPaneView View(RaidPaneFacts raid)
     {
         if (!raid.Running)
             return new RaidPaneView(false, null, false, null, !raid.Located, false);
-        var follows = raid.Located ? _next?.Quest : raid.HasPlace ? raid.MarkedHere : null;
-        if (Held is null && (raid.Located ? follows is null : !raid.HasPlace))
-            return new RaidPaneView(false, null, false, null, !raid.Located, raid.Marked is not null);
-        return new RaidPaneView(!Closed, Held ?? follows, Held is not null, follows, !raid.Located, Closed);
+        var follows = raid.Located ? _next?.Quest : raid.MarkedHere ?? raid.Marked;
+        return new RaidPaneView(raid.Open, Held ?? follows ?? raid.Marked, Held is not null, follows, !raid.Located, !raid.Open);
     }
 
     /// <summary>A quest clicked, or something of the quest shown opened: the pane shows it and stays on it.</summary>
-    public void Show(string questId)
-    {
-        Held = questId;
-        Closed = false;
-    }
+    public void Show(string questId) => Held = questId;
 
     /// <summary>The <c>Next</c> tab: the pane follows NEXT again.</summary>
     public void Follow()
     {
         Held = null;
         _kept = null;
-        Closed = false;
-    }
-
-    /// <summary>×: closed for this raid; what it held is kept.</summary>
-    public void Close() => Closed = true;
-
-    /// <summary>Quest details on the map: as it was, following or held; where there was nothing left to go to, the first
-    /// marked quest.</summary>
-    public void Open(RaidPaneFacts raid)
-    {
-        if (!Closed && View(raid) is { Up: false } && raid.Marked is { } marked)
-            Show(marked);
-        Closed = false;
     }
 
     private (string Quest, object Details)? _kept;
@@ -184,7 +161,7 @@ public sealed class RaidDetails
         return quest == Held && _kept is { } kept && kept.Quest == quest ? kept.Details as T : null;
     }
 
-    /// <summary>A transit without a raid's end: what is held and a closing are kept; NEXT is chosen afresh on the new map.</summary>
+    /// <summary>A transit without a raid's end: what is held is kept; NEXT is chosen afresh on the new map.</summary>
     public void Transit() => _next = null;
 
     /// <summary>A raid's end or a cancelled loading: the next raid starts afresh, following.</summary>

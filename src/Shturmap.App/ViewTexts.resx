@@ -1116,10 +1116,6 @@
     <value>Its needs and gates are in the answer list.</value>
     <comment>Quest view, the chosen quest's details, under NEEDS, while the quest stands as a row in the answer in the list: what it needs is said there, once.</comment>
   </data>
-  <data name="RaidDetailsOpen" xml:space="preserve">
-    <value>‹ Quest details</value>
-    <comment>The button at the map's top right that opens the quest details pane again after it was closed, out of a raid and in one.</comment>
-  </data>
   <data name="RaidDetailsOpenObjectives" xml:space="preserve">
     <value>Open objectives</value>
     <comment>Quest view in a raid, the heading over the shown quest's objectives not done yet (shown in capitals).</comment>
@@ -1178,7 +1174,15 @@
   </data>
   <data name="PaneName" xml:space="preserve">
     <value>Quest details</value>
-    <comment>Quest details pane, for a screen reader: the name of the pane as a landmark.</comment>
+    <comment>Quest details pane: over its content where it has no tabs, and on the narrow strip at the window's right edge that opens it again after it was closed (in capitals, there set upright); for a screen reader, the name of the pane as a landmark.</comment>
+  </data>
+  <data name="PaneEmptyHead" xml:space="preserve">
+    <value>Choose a quest</value>
+    <comment>Quest details pane while no quest is shown, as when Shturmap starts: the heading over PaneEmptyWords.</comment>
+  </data>
+  <data name="PaneEmptyWords" xml:space="preserve">
+    <value>Click a quest in the list to see where to go, what to bring and what the place looks like.</value>
+    <comment>Quest details pane while no quest is shown, under PaneEmptyHead: what the pane is for, for someone new to Shturmap. The list: the quests at the window's left.</comment>
   </data>
   <data name="PaneTabsName" xml:space="preserve">
     <value>Quests to show here</value>

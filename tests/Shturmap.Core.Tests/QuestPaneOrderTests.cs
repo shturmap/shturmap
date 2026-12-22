@@ -17,7 +17,7 @@ public class QuestPaneOrderTests
         var pane = XDocument.Load(Path.Combine(RepositoryRoot(), "src", "Shturmap.App", "Controls", "QuestDetailsPane.xaml"));
         var body = pane.Descendants().Single(e => (string?)e.Attribute(X + "Name") == "Body");
         var sections = body.Elements().Select(e => (string?)e.Attribute(X + "Name")).OfType<string>().ToList();
-        Assert.Equal(["BringSection", "BriefHost", "KeepSection", "ObjectivesSection", "NoGear", "NeedsSection", "UnlocksSection",
+        Assert.Equal(["BringSection", "BriefHost", "KeepSection", "StartSection", "ObjectivesSection", "NoGear", "NeedsSection", "UnlocksSection",
             "NotesSection", "LinksRow", "MoreSection"], sections);
         // Nothing but the head stands over it.
         Assert.Equal("BringSection", (string?)body.Elements().ElementAt(1).Attribute(X + "Name"));

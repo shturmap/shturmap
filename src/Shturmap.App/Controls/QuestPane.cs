@@ -92,6 +92,7 @@ public sealed class QuestPane : Grid
     private readonly TextBlock _eyebrow;
     private readonly WrapRow _steps;
     private readonly Button _back;
+    private readonly StackPanel _empty;
     private readonly ToolTip _closeTip = new();
 
     public QuestPane()
@@ -183,6 +184,13 @@ public sealed class QuestPane : Grid
         SetRow(_steps, 2);
         Children.Add(_steps);
 
+        // With nothing to show: a heading and what the pane is for (§15, *Nothing to show*).
+        _empty = new StackPanel { Padding = new Thickness(14, 18, 14, 0), Spacing = 6, MaxWidth = 440, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
+        _empty.Children.Add(new TextBlock { Text = ViewTexts.PaneEmptyHead, Style = (Style)Application.Current.Resources["TitleText"], TextWrapping = TextWrapping.Wrap });
+        _empty.Children.Add(new TextBlock { Text = ViewTexts.PaneEmptyWords, Style = (Style)Application.Current.Resources["NoteText"], TextWrapping = TextWrapping.Wrap });
+        SetRow(_empty, 3);
+        Children.Add(_empty);
+
         Host = new Grid();
         SetRow(Host, 3);
         Children.Add(Host);
@@ -196,6 +204,9 @@ public sealed class QuestPane : Grid
     /// <summary>×'s tooltip, ending with the global hotkeys' combination while they are on (docs/QUESTVIEW.md §17): it has
     /// no room for a hint under it.</summary>
     public void SayCloseTip(string? hint) => _closeTip.Content = hint is null ? ViewTexts.PaneClose : ViewTexts.PaneClose + "\n" + hint;
+
+    /// <summary>Whether the pane says what it is for, having nothing to show.</summary>
+    public void ShowEmpty(bool empty) => _empty.Visibility = empty ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Where the details (or a step's) stand.</summary>
     public Grid Host { get; }

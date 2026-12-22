@@ -87,7 +87,7 @@ public class RaidDetailsTests
         Assert.Equal(("q-b", "o3"), details.Decide([At("q-a", "o1", 90), At("q-b", "o3", 80)], None));
     }
 
-    private static readonly RaidPaneFacts Running = new(Running: true, Located: true, HasPlace: true, MarkedHere: null, Marked: null);
+    private static readonly RaidPaneFacts Running = new(Running: true, Open: true, Located: true, MarkedHere: null, Marked: null);
 
     [Fact]
     public void Every_raid_starts_following_what_is_next()
@@ -123,69 +123,62 @@ public class RaidDetailsTests
         var details = new RaidDetails();
         details.Show("q-a");
         details.Decide([], None);
-        Assert.Equal(new RaidPaneView(true, "q-a", true, null, false, false), details.View(Running with { HasPlace = false }));
+        Assert.Equal(new RaidPaneView(true, "q-a", true, null, false, false), details.View(Running));
     }
 
     [Fact]
-    public void Closed_it_stays_closed_through_every_event_until_the_player_shows_a_quest_or_opens_it()
+    public void Closed_what_it_followed_or_held_is_there_again_once_opened()
     {
         var details = new RaidDetails();
+        var closed = Running with { Open = false };
         details.Decide([At("q-a", "o1", 100)], None);
-        details.Close();
-        Assert.Equal(new RaidPaneView(false, "q-a", false, "q-a", false, true), details.View(Running));
-        details.Decide([At("q-b", "o2", 5)], Marked("q-b"));
+        Assert.Equal(new RaidPaneView(false, "q-a", false, "q-a", false, true), details.View(closed));
         details.Transit();
         details.Decide([At("q-c", "o3", 5)], None);
-        Assert.False(details.View(Running).Up);
-        details.Open(Running);
+        Assert.False(details.View(closed).Up);
         Assert.Equal((true, "q-c", false), (details.View(Running).Up, details.View(Running).Quest, details.View(Running).Held));
-
-        // What was held comes back held.
         details.Show("q-b");
-        details.Close();
-        details.Open(Running);
+        Assert.False(details.View(closed).Up);
         Assert.Equal((true, "q-b", true), (details.View(Running).Up, details.View(Running).Quest, details.View(Running).Held));
-        details.Close();
-        details.Show("q-a");
-        Assert.True(details.View(Running).Up);
     }
 
     [Fact]
-    public void Following_with_nothing_left_it_closes_and_comes_back_by_itself()
+    public void Following_with_nothing_left_it_stays_open_on_the_first_marked_quest_or_empty()
     {
         var details = new RaidDetails();
         details.Decide([], None);
-        var over = Running with { HasPlace = false };
-        Assert.Equal(new RaidPaneView(false, null, false, null, false, false), details.View(over));
-        // With a marked quest the button stands there and shows that one.
-        Assert.True(details.View(over with { Marked = "q-m" }).Offered);
+        Assert.Equal(new RaidPaneView(true, "q-m", false, null, false, false), details.View(Running with { Marked = "q-m" }));
+        Assert.Equal(new RaidPaneView(true, null, false, null, false, false), details.View(Running));
+        // A place appears: it follows again.
         details.Decide([At("q-a", "o1", 40)], None);
-        Assert.True(details.View(Running).Up);
-        details.Decide([], None);
-        details.Open(over with { Marked = "q-m" });
-        Assert.Equal((true, "q-m", true), (details.View(over).Up, details.View(over).Quest, details.View(over).Held));
+        Assert.Equal(("q-a", "q-a"), (details.View(Running with { Marked = "q-m" }).Quest, details.View(Running).Follows));
     }
 
     [Fact]
-    public void While_a_raid_loads_and_for_a_scav_there_is_no_pane()
+    public void For_a_scav_there_is_no_pane_and_no_strip()
     {
         var details = new RaidDetails();
         details.Decide([At("q-a", "o1", 100)], None);
         details.Show("q-a");
-        var view = details.View(Running with { Running = false, Marked = "q-m" });
-        Assert.False(view.Up);
-        Assert.False(view.Offered);
-        // What was held is there again with the next map.
+        foreach (var open in new[] { true, false })
+        {
+            var view = details.View(Running with { Running = false, Open = open, Marked = "q-m" });
+            Assert.False(view.Up);
+            Assert.False(view.Offered);
+        }
+        // The side turned out to be the PMC's: what was held is there again.
         Assert.Equal("q-a", details.View(Running).Quest);
     }
 
     [Fact]
-    public void Before_a_position_the_first_marked_quest_with_work_here_shows_without_being_held()
+    public void From_the_loading_to_a_position_the_first_marked_quest_shows_without_being_held()
     {
         var details = new RaidDetails();
         details.Decide([], Marked("q-m"));
         var before = Running with { Located = false, MarkedHere = "q-m", Marked = "q-elsewhere" };
         Assert.Equal(new RaidPaneView(true, "q-m", false, "q-m", true, false), details.View(before));
+        // None of the marked has work on this map: the first marked.
+        Assert.Equal("q-elsewhere", details.View(before with { MarkedHere = null }).Quest);
         // The first position hands over to NEXT.
         details.Decide([At("q-n", "o1", 10), At("q-m", "o2", 90)], Marked("q-m", "q-n"));
         Assert.Equal(("q-n", false), (details.View(Running).Quest, details.View(Running).Held));
@@ -196,8 +189,6 @@ public class RaidDetailsTests
     {
         var details = new RaidDetails();
         Assert.Equal(new RaidPaneView(true, null, false, null, true, false), details.View(Running with { Located = false }));
-        // On a map where no active quest has an open place it doesn't open.
-        Assert.False(details.View(Running with { Located = false, HasPlace = false }).Up);
         // A click holds at once.
         details.Show("q-a");
         Assert.Equal(new RaidPaneView(true, "q-a", true, null, true, false), details.View(Running with { Located = false }));
@@ -213,7 +204,7 @@ public class RaidDetailsTests
         Assert.Equal("q-a", details.Held);
         Assert.Null(details.Next);
         details.End();
-        Assert.False(details.Closed);
+        Assert.Null(details.Held);
     }
 
     [Fact]

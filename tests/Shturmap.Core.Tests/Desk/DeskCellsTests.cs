@@ -214,7 +214,10 @@ public class DeskCellsTests
             Assert.Equal(w, left + right, 6);
             var name = DeskCells.NameRows * art.Width / pixelWidth;
             if (cut)
+            {
                 Assert.Equal(name, art.Cut, 6);
+                Assert.Equal(art.Width / pixelWidth, art.FramePixel, 6);
+            }
             else
                 Assert.True(name <= band + 0.01, $"the name's {name:0.0} under a band of {band}");
             if (cut && !turned)

@@ -353,7 +353,7 @@ public static class DeskCards
     /// <summary>
     /// The end of a copy's notice (owner, 2026-10-27, from the decision page: D2 C, the item's own age in the copy notice):
     /// how old the copied price is, from tarkov.dev's scan of that item as the card counts it (<see cref="ScannedAt"/>),
-    /// "price 2 min old", in hours from two on; amber past <see cref="CopiedStale"/>. Null while the prices haven't loaded.
+    /// "price 2 min old", in hours from two on, in days from two on; amber past <see cref="CopiedStale"/>. Null while the prices haven't loaded.
     /// </summary>
     public static (string Text, bool Amber)? CopiedAge(DeskCell cell, DeskCardContext context)
     {
@@ -361,17 +361,25 @@ public static class DeskCards
             return null;
         var age = context.Now - at;
         var minutes = (int)Math.Max(0, Math.Floor(age.TotalMinutes));
-        return (minutes < 120 ? RuleTexts.DeskCopiedAge(minutes: minutes) : RuleTexts.DeskCopiedAgeHours(hours: minutes / 60), age > CopiedStale);
+        return (minutes < 120 ? RuleTexts.DeskCopiedAge(minutes: minutes)
+            : minutes < InDaysFrom ? RuleTexts.DeskCopiedAgeHours(hours: minutes / 60)
+            : RuleTexts.DeskCopiedAgeDays(days: minutes / 1440), age > CopiedStale);
     }
 
-    /// <summary>"Prices 4 min old · tarkov.dev", in hours from two on, counted from tarkov.dev's scan; null while the prices
+    /// <summary>A price's age is said in days from this many minutes on, 48 hours (UI QA pass, 2026-12-22: "Price 9222 h
+    /// old").</summary>
+    public const int InDaysFrom = 48 * 60;
+
+    /// <summary>"Price 4 min old · tarkov.dev", in hours from two on, in days from two on, counted from tarkov.dev's scan; null while the prices
     /// haven't loaded.</summary>
     public static string? Age(DateTimeOffset? pricesAt, DateTimeOffset now)
     {
         if (pricesAt is not { } at)
             return null;
         var minutes = (int)Math.Max(0, Math.Floor((now - at).TotalMinutes));
-        return minutes < 120 ? RuleTexts.DeskCardAge(minutes: minutes) : RuleTexts.DeskCardAgeHours(hours: minutes / 60);
+        return minutes < 120 ? RuleTexts.DeskCardAge(minutes: minutes)
+            : minutes < InDaysFrom ? RuleTexts.DeskCardAgeHours(hours: minutes / 60)
+            : RuleTexts.DeskCardAgeDays(days: minutes / 1440);
     }
 
     /// <summary>A loadout slot's name as the card heads its item ("HEADWEAR"), or a middle region's own container's; null for

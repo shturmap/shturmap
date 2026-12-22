@@ -342,7 +342,7 @@ snapshot %TEMP%\shturmap-qa\quest-view\raid
 # The raid (§8): before the first position the pane waits for it (raid-waiting); at a position it follows NEXT (raid-next);
 # Shootout Picnic clicked: held (raid-held); Chemical - Part 4 clicked, its first picture clicked: its pictures over the
 # map (raid-picture-large), offline (raid-pictures-offline) and loading (raid-pictures-loading), its done objectives
-# unfolded after a tick (raid-done); ×: the map whole and Quest details on it (raid-closed); opened again, following,
+# unfolded after a tick (raid-done); ×: the map whole and the strip at its right (raid-closed); opened again, following,
 # and Shootout Picnic held once more (raid-opened).
 start
 wait 2
