@@ -245,8 +245,8 @@ public sealed partial class MainWindow
     {
         KeyHint.Tip(QuestPictures.BackButton, null, HintOf(HotkeyAction.Pictures));
         KeyHint.Tip(PlanPictures.BackButton, null, HintOf(HotkeyAction.Pictures));
-        KeyHint.Tip(PlanStrip, null, HintOf(HotkeyAction.Details));
-        KeyHint.Tip(QuestStrip, null, HintOf(HotkeyAction.Details));
+        KeyHint.Tip(PlanPaneStrip, null, HintOf(HotkeyAction.Details));
+        KeyHint.Tip(QuestPaneStrip, null, HintOf(HotkeyAction.Details));
         PlanQuestPane.SayCloseTip(HintOf(HotkeyAction.Details));
         QuestsQuestPane.SayCloseTip(HintOf(HotkeyAction.Details));
         MarkButton.Hint = HintOf(HotkeyAction.Pin);

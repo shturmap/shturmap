@@ -251,7 +251,7 @@ public sealed class QuestRunWikiLeftOutTests
     public void A_review_names_the_objectives_whose_place_a_picture_shows()
     {
         var file = JsonNode.Parse(Json())!.AsObject();
-        file["quests"] = new JsonArray(new JsonObject { ["id"] = Quest, ["name"] = "Test errand", ["objectives"] = new JsonArray(new JsonObject { ["id"] = Find, ["type"] = "visit" }) });
+        file["quests"] = new JsonArray(new JsonObject { ["id"] = Quest, ["name"] = "Test errand", ["story"] = true, ["objectives"] = new JsonArray(new JsonObject { ["id"] = Find, ["type"] = "visit" }) });
         var pages = new Dictionary<long, (long, List<WikiSection>)> { [701] = (801, Sections()) };
         string Apply(string line) => QuestRunWikiRead.Apply(file.ToJsonString(), [line], pages).Json;
         var read = QuestRunWikiRead.Of(Apply($$"""{"page":701,"section":"First spawn","file":"File:Spawn 1.png","objectives":["{{Find}}"]}"""));

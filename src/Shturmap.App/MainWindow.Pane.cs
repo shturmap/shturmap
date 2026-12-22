@@ -148,7 +148,7 @@ public sealed partial class MainWindow
             ShowPanes(s);
         CheckPictures("close");
         if (focusInside)
-            (_questsChosen ? QuestStrip : PlanStrip).Focus(focusAs);
+            (_questsChosen ? QuestPaneStrip : PlanPaneStrip).Focus(focusAs);
     }
 
     // What the focus moves on with: a ring shows only where one stood; after a click none does.
@@ -411,7 +411,7 @@ public sealed partial class MainWindow
             FloorList.Margin = lie == Orientation.Horizontal ? new Thickness(0, 0, 4, 0) : new Thickness(0, 0, 0, 12);
             PlaceInsideGrid();
         }
-        ShowStrip(PlanStrip, _planStripHere, PlanQuestPane, stacked);
+        ShowStrip(PlanPaneStrip, _planStripHere, PlanQuestPane, stacked);
         if (!PlanPaneShown)
             return;
         var reveal = PlanQuestPane.Reveal;

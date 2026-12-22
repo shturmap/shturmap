@@ -1839,7 +1839,7 @@
             <!-- The splitter and the shown quest's pane (§15): side by side at the right; under the middle below 1100 DIP,
                  without the splitter; across the middle and its own room, widened, for a quest with no quest links. Closed,
                  the strip in its place. -->
-            <controls:PaneStrip x:Name="QuestStrip" Grid.Column="1" Click="OnStripClick" Visibility="Collapsed" />
+            <controls:PaneStrip x:Name="QuestPaneStrip" Grid.Column="1" Click="OnStripClick" Visibility="Collapsed" />
             <Grid x:Name="QuestDetailsFrame" Grid.Column="1">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -2172,7 +2172,7 @@
         <!-- The quest shown in Plan (docs/QUESTVIEW.md §15): the splitter and the pane at the map's right, the map narrowing to
              make room; under the map below 1100 DIP (MainWindow.Pane). Closed, the strip it slides out from and into stands
              in its place. -->
-        <controls:PaneStrip x:Name="PlanStrip" Grid.Column="1" Click="OnStripClick" Visibility="Collapsed" />
+        <controls:PaneStrip x:Name="PlanPaneStrip" Grid.Column="1" Click="OnStripClick" Visibility="Collapsed" />
         <Grid x:Name="PlanPaneFrame" Grid.Column="1" Visibility="Collapsed">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />

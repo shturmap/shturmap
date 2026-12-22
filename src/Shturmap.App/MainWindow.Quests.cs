@@ -498,7 +498,7 @@ public sealed partial class MainWindow
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
         var reveal = QuestsQuestPane.Reveal;
         var up = QuestsQuestPane.IsOpen || reveal > 0;
-        ShowStrip(QuestStrip, _questsChosen && _snapshot?.Data is not null, QuestsQuestPane, stacked);
+        ShowStrip(QuestPaneStrip, _questsChosen && _snapshot?.Data is not null, QuestsQuestPane, stacked);
         if (_paneState.Open)
             _questSlot.Widened = _questMiddle == Session.QuestMiddle.Widened;
         var widened = up && _questSlot.Widened;
