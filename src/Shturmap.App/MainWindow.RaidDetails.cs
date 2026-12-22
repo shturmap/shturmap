@@ -114,6 +114,7 @@ public sealed partial class MainWindow
         if ((phase == RaidPhase.Menu) != (_raidDetailsPhase == RaidPhase.Menu))
         {
             _raidDetails.End();
+            _nearestTick.End();
             _paneSteps.Clear();
         }
         // A transit without a raid's end: NEXT is chosen afresh on the new map (§8).

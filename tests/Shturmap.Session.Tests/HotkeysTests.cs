@@ -13,7 +13,8 @@ public class HotkeysTests
     public void The_defaults_are_the_owners_and_zoom_is_on_page_up_and_page_down()
     {
         Assert.Equal(
-            ["LeftControl+LeftAlt+K", "LeftControl+LeftAlt+J", "LeftControl+LeftAlt+P", "LeftControl+LeftAlt+O", "LeftControl+LeftAlt+D",
+            ["LeftControl+LeftAlt+K", "LeftControl+LeftAlt+J", "LeftControl+LeftAlt+P", "LeftControl+LeftAlt+T", "LeftControl+LeftAlt+O",
+             "LeftControl+LeftAlt+D",
              "LeftControl+LeftAlt+PageUp", "LeftControl+LeftAlt+PageDown"],
             Hotkeys.Actions.Select(a => Hotkeys.Default(a).Format()));
         Assert.Equal(Hotkeys.Actions.Count, Hotkeys.Actions.Select(Hotkeys.Default).Distinct().Count());
@@ -62,6 +63,23 @@ public class HotkeysTests
         Assert.Equal("LeftControl+LeftAlt+F1", map[HotkeyAction.Previous].Format());
         Assert.Equal(Hotkeys.Default(HotkeyAction.Next), map[HotkeyAction.Next]);
         Assert.Equal(Hotkeys.Default(HotkeyAction.Pin), map[HotkeyAction.Pin]);
+    }
+
+    [Fact]
+    public void A_players_own_combination_outlives_a_new_actions_default()
+    {
+        // Details was put on Ctrl+Alt+T before the nearest objective's tick came with it.
+        var map = Hotkeys.Load(k => k == "hotkeys.details" ? "LeftControl+LeftAlt+T" : null);
+        Assert.Equal("LeftControl+LeftAlt+T", map[HotkeyAction.Details].Format());
+        Assert.Equal("LeftControl+LeftAlt+LeftShift+T", map[HotkeyAction.Tick].Format());
+        Assert.Equal(Hotkeys.Actions.Count, map.Values.Distinct().Count());
+    }
+
+    [Fact]
+    public void The_nearest_objectives_tick_is_no_combination_of_the_games()
+    {
+        // The game's own T with other modifiers, or in a chord, is no clash: Windows takes the whole combination.
+        Assert.Empty(Hotkeys.Clashes(Hotkeys.Default(HotkeyAction.Tick), new[] { "T", "T+LeftAlt", "T+LeftShift", "T+LeftControl", "T+B" }.Select(k => new GameKey(k)).ToList()));
     }
 
     [Fact]

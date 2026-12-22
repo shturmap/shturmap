@@ -113,8 +113,8 @@ It never:
 - reads or writes the game's memory, or loads anything into the game;
 - opens the game's process from its own code (its installer is the one exception, said below);
 - sends keystrokes or mouse input, or watches your keyboard (no keyboard hook). Its shortcuts work only in its own window,
-  unless you switch on global hotkeys in settings (off unless you do): then it asks Windows for those seven key
-  combinations alone (RegisterHotKey), which change only Shturmap's own view;
+  unless you switch on global hotkeys in settings (off unless you do): then it asks Windows for those eight key
+  combinations alone (RegisterHotKey), which change only what Shturmap itself shows and keeps;
 - captures the screen or draws over the game (the pictures it looks at are screenshots you took yourself);
 - changes game files or settings, or reads the launcher's login data or the game's backend log;
 - changes or deletes anything outside its own folders, with one exception you turn on yourself: **Delete

@@ -1396,6 +1396,18 @@
     <value>Mark or unmark</value>
     <comment>A global hotkey's action: marks the shown quest for the raid, or takes its mark off.</comment>
   </data>
+  <data name="HotkeyTick" xml:space="preserve">
+    <value>Tick the nearest objective</value>
+    <comment>Settings and help, global hotkeys: the action that ticks the objective NEXT names as done, in a raid.</comment>
+  </data>
+  <data name="NoticeTicked" xml:space="preserve">
+    <value>Ticked: {objective} · {quest}. {combination} again undoes it.</value>
+    <comment>Notice in a raid after the shortcut ticked the nearest objective as done; read in a second, short. {objective}: the objective in a few words, Mark the fuel tank. {quest}: its quest. {combination}: the shortcut, Ctrl+Alt+T.</comment>
+  </data>
+  <data name="NoticeTickUndone" xml:space="preserve">
+    <value>Open again: {objective} · {quest}.</value>
+    <comment>Notice in a raid after the same shortcut took that tick off again. {objective}: the objective in a few words. {quest}: its quest.</comment>
+  </data>
   <data name="HotkeyPictures" xml:space="preserve">
     <value>Pictures</value>
     <comment>A global hotkey's action: opens the shown quest's pictures, or closes them.</comment>

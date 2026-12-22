@@ -1,9 +1,9 @@
 # QA replay: the optional global hotkeys
 
 The optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): off unless `Shortcuts that work
-while the game has the focus` is ticked in Settings' GLOBAL HOTKEYS; on, Shturmap asks Windows for seven combinations
+while the game has the focus` is ticked in Settings' GLOBAL HOTKEYS; on, Shturmap asks Windows for eight combinations
 with `RegisterHotKey` (`src/Shturmap.App/GlobalHotkeys.cs`, the one file allowed to), each changing only its own view:
-previous and next quest in the raid's rail (Ctrl+Alt+K, J), mark or unmark (P), pictures (O), details (D), zoom in and out
+previous and next quest in the raid's rail (Ctrl+Alt+K, J), mark or unmark (P), tick the nearest objective (T), pictures (O), details (D), zoom in and out
 (Page Up, Page Down). Each row has its combination's box, `Reset` and its state (`OFF`, `REGISTERED`, `WINDOWS REFUSED
 IT`); under it, where they apply: `Already used for {action}.`, the refusal's line, the clash with the game's
 `Control.ini`, and the character the combination types on the keyboard layout. The combinations stand under their
@@ -15,7 +15,7 @@ code; a refused one does nothing, as it never arrives. Real registration, a pres
 combination another program holds and the exit giving them back are checked by hand on the PC, not in a replay. The quests are tarkov.dev's, named by their ids; their states
 are made up through the fake game's log. The raid is played with the corrections file's real briefs and the wiki's
 pictures, then with made-up ones drawn by the app (`wiki demo`). The game's bindings in `settings-warnings` are made up
-(`hotkey game`). The rules are held by `HotkeysTests` (defaults, combinations, duplicates, the clash, a made-up layout,
+(`hotkey game`). The rules are held by `NearestTickTests` (tick, undo, too late, gone in between), `HotkeysTests` (defaults, combinations, duplicates, the clash, a made-up layout,
 diagnostics), `GameSettingsTests` and `SafetyTests`.
 
 ## Run it
@@ -27,7 +27,7 @@ data folder (docs/QA.md, "Replay scripts"). Settings' stills are each folder's `
 
 Every still: no layout file reports a problem, a sideways scroller included; no WARN or ERROR in the app log.
 
-- `settings-off`: GLOBAL HOTKEYS before Close-up: the tick unticked, the note, seven rows each `OFF`; no hint anywhere.
+- `settings-off`: GLOBAL HOTKEYS before Close-up: the tick unticked, the note, eight rows each `OFF`; no hint anywhere.
 - `settings-on`: ticked; every row `REGISTERED`; in the window, the map's + and − with Ctrl+Alt+PageUp and PageDown under
   them.
 - `settings-refused`: Zoom out `WINDOWS REFUSED IT` in Amber, `Another program uses this combination. …` under it; in the
@@ -43,6 +43,8 @@ Every still: no layout file reports a problem, a sideways scroller included; no 
 - `raid-hints`: the raid's pane following NEXT: `Ctrl+Alt+K / Ctrl+Alt+J` at the end of the line under its tabs.
 - `raid-next`: the tab after Next shown, `STAYS ON THIS QUEST`; with nothing marked only Next is there and nothing changes.
 - `raid-pictures`: the shown quest's pictures over the map's room.
+- `raid-ticked`: NEXT's objective ticked: the notice `Ticked: … Ctrl+Alt+T again undoes it.`, NEXT names another one.
+- `raid-unticked`: `Open again: …`; NEXT names the first one again.
 - `raid-closed`: the details closed; `Quest details` on the map with Ctrl+Alt+D under it.
 - `demo-raid-hints`, `demo-raid-previous`, `demo-raid-pictures`: the same with made-up briefs and pictures; Previous
   shows the tab before the shown one, round from Next to the last.

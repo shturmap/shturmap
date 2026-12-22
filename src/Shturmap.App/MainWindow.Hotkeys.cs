@@ -54,6 +54,7 @@ public sealed partial class MainWindow
         HotkeyAction.Previous => ViewTexts.HotkeyPrevious,
         HotkeyAction.Next => ViewTexts.HotkeyNext,
         HotkeyAction.Pin => ViewTexts.HotkeyPin,
+        HotkeyAction.Tick => ViewTexts.HotkeyTick,
         HotkeyAction.Pictures => ViewTexts.HotkeyPictures,
         HotkeyAction.Details => ViewTexts.HotkeyDetails,
         HotkeyAction.ZoomIn => ViewTexts.HotkeyZoomIn,
@@ -168,6 +169,9 @@ public sealed partial class MainWindow
                 if ((_questsChosen || _deskChosen ? null : PaneQuest) is { } shown)
                     _ = _session.TogglePickAsync(shown, "hotkey");
                 break;
+            case HotkeyAction.Tick:
+                _ = TickNearestAsync();
+                break;
             case HotkeyAction.Pictures:
                 if (_pictures is not null)
                 {
@@ -191,6 +195,37 @@ public sealed partial class MainWindow
                     ZoomBy(action == HotkeyAction.ZoomIn ? 1.5 : 1 / 1.5, "button");
                 break;
         }
+    }
+
+    private readonly NearestTick _nearestTick = new();
+    private bool _nearestTicking;
+
+    /// <summary>
+    /// The objective NEXT names, ticked as its box's click ticks it, or the last such tick taken off (§17, *Tick the nearest
+    /// objective*), and a short notice of it, standing as long as the same keys undo it. Nothing without a NEXT.
+    /// </summary>
+    private async Task TickNearestAsync()
+    {
+        // A press while one is still written waits for nothing: it is dropped.
+        if (_nearestTicking || _snapshot is not { } s || !ViewModel.InRaid)
+            return;
+        static ObjectiveView? Of(SessionSnapshot s, string id) => s.Objectives.FirstOrDefault(o => o.ObjectiveId == id && QuestActive(s, o.QuestId));
+        // What the window shows, if it is still open in the newest snapshot.
+        var next = _raidNext is { } shown && Of(s, shown.ObjectiveId) is { Done: false } ? shown.ObjectiveId : null;
+        if (_nearestTick.Press(next, id => Of(s, id) is { Done: true }) is not { } act || Of(s, act.ObjectiveId) is not { } about)
+            return;
+        _nearestTicking = true;
+        try
+        {
+            await _session.ToggleTickAsync(act.ObjectiveId, "hotkey");
+        }
+        finally
+        {
+            _nearestTicking = false;
+        }
+        var words = about.Short ?? about.Text;
+        ShowNotice(act.Undo ? ViewTexts.NoticeTickUndone(objective: words, quest: about.QuestName)
+            : ViewTexts.NoticeTicked(objective: words, quest: about.QuestName, combination: _hotkeyMap[HotkeyAction.Tick].Name), NearestTick.UndoWindow);
     }
 
     // The map buttons' column as wide as its widest: 36 DIP squares, or + and − with their combinations under them.
