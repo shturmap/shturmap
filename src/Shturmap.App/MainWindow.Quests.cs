@@ -286,6 +286,7 @@ public sealed partial class MainWindow
             _questMiddle = middle;
             ArrangeQuestBody();
         }
+        ShowShortcuts();
         QuestsQuestPane.SetOpen(_questChosen is not null, fromPlayer && QuestsMotion);
         if (!QuestsMotion)
             QuestsQuestPane.SettleReveal();

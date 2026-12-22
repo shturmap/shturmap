@@ -256,12 +256,17 @@
       </DataTemplate>
     </Grid.Resources>
     <Grid.RowDefinitions>
-      <RowDefinition Height="40" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
+    <!-- The shortcuts' own line under the bar, where the bar hasn't the room (docs/QUESTVIEW.md §17; MainWindow.Shortcuts). -->
+    <Border x:Name="ShortcutsStrip" Margin="0,40,0,0" MinHeight="26" Padding="16,2,16,2" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}"
+            BorderThickness="0,0,0,1" Visibility="Collapsed">
+      <controls:ShortcutLine x:Name="ShortcutsUnderBar" />
+    </Border>
     <!-- Status bar: mode, raid, last fix on the left; the inputs as small status lights and help on the right. -->
-    <Grid x:Name="StatusBar" Padding="16,0,10,0" ColumnSpacing="16" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+    <Grid x:Name="StatusBar" Height="40" VerticalAlignment="Top" Padding="16,0,10,0" ColumnSpacing="16" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
       <Grid.Resources>
         <!-- A status word's box is exactly its capitals (Tight), so centring a word centres its capitals: the words, the
              lights, the "?" and the help button's frame share one middle line, at any display scaling (a player's
@@ -279,7 +284,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <Grid ColumnSpacing="16">
+      <Grid x:Name="StatusLeft" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
@@ -312,6 +317,8 @@
         <TextBlock Grid.Column="4" Text="{x:Bind local:Caps.Of(ViewModel.FixText), Mode=OneWay}" Style="{StaticResource StatusBarText}" Foreground="{StaticResource MutedBrush}"
                    HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
       </Grid>
+      <!-- The shortcuts at the right of what the left half leaves (docs/QUESTVIEW.md §17; MainWindow.Shortcuts). -->
+      <controls:ShortcutLine x:Name="ShortcutsInBar" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" />
       <StackPanel x:Name="StatusRight" Grid.Column="1" Orientation="Horizontal" Spacing="16">
         <!-- The three lights. Their words are the first thing a narrow window drops (ViewModel.LightWords); a light
              alone still says its word, and what is behind it, in its tooltip. FitStatusBar counts with these
@@ -595,6 +602,24 @@
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysNote}" />
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysModifiersNote}" />
+                <!-- The shortcuts named at the top of the window (owner, 2026-12-22): on unless unticked, only with the hotkeys on. -->
+                <ToggleButton x:Name="HotkeyLabelsTick" IsChecked="{x:Bind ViewModel.HotkeyLabels, Mode=OneWay}" Click="OnHotkeyLabelsClick" Margin="0,4,0,0"
+                              IsEnabled="{x:Bind ViewModel.HotkeysOn, Mode=OneWay}" Opacity="{x:Bind GreyedUnless(ViewModel.HotkeysOn), Mode=OneWay}"
+                              Style="{StaticResource TickToggle}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsHotkeysLabels}">
+                  <Grid ColumnSpacing="9">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                            Background="{x:Bind StudyBoxBrush(ViewModel.HotkeyLabels), Mode=OneWay}">
+                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
+                                Visibility="{x:Bind ShownIfTrue(ViewModel.HotkeyLabels), Mode=OneWay}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsHotkeysLabels}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </Grid>
+                </ToggleButton>
+                <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysLabelsNote}" />
                 <StackPanel x:Name="HotkeyRows" Spacing="6" Margin="0,4,0,0" />
                 <!-- The screenshot taps' close-up (owner, 2026-11-04: "Near should be a fixed close up value that should be able
                      to set in the settings. But it should be really close per default"; docs/DESIGN.md §4, *Screenshot taps*):

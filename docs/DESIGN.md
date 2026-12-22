@@ -2510,6 +2510,9 @@ through the same timer and player, at its real volume.
   **gear** (settings, `E713`, Ctrl+,). Owner, 2026-10-03: "It's not clear that the settings are with the
   questionmark on the top right. It should probably be a questionmark for the help and then a settings button next
   to it", and "there should be a separate feedback/bugreport button".
+  While the optional global hotkeys are on, the shortcuts that do something in the view on screen are named between the
+  words and the lights, or on a line of their own under the bar where it hasn't the room; settings switch that off
+  (owner, 2026-12-22; docs/QUESTVIEW.md §17, *The shortcuts at the top*).
   The mode is a plain label from the game's log, with no chooser (owner, 2026-10-03, replacing a PvE/PvP/Seasonal
   dropdown). Evidence: every session in the study's application logs (a few dozen over seven weeks) has `Session
   mode: Pve | Regular | PvpSeason` 8–11 s after the game starts, a switch within a session writes a new line (seen

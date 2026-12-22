@@ -12,8 +12,8 @@ namespace Shturmap.App.Controls;
 
 /// <summary>What the line under a raid's tabs says (docs/QUESTVIEW.md §8).</summary>
 /// <param name="Held">It stays on its quest: on Raised with a bar of ink.</param>
-/// <param name="Keys">The global hotkeys' combinations of the previous and the next tab, or null while off.</param>
-public sealed record PaneLine(bool Held, string Words, string Note, string? Tip, string? Keys);
+/// <param name="Tip">Its tooltip, ending with the global hotkeys' combinations of the previous and the next tab while on.</param>
+public sealed record PaneLine(bool Held, string Words, string Note, string? Tip);
 
 /// <summary>
 /// The pane the shown quest's details stand in, at the right of Plan and of the quest view (docs/QUESTVIEW.md §15, *The
@@ -89,7 +89,6 @@ public sealed class QuestPane : Grid
     private readonly FontIcon _lineGlyph = new() { FontSize = 14, Margin = new Thickness(1, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _lineWords = new() { Style = (Style)Application.Current.Resources["StatusText"], TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _lineNote = new() { Style = (Style)Application.Current.Resources["NoteText"], VerticalAlignment = VerticalAlignment.Center };
-    private readonly TextBlock _lineKeys = new() { Style = (Style)Application.Current.Resources["StatusText"], FontSize = 11, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.NoWrap };
     private readonly TextBlock _eyebrow;
     private readonly WrapRow _steps;
     private readonly Button _back;
@@ -147,23 +146,20 @@ public sealed class QuestPane : Grid
             Child = row,
         });
 
-        // The line under the tabs: a glyph, its words, what they mean, and the keys that go through the tabs.
+        // The line under the tabs: a glyph, its words, and what they mean.
         _line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        _line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _line.BorderBrush = Res("LineBrush");
         _line.BorderThickness = new Thickness(0, 0, 0, 1);
         // Read as one sentence, by its first words.
-        foreach (var part in new UIElement[] { _lineGlyph, _lineNote, _lineKeys })
+        foreach (var part in new UIElement[] { _lineGlyph, _lineNote })
             AutomationProperties.SetAccessibilityView(part, AccessibilityView.Raw);
         var said = new WrapRow { HorizontalSpacing = 7, VerticalAlignment = VerticalAlignment.Center };
         said.Children.Add(_lineWords);
         said.Children.Add(_lineNote);
         SetColumn(said, 1);
-        SetColumn(_lineKeys, 2);
         _line.Children.Add(_lineGlyph);
         _line.Children.Add(said);
-        _line.Children.Add(_lineKeys);
         _line.Children.Add(_lineBar);
         SetRow(_line, 1);
         Children.Add(_line);
@@ -231,8 +227,6 @@ public sealed class QuestPane : Grid
         _lineNote.Text = line.Note;
         AutomationProperties.SetName(_lineWords, line.Note.Length > 0 ? line.Words + " " + line.Note : line.Words);
         _lineNote.Visibility = line.Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        _lineKeys.Text = line.Keys ?? "";
-        _lineKeys.Visibility = line.Keys is null ? Visibility.Collapsed : Visibility.Visible;
         ToolTipService.SetToolTip(_line, line.Tip);
     }
 

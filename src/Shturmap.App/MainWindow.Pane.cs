@@ -309,6 +309,7 @@ public sealed partial class MainWindow
         ShowOnMap();
         var offered = ViewModel.InRaid ? _raidPane.Offered : !up && !_deskChosen && !_questsChosen && QuestToOpen(s) is not null;
         QuestDetailsButton.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
+        ShowShortcuts();
     }
 
     // The quest shown, on the map drawn: Plan's or the raid's, or the one Quests' middle shows (§15, *On the map*); a

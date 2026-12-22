@@ -175,6 +175,7 @@ public sealed partial class MainWindow
             part.Opacity = hidden ? 0 : 1;
             part.IsHitTestVisible = !hidden;
         }
+        ShowShortcuts();
     }
 
     /// <summary>The pictures close by themselves where the view or the quest they opened under changed (§16, *Closing*).</summary>

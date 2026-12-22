@@ -739,6 +739,9 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The optional global hotkeys switched on in settings (docs/QUESTVIEW.md §17): off unless ticked.</summary>
     [ObservableProperty] public partial bool HotkeysOn { get; set; }
 
+    /// <summary>The hotkeys named at the top of the window while they are on (docs/QUESTVIEW.md §17): on unless unticked.</summary>
+    [ObservableProperty] public partial bool HotkeyLabels { get; set; } = true;
+
     /// <summary>What settings say under "Updates" when this run can't update, and why (Distribution.NoUpdatesText).</summary>
     [ObservableProperty] public partial string UpdatesNote { get; set; } = Shturmap.Session.Distribution.NoUpdatesText(false, false);
 

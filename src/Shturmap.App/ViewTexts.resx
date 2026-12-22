@@ -1356,6 +1356,14 @@
     <value>The game still sees Ctrl and Alt being pressed. In its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath.</value>
     <comment>Settings, global hotkeys: a second note under the tick. Windows keeps the shortcut's last key from the game, not Ctrl and Alt; "Hold breath" is the game's own name for the action it binds to Alt in its default controls.</comment>
   </data>
+  <data name="SettingsHotkeysLabels" xml:space="preserve">
+    <value>Show the shortcuts at the top of the window</value>
+    <comment>Settings, global hotkeys: the second tick, under the one that switches them on. Ticked, one line at the top of the window names the shortcuts.</comment>
+  </data>
+  <data name="SettingsHotkeysLabelsNote" xml:space="preserve">
+    <value>Only the ones you can use at that moment.</value>
+    <comment>Settings, global hotkeys: the note under "Show the shortcuts at the top of the window".</comment>
+  </data>
   <data name="SettingsHotkeysReset" xml:space="preserve">
     <value>Reset</value>
     <comment>Settings, global hotkeys: the button beside a combination that puts its default back. A verb.</comment>
@@ -1424,6 +1432,42 @@
     <value>Zoom out</value>
     <comment>A global hotkey's action: zooms the map out.</comment>
   </data>
+  <data name="ShortcutHead" xml:space="preserve">
+    <value>{modifiers} +</value>
+    <comment>Shortcuts at the top of the window: the keys held down for the ones after it. {modifiers}: their names, Ctrl+Alt.</comment>
+  </data>
+  <data name="ShortcutQuests" xml:space="preserve">
+    <value>‹ Quest ›</value>
+    <comment>Shortcuts at the top of the window: between the previous quest's key at its left and the next quest's at its right. Short.</comment>
+  </data>
+  <data name="ShortcutZoom" xml:space="preserve">
+    <value>+ Zoom −</value>
+    <comment>Shortcuts at the top of the window: between the zoom in key at its left and the zoom out key at its right. Short.</comment>
+  </data>
+  <data name="ShortcutMark" xml:space="preserve">
+    <value>Mark</value>
+    <comment>Shortcuts at the top of the window: after the key that marks the quest shown for the raid, or takes its mark off. A verb, short.</comment>
+  </data>
+  <data name="ShortcutTick" xml:space="preserve">
+    <value>Tick</value>
+    <comment>Shortcuts at the top of the window: after the key that ticks the nearest objective as done in a raid. A verb, short.</comment>
+  </data>
+  <data name="ShortcutPageUp" xml:space="preserve">
+    <value>PgUp</value>
+    <comment>Shortcuts at the top of the window: the Page Up key as its keycap says it, short.</comment>
+  </data>
+  <data name="ShortcutPageDown" xml:space="preserve">
+    <value>PgDn</value>
+    <comment>Shortcuts at the top of the window: the Page Down key as its keycap says it, short.</comment>
+  </data>
+  <data name="ShortcutSpoken" xml:space="preserve">
+    <value>{action}: {combination}</value>
+    <comment>Shortcuts at the top of the window, for a screen reader: one of them. {action}: Next quest. {combination}: Ctrl+Alt+J. Several are joined by "; ".</comment>
+  </data>
+  <data name="ShortcutsSpoken" xml:space="preserve">
+    <value>Shortcuts you can use now: {shortcuts}.</value>
+    <comment>Shortcuts at the top of the window, for a screen reader: all of them as one text. {shortcuts}: "Next quest: Ctrl+Alt+J; Details: Ctrl+Alt+D".</comment>
+  </data>
   <data name="HotkeyGameClash" xml:space="preserve">
     <value>The game uses {combination} too. Check your game's controls.</value>
     <comment>Settings, global hotkeys: a warning under a row whose exact combination the game binds too. {combination}: the combination as the game names keys, e.g. Ctrl+Alt+K.</comment>
@@ -1450,7 +1494,7 @@
   </data>
   <data name="RaidDetailsHotkeys" xml:space="preserve">
     <value>{previous} / {next}</value>
-    <comment>Quest details pane in a raid, at the right of the line under its tabs while global hotkeys are on: the combinations for the previous and the next tab. {previous}: e.g. Ctrl+Alt+K. {next}: e.g. Ctrl+Alt+J.</comment>
+    <comment>Quest details pane in a raid, in the tooltip of the line under its tabs while global hotkeys are on: the combinations for the previous and the next tab. {previous}: e.g. Ctrl+Alt+K. {next}: e.g. Ctrl+Alt+J.</comment>
   </data>
   <data name="SearchSuggestItems" xml:space="preserve">
     <value>ITEMS</value>

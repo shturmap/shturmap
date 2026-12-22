@@ -196,6 +196,7 @@ public sealed partial class MainWindow
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
         if (_deskChosen && _deskBoardDue)
             ShowDeskPage(motion: !SnapshotMode && new Windows.UI.ViewManagement.UISettings().AnimationsEnabled);
+        ShowShortcuts();
         if (!_deskChosen)
             _deskPointed = null;
         if (_deskChosen || !was)
