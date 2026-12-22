@@ -113,6 +113,15 @@ public static class QuestCorrections
             Ids(objective["maps"]);
             Ids(objective["zones"]);
             Ids(objective["wordHashes"]);
+            // Read in a review of the wiki's guide: the page and revision, and why there is no map. A reason this build
+            // doesn't know is no error: a newer file must still load.
+            if (objective["review"] is { } reviewed)
+            {
+                if (reviewed is not JsonObject review || review["page"]?.GetValue<long>() is not > 0 || review["rev"]?.GetValue<long>() is not > 0)
+                    throw new JsonException("Invalid story review.");
+                _ = review["reason"]?.GetValue<string>();
+                Ids(review["by"]);
+            }
             if (objective["possibleLocations"] is { } locations)
             {
                 if (locations is not JsonArray list)
@@ -295,7 +304,8 @@ public static class QuestCorrections
             Condition: o["kind"]?.GetValue<string>(),
             ConditionFacts: o["target"] is null && o["value"] is null ? null : new ApiConditionFacts(o["target"]?.GetValue<string>(),
                 o["value"]?.GetValue<double>(), o["above"]?.GetValue<bool>() == true, o["states"] is JsonArray states ? Strings(states) : []),
-            WordHashes: o["wordHashes"] is JsonArray hashes ? Strings(hashes) : []);
+            WordHashes: o["wordHashes"] is JsonArray hashes ? Strings(hashes) : [],
+            AnyMap: (o["review"] as JsonObject)?["reason"]?.GetValue<string>() == "anywhere");
     }
 
     private static string[] States(string state) => state switch

@@ -145,6 +145,25 @@ internal sealed class WikiApi(HttpClient http, string cacheFolder)
         return found;
     }
 
+    /// <summary>The current revision of each page by its id, ids and time only: what the story check compares the
+    /// revisions it read with. A page the wiki no longer has is left out.</summary>
+    public async Task<Dictionary<long, WikiRevision>> PageRevisionsAsync(IReadOnlyList<long> pages, CancellationToken ct = default)
+    {
+        var found = new Dictionary<long, WikiRevision>();
+        foreach (var batch in pages.Distinct().Chunk(Batch))
+        {
+            var json = await QueryAsync(new()
+            {
+                ["action"] = "query", ["prop"] = "revisions", ["rvprop"] = "ids|timestamp",
+                ["pageids"] = string.Join("|", batch), ["format"] = "json", ["formatversion"] = "2",
+            }, ct);
+            var titles = (json?["query"]?["pages"]?.AsArray() ?? []).OfType<JsonNode>().Select(p => p["title"]?.GetValue<string>()).OfType<string>();
+            foreach (var revision in Revisions(json, titles.ToList()))
+                found[revision.PageId] = revision;
+        }
+        return found;
+    }
+
     /// <summary>The API's list=categorymembers takes up to 500 members per request.</summary>
     public const int MembersBatch = 500;
 

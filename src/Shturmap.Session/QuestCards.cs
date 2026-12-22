@@ -226,7 +226,8 @@ public static partial class QuestCards
         var text = string.IsNullOrWhiteSpace(o.Description) ? Words(data, task, o) : o.Description!;
         if (SaysWhere(data, text, where))
             where = "";
-        if (task.Story is not null && !MapIds(o).Any())
+        // A story objective the wiki was read for and that any map will do for says so, as a trader quest's does.
+        if (task.Story is not null && !MapIds(o).Any() && !(o.AnyMap && QuestTaxonomy.WorksAnywhere(kind)))
             where = SessionTexts.StoryMapMissing;
         if (Handovers.Optional(task, o))
             text = SessionTexts.ObjectiveOptional(objective: text);

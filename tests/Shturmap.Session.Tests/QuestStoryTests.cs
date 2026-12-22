@@ -19,11 +19,15 @@ public class QuestStoryTests
     // Bosun's Cold Storage and Vera's Lamp Room, which needs the chapter's second step done. The chapter Long Road lists
     // its steps second, then first; the first names Bosun, the second a trader the data doesn't know. A loose step names no
     // chapter the data has.
-    private static GameData Data(bool story = true, params ApiTask[] replace) => new()
+    private static GameData Data(bool story = true, params ApiTask[] replace) => Data([], story, replace);
+
+    private static GameData Data(ApiMap[] maps, params ApiTask[] replace) => Data(maps, true, replace);
+
+    private static GameData Data(ApiMap[] maps, bool story, ApiTask[] replace) => new()
     {
         Mode = GameMode.Pve,
         Language = "en",
-        Maps = new Dictionary<string, ApiMap>(),
+        Maps = maps.ToDictionary(m => m.Id),
         Tasks = new[]
         {
             Quest("q1", "Cold Storage", Bosun, 5),
@@ -71,10 +75,26 @@ public class QuestStoryTests
         var data = Data();
         Assert.Equal("Map: not in the data · see the wiki", Assert.Single(QuestCards.Build(data, States(), "s1")!.Objectives).Where);
         Assert.Equal("any map", Assert.Single(QuestCards.Build(data, States(), "q1")!.Objectives).Where);
+        // One the wiki was read for: any map will do. Only for what works anywhere; a place to visit has one.
+        ApiTask Read(string type) => data.Tasks["s1"] with { Objectives = [data.Tasks["s1"].Objectives![0] with { Type = type, AnyMap = true }] };
+        Assert.Equal("any map", Assert.Single(QuestCards.Build(Data(true, Read("findItem")), States(), "s1")!.Objectives).Where);
+        Assert.Equal("Map: not in the data \u00b7 see the wiki", Assert.Single(QuestCards.Build(Data(true, Read("visit")), States(), "s1")!.Objectives).Where);
         var hidden = data.Tasks["s1"] with { Objectives = [] };
         data = Data(true, hidden);
         Assert.Equal("Map: not in the data · see the wiki", QuestList.Details(data, null, States(), "s1")!.Card.MapNote);
         Assert.Equal("Map: not in the data · see the wiki", Assert.Single(QuestList.Details(data, null, States(), "ch")!.Parts, p => p.Link.QuestId == "s1").MapNote);
+    }
+
+    // A part unfolded before any screenshot of its chapter gave the game's words: what to do, which item and on which map,
+    // from the facts alone.
+    [Fact]
+    public void A_story_find_says_what_to_find_and_where_without_the_games_words()
+    {
+        var find = new ApiObjective("o-s1", "findItem", null, false, ["m-yard"], null, null, 1, null, ["i-bolt"], null, null, null, false);
+        var data = Data([new ApiMap("m-yard", "Test Yard", "test-yard", "test_yard", null, null, null, null, null, null, null, null)],
+            Data().Tasks["s1"] with { Objectives = [find] });
+        var row = Assert.Single(QuestCards.Build(data, States(), "s1")!.Objectives);
+        Assert.Equal(("Find Bolts", "Test Yard", "i-bolt"), (row.Text, row.Where, row.ItemId));
     }
 
     [Fact]

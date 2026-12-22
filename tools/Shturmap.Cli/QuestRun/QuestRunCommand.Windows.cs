@@ -56,6 +56,11 @@ internal static class QuestRunCommand
             Judge(args);
             return;
         }
+        if (args.Count > 0 && args[0] is "story-review" or "story-check" && !args.Contains("--help"))
+        {
+            await StoryAsync(args);
+            return;
+        }
         if (args.Contains("--help"))
         {
             Console.WriteLine("Usage: quest-run [--offline [--as-of <run>]] [--data <folder outside the repository>]");
@@ -64,6 +69,9 @@ internal static class QuestRunCommand
             Console.WriteLine("Copies the newest finished run's draft to data/quest-corrections.json or --to, and prints its summary.");
             Console.WriteLine("       quest-run answer <fact> <tarkovDev|wiki|skip|literal value> [--data <folder>]");
             Console.WriteLine("Appends a review-window answer; any other nonempty value is a fixed literal (except undo and do-not-ship).");
+            Console.WriteLine(StoryUsage);
+            Console.WriteLine("Writes maps read in the wiki's guides into data/quest-corrections.json; or lists the story objectives without a map");
+            Console.WriteLine("and the chapter pages changed since they were read (one request a 50 pages; exit 2 when there are any).");
             Console.WriteLine(JudgeUsage);
             Console.WriteLine("Writes prompt files for the pending judgements, imports a model's answers, or scores a model on the known answers.");
             return;
@@ -126,6 +134,43 @@ internal static class QuestRunCommand
         {
             Console.WriteLine($"{manifest.JudgementsAsked} judgements pending: quest-run judge export");
             Environment.ExitCode = 2;
+        }
+    }
+
+    private const string StoryUsage = "       quest-run story-review <file of JSON lines> | quest-run story-check";
+
+    private static async Task StoryAsync(IReadOnlyList<string> args)
+    {
+        try
+        {
+            var path = Path.Combine(QuestRunCorrections.RepositoryRoot() ?? throw new InvalidOperationException("Repository root not found."),
+                "data", "quest-corrections.json");
+            if (args[0] == "story-review" && args.Count == 2)
+            {
+                var (json, changed) = QuestRunStoryReview.Apply(File.ReadAllText(path), File.ReadAllLines(args[1]));
+                File.WriteAllText(path, json, new System.Text.UTF8Encoding(false));
+                Console.WriteLine($"{changed} story objectives reviewed; run {QuestCorrections.Parse(json).Run}.");
+            }
+            else if (args[0] == "story-check" && args.Count == 1)
+            {
+                var quests = QuestCorrections.Parse(File.ReadAllText(path)).Quests;
+                using var client = WikiApi.CreateClient(CachedHttp.UserAgent);
+                var open = QuestRunStoryReview.Open(quests);
+                var moved = await QuestRunStoryReview.MovedAsync(quests, new WikiApi(client, Path.Combine(AppPaths.Default.CacheRoot, "wiki")));
+                Console.Write(QuestRunStoryReview.Report(open, moved));
+                if (open.Count + moved.Count > 0)
+                    Environment.ExitCode = 2;
+            }
+            else
+            {
+                Console.WriteLine("Usage:" + StoryUsage[6..]);
+                Environment.ExitCode = 1;
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException or HttpRequestException)
+        {
+            Console.WriteLine(e.Message.Split(['\r', '\n'])[0]);
+            Environment.ExitCode = 1;
         }
     }
 

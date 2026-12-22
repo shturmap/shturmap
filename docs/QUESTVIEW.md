@@ -1629,8 +1629,13 @@ the game wrote and updates that chapter. It never shows a story state as certain
   (owner, 2026-12-20). A not-started or unknown part contributes no active work.
 - *Story sources* (build ruling, 2026-12-20): every chapter and part's details offer `Wiki page ↗` from the corrections
   file's chapter page, with its matched section anchor where available. An objective without a known map says
-  `Map: not in the data · see the wiki` on its map line. A part without visible objectives shows that line below its
-  out-of-sight conditions note. Item spawn alternatives use the existing possible-location marks.
+  `Map: not in the data · see the wiki` on its map line. *(build ruling, 2026-12-22)* A run reads maps from the wiki's
+  objective list, the game's conditions and its zones, so a place only the guide names was missing. Those are read in a
+  review, outside the run, and kept as the objective's `review` in the corrections file: `page` and `rev` read, `by`
+  (`wiki`, `game`), and without a map a `reason` (`anywhere`, `made`, `given`, `unknown`). `anywhere` shows today's
+  `any map`; the other reasons still show the line above. Every objective done at a place has a map or a reason
+  (docs/UPDATES.md, step 1). A part without visible objectives shows that line below its out-of-sight conditions note.
+  Item spawn alternatives use the existing possible-location marks.
 - *Freshness*: a story-related log event includes a start, completion or failure of the chapter's own parts and of the
   chapter itself. The raids are those whose end the logs show, live or read back at start, a load cancelled before its
   raid not. With no raid since, the line possibly out of date is `From your screenshot · {age}`. `{age}` is the status

@@ -164,6 +164,7 @@ public sealed record ApiPossibleLocation(string? Map, List<ApiPosition>? Positio
 /// <param name="NotWearing">Gear a kill objective forbids (body armor, helmets): none of it may be worn.</param>
 /// <param name="Condition">For an objective of type "condition" (a story step's requirement Shturmap shows without
 /// progress): the game's kind of condition, such as "HideoutArea", "Skill" or "GlobalVariableValue".</param>
+/// <param name="AnyMap">A story objective without a map that any map will do for, from the corrections file's review.</param>
 public sealed record ApiObjective(
     string Id,
     string? Type,
@@ -185,7 +186,8 @@ public sealed record ApiObjective(
     List<ApiItemRef>? NotWearing = null,
     string? Condition = null,
     ApiConditionFacts? ConditionFacts = null,
-    IReadOnlyList<string>? WordHashes = null);
+    IReadOnlyList<string>? WordHashes = null,
+    bool AnyMap = false);
 
 /// <summary>
 /// What a story step's condition is about, from the corrections file (ids and numbers only), so the app can word it:
