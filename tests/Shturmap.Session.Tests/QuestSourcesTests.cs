@@ -11,7 +11,14 @@ public class QuestSourcesTests
         new(id, name, null, "t-bosun", null, 5, false, false, null, null, null, false, needs,
             [new ApiObjective("o-" + id, "findItem", "Find the ledger", false, maps, null, null, count, null, ["i-ledger"], null, null, null, false)], null);
 
-    private static GameData Data(string facts)
+    // tarkov.dev names the quay's key for its objective.
+    private static ApiTask Mill(string id)
+    {
+        var quest = Quest(id, "Mill Race");
+        return quest with { Objectives = [.. quest.Objectives!.Select(o => o with { RequiredKeys = [["k-quay"]] })] };
+    }
+
+    private static GameData Data(string facts, string objectiveKeys = "")
     {
         var tasks = new[]
         {
@@ -19,8 +26,9 @@ public class QuestSourcesTests
             Quest("q2", "Eight Quiet Signals"),
             Quest("q3", "Night Ferry"),
             Quest("q4", "Open Tide", needs: [new("q2", ["complete"])], maps: ["m-grey", "m-north"]),
+            Mill("q5"),
         }.ToDictionary(t => t.Id);
-        var file = "{\"format\":1,\"run\":1,\"facts\":[" + facts + "],\"quests\":[],\"retired\":[]}";
+        var file = "{\"format\":1,\"run\":1,\"facts\":[" + facts + "],\"objectiveKeys\":[" + objectiveKeys + "],\"quests\":[],\"retired\":[]}";
         var corrections = QuestCorrections.Apply(tasks, file, GameMode.Pve);
         return new GameData
         {
@@ -33,7 +41,7 @@ public class QuestSourcesTests
             },
             Tasks = corrections.Tasks,
             Traders = new Dictionary<string, ApiTrader> { ["t-bosun"] = new("t-bosun", "Bosun", null, null) },
-            ItemNames = new Dictionary<string, string> { ["i-ledger"] = "Cold-store ledger" },
+            ItemNames = new Dictionary<string, string> { ["i-ledger"] = "Cold-store ledger", ["k-mill"] = "Mill key", ["k-spare"] = "Spare mill key", ["k-quay"] = "Quay key" },
             MapDefinitions = [],
             CheckedAt = DateTimeOffset.Now,
             QuestCorrections = corrections,
@@ -74,6 +82,16 @@ public class QuestSourcesTests
             """{"quest":"q1","objective":"o-q1","kind":"handOverItem","mark":true,"other":{"items":["i-ledger"],"count":3,"foundInRaid":true},"by":"wiki"}"""), "q1"));
         Assert.Equal("Sources differ · The wiki says hand over ×3, found in raid", d.Mark);
         Assert.Equal("Wiki: hand over ×3, found in raid · tarkov.dev: no hand-over · showing tarkov.dev's", d.Line);
+    }
+
+    // One lock that either of two keys opens, and a second lock.
+    [Fact]
+    public void An_objectives_keys_are_named_lock_by_lock()
+    {
+        var d = Assert.Single(QuestSources.Of(Data("", """{"quest":"q5","objective":"o-q5","kind":"keys","value":[["k-mill","k-spare"],["k-quay"]],"was":[["k-quay"]],"by":"wiki"}"""), "q5"));
+        Assert.Equal("o-q5", d.Objective);
+        Assert.Equal("Sources differ · The wiki says Mill key or Spare mill key, Quay key", d.Mark);
+        Assert.Equal("Wiki: Mill key or Spare mill key, Quay key · tarkov.dev: Quay key · showing the wiki's", d.Line);
     }
 
     [Fact]

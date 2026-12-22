@@ -81,6 +81,10 @@ public static class QuestSources
             case "maps":
                 var maps = Ids(value).Select(m => data.Maps.GetValueOrDefault(m)?.Name ?? m).Distinct().ToList();
                 return maps.Count == 0 ? none : Join(maps);
+            case "keys":
+                // A key per lock; one lock may take any of several.
+                var locks = (value as JsonArray ?? []).Select(l => string.Join(SessionTexts.QuestViewOr, Ids(l).Select(data.ItemName))).Where(l => l.Length > 0).ToList();
+                return locks.Count == 0 ? none : Join(locks);
             default:
                 var names = Ids(value).Select(data.ItemName).ToList();
                 return names.Count == 0 ? none : Join(names);
