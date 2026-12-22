@@ -22,6 +22,22 @@ public sealed class StoryChapterReaderTests
         StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(parts)], _ => false, At)!;
 
     [Fact]
+    public void The_boxes_stand_by_the_heading_word_when_a_mark_before_it_is_read_as_a_letter()
+    {
+        // The game's green triangle before "Main objectives", read by Windows as "a": the line starts 26 px further left,
+        // the boxes don't move.
+        var lines = Lines();
+        lines[5] = Line("a Main objectives", 184, 495, 206) with
+        {
+            Words = [new PictureOcrWord("a", 184, 497, 14, 18), new PictureOcrWord("Main", 210, 495, 55, 23), new PictureOcrWord("objectives", 271, 495, 119, 23)],
+        };
+        var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(Part("one", "Locate the copper antenna on Test Coast"))],
+            box => Math.Abs(box.Left - (210 + 47)) <= 6 ? false : null, At)!;
+        Assert.Null(read.Failure);
+        Assert.Equal([1], read.CurrentParts);
+    }
+
+    [Fact]
     public void Matching_uses_ids_and_unlocks_despite_old_numbers_and_an_external_root()
     {
         var side = Part("side", "Locate the iron mast", "hidden-tour");
@@ -66,6 +82,22 @@ public sealed class StoryChapterReaderTests
         Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
         Assert.Equal(StoryPartState.Done, read.PartStates["two"]);
         Assert.Equal(StoryPartState.Active, read.PartStates["three"]);
+    }
+
+    [Theory]
+    [InlineData(true, true, StoryPartState.Done)]
+    [InlineData(false, true, StoryPartState.Active)]
+    [InlineData(true, false, StoryPartState.Active)]
+    public void A_ticked_part_with_an_unseen_condition_is_done_only_where_a_visible_part_needs_it_completed(bool ticked, bool needed, StoryPartState expected)
+    {
+        var one = Part("one", "Locate the brass receiver");
+        one = one with { Objectives = [.. one.Objectives, new StoryObjectiveCandidate("hidden", "condition", "", [], [], false)] };
+        var two = needed ? Part("two", "Locate the copper antenna on Test Coast", "one") : Part("two", "Locate the copper antenna on Test Coast");
+        List<PictureOcrLine> lines = [.. Lines(), Line("Locate the brass receiver", 297, 600)];
+        var read = StoryChapterReader.Read(new PictureOcr(2560, 1440, lines), [Chapter(one, two)], box => box.Top > 580 && ticked, At)!;
+        Assert.Equal([1, 2], read.CurrentParts);
+        Assert.Equal(expected, read.PartStates["one"]);
+        Assert.Equal(StoryPartState.Active, read.PartStates["two"]);
     }
 
     [Fact]
@@ -365,5 +397,28 @@ public sealed class StoryChapterReaderTests
         Array.Fill(pixels, (byte)220);
         Assert.Null(StoryCheckbox.Read(pixels, size, size));
         Assert.Null(StoryCheckbox.Read([], 0, 0));
+    }
+
+    [Theory]
+    [InlineData(18)]
+    [InlineData(26)]
+    [InlineData(38)]
+    public void A_box_the_game_dims_counts_by_its_tick_alone(int size)
+    {
+        // A finished objective's frame and tick stand at 91 on a ground of 17.
+        var pixels = new byte[size * size];
+        Array.Fill(pixels, (byte)17);
+        for (var y = 0; y < size; y++)
+            for (var x = 0; x < size; x++)
+                if (x < 2 || y < 2 || x >= size - 2 || y >= size - 2)
+                    pixels[y * size + x] = 91;
+        Assert.Null(StoryCheckbox.Read(pixels, size, size));
+        for (var x = size / 4; x < size * 3 / 4; x++)
+        {
+            var y = x < size / 2 ? x : size - x;
+            for (var dy = 0; dy < Math.Max(2, size / 8); dy++)
+                pixels[(y + dy) * size + x] = 91;
+        }
+        Assert.True(StoryCheckbox.Read(pixels, size, size));
     }
 }

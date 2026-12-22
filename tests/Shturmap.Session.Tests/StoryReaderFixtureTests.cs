@@ -9,10 +9,10 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly DateTimeOffset At = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null, string[]? ObjectiveWords = null, StoryPartState[]? PartStates = null);
+    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null, string[]? ObjectiveWords = null, StoryPartState[]? PartStates = null, int[]? Ticked = null);
 
     [Fact]
-    public async Task Local_story_dumps_recognise_every_screen_and_read_all_visible_boxes_as_unticked()
+    public async Task Local_story_dumps_recognise_every_screen_and_read_all_visible_boxes()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "fixtures", "ocr", "story");
         var truthPath = Path.Combine(folder, "truth.json");
@@ -75,7 +75,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public async Task Local_story_dumps_match_the_chapters_states_parts_and_empty_boxes()
+    public async Task Local_story_dumps_match_the_chapters_states_parts_and_boxes()
     {
         var folder = Path.Combine(AppContext.BaseDirectory, "fixtures", "ocr", "story");
         var truthPath = Path.Combine(folder, "truth.json");
@@ -150,7 +150,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
         }
         if (read is not null)
             for (var i = 0; i < read.Boxes.Count; i++)
-                Check<bool?>($"box {i} ticked", false, read.Boxes[i].Ticked);
+                Check<bool?>($"box {i} ticked", truth.Ticked?.Contains(i) == true, read.Boxes[i].Ticked);
         return differences;
     }
 

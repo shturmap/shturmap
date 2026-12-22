@@ -1604,7 +1604,8 @@ the game wrote and updates that chapter. It never shows a story state as certain
   `Probably started · not on the screen` (owner, 2026-12-20). Completed needs require done; Started or Completed
   needs accept active or done. Unmet or outside-chapter needs stay not started. Probably-started parts supply
   no evidence for starting further parts, never count done, and keep their own text even while stale.
-  The current part is active (all required objectives ticked completes it). Numbers follow §3's play
+  The current part is active (all required objectives ticked completes it; so do all its visible ones where another
+  visible part needs it completed, *build ruling, 2026-12-22*). Numbers follow §3's play
   order; inference is kept by part id. Where several parts have visible
   objectives, each keeps its box-based state. Word-hash fingerprints match the objective rows under DESIGN.md
   §3's threshold and uniqueness rule, with typed facts as a second signal. Missing
@@ -1612,8 +1613,8 @@ the game wrote and updates that chapter. It never shows a story state as certain
   notice and preserve the previous record and time. No flavour text or picture is kept.
   The developer script's `story words <chapter> <part>` injects made-up matched objective words; `quests chapter <chapter>`
   chooses its chapter chip. `story read <chapter> done <n>… [active <n>] [unread <n>]` and `story fail` still exercise the
-  same state, freshness, notices, Undo and answers. Local fixture checks consume `ocr-dump` JSON; real ticked boxes and
-  other banner states still need samples.
+  same state, freshness, notices, Undo and answers. Local fixture checks consume `ocr-dump` JSON; other banner states
+  still need samples.
 - Part numbers remain available through chapter order; matched game words supply part titles (owner, 2026-12-20).
 
 **As built, the story's state** *(build rulings, 2026-12-19; reader added in slice E2)*:

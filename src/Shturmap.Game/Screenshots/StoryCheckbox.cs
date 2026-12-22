@@ -5,10 +5,21 @@ namespace Shturmap.Game.Screenshots;
 /// <summary>A box's brightest-channel pixels, row by row. An absent frame or doubtful interior is unread, never empty.</summary>
 public static class StoryCheckbox
 {
+    // An open objective's frame is near white. The game dims a finished objective's frame and tick to 91, on a ground of 17.
+    private const byte Bright = 150, Dimmed = 64;
+
     public static bool? Read(ReadOnlySpan<byte> pixels, int width, int height)
     {
         if (width < 10 || height < 10 || pixels.Length != width * height)
             return null;
+        if (pixels.IndexOfAnyInRange(Bright, byte.MaxValue) >= 0)
+            return Read(pixels, width, height, Bright);
+        // Only a finished objective is dimmed, so a dimmed box counts by its tick alone: one without stays unread.
+        return Read(pixels, width, height, Dimmed) == true ? true : null;
+    }
+
+    private static bool? Read(ReadOnlySpan<byte> pixels, int width, int height, byte level)
+    {
         // The sampled box includes its pale frame. Measure the four edges independently, then only its inset interior:
         // at least 8% bright ink is a tick; at most 2% is empty. The gap deliberately leaves faint/partial marks unread.
         var rim = Math.Max(2, Math.Min(width, height) / 8);
@@ -16,7 +27,7 @@ public static class StoryCheckbox
         for (var y = 0; y < height; y++)
             for (var x = 0; x < width; x++)
             {
-                var lit = pixels[y * width + x] >= 150;
+                var lit = pixels[y * width + x] >= level;
                 if (y < rim && lit) top++;
                 if (y >= height - rim && lit) bottom++;
                 if (x < rim && lit) left++;

@@ -106,6 +106,9 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         var byId = chapter.Parts.ToDictionary(p => p.Id, StringComparer.Ordinal);
         chapter = chapter with { Parts = StoryPartOrder.Order(chapter.Id, chapter.Parts.Select(p => p.Id), id => byId[id].Needs).Select(id => byId[id]).ToList() };
         var main = lines.First(l => StoryScreen.Has(l.Text, "Main objectives") && l.X < w * 0.4 && l.Y >= h * 0.23);
+        // The boxes stand by the heading's first word, not its line: Windows reads the green triangle the game puts before
+        // it on some screens as a letter, which starts the line 26 px further left.
+        var left = main.Words.FirstOrDefault(word => Fold(word.Text) == "main")?.X ?? main.X;
         var optional = lines.Where(l => StoryScreen.Has(l.Text, "Optional objectives") && l.X < w * 0.4 && l.Y > main.Y).MinBy(l => l.Y);
         var end = lines.Where(l => StoryScreen.Has(l.Text, "Related items") && l.X < w * 0.4 && l.Y > main.Y)
             .Select(l => l.Y).DefaultIfEmpty(h * 0.94).Min();
@@ -114,13 +117,13 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         var matches = new List<(int Part, StoryObjectiveCandidate Objective, bool Ticked)>();
         var words = new Dictionary<string, string>(StringComparer.Ordinal);
         var uncertain = false;
-        foreach (var line in lines.Where(l => l.Y > main.Bottom && l.Bottom < end && l.X >= main.X + 30 * scale
-                     && l.X < main.X + 150 * scale).OrderBy(l => l.Y))
+        foreach (var line in lines.Where(l => l.Y > main.Bottom && l.Bottom < end && l.X >= left + 30 * scale
+                     && l.X < left + 150 * scale).OrderBy(l => l.Y))
         {
             var isOptional = optional is not null && line.Y > optional.Bottom;
             if (optional is not null && Math.Abs(line.Y - optional.Y) < optional.H)
                 continue;
-            var x = (int)Math.Round(main.X + 47 * scale);
+            var x = (int)Math.Round(left + 47 * scale);
             var y = (int)Math.Round(line.Y + line.H / 2 - size / 2.0);
             var box = SKRectI.Create(x, y, size, size);
             bool? tick = null;
@@ -206,7 +209,11 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         {
             var required = chapter.Parts[i].Objectives.Where(o => !o.Optional).Select(o => o.Id).ToHashSet(StringComparer.Ordinal);
             var seen = matches.Where(m => m.Part == i).ToList();
-            parts[i] = seen.All(m => m.Ticked) && required.SetEquals(seen.Select(m => m.Objective.Id)) ? StoryPartState.Done : StoryPartState.Active;
+            // The game lists some required conditions under Optional objectives, so a ticked part is also done where another
+            // part on the screen needs it completed.
+            var neededDone = current.Any(other => other != i && chapter.Parts[other].RequiresDone.Contains(chapter.Parts[i].Id));
+            parts[i] = seen.All(m => m.Ticked) && (neededDone || required.SetEquals(seen.Select(m => m.Objective.Id)))
+                ? StoryPartState.Done : StoryPartState.Active;
         }
         var readStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal);
         for (var i = 0; i < chapter.Parts.Count; i++)
