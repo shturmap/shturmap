@@ -316,6 +316,10 @@
     <value>CANCEL</value>
     <comment>Settings: link under the uninstall question that doesn't remove Shturmap. Upper case, small.</comment>
   </data>
+  <data name="MapPickerName" xml:space="preserve">
+    <value>Map</value>
+    <comment>Left column, top: what a screen reader calls the list of maps.</comment>
+  </data>
   <data name="RailMapHeading" xml:space="preserve">
     <value>MAP</value>
     <comment>Left column, top: heading over the list of maps. Upper case.</comment>

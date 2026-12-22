@@ -1012,7 +1012,7 @@
                       ItemsSource="{x:Bind ViewModel.MapChoices, Mode=OneWay}"
                       SelectedItem="{x:Bind ViewModel.SelectedMap, Mode=TwoWay}"
                       ItemContainerStyleSelector="{StaticResource MapChoiceStyles}"
-                      SelectionChanged="OnMapPicked">
+                      SelectionChanged="OnMapPicked" AutomationProperties.Name="{x:Bind local:ViewTexts.MapPickerName}">
               <ComboBox.ItemTemplate>
                 <DataTemplate x:DataType="rules:MapChoice">
                   <Grid ColumnSpacing="12">
