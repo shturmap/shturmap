@@ -128,6 +128,26 @@ public static class DeskPageRules
 
     /// <summary>The room a window's head keeps for its × right of the words: the button's 24 DIP and 4 before it.</summary>
     public const double CloseRoom = 28;
+    /// <summary>The least cell a window wider than its column is drawn at in the column's width: smaller, its figures no longer
+    /// fit their cells, so it takes the free width right of the column first (<see cref="WindowCell"/>).</summary>
+    public const double LeastWindowCell = 32;
+
+    /// <summary>
+    /// A window's own cell (build ruling, 2026-12-22): the page's where its grid fits its column; else the largest that draws it
+    /// whole there, in whole pixels at every Windows scale (steps of 4 DIP). Where that would be under
+    /// <see cref="LeastWindowCell"/>, the free width right of the column counts too, and what fits that is taken, however small:
+    /// the page never scrolls sideways.
+    /// </summary>
+    /// <param name="cols">The window's grid, in columns.</param>
+    /// <param name="size">The page's cell.</param>
+    /// <param name="column">The column's width.</param>
+    /// <param name="free">The desk's width left right of it.</param>
+    public static double WindowCell(int cols, double size, double column, double free)
+    {
+        double In(double width) => cols * size + 1 <= width ? size : Math.Max(4, Math.Floor((width - 1) / cols / 4) * 4);
+        var cell = In(column);
+        return cell >= LeastWindowCell ? cell : In(column + Math.Max(0, free));
+    }
 
     /// <summary>
     /// Whether a region has the × that takes it off the page (owner, 2026-12-22; docs/DESIGN.md §4, *The stash desk*,
@@ -185,6 +205,16 @@ public static class DeskPageRules
         /// <summary>The stash's own height in its column, the windows over and under it not counted.</summary>
         public double StashHeight { get; init; }
 
+        /// <summary>Each block's cell: the page's, or a smaller one of its own for a window wider than its column
+        /// (<see cref="WindowCell"/>).</summary>
+        public IReadOnlyList<double> Cells { get; init; } = [];
+
+        /// <summary>How wide a column is drawn: the last as wide as the widest window in it, which may take the free width right
+        /// of the column.</summary>
+        public double DrawnWidth(int column) => Enumerable.Range(0, Blocks.Count)
+            .Where(i => Columns[i] == column && Blocks[i].Kind == DeskRegionKind.ContainerWindow).Select(i => BlockWidth(Blocks[i], Cells[i]))
+            .Append(ColumnWidths[column]).Max();
+
         /// <summary>What has to fit the desk's height for the size to stand: the stash, never the windows (owner,
         /// 2026-10-27: "windows never shrink the page; it scrolls for them"; until then the windows under the stash and
         /// the windows' own column counted, so each case opened shrank the cells); LOADOUT and the middle column may
@@ -194,10 +224,11 @@ public static class DeskPageRules
         /// <summary>Whether it fits a desk this wide (with the page's margins) and the stash this high.</summary>
         public bool Fits(double deskWidth, double deskHeight) => Width + 2 * Margin <= deskWidth && Held <= deskHeight;
 
-        /// <summary>What the page's shape is: the size, each block's column (wherever in it a window stands) and the columns'
-        /// widths (a layout anew only when it changes).</summary>
+        /// <summary>What the page's shape is: the size, each block's column (wherever in it a window stands) and cell, and
+        /// the columns' widths (a layout anew only when it changes).</summary>
         public string Shape => Cell.ToString(CultureInfo.InvariantCulture) + ":" +
-                               string.Join(",", Blocks.Zip(Columns).OrderBy(b => b.First.Key, StringComparer.Ordinal).Select(b => b.Second)) + ":" +
+                               string.Join(",", Blocks.Zip(Columns, Cells).OrderBy(b => b.First.Key, StringComparer.Ordinal)
+                                   .Select(b => string.Create(CultureInfo.InvariantCulture, $"{b.Second}/{b.Third}"))) + ":" +
                                string.Join(",", ColumnWidths.Select(w => w.ToString(CultureInfo.InvariantCulture)));
 
         /// <summary>The column a block stands in, by its key; −1 for none.</summary>
@@ -217,7 +248,8 @@ public static class DeskPageRules
     /// round: the cell size follows the desk's size alone, never what was read): the largest size of <see cref="Sizes"/>
     /// at which the three columns (LOADOUT's eight cells, the middle column's widest row, the stash's ten) fit the desk's
     /// width and the stash its height, the windows in a fourth column right of the stash where the width allows, else in the
-    /// stash's (<see cref="Blocks"/>); the windows never count in the height (owner, 2026-10-27: "windows never shrink the page; it scrolls for
+    /// stash's (<see cref="Blocks"/>), one wider than its column in smaller cells of its own (<see cref="WindowCell"/>); the
+    /// windows never count in the columns' widths (build ruling, 2026-12-22) nor in the height (owner, 2026-10-27: "windows never shrink the page; it scrolls for
     /// them"). Where the middle column, LOADOUT or the windows are taller than the desk at that size, the page scrolls. Where no size fits the stash's height, 40, scrolling; where even 40 doesn't fit the
     /// three columns' width (the smallest window's desk, 516 DIP), the same blocks in one column at 40, scrolling. A
     /// placeholder and a region the last screenshot didn't show count as one read. Until 2026-10-25 the page flowed into
@@ -271,21 +303,24 @@ public static class DeskPageRules
             .Append(widths[pockets] + RowGap + widths[special]).Max();
         var loadout = widths[Find(DeskRegionKind.Loadout)];
         var stash = widths[Find(DeskRegionKind.Stash)];
-        var windowsWide = windows.Select(i => widths[i]).DefaultIfEmpty(0).Max();
+        // How wide the windows want their own column: those that stand open, or, where every one is folded, all of them.
+        var page = new DeskPage(readAt ?? regions.Select(r => r.ReadAt).DefaultIfEmpty().Max(), regions);
+        var open = windows.Where(i => !Folds(blocks[i].Region!, page)).ToList();
+        var windowsWide = (open.Count > 0 ? open : windows).Select(i => widths[i]).DefaultIfEmpty(0).Max();
 
         List<double> columnWidths;
         int[] columns;
         var beside = false;
         if (oneColumn)
         {
-            columnWidths = [Math.Max(Math.Max(loadout, middle), Math.Max(stash, windowsWide))];
+            columnWidths = [Math.Max(Math.Max(loadout, middle), stash)];
             columns = new int[blocks.Count];
         }
         else
         {
             var three = loadout + middle + stash + 2 * ColumnGap;
             beside = windows.Count > 0 && three + ColumnGap + windowsWide + 2 * Margin <= deskWidth;
-            columnWidths = beside ? [loadout, middle, stash, windowsWide] : [loadout, middle, Math.Max(stash, windowsWide)];
+            columnWidths = beside ? [loadout, middle, stash, windowsWide] : [loadout, middle, stash];
             columns = blocks.Select(b => b.Kind switch
             {
                 DeskRegionKind.Loadout => 0,
@@ -294,6 +329,11 @@ public static class DeskPageRules
                 _ => 1,
             }).ToArray();
         }
+
+        // The windows' cells: the free width is the desk's right of the last column, where they stand.
+        var free = deskWidth - 2 * Margin - columnWidths.Sum() - (columnWidths.Count - 1) * ColumnGap;
+        var cells = blocks.Select((b, i) => b is { Kind: DeskRegionKind.ContainerWindow, Region: { } window } && Grid(window).Cols > 0
+            ? WindowCell(Grid(window).Cols, size, columnWidths[columns[i]], free) : size).ToList();
 
         // Each column's height: its blocks under each other, POCKETS and SPECIAL SLOTS one row as tall as the taller.
         var heights = new double[columnWidths.Count];
@@ -306,12 +346,12 @@ public static class DeskPageRules
             var c = columns[i];
             var height = i == pockets
                 ? Math.Max(BlockHeight(blocks[i], size, widths[i], textScale, head), BlockHeight(blocks[special], size, widths[special], textScale, head))
-                : BlockHeight(blocks[i], size, columnWidths[c], textScale, head);
+                : BlockHeight(blocks[i], size, columnWidths[c], textScale, head, cells[i]);
             heights[c] += (count[c]++ > 0 ? BlockGap : 0) + height;
             if (blocks[i].Kind == DeskRegionKind.Stash)
                 stashHeight = height;
         }
-        return new Arrangement(size, blocks, columns, columnWidths, heights, oneColumn, beside) { StashHeight = stashHeight };
+        return new Arrangement(size, blocks, columns, columnWidths, heights, oneColumn, beside) { StashHeight = stashHeight, Cells = cells };
     }
 
     /// <summary>A block's width in DIP: LOADOUT's eight cells; a container's slot box, the gap and its grid; the stash's ten
@@ -330,8 +370,9 @@ public static class DeskPageRules
 
     /// <summary>A block's height in DIP: its head's room (its dated form's at its widest, wrapping in
     /// <paramref name="width"/>: <see cref="HeadRoomLines"/>), a window's "Not attached" line or a LOADOUT never read's line,
-    /// what it holds.</summary>
-    public static double BlockHeight(DeskBlock block, double size, double width, double textScale = 1, Func<DeskRegion, string>? head = null)
+    /// what it holds, at <paramref name="cell"/> where that is another than the page's (<see cref="WindowCell"/>).</summary>
+    public static double BlockHeight(DeskBlock block, double size, double width, double textScale = 1, Func<DeskRegion, string>? head = null,
+        double? cell = null)
     {
         var words = block.Region is { } region ? head?.Invoke(region) ?? Name(region) : Name(block.Kind);
         var close = block.Kind == DeskRegionKind.ContainerWindow ? CloseRoom : 0;
@@ -340,7 +381,7 @@ public static class DeskPageRules
             height += HeadGap + NoteHeight((window.Title ?? "").Length + 70, textScale, width);
         if (block is { Placeholder: true, Kind: DeskRegionKind.Loadout })
             height += HeadGap + NoteHeight(RuleTexts.DeskNotRead.Length, textScale, width);
-        var content = ContentHeight(block, size, textScale);
+        var content = ContentHeight(block, cell ?? size, textScale);
         return content > 0 ? height + HeadGap + content : height;
     }
 

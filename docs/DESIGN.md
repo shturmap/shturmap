@@ -3350,7 +3350,12 @@ through the same timer and player, at its real volume.
     shrank the desk: "windows never shrink the page; it scrolls for them"; docs/NEXT.md, 2026-10-26, *Decided after the
     build*; `DeskPageRules.Arrangement.Held`): a container's window never counts in the height the cells must fit, the
     cell size stays the desk's own and the page scrolls further for them, for the stash under them where they stand over
-    it (2026-12-22); nothing seen is lost. Not taken: a closed case's
+    it (2026-12-22); nothing seen is lost. **Nor does its width count** (build ruling, 2026-12-22, after the UI QA pass:
+    an Items case of 14 × 14, folded too, put the desk in one column at 1600×900 and shrank the cells at 2560; `Arrange`,
+    `WindowCell`): the columns and the cell are those of the page without its windows. A window wider than its column is
+    drawn whole in smaller cells of its own, the largest that fit in steps of 4 DIP; where that would be under 32 DIP it takes the
+    free width right of the column first, and only then goes lower: the page never scrolls sideways. The columns' width for the
+    windows beside the stash goes by those that stand open. Not taken: a closed case's
     window leaving the page (its contents would leave the totals), both, or no change. Until then the windows under the
     stash and the windows' own column counted, so each case opened shrank the cells (on the owner's page on a 2560
     monitor's desk 80 DIP with no window, 56 with one or two, 48 with three, 40 from six). The size follows the desk's
@@ -3379,7 +3384,8 @@ through the same timer and player, at its real volume.
     desk of 2544 × 1401, at 40 in three columns at 1600×900 with its windows under the stash, whose column then runs past
     the desk, so the page scrolls (LOADOUT and the middle column fit), and at 40 in one column at 900×560, LOADOUT first,
     scrolling (at these last two sizes the newest screenshot's windows stand first since 2026-12-22, the cells as they
-    were). Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
+    were). Since windows no longer count (2026-10-27 their height, 2026-12-22 their width) the owner's page stands at 80 on
+    a 2560 monitor's desk, the Keys window in the stash's column at 72. Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
     wasted screen space … Find the optimal solution"; the coordinator's rule): the largest size at which the page's
     widest row fit the width and its tallest column the height, the page flowed into as many columns as that took, what
     was folded counting as its fold line, so every reading could change the size and the shape (the owner's page,

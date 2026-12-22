@@ -584,7 +584,7 @@ public sealed partial class DeskBoard : Grid
         var panels = new StackPanel[arrangement.ColumnWidths.Count];
         for (var c = 0; c < panels.Length; c++)
         {
-            _columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(arrangement.ColumnWidths[c]) });
+            _columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(arrangement.DrawnWidth(c)) });
             panels[c] = new StackPanel();
             SetColumn(panels[c], c);
             _columns.Children.Add(panels[c]);
@@ -604,7 +604,7 @@ public sealed partial class DeskBoard : Grid
             FrameworkElement element;
             if (block.Region is { } region && sheets.TryGetValue(region.Key, out var sheet))
             {
-                var (made, head, light) = RegionBlock(sheet, page, now, size, width, entering, entered);
+                var (made, head, light) = RegionBlock(sheet, page, now, size, arrangement.Cells[b], width, entering, entered);
                 element = made;
                 if (region is { Kind: DeskRegionKind.ContainerWindow, AttachedTo: not null })
                     windows.Add((region, head, made, light));
@@ -663,9 +663,10 @@ public sealed partial class DeskBoard : Grid
     private const string FoldedMark = "\u00A0▸", UnfoldedMark = "\u00A0▾";
 
     // A region under its head (dated where it steps back, an earlier look's): the muted "Not attached" line of a window
-    // attached to none; LOADOUT's slot grid; a container's slot box beside its grid; a grid.
+    // attached to none; LOADOUT's slot grid; a container's slot box beside its grid; a grid, a window's at a cell of its own
+    // where it is wider than its column (DeskPageRules.WindowCell).
     private (FrameworkElement Block, FrameworkElement Head, Border Light) RegionBlock(DeskRegionSheet sheet, DeskPage page, DateTimeOffset now, double size,
-        double width, IReadOnlySet<string>? entering, List<DeskCellView> entered)
+        double cell, double width, IReadOnlySet<string>? entering, List<DeskCellView> entered)
     {
         var region = sheet.Region;
         var folds = DeskPageRules.Folds(region, page);
@@ -722,11 +723,12 @@ public sealed partial class DeskBoard : Grid
             }
             block.Children.Add(row);
         }
-        else if (GridOf(region, sheet, size, comes, entered) is { } grid)
+        else if (GridOf(region, sheet, cell, comes, entered) is { } grid)
             block.Children.Add(grid);
         if (!DeskPageRules.SteppedBack(region, page))
             return (block, head, light);
-        return (StepBack(block, head, headWords, _cellViews.Skip(firstCell).ToList(), folds, width), head, light);
+        return (StepBack(block, head, headWords, _cellViews.Skip(firstCell).ToList(), folds, width,
+            DeskPageRules.Grid(region).Cols * cell + 1), head, light);
     }
 
     // An earlier look's region stepped back where it stands (owner, 2026-10-27, from the decision page: D1 B, "The newest
@@ -735,15 +737,20 @@ public sealed partial class DeskBoard : Grid
     // head line in a hairline frame, "▸" after it. Pointing at it shows it whole (a window unfolds in place, "▾", the windows
     // under it moving down: they stand at the page's tail, so the three columns never move), at once, as the page's other
     // states change (the desk moves three ways and no more); its cards and clicks as ever. The totals count it all along.
-    private FrameworkElement StepBack(StackPanel block, TextBlock head, string headWords, List<DeskCellView> cells, bool folds, double width)
+    private FrameworkElement StepBack(StackPanel block, TextBlock head, string headWords, List<DeskCellView> cells, bool folds, double width,
+        double gridWidth)
     {
         var held = block.Children.Skip(1).OfType<FrameworkElement>().ToList();
         var shown = true;
+        // The fold's frame, as wide as the column; round a wider grid while the window is shown whole.
+        Grid? framed = null;
         void Show(bool whole)
         {
             if (whole == shown)
                 return;
             shown = whole;
+            if (framed is not null)
+                framed.Width = whole ? Math.Max(width, gridWidth) : width;
             foreach (var part in held)
             {
                 if (folds)
@@ -766,7 +773,7 @@ public sealed partial class DeskBoard : Grid
         {
             // The fold's hairline frame round the window, 8 DIP out at the sides and 6 over and under, in the gaps around it:
             // it takes no room, so the window stands where it would.
-            var framed = new Grid
+            framed = new Grid
             {
                 Tag = block.Tag, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Width = width,

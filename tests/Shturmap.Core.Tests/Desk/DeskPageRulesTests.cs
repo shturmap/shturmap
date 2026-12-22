@@ -40,8 +40,9 @@ public class DeskPageRulesTests
     // width and the stash its height, the windows beside the stash where the width allows, else under it, never counted in
     // the height (owner, 2026-10-27: "windows never shrink the page; it scrolls for them"). At 900×560's desk, 40 in one
     // column, scrolling; at 1600×900's, 40 in three columns, the windows under the stash, scrolling for them; at a 2560
-    // monitor's, the owner's page and the made-up desk at 72, their windows under the stash and the page scrolling for
-    // them. Until 2026-10-27 the windows counted: the owner's page at 56 with the Keys window in a fourth column, the
+    // monitor's, the owner's page at 80 and the made-up desk at 72, their windows in the stash's column and the page
+    // scrolling for them (the owner's page at 72 until 2026-12-22: its Keys window, eleven cells wide, widened that column).
+    // Until 2026-10-27 the windows counted: the owner's page at 56 with the Keys window in a fourth column, the
     // made-up desk at 64 with its windows beside the stash. Until 2026-10-25 the page flowed and folded: 96 for the owner's
     // page folded to the stash at a 2560 monitor's desk, 48 at 1600×900's.
     [Fact]
@@ -63,7 +64,7 @@ public class DeskPageRulesTests
         Assert.True(DeskPageRules.Lane + mid.ColumnHeights[1] + DeskPageRules.PageBottom <= 760);
 
         var owners = DeskPageRules.Layout(OwnersPage(), 2176, 1330);
-        Assert.Equal(72, owners.Cell);
+        Assert.Equal(80, owners.Cell);
         Assert.True(owners.Fits(2176, 1330));
         Assert.Equal((40, false), (DeskPageRules.Layout(OwnersPage(), 1216, 760).Cell, DeskPageRules.Layout(OwnersPage(), 1216, 760).WindowsBeside));
 
@@ -288,9 +289,9 @@ public class DeskPageRulesTests
         var under = DeskPageRules.Arrange(page, 56, 2000);
         Assert.False(under.WindowsBeside);
         Assert.Equal([2, 0, 1, 1, 1, 1, 1, 2], under.Columns);
-        // The fixed columns as wide either way; the stash's as wide as the window under it.
+        // The columns as wide either way, the stash's too, whatever window stands in it (build ruling, 2026-12-22).
         Assert.Equal(beside.ColumnWidths.Take(2), under.ColumnWidths.Take(2));
-        Assert.Equal(11 * 56 + 1, under.ColumnWidths[2]);
+        Assert.Equal(10 * 56 + 1, under.ColumnWidths[2]);
         Assert.Equal(10 * 56 + 1, beside.ColumnWidths[2]);
         // Without a window, three columns and no fourth.
         Assert.Equal(3, DeskPageRules.Arrange(page.Where(r => r.Kind != DeskRegionKind.ContainerWindow).ToList(), 56, 4000).ColumnWidths.Count);
@@ -443,7 +444,8 @@ public class DeskPageRulesTests
     // docs/NEXT.md, 2026-10-26: clearing the desk): the size the page has without its windows, however many cases are
     // open; the page scrolls for them. Measured before on the owner's page with cases of 8×8, 7×7, 7×7, 4×4 and 5×10
     // attached in turn: 80 DIP with no window on a 2560 monitor's desk, 56 with one or two, 48 with three, 40 from six (the
-    // test's owner's page, its Keys window counted, 56); now 72 there however many.
+    // test's owner's page, its Keys window counted, 56); now 80 there however many (72 until 2026-12-22, when a window's
+    // width still counted).
     [Fact]
     public void Windows_never_shrink_the_page()
     {
@@ -462,11 +464,49 @@ public class DeskPageRulesTests
                 Assert.Equal(bare.OneColumn, laid.OneColumn);
             }
         }
-        Assert.Equal(72, DeskPageRules.Layout(OwnersPage(), 2176, 1330).Cell);
+        Assert.Equal(80, DeskPageRules.Layout(OwnersPage(), 2176, 1330).Cell);
         // The windows run past the desk's foot: the page scrolls.
         var many = OwnersPage().Concat(cases.Select((c, n) => new DeskRegion($"window:case{n}", DeskRegionKind.ContainerWindow, c.Item1, c.Item2, [])
             { Title = $"Case {n}", AttachedTo = new DeskAnchor("stash", 0, n) })).ToList();
         Assert.True(DeskPageRules.Layout(many, 2176, 1330).Height > 1330);
+    }
+
+    // A window wider than the stash's ten cells moves nothing either (UI QA pass, 2026-12-22: an Items case of 14 × 14 put a
+    // desk of 1600×900 in one column and shrank the cells of a 2560 monitor's, folded too): the columns and the cell are those
+    // of the page without it, and it is drawn whole in smaller cells of its own, never wider than the desk.
+    [Fact]
+    public void A_window_wider_than_its_column_has_smaller_cells_of_its_own()
+    {
+        var now = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
+        var bare = OwnersPage().Where(r => r.Kind != DeskRegionKind.ContainerWindow).Select(r => r with { ReadAt = now }).ToList();
+        foreach (var at in new[] { now, now.AddHours(-3) })
+        {
+            var page = bare.Append(new DeskRegion("window:items", DeskRegionKind.ContainerWindow, 14, 14, []) { Title = "Items", ReadAt = at }).ToList();
+            foreach (var (w, h) in Desks)
+            {
+                var without = DeskPageRules.Layout(bare, w, h, readAt: now);
+                var with = DeskPageRules.Layout(page, w, h, readAt: now);
+                Assert.Equal((without.Cell, without.OneColumn), (with.Cell, with.OneColumn));
+                Assert.Equal(without.ColumnWidths, with.ColumnWidths.Take(without.ColumnWidths.Count));
+                var window = with.Blocks.ToList().FindIndex(b => b.Key == "window:items");
+                Assert.All(with.Cells.Where((_, i) => i != window), c => Assert.Equal(with.Cell, c));
+                Assert.InRange(with.Cells[window], DeskPageRules.LeastWindowCell, with.Cell);
+                var left = with.ColumnWidths.Take(with.Columns[window]).Sum(c => c + DeskPageRules.ColumnGap) + DeskPageRules.Margin;
+                Assert.True(left + 14 * with.Cells[window] + 1 + DeskPageRules.Margin <= w, $"{w}×{h}");
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(10, 40, 401, 0, 40)] // as wide as its column: the page's cell
+    [InlineData(14, 56, 561, 0, 40)] // the largest that fits the column
+    [InlineData(12, 40, 401, 300, 32)] // legible in the column: the free width stays free
+    [InlineData(14, 40, 401, 88, 32)] // not legible in the column: the free width right of it too
+    [InlineData(14, 40, 401, 300, 40)] // never larger than the page's
+    [InlineData(14, 40, 401, 0, 28)] // no free width: what fits, never sideways
+    public void A_windows_cell_fits_its_column_then_the_free_width(int cols, double size, double column, double free, double cell)
+    {
+        Assert.Equal(cell, DeskPageRules.WindowCell(cols, size, column, free));
     }
 
     // A head takes the room of its dated form from the first reading (UI QA pass of step 2, F1: after reading 2 at 40 DIP
