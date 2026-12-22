@@ -81,6 +81,59 @@ public sealed class QuestRunStoryEndingsTests
         Assert.Contains($"story endings: part {Later} is on no way", Run(Game(3)).Diff, StringComparison.Ordinal);
     }
 
+    // The endings with what they say (docs/QUESTVIEW.md §21). Every text is made up.
+    private static readonly string Words = Endings[..^2] + $$$$$"""
+        ,"words":{"lang":"en","licence":"Test licence","order":["sea","home"],"every":[{"text":"It is over.","from":[{"page":7001,"rev":7101}]}],
+        "endings":[{"id":"home","short":{"text":"You stay","from":[{"page":7001,"rev":7101}]},"how":{"text":"Stay.","from":[{"page":7001,"rev":7101}]},"happens":{"text":"You stay home.","from":[{"page":7001,"rev":7101}]},"means":[],"wayOut":{"text":"A key.","from":[{"page":7001,"rev":7101}]},"rewards":{"exp":10,"keepsakes":["Mug"],"from":[{"page":7001,"rev":7101}]}},
+        {"id":"sea","short":{"text":"You sail","from":[{"page":7001,"rev":7101}]},"how":{"text":"Leave.","from":[{"page":7001,"rev":7101}]},"happens":{"text":"You sail off.","from":[{"page":7001,"rev":7101}]},"means":[{"text":"More coins.","modes":["pve"],"from":[{"page":7002,"rev":7102}]},{"text":"You left.","on":{"boat":"leave"},"from":[{"page":7001,"rev":7101}]}],"wayOut":{"text":"A boat.","from":[{"page":7001,"rev":7101}]},"rewards":{"exp":20,"money":{"currency":"dollars","regular":9,"pve":4},"items":[{"id":"{{{{{Coin}}}}}","count":2}],"keepsakes":["Shell"],"cases":1,"summary":"Coins","from":[{"page":7001,"rev":7101}]}}],
+        "forks":[{"id":"boat","question":"Take the boat?","kind":"ending","tag":"Decides the ending","sides":[{"id":"stay","word":"Stay","text":"No boat.","done":"You stayed","closed":"when you stayed"},{"id":"leave","word":"Leave","text":"A boat.","done":"You left","closed":"when you left"}],"from":[{"page":7001,"rev":7101}]}],
+        "stretches":[{"id":"dues","title":"Pay your dues","parts":[{"part":"wiki:road:dues"}],"costs":[{"text":"500 coins.","on":{"boat":["undecided","leave"]}}],"from":[{"page":7001,"rev":7101}]}],
+        "heads":[{"on":{"boat":"leave"},"text":"If you left"}],
+        "titles":[{"part":"{{{{{Part}}}}}","title":"The boat","from":[{"page":7001,"rev":7101}]},{"part":"wiki:road:dues","title":"The dues","from":[{"page":7001,"rev":7101}]}]}}}
+        """.Replace("\r", "", StringComparison.Ordinal).Replace("\n", "", StringComparison.Ordinal);
+
+    [Fact]
+    public void The_words_are_read_for_a_mode()
+    {
+        var file = QuestRunStoryReview.Apply(File, [Dues, Words]).Json;
+        var (pve, pvp) = (In(file, GameMode.Pve), In(file, GameMode.Pvp));
+        var words = pve.Words!;
+        Assert.Equal(["sea", "home"], words.Order);
+        Assert.Equal((4L, 9L), (words.Endings["sea"].Rewards.Money!.Amount, pvp.Words!.Endings["sea"].Rewards.Money!.Amount));
+        Assert.Equal(["More coins.", "You left."], words.Endings["sea"].Means.Select(m => m.Text));
+        Assert.Equal(["You left."], pvp.Words.Endings["sea"].Means.Select(m => m.Text));
+        Assert.True(words.Forks["boat"].Decides);
+        Assert.Equal((Part, "when you left"), (words.Forks["boat"].Part, words.Forks["boat"].Sides["leave"].Closed));
+        Assert.Equal("If you left", words.Heads[StoryWords.Head("boat", "leave")]);
+        // A stretch whose parts are all another mode's isn't there.
+        Assert.Single(words.Stretches);
+        Assert.Empty(pvp.Words.Stretches);
+    }
+
+    [Theory]
+    [InlineData("\"order\":[\"sea\",\"home\"]", "\"order\":[\"sea\"]", "leave out ending home")]
+    [InlineData("\"order\":[\"sea\",\"home\"]", "\"order\":[\"sea\",\"home\",\"hill\"]", "unknown ending: hill")]
+    [InlineData(",{\"id\":\"leave\",\"word\":\"Leave\",\"text\":\"A boat.\",\"done\":\"You left\",\"closed\":\"when you left\"}", "", "leave out side of boat leave")]
+    [InlineData("\"kind\":\"ending\"", "\"kind\":\"price\"", "wrong kind of boat")]
+    [InlineData(",{\"part\":\"wiki:road:dues\",\"title\":\"The dues\",\"from\":[{\"page\":7001,\"rev\":7101}]}", "", "leave out part wiki:road:dues")]
+    [InlineData("\"title\":\"The dues\",\"from\":[{\"page\":7001,\"rev\":7101}]", "\"title\":\"The dues\"", "name no page")]
+    [InlineData("{\"id\":\"dues\",", "{\"id\":\"early\",\"title\":\"Early\",\"parts\":[{\"part\":\"wiki:road:dues\"}],\"from\":[{\"page\":7001,\"rev\":7101}]},{\"id\":\"dues\",", "in two stretches")]
+    [InlineData("\"undecided\"", "\"perhaps\"", "unknown answer of boat")]
+    [InlineData("{\"on\":{\"boat\":\"leave\"},\"text\":\"If you left\"}", "", "leave out the head of boat.leave")]
+    [InlineData("\"every\":[{\"text\":\"It is over.\",\"from\":[{\"page\":7001", "\"every\":[{\"text\":\"It is over.\",\"from\":[{\"page\":7009", "page 7009 at revision 7101")]
+    public void Words_that_do_not_fit_refuse_the_review_and_leave_a_published_record_its_facts(string from, string to, string why)
+    {
+        Assert.Contains(from, Words, StringComparison.Ordinal);
+        var bad = Words.Replace(from, to, StringComparison.Ordinal);
+        Assert.Contains(why, Assert.ThrowsAny<JsonException>(() => QuestRunStoryReview.Apply(File, [Dues, bad])).Message, StringComparison.Ordinal);
+        // In a file that came all the same, the desk's facts stand; a page missing among the sources is the check's alone.
+        var record = JsonNode.Parse(bad)!["endings"]!.ToJsonString();
+        var file = Added[..(Added.IndexOf("\"storyEndings\":[", StringComparison.Ordinal) + 16)] + record + "]}";
+        var story = In(file, GameMode.Pve);
+        Assert.Equal(2, story.Endings.Count);
+        Assert.Equal(why.StartsWith("page", StringComparison.Ordinal), story.Words is not null);
+    }
+
     private sealed class Pages : HttpMessageHandler
     {
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct) => Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)

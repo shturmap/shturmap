@@ -1771,7 +1771,7 @@ the game wrote and updates that chapter. It never shows a story state as certain
   one; what needed it then needs the game's. The run's diff names each. One that fits several wiki parts alike replaces none.
 - *The endings* *(build ruling, 2026-12-22)*: a chapter with several endings has one record in the corrections file's section
   `storyEndings`, read by hand from the wiki; a build that doesn't know the section ignores it. It holds ids, names and
-  states, no sentence of the wiki's; the app words the forks itself.
+  states, and in `words` what they say (§21), our own words and no sentence of the wiki's.
   - `endings`: id, name and `last`, the part whose end it is; `mayNeed`, items of parts on no way of its own that it may take
     all the same, with a `note` where the wiki contradicts itself (The Ticket's Survivor and the activated keycard).
   - `forks`: where the choice is made (`at`) and its `sides`, each with what shows it taken (`when`: any one of these parts or
@@ -1827,3 +1827,236 @@ are reused.
 | story, overview | Story · {fresh} up to date · {stale} possibly out of date · {unread} not read yet · To update a chapter, open it in the game's story screen and take a screenshot. |
 
 `{age}` as the status bar's last fix says it; `{combination}` as the game names keys today (`GameKey.Name`).
+
+## 21. A story chapter's endings
+
+(owner, 2026-12-22, from the endings mock-up (v2) kept by the owner.) A story chapter with several endings (today The
+Ticket alone) shows them in Quests: what each ending is, the way there, and the decisions that close the others. The
+mock-up's visual contract is the look's reference; where it and this text differ, this text wins. The endings show at
+once, read or not: nothing is asked first and nothing is hidden (owner, 2026-12-22, in place of the mock-up's
+question). Every other chapter stays as it is; one that gets a `storyEndings` record with its words (*What the
+corrections file adds*) gets this view.
+
+**Changes** in the sections before:
+
+- §5, *Story chapter or part*: for such a chapter and each of its parts the endings graph below stands in place of the web
+  of the chapter's parts.
+- §6: *The way to an ending* is one more complete answer in the list.
+- §9: the raid brief is no longer the only text in the app drawn from the wiki.
+- §19, *The endings*: the record now also holds the words. They are Shturmap's own, but the facts are the wiki's, so
+  they live in the corrections file with their page, revision and credit, as raid briefs do. A text says only what a page
+  states (owner, 2026-12-22).
+- §19, *Which endings are closed*: the logs close one ending, by Skier's quest (*What is known of the player's way*).
+
+### When it shows
+
+- **What binds** (owner, 2026-12-22): the endings stand above the graph; what lies between two decisions is one box that
+  unfolds; and an ending that can't be reached any more leaves the graph.
+- **Where**: the middle of Quests, in §15's order (*The middle in Quests*) at the place of §5's web: after open pictures,
+  an answer that branches and a chosen map. In Plan and in a raid nothing changes.
+
+### What is known of the player's way
+
+- **Endings**: `StoryWays.Open` says which are open (§19, *Which endings are closed*). State words: none while nothing of
+  the chapter is read; `Open`; `Your ending` for the only one left; `Closed`; `Reached` once its last part is done.
+- **An answer given** *(spec ruling, 2026-12-22)*: a side of a fork counts as taken where §19 reads it (`when`). A
+  side of a fork that closes endings also counts where every ending still open needs it: a later part was read then.
+  Not so for the two trader quests, which come at any time: there the BTR Driver's side counts once his quest or part
+  24 is done. A side of the armored case or of Prapor's 72 hours also counts where a part that lies on it alone (`on`)
+  was read as active or done. Otherwise the fork is open and both sides stand.
+- **Skier's quest** (owner, 2026-12-22): of the fork between the two trader quests the log is certain. His quest done
+  in the log closes Savior, here and on the desk; no other log event closes an ending. Where the readings leave Savior
+  alone, the wiki doesn't say what is still open: nothing is closed, and the box below says so in words of its own.
+- **Contradictory readings**: §19 then closes nothing. All endings stand as `Open`, no fork that closes endings counts as
+  answered, and the next-step boxes give way to one box: `Your screenshots don't agree` · `They show parts of different
+  endings, so none is left out. A new screenshot of {chapter} settles it.`
+- **Possibly out of date** (§19): decisions and closed endings stay, since they can't be undone. The active part says
+  §19's words (`Probably active · last seen {age} ago`) in the graph, the list and the next-step box.
+- **Nothing read**: all endings and both sides of every fork; no state words on the endings; parts say `Not read yet`.
+- **PvE and PvP**: the record for the mode in play: its ways, rewards and costs, and that mode's readings. A mode change
+  leaves no ending chosen (§15).
+
+### Above the graph
+
+Fixed over the scrolling graph, padding 10 at the top and the foot, 18 at the left, 36 at the right, a 1 DIP `Line` rule
+under it. If it leaves the graph less than 200 DIP, it scrolls with the graph *(spec ruling)*.
+
+- **Head**: `{chapter} · Show the way to` (`EyebrowText`; `{chapter} · Not read yet · Show the way to` while nothing is
+  read) and the button `All`, chosen while no ending is.
+- **The endings** (owner, 2026-12-22): one card each, side by side in the order of the graph's ways: Savior, Debtor,
+  Fallen, Survivor. That order keeps lines from crossing. Equal widths, 14 DIP apart, the row at most 1520 DIP times the
+  text factor; under 450 DIP of room two by two. On a card: the name (semi-condensed semibold 16) with its state at the
+  right (11); what the ending is, in a few words (13, `Ink`); the reward in short (11.5, `Muted`). Tooltip: how to get
+  there, and for a closed one what closed it.
+  - Chosen: `Raised`, a 1 DIP `Amber` frame, a 3 DIP `Amber` bar at the left, the name in `Amber`. Closed: no ground,
+    name, state and words `Muted`. Closed and chosen: a `LineStrong` frame and a `Muted` bar.
+  - A click, Enter or Space chooses the ending: its way lights up, the list shows it and the details open it. On the
+    chosen one while its details stand: all three end. On the chosen one with other details open: its details again.
+- **Your next step** and **Next decision**: two boxes side by side on `Rail` in a `Line` frame. The first names the
+  active part on the way to the chosen ending, or without one to the first open ending; the second the next open decision
+  and how many parts lie before it. A click shows that part or decision in the details and brings it into view.
+  Nothing read: how to take the screenshot, and the first decision. No decision left: `None left on this way.` Reached:
+  one box, `Finished`.
+- **Decide now**: while an open fork's part is active one box takes the place of the two, on `Raised` with a `LineStrong`
+  frame and a 4 DIP `Amber` bar, its head in `Amber`: the question; what each answer closes for good; and with an open
+  ending chosen which answer it needs, `For {ending}: {answer}.` At Prapor's tasks it says that 72 hours are running and
+  what being late costs.
+- **The decision nobody announces**: while Savior and another ending are open and neither trader quest is done, one line
+  under the boxes says that Skier's quest closes Savior. A click shows that decision.
+
+### The graph
+
+A graph of decisions, not of parts, from the first part at the top to the endings at the foot. It scrolls down only.
+
+- **Ways**: one column per ending shown, in the cards' order. A deciding fork gives each answer the width of the endings
+  behind it; a fork that changes only the price gives both sides the same width and joins them again.
+  With `aw` the viewport less 18 DIP at the left and 36 at the right, `n` endings shown and `t` the text factor, the graph
+  is `min(aw, n × 380 × t)` wide, `min(aw, 560 × t)` for one, at the left edge. 14 DIP between columns. Boxes fill their
+  column up to `420 × t` and stand at its middle.
+- **Too narrow**: where a column would be narrower than `140 × max(1, 0.95 t)`, the sides stand under each other, each
+  way 12 DIP in under its answer, without cross lines.
+- **A decision**: a box as wide as its column allows: its mark, the question, and `Part {number} · {what it decides}`.
+  *Decides the ending*: `Raised`, a `LineStrong` frame, second line in `Amber`, a filled `Amber` diamond whose line
+  splits. *Changes only the price*: `Panel`, a `Line` frame, an outlined `Muted` diamond whose line comes together again.
+  Both marks are our own drawings, 24 DIP. Its answers stand under it in the columns: the answer (semibold 13.5), what
+  follows from it (`Muted`), and `Closes {endings} for good.` in `Ink` behind a short dash. A fork that no way splits at
+  (Prapor's 72 hours, BTR Driver or Skier) is one box with its two answers inside, side by side from 360 DIP of width.
+  With an ending chosen, the answer it needs has a 3 DIP `Amber` bar and `For {ending}`.
+- **A stretch** (owner, 2026-12-22): the parts between two decisions as one box on `Panel`: chevron, title, then `{count}
+  parts · {what it costs}`; `{done} of {all} done` once begun. A click, Enter or Space unfolds it where it stands, its
+  parts in play order, each with type glyph, title, `Part {number}` and its state word; parts for one answer of an open
+  fork under a head that says which. Folded, it still shows its active part. A stretch of one part is that part's box.
+- **An ending**: the last raid's part and the ending in one box on `Raised` at the foot, all at one height: the exit
+  glyph, the name (17), its state, the reward in short. The free length of a way is one line.
+- **Lines**: 2 DIP `LineStrong`, square, no slants, 12 DIP between boxes; at a split 9 DIP down, the cross line, 9 DIP
+  down. No line crosses another or runs through a box.
+- **The chosen way**: its frames and its lines (3 DIP) in `Amber`; everything else at 42 % opacity, back to full under the
+  pointer and with keyboard focus. For a closed ending the way is `Muted` instead of `Amber`. **Choosing an ending, a
+  decision or a part moves no box and no scroll**, except choosing a closed ending (below).
+- **You are here**: the active part or decision has a 4 DIP `Amber` bar and §5's square. The first time the graph shows,
+  and after a reading, it is brought into view, 12 % down.
+- **What is done folds** into one box at the top, `Done so far`, `{count} parts`, with the decisions made and what each
+  closed; `Show` lists every part in place, `Fold it` puts them back. A single done part doesn't fold.
+- **Closed endings leave the graph** (owner, 2026-12-22): only the answer taken stays, as `Done so far` or a one-line
+  box. Choosing a closed ending above brings every way back while it is chosen, the answers given marked `Your choice`.
+- **Parts of another chapter** on the way (Falling Skies, parts 13 and 14) say the chapter's name with their number.
+  Choosing one keeps this graph, as for every drawn tile (§5).
+
+### The list
+
+- The chapter open in the list shows its parts under the stretches' titles, decisions between them, in play order. With
+  an ending known as closed its own parts are left out.
+- **The way to an ending** is a complete answer (§6): title `The way to {ending}`; the count `{parts} parts to go,
+  {decisions} decisions ahead` (while the armored case is open: the smaller number, and the larger `if you give the case
+  to Prapor`). Then `{n} done · Show`, `Your next step`, `After that`, `The ending`. For a closed ending what closed it,
+  and all its parts under `In order`. For a reached one `You reached this ending.`
+- It replaces another answer and another answer replaces it. `Clear answer`, `All` and Esc end it.
+
+### The details
+
+Endings and decisions are steps of the chapter in the pane (§15, *Steps inside the pane*): `← Back` and the breadcrumb
+`{chapter} › {ending} › {decision}`. The chosen quest stays the chapter. A part clicked in the list or the graph is chosen
+as any quest; one opened from a chip in the pane is a step.
+
+- **An ending** (owner, 2026-12-22): it says what it is and what it implies before what it pays. Head: `Story ·
+  {chapter} · Ending`, name, how to get there, state. For a closed one what closed it. Then, each under its section head:
+  1. `What happens`: two or three sentences.
+  2. `What it means for you`: what is particular to this ending, then under `With every ending` what holds for all. A line
+     that holds for one answer only (`on`) stands while that answer is given or still open; one with `modes` in its mode.
+  3. `What you get`: money (`Amber`), EXP, the items; then in `Muted` what comes only from this ending.
+  4. `Decisions on the way`: each with the answer this ending needs, or the one given.
+  5. `For the way out`: what lets you into the last raid, what to do if it is lost, and when it can be started.
+  6. The parts during or after the last raid, as chips, where there are any.
+- **A decision**: head with its mark and state (`Still ahead`, `Decide now`, `Running now` or the answer given); what it
+  decides, in a box; `Your two answers`, each with what follows, `Leads to` with every ending it leaves, its few words and
+  state, and what it closes for good; notes; the part it is made in. A click on an ending there chooses it.
+- **The chapter**: `Four ways to end it` before its parts: each ending's name, state, what it is, how to get there and
+  the reward. For nothing else §7 changes.
+- **A part**: its short title in place of `{chapter} · part {number}`, which stands under it; `Decision here` where one is
+  made; after Objectives `On the way to` with the endings that need it. Part 10 says that the game always ends it as
+  failed; it counts as done.
+- **Credit** at the end, once: `Endings and decisions from the Escape from Tarkov Wiki · {licence}`, beside `Wiki page ↗`.
+- **Short part titles** *(spec ruling)* stand only in the details, the chapter's list rows and this graph. Search,
+  Plan, a raid, the short card, item cards and other chapters keep `{chapter} · part {number}`.
+
+### Keyboard and screen reader
+
+- Tab stops: `All`, the cards, the boxes under them, the line on Skier's quest, the graph's scroller, then every box in
+  reading order: down each way, the left way before the right one. Enter and Space do what a click does. Page Up and Page
+  Down scroll. A box that goes away hands the focus to the graph's scroller.
+- **Esc** goes one step back in the details (§15). At an ending's details it ends the chosen way too, since one click
+  brought both. With no step left and a way still lit it ends the way.
+- Names: card `{ending}. {what it is}. {state}. {reward}.`, a toggle button that says pressed or not; the group `Show
+  the way to`. Decision `{question} Part {number}. {what it decides}. {state}.`; answer `{answer}. {what follows}
+  Closes {endings} for good.` with `Your choice.` or `Needed for {ending}.`; stretch `{title}. {count}. {cost}`,
+  expanded or collapsed; part as §5's tile, with `On the way to {endings}.`; ending box `{ending}. {state}. {reward}.
+  Last raid: {part}.` Marks and lines are decoration.
+- A polite announcement when an ending is chosen: `The way to {ending}. {count}.` and when a reading closes one: `{ending}
+  is closed.` Nothing announces scrolling.
+
+### Motion
+
+§12's rules and easings. Lighting a way: frames, lines and opacity 180 ms out. A stretch that unfolds or folds, a
+reading that changes the graph, and a closed ending chosen or left: as *An answer comes, unfolds or goes*. With
+Windows' animation effects off, and in snapshots, all of it is instant, bringing into view included.
+
+### Missing data
+
+- No `storyEndings` record for a chapter, or one without words or with words the app can't use: the chapter as today.
+  The record's other facts go on serving the desk.
+- A part in the chapter that the record doesn't name: under the last head of the list, never in the graph. The check run
+  reports it (`Unplaced`).
+- A stretch whose parts are all missing in the mode isn't drawn. An ending without rewards says nothing of them.
+- A part the logs imply done (§19) counts as done in counts and folds; it closes no ending.
+
+### What the corrections file adds
+
+One object `words` in the chapter's `storyEndings` record, optional, format 1 as before; an older build ignores it:
+
+| field | content | from |
+| --- | --- | --- |
+| `lang`, `licence` | `en`, `CC BY-NC-SA` | |
+| `order` | the endings' order from left to right | |
+| `every[]` | lines that hold for every ending | text |
+| `endings[]` | `id`; `short` (what it is), `how`, `happens`, `means[]` (each with `modes` and `on` where it needs them), `wayOut`; `rewards`: `exp`, `money` (currency, amount per mode), `items[]` (id, count), `keepsakes[]`, `cases`, `summary` | each text, and the rewards |
+| `wayOutHours` | when the last raid can be started | text |
+| `forks[]` | `id` as in the record; `question`, `kind` (`ending` or `price`), `tag`, `anyTime` (it can come up at any time), `timed` (no answer but a time limit), `part` (where it stands, if not the record's `at`), `note`, `about`; `sides[]`: `id`, `word`, `text`, `done`, `closed`, `details[]`; `cost`: what each side costs each ending's way | fork |
+| `stretches[]` | `id`, `title`, `parts[]` in play order (`continued`, `optional`, a `title` of its own), `costs[]` with the `modes` and answers (`on`, `undecided` for none yet) they hold for | stretch |
+| `heads[]` | the heads over parts that hold for one answer (`on`) or come up only sometimes (`part`) | |
+| `titles[]` | short title per part id, those of another chapter's parts on the way too; `first`, its title before the decision after which it goes on | each title |
+
+- `from` is a list of `{page, rev, anchor}`. Every page joins the record's `sources`, so the check run names a text whose
+  page changed. A changed page is read again before its text ships.
+- The review (`QuestRunStoryEndings.Problem`) refuses words that leave out an ending, a fork, a side or a part of the
+  chapter, name an unknown id, put a part in two stretches (but where it goes on, or comes up only sometimes), or lack
+  `from`. Part numbers are the app's, never the file's.
+- How the forks and stretches nest follows from the record: `parts[].endings` and `on`, `forks[].sides[].endings`.
+
+### What the mock-up fakes
+
+All progress and its times; Plan, Desk, search, filters, wiki links,
+notes and other chapters; the items' pictures. The wiki's pages, the parts, their order and the endings are real.
+
+## 22. Texts of §21
+
+New English texts for the player, under §13's rules (English only while German is paused). These are the app's own; the
+texts about endings, decisions, stretches and parts come from the corrections file.
+
+| where | text |
+| --- | --- |
+| above the graph | {chapter} · Show the way to · {chapter} · Not read yet · Show the way to · All |
+| an ending's state | Open · Closed · Your ending · Reached · Not read yet |
+| a card's reward | {money}, {count, plural, one {# case} other {# cases}} · Keepsakes only |
+| next step | Your next step · Not read yet. Open {chapter} in the game's story screen and take a screenshot. · Part {number} · {state} · Finished · You escaped. Another ending needs a profile reset or Prestige. |
+| next decision | First decision · Next decision · {count, plural, one {# part} other {# parts}} from here · {tag} · In {chapter}, part {number} · {tag} · None left on this way. |
+| decide now | Decide now · it can't be undone · {answer}: closes {endings} for good. · For {ending}: {answer}. · 72 hours are running · Finish Prapor's tasks in time · Too late, and Prapor wants your Kappa container. Survivor stays open either way. |
+| readings that disagree | Your screenshots and your log don't agree · The log shows {trader}'s quest {quest} done, which closes {ending}. The way you were on leads there alone, and the wiki doesn't say what is left, so no ending is left out. · Your screenshots don't agree · They show parts of different endings, so none is left out. A new screenshot of {chapter} settles it. |
+| the trader quest | Want {ending}? {trader}'s quest {quest} closes it, and you can be offered it at any time. |
+| graph | Done so far · {count, plural, one {# part} other {# parts}} · {least} or {most} parts · {done} of {all} done · {count} parts, done · Show · Everything done is shown · Fold it · {count} done · Show · Closes {endings} for good. · {endings, plural, one {# is} other {# are}} closed for good. (by name) · For {ending} · Your choice · Decide now · Running now · Part {number}, continued · Optional · From the wiki |
+| list | The way to {ending} · {parts} parts to go, {decisions} decisions ahead · {parts} parts, {decisions} decisions · {least} parts, or {most} if you give the case to Prapor · no decisions left · You reached this ending. · {what closed it} This is what its way would be. · Your next step · After that · In order · The ending · Either way works |
+| details, an ending | Story · {chapter} · Ending · What happens · What it means for you · With every ending · What you get · {count} EXP · Only from this ending: {keepsakes}. · Decisions on the way · For the way out · During the last raid · During and after the last raid · Closed {when}. Another ending needs a profile reset or Prestige. |
+| details, a decision | Story · {chapter} · Decision · Decided in {chapter}, part {number} · Still ahead · Your two answers · How it can go · Leads to · In part · Every ending that is open stays open. · Each answer closes at least one ending for good. This can't be undone. |
+| details, the chapter | Four ways to end it · {parts} parts, {count, plural, one {# ending} other {# endings}} · You get out of Tarkov in all four. They differ in what you leave behind. · The ending is final. Another one needs a profile reset or Prestige. |
+| details, a part | Decision here · On the way to · No ending needs it. · The game always ends this part as failed. That is how the story goes on. · You only get this part if you lost your access to Lightkeeper. |
+| credit | Endings and decisions from the Escape from Tarkov Wiki · {licence} |
+| screen reader | the names under *Keyboard and screen reader*, with these words |

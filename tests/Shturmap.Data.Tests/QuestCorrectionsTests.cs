@@ -242,7 +242,21 @@ public sealed class QuestCorrectionsTests
         foreach (var endings in file.StoryEndings)
         {
             Assert.Null(Shturmap.Cli.QuestRun.QuestRunStoryEndings.Problem(endings, [.. file.Quests, .. file.WikiParts]));
-            Short(endings);
+            var facts = endings.DeepClone().AsObject();
+            facts.Remove("words");
+            Short(facts);
+            // What they say (docs/QUESTVIEW.md §21): Shturmap's own short texts, in the app's plain punctuation.
+            Assert.Equal("CC BY-NC-SA", endings["words"]!["licence"]!.GetValue<string>());
+            Told(endings["words"]);
+        }
+        static void Told(JsonNode? node)
+        {
+            if (node is JsonObject obj)
+                foreach (var (_, value) in obj) Told(value);
+            else if (node is JsonArray array)
+                foreach (var value in array) Told(value);
+            else if (node is JsonValue v && v.TryGetValue<string>(out var text))
+                Assert.Matches("^[A-Za-z0-9 .,:;?!()'\"/_-]{1,260}$", text);
         }
         static void Short(JsonNode? node)
         {
