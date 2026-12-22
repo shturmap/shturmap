@@ -67,7 +67,7 @@ public sealed partial class MainWindow
         var strips = GridStrips;
         // While What's New previews the grid under the pointer, the notes stand right of the readout at the top left, so
         // YOU and POINTER are drawn as the feature draws them (MainWindow.WhatsNewPreviews, NotesClearOfReadout).
-        MapNotes.Margin = _questsChosen ? QuestNotesMargin()
+        MapNotes.Margin = _questsChosen ? QuestNotesMargin() : _notesAtDeskFoot ? MapNotes.Margin
             : new Thickness(Math.Max(16 + strips.Left, _notesClearOf), 16 + strips.Top, 16 + strips.Right + _notesClearRight, 16);
         MapControls.Margin = new Thickness(16, 16, 16 + strips.Right, 16 + strips.Bottom);
         MapFoot.Margin = new Thickness(16 + strips.Left, 0, (MapControls.Orientation == Orientation.Horizontal ? MapControls.ActualWidth + 28 : 64) + strips.Right,

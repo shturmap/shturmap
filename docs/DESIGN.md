@@ -3147,7 +3147,7 @@ through the same timer and player, at its real volume.
   is open until the player closes it, one choice for Plan, Quests and raids from their loading on, kept over a restart;
   closed, a narrow strip at the right edge, in its own column, opens it (owner, 2026-12-22). Map controls bottom-right (follow my position, show my
   position, show the whole map, zoom in, zoom out), with the floor picker above them on maps with floors;
-  one-line notices top-centre; bottom-left a WIKI MAP link (the map's interactive map on the EFT wiki, for loot,
+  one-line notices top-centre (over the stash desk at its foot, §4, *Its place*); bottom-left a WIKI MAP link (the map's interactive map on the EFT wiki, for loot,
   containers and the rest Shturmap doesn't draw) above the attribution. A map's scene goes into the view once its
   artwork has arrived, and a snapshot is written only into the scene of its own map (`SceneGate`; review of
   2026-10-04: the map counted as shown from the moment it was asked for, so a snapshot that came before the artwork
@@ -3353,7 +3353,12 @@ through the same timer and player, at its real volume.
     shrank the desk: "windows never shrink the page; it scrolls for them"; docs/NEXT.md, 2026-10-26, *Decided after the
     build*; `DeskPageRules.Arrangement.Held`): a container's window never counts in the height the cells must fit, the
     cell size stays the desk's own and the page scrolls further for them, for the stash under them where they stand over
-    it (2026-12-22); nothing seen is lost. Not taken: a closed case's
+    it (2026-12-22); nothing seen is lost. **Nor does its width count** (build ruling, 2026-12-22, after the UI QA pass:
+    an Items case of 14 × 14, folded too, put the desk in one column at 1600×900 and shrank the cells at 2560; `Arrange`,
+    `WindowCell`): the columns and the cell are those of the page without its windows. A window wider than its column is
+    drawn whole in smaller cells of its own, the largest that fit in steps of 4 DIP; where that would be under 32 DIP it takes the
+    free width right of the column first, and only then goes lower: the page never scrolls sideways. The columns' width for the
+    windows beside the stash goes by those that stand open. Not taken: a closed case's
     window leaving the page (its contents would leave the totals), both, or no change. Until then the windows under the
     stash and the windows' own column counted, so each case opened shrank the cells (on the owner's page on a 2560
     monitor's desk 80 DIP with no window, 56 with one or two, 48 with three, 40 from six). The size follows the desk's
@@ -3372,7 +3377,10 @@ through the same timer and player, at its real volume.
     more than a DIP of what the page holds lies under the desk's foot (the room under the page not counted), gone once
     the page is scrolled to its end, and on a page that fits. It takes no pointer (the cells under the fade are pointed
     at through it) and shows and goes at once, without motion ("Design system", *Motion*). The wheel and PgUp and PgDn
-    scroll the page, as before. Measured on the made-up desk: at 900×560 and 1600×900 it stands at the page's top, at
+    scroll the page, as before. **The notices stand at the desk's foot** while it is up, centred (UI QA pass, 2026-12-22: at
+    the top centre, their place over the map, "Zhuk removed from the desk." lay over the next window's head and its ×;
+    `DeskPageRules.NoticeFoot`): 16 DIP over the foot, or higher where a window's head or "MORE BELOW ▾" stands there. In
+    the tour and under What's New's preview label they keep the top. Measured on the made-up desk: at 900×560 and 1600×900 it stands at the page's top, at
     a 2560 monitor's desk the page fits and it doesn't. Measured on the layout rule
     (`DeskPageRulesTests`) and the snapshots of 2026-10-25: the owner's page of 2026-10-19 (the rig 5 × 4, the pockets
     4 × 2, the special slots 3 × 2, the backpack 5 × 6, the pouch 3 × 3, the stash 10 × 13, the Keys window 11 × 7) at
@@ -3382,7 +3390,8 @@ through the same timer and player, at its real volume.
     desk of 2544 × 1401, at 40 in three columns at 1600×900 with its windows under the stash, whose column then runs past
     the desk, so the page scrolls (LOADOUT and the middle column fit), and at 40 in one column at 900×560, LOADOUT first,
     scrolling (at these last two sizes the newest screenshot's windows stand first since 2026-12-22, the cells as they
-    were). Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
+    were). Since windows no longer count (2026-10-27 their height, 2026-12-22 their width) the owner's page stands at 80 on
+    a 2560 monitor's desk, the Keys window in the stash's column at 72. Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
     wasted screen space … Find the optimal solution"; the coordinator's rule): the largest size at which the page's
     widest row fit the width and its tallest column the height, the page flowed into as many columns as that took, what
     was folded counting as its fold line, so every reading could change the size and the shape (the owner's page,
@@ -3599,7 +3608,7 @@ through the same timer and player, at its real volume.
     time. … especially when a price is copied it should be as recent as possible."; `DeskPageRules.PricesAge`,
     `DeskView.PricesScannedAt`, `PricesReached`): always, at the desk's right edge 18 DIP in, on the head line's row, its
     top level with the head line's, in its muted capitals, "PRICES 3 MIN OLD" („PREISE 3 MIN ALT“; `DeskHeadPrices`,
-    in hours from two on), counted from the newest scan in the item file in hand (`ItemSources.ScannedAt`, the newest of
+    in hours from two on, in days from two on: "PRICES 384 DAYS OLD"), counted from the newest scan in the item file in hand (`ItemSources.ScannedAt`, the newest of
     its items' `updated`; the file's confirmation where none says), ticking with the minutes; amber past 20 minutes, and
     amber with "· OFFLINE" after it where tarkov.dev wasn't reached at the desk's last ask or the file in hand is a saved
     copy had offline ("PRICES 26 MIN OLD · OFFLINE", as the decision page drew it; `DeskHeadPricesOffline`). It answers
@@ -3671,9 +3680,11 @@ through the same timer and player, at its real volume.
     and done with needs a way off it. Every container window, in front, under the stash or folded, has a × right of its
     head's words: the app's small close cross ("Icons", 10 px in a 24 DIP button), muted, on the raised ground while pointed
     at. Its tooltip and its name for a screen reader say what it does and to which: "Remove from the desk: Key case". The
-    keyboard reaches it by Tab, and stays on the next window's × after a removal. LOADOUT, the middle column and the stash
-    have none, nor has the in-raid glance, whose page goes by itself. A head keeps 28 DIP for it, so its words wrap before
-    it. While a screenshot is read the windows it shows have none: its reading would bring them back at once.
+    keyboard reaches it by Tab, and stays on the next window's × after a removal; UNDO pressed on it gives it to the × of the
+    window brought back (UI QA pass, 2026-12-22). LOADOUT, the middle column and the stash have none, nor has the in-raid
+    glance, whose page goes by itself. A head keeps 30 DIP for it, so its words wrap before
+    it and its focus ring stands 3 DIP clear of them (28 and 1 until the UI QA pass, 2026-12-22). While a
+    screenshot is read the windows it shows have none: its reading would bring them back at once.
     A click takes that window off the page and out of `desk.json`, its contents out of the totals; its container's figure
     ends in "+" again. A window opened from it stays, attached to none, and counts on where it did (`DeskRegion.LastIn`).
     It copies no price and pins no card, nothing comes in, the totals change at once, and the page stays where it is
@@ -3686,9 +3697,10 @@ through the same timer and player, at its real volume.
     - **The picture** is the item's grid image, a gun's its default preset's (§3), and the short name it prints never shows
       in a cell with its figure (2026-12-22; `DeskCells.Art`; a stepped-back cell, which has no band, shows it faint). An
       image of its cell's shape fills the cell, its name under the figure's band. Of any other the strip with the name isn't
-      drawn: one turned a quarter with its cell fills it without the strip, which ran down its side; a gun's preset of
+      drawn: one turned a quarter with its cell stands in it without the strip, which ran down its side; a gun's preset of
       another footprint than the cell read (the player's own is folded or has other parts), and a slot's item of another
-      shape, stand in the room under the band. An image one row high has its item in that strip too, so in a slot of another
+      shape, stand in the room under the band. In a grid's cell the room left beside such an image has the image's own ground, with its
+      frame round the cell (UI QA pass, 2026-12-22: a graphics card turned a quarter stood between two grey strips). An image one row high has its item in that strip too, so in a slot of another
       shape the item's square icon, which prints no name, stands instead: a pistol in the holster's box, a face cover, the
       armband; not a long rifle's, less than two fifths as wide there. The cell keeps the screenshot's footprint. The in-raid
       glance's slots follow the same rule since 2026-12-22; until then they had the icon always, a rifle a sliver in it.
@@ -3768,7 +3780,7 @@ through the same timer and player, at its real volume.
     every 2 h, with a mark 7 days back and the high and the low in words ("HIGH 1.05 M · LOW 0.82 M (DAY 17)"); 24 H,
     the day's range bar with the average and the last low, a high far past it said in a line, not drawn ("The high,
     9 999 999, is past the bar: one offer, likely an outlier."); TRADERS, each with portrait and price; CRAFTS AND
-    BARTERS; WIKI PAGE ↗, the item's page on the wiki (2026-11-01, below); "Price 4 min old · tarkov.dev" (from tarkov.dev's scan of the item; singular, one item's, as the copy notice's "price 4 min old", kept apart from the head line's PRICES, the page's: the release UI QA pass of 0.7.1, 2026-10-27; „Preis 4 min alt · tarkov.dev“; just in, minutes, from two hours in hours). About 640 DIP: the first 200 (the
+    BARTERS; WIKI PAGE ↗, the item's page on the wiki (2026-11-01, below); "Price 4 min old · tarkov.dev" (from tarkov.dev's scan of the item; singular, one item's, as the copy notice's "price 4 min old", kept apart from the head line's PRICES, the page's: the release UI QA pass of 0.7.1, 2026-10-27; „Preis 4 min alt · tarkov.dev“; just in, minutes, from two hours in hours, from two days in days). About 640 DIP: the first 200 (the
     figure, the click, the keep) fit the smallest rail in English and German, no line of them wider than the rail's
     351 DIP (at 125 % text they wrap, between their parts), the rest scrolls. EVE Online's min-max channel became the min-to-average band: the history has no
     maximum. A figure with a "+" says "Contents unseen: open it in the game, then a screenshot", a scaled one "Scaled to
@@ -3793,7 +3805,7 @@ through the same timer and player, at its real volume.
     and why, "611,100 ₽ copied · 3% under the last low · price 2 min old", and dismisses itself after 4 s (principle 4);
     **the copied price's own age** ends it (owner, 2026-10-27, from the decision page: D2 C; `DeskCards.CopiedAge`,
     `DeskCopiedAge`): from tarkov.dev's scan of that item, counted as the card counts it (its `updated`, the file's
-    confirmation where none says; in hours from two on), muted, amber past 30 minutes ("price 52 min old" for an item
+    confirmation where none says; in hours from two on, in days from two on), muted, amber past 30 minutes ("price 52 min old" for an item
     tarkov.dev hasn't scanned for a while: "honest exactly when it matters, the price on the clipboard"); the player pastes
     it into the flea's price field (the clipboard gets the digits alone). Of a figure scaled to a printed condition, the
     click copies the scaled price (the addendum, Da), and the notice says ", scaled to 1469/1800". **The rule is on the
@@ -3941,7 +3953,7 @@ through the same timer and player, at its real volume.
       as the item card has them (those that give the item); WIKI PAGE ↗ where the item file has a wiki address for the item
       (2026-11-01; *The card*, above): a `HyperlinkButton` with the address as its `NavigateUri`, as a quest card's, its
       words in the status words' style at 11 px in amber, 6 DIP more over it than the card's rows have, its click a line in
-      the study log (`wiki.open`, the item); "Price 4 min old · tarkov.dev" (one item's; from two hours, in hours),
+      the study log (`wiki.open`, the item); "Price 4 min old · tarkov.dev" (one item's; from two hours in hours, from two days in days),
       from the item's scan (`updated`; of a "?" card its candidates' newest), the item file's fetch where none says.
       Figures in full with the language's thousands separator ("970,000 ₽", "970.000 ₽"). A "?" cell's card: its slot's
       name, "One of 3 items", "Pick the one it is: …", and a row a candidate (its icon, name and figure), the best first.

@@ -52,7 +52,11 @@ public sealed record DeskCellMarks(string? Figure, double FigureSize, DeskSource
 /// <param name="Turned">A quarter turned, clockwise.</param>
 /// <param name="Cut">How much of its top isn't drawn: the strip its short name stands in; 0 where the figure's band covers
 /// that.</param>
-public sealed record DeskArt(double Width, double Height, double Left, double Top, bool Turned, double Cut);
+public sealed record DeskArt(double Width, double Height, double Left, double Top, bool Turned, double Cut)
+{
+    /// <summary>The image's own frame, a pixel of it all round, at the size it is drawn.</summary>
+    public double FramePixel => Cut / DeskCells.NameRows;
+}
 
 /// <summary>The rules of a desk cell's marks (docs/DESIGN.md §4, *The cell*; step B part 2, 2026-10-19).</summary>
 public static class DeskCells

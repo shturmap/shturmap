@@ -48,6 +48,10 @@ public sealed partial class DeskBoard : Grid
     /// nobody listens to, What's New's previews, draws none.</summary>
     public event Action<DeskRegion>? WindowRemoved;
 
+    /// <summary>The page was laid out anew, or a folded window opened or closed on it: its heads may stand elsewhere
+    /// (<see cref="NoticeFoot"/>).</summary>
+    public event Action? LaidOut;
+
     // The windows' × on the page, by region, top first.
     private readonly List<(string Region, Button Close)> _closes = [];
 
@@ -180,7 +184,10 @@ public sealed partial class DeskBoard : Grid
         _page.LayoutUpdated += (_, _) =>
         {
             if (_stemsDue && _page.ActualWidth > 0)
+            {
                 DrawStems();
+                LaidOut?.Invoke();
+            }
         };
         _countUp = DispatcherQueue.CreateTimer();
         _countUp.Interval = TimeSpan.FromMilliseconds(33);
@@ -545,6 +552,7 @@ public sealed partial class DeskBoard : Grid
         var focused = _closes.FindIndex(c => c.Close.FocusState == FocusState.Keyboard);
         var focusedRegion = focused < 0 ? null : _closes[focused].Region;
         _closes.Clear();
+        _windowHeads.Clear();
         _columns.Children.Clear();
         _columns.ColumnDefinitions.Clear();
         _stems.Children.Clear();
@@ -584,7 +592,7 @@ public sealed partial class DeskBoard : Grid
         var panels = new StackPanel[arrangement.ColumnWidths.Count];
         for (var c = 0; c < panels.Length; c++)
         {
-            _columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(arrangement.ColumnWidths[c]) });
+            _columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(arrangement.DrawnWidth(c)) });
             panels[c] = new StackPanel();
             SetColumn(panels[c], c);
             _columns.Children.Add(panels[c]);
@@ -604,7 +612,7 @@ public sealed partial class DeskBoard : Grid
             FrameworkElement element;
             if (block.Region is { } region && sheets.TryGetValue(region.Key, out var sheet))
             {
-                var (made, head, light) = RegionBlock(sheet, page, now, size, width, entering, entered);
+                var (made, head, light) = RegionBlock(sheet, page, now, size, arrangement.Cells[b], width, entering, entered);
                 element = made;
                 if (region is { Kind: DeskRegionKind.ContainerWindow, AttachedTo: not null })
                     windows.Add((region, head, made, light));
@@ -647,7 +655,13 @@ public sealed partial class DeskBoard : Grid
         foreach (var cell in _cellViews)
             cell.Pinned = _pinned.Contains(cell.Key);
         StartSweep(view, size);
-        if (focused >= 0 && _closes.Count > 0)
+        // A window brought back by the keyboard's UNDO takes the keyboard to its ×.
+        var returned = _focusReturned is { } had ? _closes.Where(c => !had.Contains(c.Region)).ToList() : [];
+        if (returned.Count > 0)
+            _focusReturned = null;
+        if (returned is [var (_, back)])
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => back.Focus(FocusState.Keyboard));
+        else if (focused >= 0 && _closes.Count > 0)
         {
             var same = _closes.FindIndex(c => c.Region == focusedRegion);
             var next = _closes[same >= 0 ? same : Math.Min(focused, _closes.Count - 1)].Close;
@@ -663,9 +677,10 @@ public sealed partial class DeskBoard : Grid
     private const string FoldedMark = "\u00A0▸", UnfoldedMark = "\u00A0▾";
 
     // A region under its head (dated where it steps back, an earlier look's): the muted "Not attached" line of a window
-    // attached to none; LOADOUT's slot grid; a container's slot box beside its grid; a grid.
+    // attached to none; LOADOUT's slot grid; a container's slot box beside its grid; a grid, a window's at a cell of its own
+    // where it is wider than its column (DeskPageRules.WindowCell).
     private (FrameworkElement Block, FrameworkElement Head, Border Light) RegionBlock(DeskRegionSheet sheet, DeskPage page, DateTimeOffset now, double size,
-        double width, IReadOnlySet<string>? entering, List<DeskCellView> entered)
+        double cell, double width, IReadOnlySet<string>? entering, List<DeskCellView> entered)
     {
         var region = sheet.Region;
         var folds = DeskPageRules.Folds(region, page);
@@ -700,6 +715,8 @@ public sealed partial class DeskBoard : Grid
             row.Children.Add(CloseOf(region, size));
             drawn = row;
         }
+        if (region.Kind == DeskRegionKind.ContainerWindow)
+            _windowHeads.Add(drawn);
         block.Children.Add(HeadCell(folds ? DeskPageRules.Head(region, page) + FoldedMark : DeskPageRules.Head(region, page), drawn, size, headWidth));
         var firstCell = _cellViews.Count;
         if (!reading && DeskPageRules.NotAttached(sheet) is { } line)
@@ -722,11 +739,12 @@ public sealed partial class DeskBoard : Grid
             }
             block.Children.Add(row);
         }
-        else if (GridOf(region, sheet, size, comes, entered) is { } grid)
+        else if (GridOf(region, sheet, cell, comes, entered) is { } grid)
             block.Children.Add(grid);
         if (!DeskPageRules.SteppedBack(region, page))
             return (block, head, light);
-        return (StepBack(block, head, headWords, _cellViews.Skip(firstCell).ToList(), folds, width), head, light);
+        return (StepBack(block, head, headWords, _cellViews.Skip(firstCell).ToList(), folds, width,
+            DeskPageRules.Grid(region).Cols * cell + 1), head, light);
     }
 
     // An earlier look's region stepped back where it stands (owner, 2026-10-27, from the decision page: D1 B, "The newest
@@ -735,15 +753,20 @@ public sealed partial class DeskBoard : Grid
     // head line in a hairline frame, "▸" after it. Pointing at it shows it whole (a window unfolds in place, "▾", the windows
     // under it moving down: they stand at the page's tail, so the three columns never move), at once, as the page's other
     // states change (the desk moves three ways and no more); its cards and clicks as ever. The totals count it all along.
-    private FrameworkElement StepBack(StackPanel block, TextBlock head, string headWords, List<DeskCellView> cells, bool folds, double width)
+    private FrameworkElement StepBack(StackPanel block, TextBlock head, string headWords, List<DeskCellView> cells, bool folds, double width,
+        double gridWidth)
     {
         var held = block.Children.Skip(1).OfType<FrameworkElement>().ToList();
         var shown = true;
+        // The fold's frame, as wide as the column; round a wider grid while the window is shown whole.
+        Grid? framed = null;
         void Show(bool whole)
         {
             if (whole == shown)
                 return;
             shown = whole;
+            if (framed is not null)
+                framed.Width = whole ? Math.Max(width, gridWidth) : width;
             foreach (var part in held)
             {
                 if (folds)
@@ -766,7 +789,7 @@ public sealed partial class DeskBoard : Grid
         {
             // The fold's hairline frame round the window, 8 DIP out at the sides and 6 over and under, in the gaps around it:
             // it takes no room, so the window stands where it would.
-            var framed = new Grid
+            framed = new Grid
             {
                 Tag = block.Tag, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
                 HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Width = width,
@@ -842,6 +865,31 @@ public sealed partial class DeskBoard : Grid
         close.Click += (_, _) => WindowRemoved?.Invoke(region);
         _closes.Add((region.Key, close));
         return close;
+    }
+
+    // The windows' heads as drawn, each with its ×: what a notice over the desk may not cover.
+    private readonly List<FrameworkElement> _windowHeads = [];
+
+    // While a removed window is on its way back by the keyboard's UNDO: the windows with a × before.
+    private HashSet<string>? _focusReturned;
+
+    /// <summary>UNDO was pressed on the keyboard: the window it brings back gets the keyboard, on its × (UI QA pass,
+    /// 2026-12-22: its notice gone, the focus fell to the first button of the window). False: it brought none back.</summary>
+    internal void FocusReturned(bool coming) => _focusReturned = coming ? _closes.Select(c => c.Region).ToHashSet(StringComparer.Ordinal) : null;
+
+    /// <summary>Where the notices of this size stand over the desk, centred: their lowest edge, in DIP from the desk's top, clear
+    /// of the windows' heads and the scroll mark's words (<see cref="DeskPageRules.NoticeFoot"/>).</summary>
+    internal double NoticeFoot(double width, double height)
+    {
+        var left = (ActualWidth - width) / 2;
+        var clear = _windowHeads.Where(h => h.XamlRoot is not null && h.ActualHeight > 0);
+        if (_moreWords is { ActualHeight: > 0 } words && _more.Visibility == Visibility.Visible)
+            clear = clear.Append(words);
+        return DeskPageRules.NoticeFoot(ActualHeight, left, left + width, height, clear.Select(e =>
+        {
+            var r = e.TransformToVisual(this).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
+            return (r.Left, r.Top, r.Right, r.Bottom);
+        }).ToList());
     }
 
     /// <summary>Clicks a window's × as the pointer does (the developer script's "desk remove"), or with

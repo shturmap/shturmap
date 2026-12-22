@@ -78,6 +78,9 @@ public sealed partial class MainWindow
         StashDesk.CellClicked += cell => CopyDeskCell(cell, "click");
         StashDesk.CellPinToggled += cell => ToggleDeskPin(cell.Key, "right-click");
         StashDesk.WindowRemoved += RemoveDeskWindow;
+        // The notices stand at the desk's foot while it is up, clear of its windows' heads.
+        StashDesk.LaidOut += PlaceDeskNotes;
+        MapNotes.SizeChanged += (_, _) => PlaceDeskNotes();
         _deskRule = DeskCopyRule.Of(_session.GetSetting(DeskCopyRule.Setting));
         ShowCopyRuleSetting();
         // Minimised or restored: the desk leaves the screen or comes back to it, for its prices.
@@ -194,6 +197,7 @@ public sealed partial class MainWindow
             StopReplay("desk");
         }
         ViewModel.DeskUp = _deskChosen;
+        PlaceDeskNotes();
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
         if (_deskChosen && _deskBoardDue)
             ShowDeskPage(motion: !SnapshotMode && new Windows.UI.ViewManagement.UISettings().AnimationsEnabled);
@@ -235,6 +239,34 @@ public sealed partial class MainWindow
         _deskCountUp = false;
         StashDesk.Show(_deskShown, entering, motion, countUp);
         StashDesk.ShowPinned(_deskPins.Select(p => p.Key).ToHashSet());
+    }
+
+    // Whether the notices stand at the desk's foot now (PlaceInsideGrid leaves them there).
+    private bool _notesAtDeskFoot;
+
+    /// <summary>
+    /// The notices while the desk is up (UI QA pass, 2026-12-22; docs/DESIGN.md §4, *The stash desk*, *Its place*): centred at
+    /// its foot, clear of the windows' heads and their × (<see cref="DeskPageRules.NoticeFoot"/>), as at the map's top they lay
+    /// over them. In the tour, and under What's New's preview label, they keep the top, which the tour's plates are laid out by.
+    /// </summary>
+    private void PlaceDeskNotes()
+    {
+        if (_stopped)
+            return;
+        var foot = _deskChosen && !_questsChosen && !TourOpen && ViewModel.PreviewText.Length == 0;
+        if (foot != _notesAtDeskFoot)
+        {
+            _notesAtDeskFoot = foot;
+            MapNotes.VerticalAlignment = foot ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+            if (!foot)
+                PlaceInsideGrid();
+        }
+        if (!foot || StashDesk.ActualHeight <= 0)
+            return;
+        var under = Math.Max(0, Math.Round(StashDesk.ActualHeight - StashDesk.NoticeFoot(MapNotes.ActualWidth, MapNotes.ActualHeight)));
+        var margin = new Thickness(16, 16, 16, under);
+        if (MapNotes.Margin != margin)
+            MapNotes.Margin = margin;
     }
 
     // PLAN and DESK at the rail's head: a click, or Space or Enter on the half with the focus.
@@ -547,12 +579,19 @@ public sealed partial class MainWindow
         if (_noticeUndo is not { } undo || !ViewModel.NoticeOpen)
             return "desk: no notice offers UNDO";
         Study.Ui("desk.undo", ("how", how));
+        // Pressed on the keyboard: the window it brings back gets the keyboard, as the button goes with its notice.
+        // Not a story chapter's UNDO, which changes no page of the desk.
+        if (undo.Reading is not null && NoticeUndo.FocusState == FocusState.Keyboard)
+            StashDesk.FocusReturned(coming: true);
         ViewModel.NoticeOpen = false;
         DropNoticeUndo();
         _noticeTimer.Stop();
         var done = await undo.Run();
         if (!done)
+        {
+            StashDesk.FocusReturned(coming: false);
             AppLog.Info("Desk UNDO came too late: a reading came since");
+        }
         return done ? "desk: page put back" : "desk: UNDO too late, a reading came since";
     }
 
