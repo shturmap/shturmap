@@ -9,7 +9,7 @@ namespace Shturmap.App.Controls;
 
 /// <summary>
 /// Cards that open from what the pointer rests on, and from things on those cards, like the nested tooltips in
-/// Crusader Kings III. Rest on a quest, key or item for 0.65 s (0.4 s on a card) and its card opens beside it, solid (owner,
+/// Crusader Kings III. Rest on a quest for 0.4 s, or on a key or item for 0.65 s (0.4 s on a card), and its card opens beside it, solid (owner,
 /// 2026-11-01; see-through until then); it stays while the pointer is on it, so things on it can open their own cards, and
 /// goes when the pointer leaves. A click on the quest (or on the card) holds it: framed in amber, it stays while the
 /// pointer is near it, until a click
@@ -19,8 +19,9 @@ namespace Shturmap.App.Controls;
 /// </summary>
 public sealed class CardStack
 {
-    // From the window's own lists and the map a card waits longer: the study log had 62 % of those cards closing
-    // within a second, opened by a pointer only passing over a list. Inside cards, pointing is deliberate.
+    // From the window's own lists and the map an item's card waits longer: the study log had 62 % of those cards closing
+    // within a second, opened by a pointer only passing over a list. Inside cards, pointing is deliberate. A quest's card
+    // waits no longer there than on a card (owner, 2026-12-22): the wait was nearly all of what opening one took.
     private static readonly TimeSpan ShowFromList = TimeSpan.FromMilliseconds(650);
     private static readonly TimeSpan ShowAfter = TimeSpan.FromMilliseconds(400);
     private static readonly TimeSpan SwapAfter = TimeSpan.FromMilliseconds(120);
@@ -164,7 +165,7 @@ public sealed class CardStack
         _pendingAnchor = anchor;
         // Skimming a list swaps an unheld card quickly; a held one gives way only to a full rest on something else.
         _show.Interval = target < _levels.Count && !_levels[target].Held ? SwapAfter
-            : level < 0 ? ShowFromList
+            : level < 0 && key is not CardKey.Quest ? ShowFromList
             : ShowAfter;
         // On its way to the card this would replace, the pointer is only passing over: it waits longer.
         _showLooked = null;

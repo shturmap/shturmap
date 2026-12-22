@@ -5477,7 +5477,7 @@ Shturmap, and a full pass over the stash is the reset for those. The surface:
   2026-11-01 CLEAR THE DESK, which forgets the stash desk's page and leaves the marks (*The stash desk*, *Clearing the
   page in settings*); FORGET STASH MARKS leaves the desk's page.
 
-**A quest's short card** (owner, 2026-12-22) opens after the pointer rests 0.65 s on a quest's row, marker, name or
+**A quest's short card** (owner, 2026-12-22) opens after the pointer rests 0.4 s on a quest's row, marker, name or
 chip, and goes as it leaves. It is a look, not a place: the pointer passes through it, a click shows the quest in the
 pane and closes it, and nothing holds it. The quest in the pane opens none. Being small and out of reach it needs none
 of the rules below.
@@ -5506,7 +5506,7 @@ reasons below come from both):
    also the one card that was solid) and stays while the pointer is near it. It closes on a
    click on nothing in particular (bare rail or map), Esc, another click on its item, a full rest on something else
    that opens a card in its place (0.65 s
-   from the rail or the map, 0.4 s on a card), or the pointer moving more than 240 px away from both the card and
+   from the rail or the map, 0.4 s for a quest or on a card), or the pointer moving more than 240 px away from both the card and
    what it was opened from, its row or its marker (`CardReach`; 2026-10-04: measured from the card alone, a click on
    the left of a row held a card that closed with the next move of the mouse). Nothing holds by itself (owner,
    2026-10-01: the timed hold was dropped). And every card closes at a step into a raid, when
