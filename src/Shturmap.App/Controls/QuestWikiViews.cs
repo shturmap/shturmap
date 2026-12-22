@@ -85,13 +85,13 @@ public sealed partial class BriefView : Grid
         AutomationProperties.SetName(this, SessionTexts.QuestViewBriefHead);
     }
 
-    // The line in body type 13 at 1.4, its source mark after its last word: [n] in Amber 11, underlined under the pointer, a
+    // The line in body type 14 at 1.4, its source mark after its last word: [n] in Amber 11, underlined under the pointer, a
     // hit box of at least 26 × 26 DIP.
     private static RichTextBlock Line(RaidBrief brief, RaidBriefLine line, int n)
     {
         var block = new RichTextBlock
         {
-            FontFamily = (FontFamily)Application.Current.Resources["UiFont"], FontSize = 13, LineHeight = 18.2, Foreground = Wiki.Brush("InkBrush"),
+            FontFamily = (FontFamily)Application.Current.Resources["UiFont"], FontSize = 14, LineHeight = 19.6, Foreground = Wiki.Brush("InkBrush"),
             TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = false,
         };
         var paragraph = new Paragraph();

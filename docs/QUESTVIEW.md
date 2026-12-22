@@ -912,7 +912,7 @@ changes the floor or moves the view. With the grid on, the button stands under i
 - **Where**: under the quest's head, in the planning details and in a raid (owner, 2026-12-12; approved from the
   mock-up's defaults).
 - **Look**: on `Panel`, a 3 DIP `LineStrong` bar at its left *(spec ruling)*, padding 8 × 10; head `Raid brief` in
-  the section head's style; lines in body type 13, line height 1.4; the credit under them, `From the wiki ·
+  the section head's style; lines in body type 14, line height 1.4 (owner, 2026-12-22; until then 13); the credit under them, `From the wiki ·
   {licence}` (CC BY-NC-SA for the wiki's text) in the note style.
 - **A source mark per line** (owner, 2026-12-12; approved from the mock-up): after each line `[{n}]` in
   `Amber`, 11, underlined under the pointer, at least 26 × 26 DIP to hit; tooltip `Wiki: {section}`;
@@ -1302,7 +1302,7 @@ it and this text differ, this text wins.
   the map. A quest can be both. Pointing keeps today's amber fill, 18 %.
 - **The tabs** stand at the pane's top, on `Rail`: in a raid `Next` first, with its glyph, the quest it follows under
   it in `Muted` and that quest's colour as its bar; then one tab per marked quest of the map, in the order they were
-  marked, a 3 DIP bar in its colour and its name; last, where the quest shown isn't marked, its own tab with a hollow
+  marked, a 3 DIP bar in its colour and its name (12.5; the small line under it 11); last, where the quest shown isn't marked, its own tab with a hollow
   amber bar and `Not marked`, or `Done`, which goes when another quest is shown. The shown tab is on `Raised` with the
   `Ink` line. A tab is at most 190 DIP wide (`Next` 150), at least 42 high, its name on up to two lines; tabs that
   don't fit wrap into another row. They are the only switch between marked quests besides the list. × at their right,

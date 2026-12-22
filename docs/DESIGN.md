@@ -1911,7 +1911,9 @@ website class:
 | the tour's band | 13 / 30 / 15: eyebrow, title, the chapter's lines | — |
 
 New text uses a role, not a new size; the few in-between sizes in XAML (10, 10.5, 11.5) are badges and hints that
-fit a fixed box.
+fit a fixed box. The same kind of line has the same size in Plan, in a raid and in Quests (owner, 2026-12-22): an
+objective and a raid brief 14, a second line 12.5, a tab's name 12.5 and the small line under it 11. A second line and a
+heading are `Muted` everywhere; only the raid brief's heading is `Ink`.
 
 **Shape and spacing.** Square corners everywhere (`ControlCornerRadius` and `OverlayCornerRadius` 0, no
 `border-radius` on the web); flat panels; 1 px hairlines in `Line`, the selected one in `LineStrong`; map symbols wear
