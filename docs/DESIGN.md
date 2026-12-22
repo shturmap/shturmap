@@ -1423,7 +1423,8 @@ quoting it anywhere new.
   of its being offline. Beside the facts, format 1 carries `briefs` (quest id, language, page id, revision, page title,
   licence and lines, each with its text, section heading and anchor) and `pictures` (quest, objective and place ids,
   the quest page the picture is shown on, file title, file page, uploader, licence, caption where the wiki has one; a
-  set's order is the file's), read by `QuestWiki`; a record without its source, file page, uploader or licence is left
+  set's order is the file's) and `startPictures` (the same without an objective: where a story chapter starts, by its
+  first part's id; docs/QUESTVIEW.md §10), read by `QuestWiki`; a record without its source, file page, uploader or licence is left
   out on its own, and never stops the facts from applying. A prerequisite correction with an empty list applies
   nothing: an empty field is the wiki's silence, as the check run judges it, never evidence that a quest needs none
   *(build ruling, 2026-12-19: applied, it emptied the Kappa quest's needs and with them Kappa's 1.0 set)*. The pictures

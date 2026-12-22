@@ -126,7 +126,9 @@ of the pages changed since they were read (`--offline` leaves that out). For an 
   from. Put them right in the file itself; later runs keep them while the line's words stay (build ruling, 2026-12-22).
 - What takes judgement is one JSON object a line, for `quest-run wiki-review <file>`: `{"page":<page id>,"section":"<anchor>",…}`
   with `"quests":["<id>"]` (the parts a section tells of) or `"reason":"<reason>"` (with `"file"`, `"files"`, `"item"`,
-  `"key"` or `"map"` for that one thing, else for the section's words); `{"page":<page id>,"objective":"<id>",…}` with
+  `"key"` or `"map"` for that one thing, else for the section's words) or, with `"file"` or `"files"`,
+  `"objectives":["<id>"]` (the story objectives whose place the pictures show, over a model's answer). `Requirements`
+  given to a chapter's first part by `"quests"` are where the chapter starts, not an objective's place; `{"page":<page id>,"objective":"<id>",…}` with
   `"reason"`, `"keys":[["<item id>"]]` or `"spotsOf":["<objective id>"]` (the objectives at the same place).
   `quest-run wiki-left-out --sections <page id>` lists a page's sections and whose they are.
 - Then `quest-run --offline`, `quest-run publish` and `wiki-left-out` again.
