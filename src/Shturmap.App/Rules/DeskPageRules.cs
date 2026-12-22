@@ -545,7 +545,7 @@ public static class DeskPageRules
     /// <summary>
     /// The prices' age at the head line's right (owner, 2026-10-27, from the decision page: D2 C, the page's age in the head
     /// line, always): "PRICES 3 MIN OLD", from the newest scan in the item file in hand (<see cref="DeskView.PricesScannedAt"/>,
-    /// else when the file was confirmed), in hours from two on; "PRICES 26 MIN OLD · OFFLINE" where tarkov.dev wasn't reached
+    /// else when the file was confirmed), in hours from two on, in days from two on; "PRICES 26 MIN OLD · OFFLINE" where tarkov.dev wasn't reached
     /// (<see cref="DeskView.PricesReached"/>); amber past <see cref="PricesStale"/> or offline. Null while no prices are in.
     /// </summary>
     public static (string Text, bool Amber)? PricesAge(DeskView view, DateTimeOffset now)
@@ -554,7 +554,9 @@ public static class DeskPageRules
             return null;
         var age = now - at;
         var minutes = (int)Math.Max(0, Math.Floor(age.TotalMinutes));
-        var text = minutes < 120 ? RuleTexts.DeskHeadPrices(minutes: minutes) : RuleTexts.DeskHeadPricesHours(hours: minutes / 60);
+        var text = minutes < 120 ? RuleTexts.DeskHeadPrices(minutes: minutes)
+            : minutes < DeskCards.InDaysFrom ? RuleTexts.DeskHeadPricesHours(hours: minutes / 60)
+            : RuleTexts.DeskHeadPricesDays(days: minutes / 1440);
         return view.PricesReached ? (text, age > PricesStale) : (RuleTexts.DeskHeadPricesOffline(age: text), true);
     }
 

@@ -180,6 +180,7 @@ public class DeskCardTests
         Assert.Equal(("price 30 min old", false), DeskCards.CopiedAge(gpu.Cell, later));
         Assert.Equal(("price 31 min old", true), DeskCards.CopiedAge(gpu.Cell, later with { Now = Now.AddMinutes(23) }));
         Assert.Equal(("price 2 h old", true), DeskCards.CopiedAge(gpu.Cell, later with { Now = Now.AddMinutes(120) }));
+        Assert.Equal(("price 3 days old", true), DeskCards.CopiedAge(gpu.Cell, later with { Now = Now.AddHours(80) }));
         var unscanned = Context() with { Facts = id => View.FactsOf(id) is { } f ? f with { Updated = null } : null };
         Assert.Equal(("price 4 min old", false), DeskCards.CopiedAge(gpu.Cell, unscanned));
         Assert.Null(DeskCards.CopiedAge(gpu.Cell, unscanned with { PricesAt = null }));
@@ -267,6 +268,10 @@ public class DeskCardTests
         Assert.Equal("Price 1 min old · tarkov.dev", DeskCards.Age(Now.AddSeconds(-90), Now));
         Assert.Equal("Price 119 min old · tarkov.dev", DeskCards.Age(Now.AddMinutes(-119), Now));
         Assert.Equal("Price 2 h old · tarkov.dev", DeskCards.Age(Now.AddMinutes(-150), Now));
+        // In days from 48 hours on (UI QA pass, 2026-12-22: "Price 9222 h old").
+        Assert.Equal("Price 47 h old · tarkov.dev", DeskCards.Age(Now.AddMinutes(1 - 48 * 60), Now));
+        Assert.Equal("Price 2 days old · tarkov.dev", DeskCards.Age(Now.AddHours(-48), Now));
+        Assert.Equal("Price 384 days old · tarkov.dev", DeskCards.Age(Now.AddHours(-9222), Now));
         Assert.Null(DeskCards.Age(null, Now));
     }
 }

@@ -3596,7 +3596,7 @@ through the same timer and player, at its real volume.
     time. … especially when a price is copied it should be as recent as possible."; `DeskPageRules.PricesAge`,
     `DeskView.PricesScannedAt`, `PricesReached`): always, at the desk's right edge 18 DIP in, on the head line's row, its
     top level with the head line's, in its muted capitals, "PRICES 3 MIN OLD" („PREISE 3 MIN ALT“; `DeskHeadPrices`,
-    in hours from two on), counted from the newest scan in the item file in hand (`ItemSources.ScannedAt`, the newest of
+    in hours from two on, in days from two on: "PRICES 384 DAYS OLD"), counted from the newest scan in the item file in hand (`ItemSources.ScannedAt`, the newest of
     its items' `updated`; the file's confirmation where none says), ticking with the minutes; amber past 20 minutes, and
     amber with "· OFFLINE" after it where tarkov.dev wasn't reached at the desk's last ask or the file in hand is a saved
     copy had offline ("PRICES 26 MIN OLD · OFFLINE", as the decision page drew it; `DeskHeadPricesOffline`). It answers
@@ -3765,7 +3765,7 @@ through the same timer and player, at its real volume.
     every 2 h, with a mark 7 days back and the high and the low in words ("HIGH 1.05 M · LOW 0.82 M (DAY 17)"); 24 H,
     the day's range bar with the average and the last low, a high far past it said in a line, not drawn ("The high,
     9 999 999, is past the bar: one offer, likely an outlier."); TRADERS, each with portrait and price; CRAFTS AND
-    BARTERS; WIKI PAGE ↗, the item's page on the wiki (2026-11-01, below); "Price 4 min old · tarkov.dev" (from tarkov.dev's scan of the item; singular, one item's, as the copy notice's "price 4 min old", kept apart from the head line's PRICES, the page's: the release UI QA pass of 0.7.1, 2026-10-27; „Preis 4 min alt · tarkov.dev“; just in, minutes, from two hours in hours). About 640 DIP: the first 200 (the
+    BARTERS; WIKI PAGE ↗, the item's page on the wiki (2026-11-01, below); "Price 4 min old · tarkov.dev" (from tarkov.dev's scan of the item; singular, one item's, as the copy notice's "price 4 min old", kept apart from the head line's PRICES, the page's: the release UI QA pass of 0.7.1, 2026-10-27; „Preis 4 min alt · tarkov.dev“; just in, minutes, from two hours in hours, from two days in days). About 640 DIP: the first 200 (the
     figure, the click, the keep) fit the smallest rail in English and German, no line of them wider than the rail's
     351 DIP (at 125 % text they wrap, between their parts), the rest scrolls. EVE Online's min-max channel became the min-to-average band: the history has no
     maximum. A figure with a "+" says "Contents unseen: open it in the game, then a screenshot", a scaled one "Scaled to
@@ -3790,7 +3790,7 @@ through the same timer and player, at its real volume.
     and why, "611,100 ₽ copied · 3% under the last low · price 2 min old", and dismisses itself after 4 s (principle 4);
     **the copied price's own age** ends it (owner, 2026-10-27, from the decision page: D2 C; `DeskCards.CopiedAge`,
     `DeskCopiedAge`): from tarkov.dev's scan of that item, counted as the card counts it (its `updated`, the file's
-    confirmation where none says; in hours from two on), muted, amber past 30 minutes ("price 52 min old" for an item
+    confirmation where none says; in hours from two on, in days from two on), muted, amber past 30 minutes ("price 52 min old" for an item
     tarkov.dev hasn't scanned for a while: "honest exactly when it matters, the price on the clipboard"); the player pastes
     it into the flea's price field (the clipboard gets the digits alone). Of a figure scaled to a printed condition, the
     click copies the scaled price (the addendum, Da), and the notice says ", scaled to 1469/1800". **The rule is on the
@@ -3938,7 +3938,7 @@ through the same timer and player, at its real volume.
       as the item card has them (those that give the item); WIKI PAGE ↗ where the item file has a wiki address for the item
       (2026-11-01; *The card*, above): a `HyperlinkButton` with the address as its `NavigateUri`, as a quest card's, its
       words in the status words' style at 11 px in amber, 6 DIP more over it than the card's rows have, its click a line in
-      the study log (`wiki.open`, the item); "Price 4 min old · tarkov.dev" (one item's; from two hours, in hours),
+      the study log (`wiki.open`, the item); "Price 4 min old · tarkov.dev" (one item's; from two hours in hours, from two days in days),
       from the item's scan (`updated`; of a "?" card its candidates' newest), the item file's fetch where none says.
       Figures in full with the language's thousands separator ("970,000 ₽", "970.000 ₽"). A "?" cell's card: its slot's
       name, "One of 3 items", "Pick the one it is: …", and a row a candidate (its icon, name and figure), the best first.

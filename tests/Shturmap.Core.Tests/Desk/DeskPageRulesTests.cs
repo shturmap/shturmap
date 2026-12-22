@@ -430,6 +430,8 @@ public class DeskPageRulesTests
         Assert.Equal((RuleTexts.DeskHeadPrices(minutes: 20), false), DeskPageRules.PricesAge(view, now + TimeSpan.FromMinutes(17)));
         Assert.Equal((RuleTexts.DeskHeadPrices(minutes: 21), true), DeskPageRules.PricesAge(view, now + TimeSpan.FromMinutes(18)));
         Assert.Equal((RuleTexts.DeskHeadPricesHours(hours: 2), true), DeskPageRules.PricesAge(view, now + TimeSpan.FromMinutes(120)));
+        Assert.Equal(("PRICES 47 H OLD", true), DeskPageRules.PricesAge(view, now + TimeSpan.FromMinutes(48 * 60 - 4)));
+        Assert.Equal(("PRICES 2 DAYS OLD", true), DeskPageRules.PricesAge(view, now + TimeSpan.FromMinutes(48 * 60 - 3)));
         Assert.Equal((RuleTexts.DeskHeadPrices(minutes: 1), false), DeskPageRules.PricesAge(view with { PricesScannedAt = null }, now));
         var offline = DeskPageRules.PricesAge(view with { PricesReached = false }, now)!.Value;
         Assert.Equal((RuleTexts.DeskHeadPricesOffline(age: RuleTexts.DeskHeadPrices(minutes: 3)), true), offline);

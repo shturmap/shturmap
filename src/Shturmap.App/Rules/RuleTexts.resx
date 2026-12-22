@@ -624,6 +624,10 @@
     <value>{hours, plural, one {Price # h old · tarkov.dev} other {Price # h old · tarkov.dev}}</value>
     <comment>The stash desk's card, its last line, as DeskCardAge, from two hours on. {hours}: whole hours.</comment>
   </data>
+  <data name="DeskCardAgeDays" xml:space="preserve">
+    <value>{days, plural, one {Price # day old · tarkov.dev} other {Price # days old · tarkov.dev}}</value>
+    <comment>The stash desk's card, its last line, as DeskCardAge, from 48 hours on. {days}: whole days.</comment>
+  </data>
   <data name="DeskCardOneOf" xml:space="preserve">
     <value>{count, plural, one {One of # item} other {One of # items}}</value>
     <comment>The stash desk's card of a cell that fits several items alike (its "?"): the title. {count}: how many it may be.</comment>
@@ -664,6 +668,10 @@
     <value>{hours, plural, one {price # h old} other {price # h old}}</value>
     <comment>The end of the notice DeskCopied, as DeskCopiedAge, from two hours on. {hours}: whole hours.</comment>
   </data>
+  <data name="DeskCopiedAgeDays" xml:space="preserve">
+    <value>{days, plural, one {price # day old} other {price # days old}}</value>
+    <comment>The end of the notice DeskCopied, as DeskCopiedAge, from 48 hours on. {days}: whole days.</comment>
+  </data>
   <data name="DeskHeadPrices" xml:space="preserve">
     <value>{minutes, plural, =0 {PRICES JUST IN} one {PRICES # MIN OLD} other {PRICES # MIN OLD}}</value>
     <comment>The stash desk's head line, at its right in its muted capitals (owner, 2026-10-27): how old the newest prices of tarkov.dev's item file in hand are, the newest scan in it; it answers "are prices still coming in", and turns amber past 20 minutes. Plural "prices", the page's, kept apart from the copy notice's "price … old" (DeskCopiedAge), one item's. {minutes}: whole minutes. Capitals.</comment>
@@ -671,6 +679,10 @@
   <data name="DeskHeadPricesHours" xml:space="preserve">
     <value>{hours, plural, one {PRICES # H OLD} other {PRICES # H OLD}}</value>
     <comment>The stash desk's head line, as DeskHeadPrices, from two hours on. {hours}: whole hours. Capitals.</comment>
+  </data>
+  <data name="DeskHeadPricesDays" xml:space="preserve">
+    <value>{days, plural, one {PRICES # DAY OLD} other {PRICES # DAYS OLD}}</value>
+    <comment>The stash desk's head line, as DeskHeadPrices, from 48 hours on. {days}: whole days. Capitals.</comment>
   </data>
   <data name="DeskHeadPricesOffline" xml:space="preserve">
     <value>{age} · OFFLINE</value>
