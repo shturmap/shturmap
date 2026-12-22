@@ -1227,7 +1227,7 @@ quoting it anywhere new.
   item is its receiver alone, without stock, grip, magazine or sight, and its icon was barely a weapon ("When a weapon
   is required for a quest … barely recognisable as a weapon using that icon"). Every cell that pictures a gun (BRING's
   rows and cells, the quest card's objective and BRING cells, the item card, the kit cue, a hand-over's cell; the desk's and
-  the in-raid glance's cells since 2026-12-22, by the preset's grid image, owner) shows the
+  the in-raid glance's cells since 2026-12-22, by the preset's grid image, owner, and with them the desk's card) shows the
   icon of the gun's default preset instead (tarkov.dev's `properties.defaultPreset`: an item of its own, the gun
   assembled as the traders sell it, its icon at the same `assets.tarkov.dev/<id>-icon.webp`, 64×64, about 1.7 KB: an
   item icon like any other, fetched and kept under the terms above), in the same square cell. Links, the item card
@@ -3433,7 +3433,8 @@ through the same timer and player, at its real volume.
       baseline a pixel lower, so a name without its spacing keeps a thousandth of an em). A box draws its item as a cell
       does (the art, the figure top right, the "?" plate, the keep notch, the condition, the count; *The cell*) at the
       box's size and the page's type sizes, its art the item's
-      grid image at the box's top, so the figure's band covers the short name it prints (a weapon's wide); an empty slot
+      grid image, never turned (*The cell*, *The picture*; until 2026-12-22 always at the box's top, a pistol half under
+      its figure's band over an empty half box); an empty slot
       is an empty box, the cell's ground in its frame. No grid under the boxes. Until 2026-10-25 a strip of slot cells
       (80×40 DIP a slot, 164×40 a weapon) one per filled slot, without names (the card named the slot), the empty ones
       left out: the boxes' height was the strip's reason, which a fixed shape no longer weighs.
@@ -3670,6 +3671,15 @@ through the same timer and player, at its real volume.
     left (a page of no region) shows as a page and can be cleared the same way.
   - **The cell** (B1): the game's layout, with the price where the game prints the short name. Built (step B,
     2026-10-19, part 2: the view; what gives way where a cell is narrow, *As built*).
+    - **The picture** is the item's grid image, a gun's its default preset's (§3), and the short name it prints never shows
+      in a cell with its figure (2026-12-22; `DeskCells.Art`; a stepped-back cell, which has no band, shows it faint). An
+      image of its cell's shape fills the cell, its name under the figure's band. Of any other the strip with the name isn't
+      drawn: one turned a quarter with its cell fills it without the strip, which ran down its side; a gun's preset of
+      another footprint than the cell read (the player's own is folded or has other parts), and a slot's item of another
+      shape, stand in the room under the band. An image one row high has its item in that strip too, so in a slot of another
+      shape the item's square icon, which prints no name, stands instead: a pistol in the holster's box, a face cover, the
+      armband; not a long rifle's, less than two fifths as wide there. The cell keeps the screenshot's footprint. The in-raid
+      glance's slots follow the same rule since 2026-12-22; until then they had the icon always, a rifle a sliver in it.
     - **Top right**, the cell's figure: where the flea is the better sale (its net at the last low after the fee at
       least the best trader's price), the flea's listing price at the last low as the flea shows it ("1.00 M"); else the
       best trader's price (owner, 2026-10-19, after the test: the Dorm 104 key showed "~11k", its net, while the flea

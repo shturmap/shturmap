@@ -87,8 +87,9 @@ $app.WaitForExit()
   BODY ARMOR · EYEWEAR; ON SLING (five cells wide) · HOLSTER; ON BACK (five wide) · SHEATH. The earpiece, face cover,
   eyewear, on-back and sheath boxes empty (the cell's ground in its frame); the helmet and the armband with the "?"
   plate, their art at half strength and a range ("~40–59k", "0.3–350k"); the body armour "~74k" over "98/147"; the
-  dog tag's "900" after the person glyph; the AK in its wide box and the Glock "~…k+" (mods unseen), each gun's picture
-  at the box's top so the band covers the name it prints, the AK's "30/30". No name cut or over its neighbour's; in
+  dog tag's "900" after the person glyph; the AK in its wide box and the Glock "~…k+" (mods unseen), each gun
+  assembled (its default preset's picture, 2026-12-22), the AK filling its box, the Glock whole under its box's band, no
+  name printed by a picture showing anywhere, the stash's AK small and whole in its four cells by one, the AK's "30/30". No name cut or over its neighbour's; in
   German "GESICHTSBEDECKUNG" over FACE COVER set smaller to fit its box. In the grids:
   a dark band across each item's top with its figure at the right after the price tag or the person; "~" before an
   estimate, "+" after the wallet's and the item case's figure; the IFAK's "166/300" without an arrow, the Analgin's
