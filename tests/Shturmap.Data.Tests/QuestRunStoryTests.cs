@@ -251,6 +251,31 @@ public sealed class QuestRunStoryTests
         Assert.DoesNotContain(facts, f => f.Target is "cccccccccccccccccccc0009" or "cccccccccccccccccccc0010");
     }
 
+    // The game's objective needs a quest item, which tarkov.dev lists apart from its items. The wiki's line names it and
+    // the key of its room, or a thing tarkov.dev has no item for, or an item the game doesn't ask for.
+    [Theory]
+    [InlineData("* Obtain the [[Test Drive (2)|drive]] behind the [[Test Widget]] on [[Test Map A]]", "agree", true)]
+    [InlineData("* Obtain the [[Test Charm]] behind the [[Test Widget]] on [[Test Map A]]", "only SPT", true)]
+    [InlineData("* Obtain the [[Test Widget]] found [[Found in raid|in raid]] on [[Test Map A]]", "differ", false)]
+    public void A_wiki_line_naming_the_games_quest_item_or_an_unknown_thing_leaves_the_games_item(string line, string relation, bool games)
+    {
+        const string drive = "bbbbbbbbbbbbbbbbbbbb0203";
+        var templates = new JsonObject
+        {
+            [Chapter] = Template(Chapter, true, "Test Chapter", new JsonArray(),
+                new JsonArray(Cond(21, "Quest", new() { ["target"] = Step1, ["status"] = new JsonArray(4) }))),
+            [Step1] = Template(Step1, true, null, new JsonArray(),
+                new JsonArray(Cond(1, "FindItem", new() { ["target"] = new JsonArray(drive), ["value"] = 1 }))),
+        };
+        // The game's words are the line's, so the two are matched whatever items they name.
+        templates[Step1]!["localization"]!["en"]![C(1)] = Regex.Replace(line[2..], @"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", "$1");
+        var cat = new Catalogue([], Cat().Items.Values, Cat().MapTitles, questItemNames: new Dictionary<string, string> { [drive] = "Test Drive" });
+        var facts = QuestRunStory.Facts(QuestRunSpt.Parse(templates.ToJsonString(), MapIds), Spt,
+            [new StoryPage(7001, 7101, "Test Chapter", "==Objectives==\n" + line)], cat, Zones(), new QuestRunManifest { Run = 1 }).Select(QuestRunRules.Decide).ToList();
+        var items = Fact(facts, Step1, QuestRunStory.Items, C(1));
+        Assert.Equal((relation, $"[\"{(games ? drive : Widget)}\"]"), (items.Relation, items.Result.Value!.ToJsonString()));
+    }
+
     [Theory]
     [InlineData("Retrieve the made-up drive", "findItem")]
     [InlineData("(Optional) Pass the made-up checkpoint", "visit")]

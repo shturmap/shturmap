@@ -347,8 +347,15 @@ internal static partial class QuestRunStory
                     var links = line!.Text.Links.Select(k => k.Target).Where(t => cat.Names(t, o.Items) || cat.ResolveItem(t, shortNames: false).Count > 0)
                         .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
                     var wikiItems = Set(links.SelectMany(k => cat.Names(k, o.Items) ? o.Items.Where(i => cat.Names(k, [i])) : cat.ResolveItem(k, shortNames: false)));
-                    var f = Make(chapter, page, step.Id, Items, o.Id, index, Set(o.Items), wikiItems, true, at,
-                        equivalent: links.All(k => cat.Names(k, o.Items)));
+                    // A line naming the game's own quest item agrees, whatever else it links (the key of the room it is
+                    // in). One linking a thing tarkov.dev has no item for says nothing certain: the game's item stands.
+                    var targets = line.Text.Links.Select(k => k.Target).ToList();
+                    var questItem = targets.Any(t => cat.NamesQuestItem(t, o.Items));
+                    var agrees = questItem || links.All(k => cat.Names(k, o.Items));
+                    var unknown = targets.Any(t => cat.ResolveItem(t).Count == 0 && !cat.Names(t, o.Items) && !cat.IsMap(t) && cat.QuestByTitle(t) is null
+                        && !cat.TraderNames.Values.Contains(t) && !string.Equals(t, "Found in raid", StringComparison.OrdinalIgnoreCase));
+                    var f = Make(chapter, page, step.Id, Items, o.Id, index, Set(o.Items), questItem ? Set(o.Items) : wikiItems, agrees || !unknown, at,
+                        equivalent: agrees);
                     facts.Add(f);
                     facts.Add(Make(chapter, page, step.Id, Fir, o.Id, index, JsonValue.Create(o.FoundInRaid), line!.Fir ? JsonValue.Create(true) : null, line.Fir, at));
                 }

@@ -100,8 +100,8 @@ internal sealed class Catalogue
 
     private readonly IReadOnlyDictionary<string, string> _questItemNames;
 
-    /// <param name="questItemNames">tarkov.dev's quest items by id, English names; only <see cref="ItemName"/> reads
-    /// them.</param>
+    /// <param name="questItemNames">tarkov.dev's quest items by id, English names; only <see cref="ItemName"/> and
+    /// <see cref="NamesQuestItem"/> read them.</param>
     public Catalogue(IEnumerable<TdQuest> quests, IEnumerable<TdItem> items, IReadOnlyDictionary<string, string> mapTitles,
         IReadOnlyDictionary<string, string>? traderNames = null, IReadOnlyDictionary<string, string>? questItemNames = null)
     {
@@ -176,6 +176,12 @@ internal sealed class Catalogue
         return words.Count > 0 && itemIds.Any(id => Items.TryGetValue(id, out var item)
                                                      && (words.IsSubsetOf(Words(item.Name)) || item.ShortName is { } s && words.SetEquals(Words(s))));
     }
+
+    /// <summary>Whether a wiki link names one of these quest items, by its whole name, without what the wiki adds in
+    /// brackets to tell pages apart ("Test drive (2)").</summary>
+    public bool NamesQuestItem(string target, IReadOnlyCollection<string> itemIds) =>
+        itemIds.Any(id => _questItemNames.TryGetValue(id, out var name)
+            && (Norm(name) == Norm(target) || Norm(name) == Norm(Regex.Replace(target, @" \([^()]+\)$", ""))));
 
     // "#" goes: tarkov.dev's "Military documents #1" is the wiki's "Military documents 1".
     public static string Norm(string s) => Regex.Replace(s.Replace('_', ' ').Replace("#", "").ToLowerInvariant(), @"\s+", " ").Trim();
