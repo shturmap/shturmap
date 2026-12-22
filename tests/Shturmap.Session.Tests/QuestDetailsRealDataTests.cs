@@ -107,6 +107,46 @@ public partial class QuestDetailsRealDataTests
         Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
     }
 
+    // Work on a map is in that map's lists, whatever type the data gives it: every objective of a story part that names a
+    // map or a place there is drawn and listed on the map, the part is planned for it and can be marked for a raid there.
+    // What is done nowhere on a map, a hand-over or a condition to reach, is no map's work even where its words name one.
+    [Theory]
+    [InlineData(GameMode.Pve)]
+    [InlineData(GameMode.Pvp)]
+    public async Task On_the_real_data_every_story_part_with_something_to_do_on_a_map_is_listed_and_can_be_marked_there(GameMode mode)
+    {
+        var data = await CachedData(mode);
+        var problems = new List<string>();
+        var checks = 0;
+        foreach (var part in data.Tasks.Values.Where(t => t.Story is { Chapter: not null }))
+        {
+            var name = $"{QuestList.NameOf(data, part.Id)} ({part.Id})";
+            var plans = Planning.Suggest(data, [part.Id]);
+            foreach (var o in part.Objectives ?? [])
+            {
+                if (o is { Type: "giveItem" } or { Type: "condition", Condition: not "CompletableItem" })
+                {
+                    if (QuestTaxonomy.InRaid(o.Kind))
+                        problems.Add($"{name}: {o.Id}, done nowhere on a map, counts as {o.Kind}");
+                    continue;
+                }
+                foreach (var map in (o.Maps ?? []).Concat((o.Zones ?? []).Select(z => z.Map)).Concat((o.PossibleLocations ?? []).Select(l => l.Map))
+                    .OfType<string>().Distinct().Where(m => data.Maps.TryGetValue(m, out var known) && data.DefinitionFor(known.NormalizedName) is not null))
+                {
+                    checks++;
+                    if (!QuestTaxonomy.InRaid(o.Kind))
+                        problems.Add($"{name}: {o.Id} on {data.Maps[map].Name} counts as {o.Kind}");
+                    if (Shturmap.Map.MapContentBuilder.Build(data, map, [part.Id], new HashSet<string>()).Objectives.All(x => x.Objective.Id != o.Id))
+                        problems.Add($"{name}: {o.Id} isn't in {data.Maps[map].Name}'s list");
+                    if (!Planning.CanMark(plans, [], Planning.PickKey(data, data.Maps[map].NormalizedName), part.Id))
+                        problems.Add($"{name} can't be marked on {data.Maps[map].Name}");
+                }
+            }
+        }
+        Assert.True(checks > 200, $"Only {checks} objectives on a map: is the corrections file read?");
+        Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
+    }
+
     // What the details draw beside the quest's own data, from the corrections file: where the sources differ, the raid
     // brief and the pictures, at home and in a raid on each map. A kind of fact these can't read throws, and the pane
     // stays empty.
@@ -132,6 +172,16 @@ public partial class QuestDetailsRealDataTests
                 var details = QuestList.Details(data, null, new Dictionary<string, QuestStatus>(), quest);
                 foreach (var map in maps)
                 {
+                    // Each picture once under the rows, and none of a picture's objectives with a row left without all of them.
+                    if (details is not null)
+                    {
+                        var rows = details.Card.Objectives.Select(o => o.ObjectiveId).ToList();
+                        var laid = QuestWikiPlaces.Ordered(data, quest, sets, map).Where(s => rows.Contains(s.Objective)).ToList();
+                        var once = QuestPictureShelf.Once(QuestPictureShelf.Plan(laid, _ => null, offline: false, inRaid: map is not null), rows).Sets.SelectMany(s => s.Frames).Select(f => f.Picture.File).ToList();
+                        if (once.Count != once.Distinct(StringComparer.OrdinalIgnoreCase).Count()
+                            || !once.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(laid.SelectMany(s => s.Pictures).Select(p => p.File)))
+                            problems.Add($"{quest}: its pictures aren't each shown once on {map}");
+                    }
                     // In a raid no key is lost from what to keep, and a row never leads with another map's while one is for this.
                     if (map is not null && details is not null)
                     {

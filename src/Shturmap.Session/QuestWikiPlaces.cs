@@ -7,7 +7,7 @@ namespace Shturmap.Session;
 /// A quest's pictures and brief by the places they tell of (docs/QUESTVIEW.md §23; build ruling, 2026-12-22): an
 /// objective's pictures by map and place, each place under its name where there are several, and in a raid the raid's map
 /// first and what is of other maps marked for the details' fold. Maps with the same artwork (Factory by day and by night)
-/// are one.
+/// are one. The pictures of where a chapter starts are a group of their own, which no objective's row names the map of.
 /// </summary>
 public static class QuestWikiPlaces
 {
@@ -33,9 +33,9 @@ public static class QuestWikiPlaces
             return placed
                 .OrderBy(s => s.Map is null && s.Place is null ? 0 : raid is not null && Shared(data, s.Map) == raid ? 1 : 2)
                 .ThenBy(s => maps.IndexOf(Shared(data, s.Map) ?? ""))
-                .Select(s => placed.Count == 1 ? s : s with
+                .Select(s => placed.Count == 1 && s.Objective != QuestWiki.Start ? s : s with
                 {
-                    Head = Head(maps.Count > 1 ? Name(data, s.Map) : null, s.Place),
+                    Head = Head(maps.Count > 1 || s.Objective == QuestWiki.Start ? Name(data, s.Map) : null, s.Place),
                     Elsewhere = here && Shared(data, s.Map) is { } map && map != raid,
                 });
         }).ToList();

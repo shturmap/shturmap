@@ -1453,7 +1453,8 @@ quoting it anywhere new.
   of its being offline. Beside the facts, format 1 carries `briefs` (quest id, language, page id, revision, page title,
   licence and lines, each with its text, section heading and anchor) and `pictures` (quest, objective and place ids,
   the quest page the picture is shown on, file title, file page, uploader, licence, caption where the wiki has one; a
-  set's order is the file's), read by `QuestWiki`; a record without its source, file page, uploader or licence is left
+  set's order is the file's) and `startPictures` (the same without an objective: where a story chapter starts, by its
+  first part's id; docs/QUESTVIEW.md §10), read by `QuestWiki`; a record without its source, file page, uploader or licence is left
   out on its own, and never stops the facts from applying. A prerequisite correction with an empty list applies
   nothing: an empty field is the wiki's silence, as the check run judges it, never evidence that a quest needs none
   *(build ruling, 2026-12-19: applied, it emptied the Kappa quest's needs and with them Kappa's 1.0 set)*. The pictures
@@ -2168,7 +2169,8 @@ same day, by rendering them side by side:
   Follow my position (2026-10-03) is another action, so it has its own symbol, `E759` (a dot in a ring between four
   arrows), used nowhere else.
 - **One meaning, two symbols:** the Trader quest type is `E716` (two people); a trader portrait that hasn't loaded
-  falls back to `E77B` (one person).
+  falls back to `E77B` (one person). A story part has no trader: the Story book `E736` stands there, in Plan as in Quests
+  and the details (owner, 2026-12-22).
 
 Quest **types are shown by glyph, never by colour**; colour stays free for state (open, done, selected).
 The type glyph is always the first thing on a quest's row and the only thing inside its map marker. **Trader
@@ -6059,17 +6061,19 @@ docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
 Every objective gets one type, from tarkov.dev's objective `type`. The game gives each quest one hand-assigned
 type on its Tasks screen (Elimination, Pickup, Exploration, Discovery, Completion, …); that type is not in any
 public data and can't be derived reliably (a check against the wiki matched 62.5 %), so Shturmap types objectives
-instead and borrows the game's names and look where one fits, so the labels feel familiar:
+instead and borrows the game's names and look where one fits, so the labels feel familiar. A story part's `condition`
+also needs the game's kind of it and whether it is on a map; one classification reads all three, and every list, mark,
+count and glyph goes by it (`ApiObjective.Kind`; build ruling, 2026-12-22):
 
 | type | glyph | objective types | in raid? |
 | --- | --- | --- | --- |
 | **Elimination** | crosshair (the game uses a skull) | `shoot` | yes |
 | **Exploration** | magnifier (as in the game) | `visit` | yes, at a place |
-| **Pickup** | open hand (the game has a hand) | `findQuestItem` | yes, at a place |
+| **Pickup** | open hand (the game has a hand) | `findQuestItem`; a story part's item, note or tape to get (`condition`, `CompletableItem`) that is on a map | yes, at a place |
 | **Place** | push pin | `plantItem`, `plantQuestItem`, `mark`, `useItem` | yes, at a place; needs an item |
 | **Find in raid** | box | `findItem` | yes, anywhere; found in raid (FIR) only where the data's `foundInRaid` says so |
 | **Survive** | runner | `extract`, `experience` (an in-raid health condition, not XP) | yes |
-| **Trader** | handshake | `giveItem`, `giveQuestItem`, `sellItem`, `buildWeapon`, `traderLevel`, `traderStanding`, `playerLevel`, `skill`, `taskStatus`, `dialogue`, `globalVariable`, anything new | no |
+| **Trader** | handshake | `giveItem`, `giveQuestItem`, `sellItem`, `buildWeapon`, `traderLevel`, `traderStanding`, `playerLevel`, `skill`, `taskStatus`, `dialogue`, `globalVariable`, a story part's other conditions, anything new | no |
 
 A quest's type is that of its most common in-raid objective type (ties: Elimination, Pickup, Place, Exploration,
 Survive, Find in raid); a quest with no in-raid objectives is a Trader quest. This is derived, not the game's own

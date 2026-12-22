@@ -295,6 +295,18 @@ public static class StoryProgress
         return result;
     }
 
+    /// <summary>Whether the start of a story part, or of a chapter any of whose parts ran, is behind the player: the logs or
+    /// the chapter's screen show it active, done or failed (§10, *Where a chapter starts*).</summary>
+    public static bool Begun(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, StoryView story, ApiTask task)
+    {
+        if (task.Story is not { } of)
+            return false;
+        var record = story.Of(of.Chapter ?? task.Id).Record;
+        return (of.Chapter is null ? QuestFacts.Of(data).Chapters.GetValueOrDefault(task.Id) ?? [] : []).Append(task.Id)
+            .Any(id => quests.GetValueOrDefault(id) is { State: not QuestState.NotStarted }
+                || record?.Parts.GetValueOrDefault(id) is StoryPartState.Active or StoryPartState.ProbablyStarted or StoryPartState.Done or StoryPartState.Failed);
+    }
+
     /// <summary>Whether one of a chapter's endings was reached: what its other ways left unfinished is over with it (§21).</summary>
     internal static bool Finished(GameData data, string chapter, StoryRecord record, IReadOnlyDictionary<string, QuestStatus> quests) =>
         data.QuestCorrections?.StoryEndings.FirstOrDefault(e => e.Chapter == chapter)?.Endings.Any(e =>

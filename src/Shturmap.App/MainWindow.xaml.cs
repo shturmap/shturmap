@@ -878,8 +878,11 @@ public sealed partial class MainWindow : Window
         // the rows, a pick never; each map counts the trader's quests there (TraderFocus, PlanList.Count).
         var trader = HeldTraderName(s);
         var inRaid = s.Raid.Phase != RaidPhase.Menu;
-        QuestLine Line(PlanQuestView q, IReadOnlySet<string> picks) => new(q.QuestId, q.Kind, q.Name, q.TraderId, s.Data?.TraderName(q.TraderId) ?? "")
+        bool Story(string quest) => s.Data?.Tasks.GetValueOrDefault(quest)?.Story is not null;
+        QuestLine Line(PlanQuestView q, IReadOnlySet<string> picks) => new(q.QuestId, q.Kind, q.Name, q.TraderId,
+            Story(q.QuestId) ? SessionTexts.QuestViewStory : s.Data?.TraderName(q.TraderId) ?? "")
         {
+            Story = Story(q.QuestId),
             Synopsis = q.Synopsis,
             Waiting = q.Waiting,
             SteppedBack = TraderFocus.StepsBack(_heldTrader, inRaid, q.TraderId, picks.Contains(q.QuestId)),

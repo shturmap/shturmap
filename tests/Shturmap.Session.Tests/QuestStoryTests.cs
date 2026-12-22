@@ -152,6 +152,38 @@ public class QuestStoryTests
         Assert.Equal("Test Yard", Assert.Single(QuestCards.Build(data, States(), "s1")!.Objectives).Where);
     }
 
+    // A part whose one objective is a note to get is work on the note's map like any pick-up: planned there, marked there,
+    // drawn as a pick-up. Without a map it is no map's; a part that waits for another stays a waiting row.
+    [Fact]
+    public void A_note_to_get_on_a_map_is_that_map_s_work()
+    {
+        var rig = SessionRig.Data(GameMode.Pve);
+        var note = new ApiObjective("o-s1", "condition", null, false, [], null, [new ApiPossibleLocation("map-customs", [new ApiPosition(1, 0, 2)])], null, null,
+            ["i-tape"], null, null, null, false, Condition: "CompletableItem");
+        GameData With(ApiObjective objective) => new()
+        {
+            Mode = GameMode.Pve, Language = "en", Maps = rig.Maps, MapDefinitions = rig.MapDefinitions, Traders = rig.Traders, CheckedAt = rig.CheckedAt,
+            Tasks = new Dictionary<string, ApiTask> { ["s1"] = Data().Tasks["s1"] with { Objectives = [objective] } },
+        };
+        IReadOnlyList<MapPlanView> Plan(ApiObjective objective) => Planning.Suggest(With(objective), ["s1"]);
+
+        foreach (var placed in new[] { note, note with { Maps = ["map-customs"], PossibleLocations = null } })
+        {
+            var plan = Assert.Single(Plan(placed));
+            Assert.Equal(("customs", ObjectiveKind.Pickup), (plan.NormalizedName, Assert.Single(plan.Finish).Kind));
+            Assert.True(Planning.CanMark(Plan(placed), [], "customs", "s1"));
+            Assert.False(Planning.CanMark(Plan(placed), [], "woods", "s1"));
+            Assert.Equal(ObjectiveKind.Pickup, Assert.Single(QuestCards.Build(With(placed), States(), "s1")!.Objectives).Kind);
+        }
+        var marks = Shturmap.Map.MapContentBuilder.Build(With(note), "map-customs", ["s1"], new HashSet<string>()).Markers;
+        Assert.Equal(ObjectiveKind.Pickup, Assert.Single(marks, m => m.Group == "s1").Objective);
+
+        Assert.Empty(Plan(note with { PossibleLocations = null }));
+        var waits = Planning.PlanFor(With(note), ["s1"], "customs", waiting: new Dictionary<string, int> { ["s1"] = 2 })!;
+        Assert.Empty(waits.Finish.Concat(waits.Progress));
+        Assert.True(Assert.Single(waits.Waiting).Waiting);
+    }
+
     // In a raid the details list every objective of the part shown, those got nowhere on a map too, and say of none that
     // it is anywhere or for after the raid unless it is.
     [Fact]
@@ -199,8 +231,8 @@ public class QuestStoryTests
     {
         var trader = Data().Tasks["s1"] with { Story = null };
         var objective = trader.Objectives![0] with { Type = type, Maps = map is null ? [] : [map] };
-        Assert.Equal(instead, RaidDetails.Instead(trader, objective, QuestTaxonomy.Classify(type), here: map == "m-yard", "m-yard"));
-        Assert.Equal(instead, RaidDetails.Instead(trader, objective, QuestTaxonomy.Classify(type), here: false, "m-yard"));
+        Assert.Equal(instead, RaidDetails.Instead(trader, objective, objective.Kind, here: map == "m-yard", "m-yard"));
+        Assert.Equal(instead, RaidDetails.Instead(trader, objective, objective.Kind, here: false, "m-yard"));
     }
 
     // A part unfolded before any screenshot of its chapter gave the game's words: what to do, which item and on which map,

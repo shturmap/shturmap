@@ -295,7 +295,6 @@ public static class Planning
         // a flare was needed). The objective names the exit by the game's internal name; so do the map's extracts.
         var exit = data is not null && facts?.Exit is { } exitKey ? ExitOf(data, o, exitKey) : null;
         IReadOnlyList<(string ItemId, int Count)> exitItems = exit is null || data is null ? [] : ExtractRules.Items(data, exit);
-        var kind = QuestTaxonomy.Classify(o.Type);
         var places = new Dictionary<string, List<WorldPoint>>(StringComparer.Ordinal);
         foreach (var zone in o.Zones ?? [])
         {
@@ -320,7 +319,7 @@ public static class Planning
             "useItem" when o.UseAny is [var usable, ..] => [(usable, count)],
             _ => [],
         };
-        return new PlanObjective(o.Id, kind, o.Maps ?? [],
+        return new PlanObjective(o.Id, o.Kind, o.Maps ?? [],
             places.ToDictionary(p => p.Key, p => (IReadOnlyList<WorldPoint>)p.Value),
             count, o.Optional,
             (o.RequiredKeys ?? []).Where(k => k.Count > 0).Select(k => (IReadOnlyList<string>)k).ToList(),

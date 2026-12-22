@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Shturmap.Core;
+using Shturmap.Core.Quests;
 
 namespace Shturmap.Data.TarkovDev;
 
@@ -188,7 +189,13 @@ public sealed record ApiObjective(
     string? Condition = null,
     ApiConditionFacts? ConditionFacts = null,
     IReadOnlyList<string>? WordHashes = null,
-    string? NoMap = null);
+    string? NoMap = null)
+{
+    /// <summary>What it asks the player to do: the one classification every list, mark and count goes by.</summary>
+    [JsonIgnore]
+    public ObjectiveKind Kind => QuestTaxonomy.Classify(Type, Condition,
+        Maps is { Count: > 0 } || Zones is { Count: > 0 } || (PossibleLocations ?? []).Any(l => l.Positions is { Count: > 0 }));
+}
 
 /// <summary>The reviewed reasons a story objective done at a place has no map (docs/QUESTVIEW.md, "Story sources").</summary>
 public static class NoMapReason
