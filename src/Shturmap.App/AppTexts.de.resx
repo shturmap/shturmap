@@ -208,10 +208,6 @@
     <value>SCAV</value>
     <comment>en: SCAV</comment>
   </data>
-  <data name="RaidObjectiveDone" xml:space="preserve">
-    <value>erledigt</value>
-    <comment>en: done</comment>
-  </data>
   <data name="ExtractKindPmc" xml:space="preserve">
     <value>PMC-Extract</value>
     <comment>en: PMC extract</comment>
@@ -244,10 +240,6 @@
     <value>{count, plural, =0 {Laut den Logs des Spiels ist keine Quest aktiv.} one {Deine aktive Quest hat auf dieser Map kein Ziel mehr.} other {Keine deiner # aktiven Quests hat auf dieser Map noch ein Ziel.}}</value>
     <comment>en: {count, plural, =0 {The game's logs show no active quests.} one {Your active quest has no objective left on this map.} other {None of your # active quests has an objective left on this map.}}</comment>
   </data>
-  <data name="ScavFindItems" xml:space="preserve">
-    <value>Items für {count, plural, one {# Quest} other {# Quests}} finden</value>
-    <comment>en: Find items for {count, plural, one {# quest} other {# quests}}</comment>
-  </data>
   <data name="ScavNoteLoading" xml:space="preserve">
     <value>Scav: Quest-Ziele zählen nicht, also nichts mitzunehmen; FiR-Items schon.</value>
     <comment>en: Scav: quest objectives don't count, so nothing to bring; found-in-raid items do.</comment>
@@ -267,10 +259,6 @@
   <data name="ScavLootMore" xml:space="preserve">
     <value>{count, plural, one {Und # weiteres Item, das deine Quests FiR brauchen.} other {Und # weitere Items, die deine Quests FiR brauchen.}}</value>
     <comment>en: And {count, plural, other {# more items}} your quests need found in raid.</comment>
-  </data>
-  <data name="ObjectiveAfterRaid" xml:space="preserve">
-    <value>nach dem Raid</value>
-    <comment>en: after the raid</comment>
   </data>
   <data name="ObjectiveAnywhere" xml:space="preserve">
     <value>überall</value>
@@ -683,10 +671,6 @@
   <data name="ClockMinLeft" xml:space="preserve">
     <value>MIN ÜBRIG</value>
     <comment>en: MIN LEFT</comment>
-  </data>
-  <data name="ClockMinutesIn" xml:space="preserve">
-    <value>{minutes} MIN IM RAID</value>
-    <comment>en: {minutes} MIN IN</comment>
   </data>
   <data name="ClockPastLength" xml:space="preserve">
     <value>ÜBER {minutes} MIN RAID-DAUER</value>

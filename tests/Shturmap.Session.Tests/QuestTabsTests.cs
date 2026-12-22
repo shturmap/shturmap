@@ -39,6 +39,38 @@ public class QuestTabsTests
     }
 
     [Fact]
+    public void In_a_raid_next_comes_first_and_is_the_one_shown_while_the_pane_follows()
+    {
+        var following = QuestTabs.InRaid(Marks, new RaidPaneView(true, "lamps", false, "lamps", false, false), done: false);
+        Assert.Equal(new QuestTab("lamps", 1, true, Next: true), following[0]);
+        Assert.Equal(["salt", "tide", "lamps"], following.Skip(1).Select(t => t.QuestId));
+        Assert.All(following.Skip(1), t => Assert.False(t.Shown));
+
+        // Held on a quest without a mark: Next still names the quest it leads to, the held one stands last.
+        var held = QuestTabs.InRaid(Marks, new RaidPaneView(true, "dock", true, "lamps", false, false), done: false);
+        Assert.Equal((new QuestTab("lamps", 1, false, Next: true), new QuestTab("dock", null, true, QuestTabWord.NotMarked)), (held[0], held[^1]));
+    }
+
+    [Fact]
+    public void Next_with_nothing_left_says_so_but_not_while_it_waits_for_a_position()
+    {
+        Assert.Equal(new QuestTab("", null, false, QuestTabWord.NoPlace, Next: true), QuestTabs.InRaid(Marks, new RaidPaneView(true, "salt", true, null, false, false), done: false)[0]);
+        Assert.Equal(new QuestTab("", null, true, Next: true), QuestTabs.InRaid(Marks, new RaidPaneView(true, null, false, null, true, false), done: false)[0]);
+    }
+
+    [Fact]
+    public void Previous_and_next_go_through_the_tabs_as_they_stand_and_round_at_the_ends()
+    {
+        var tabs = QuestTabs.InRaid(Marks, new RaidPaneView(true, "lamps", false, "lamps", false, false), done: false);
+        Assert.Equal("salt", QuestTabs.Step(tabs, forward: true)?.QuestId);
+        Assert.Equal((false, "lamps"), (QuestTabs.Step(tabs, forward: false)!.Next, QuestTabs.Step(tabs, forward: false)!.QuestId));
+        var last = QuestTabs.InRaid(Marks, new RaidPaneView(true, "lamps", true, "salt", false, false), done: false);
+        Assert.True(QuestTabs.Step(last, forward: true)?.Next);
+        Assert.Null(QuestTabs.Step(QuestTabs.InRaid([], new RaidPaneView(true, "dock", false, "dock", false, false), done: false), forward: true));
+        Assert.Null(QuestTabs.Step([], forward: true));
+    }
+
+    [Fact]
     public void Quest_details_opens_the_quest_shown_last_else_the_first_marked()
     {
         Assert.Equal("dock", QuestTabs.ToOpen("dock", Marks));

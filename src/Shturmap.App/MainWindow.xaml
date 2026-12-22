@@ -227,69 +227,32 @@
           <controls:ShownMark Grid.ColumnSpan="5" Margin="-9,0,-1,0" QuestId="{x:Bind QuestId}" Title="{Binding ElementName=RowName}" />
         </Grid>
       </DataTemplate>
-      <!-- A quest in the raid card: its line as in Plan, then its objectives here with how far and which way.
-           The whole block is one quest: pointing at it lights the quest up everywhere, clicking keeps it lit. A
-           line in it is one objective: pointing at it marks that objective within the quest (its line tinted once
-           more, only its places pulsing on the map), and a gold line that names one key is that key. -->
+      <!-- A quest's row in a raid's lists (docs/QUESTVIEW.md §8): Plan's row with what is open here, and at the right the
+           nearest open place's distance over its direction, or Anywhere, and the marker. -->
       <DataTemplate x:Key="RaidQuestTemplate" x:DataType="local:RaidQuest">
-        <StackPanel Padding="6,4,6,6" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}">
-          <Grid ColumnSpacing="10">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <!-- COMPLETE and PROGRESS quests alike: a quest that only progresses is still this raid's work (owner,
-                 2026-10-03); the section heading says which. -->
-            <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
-            <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextWrapping="Wrap" />
-            <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
-            <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
-            <!-- The book: the quest details pinned to this quest (docs/QUESTVIEW.md §2, §8). -->
-            <Button Grid.Column="4" Width="24" Height="22" Padding="0" Margin="0,-2,0,0" VerticalAlignment="Top" Click="OnRaidBookClick" Tag="{x:Bind QuestId}"
-                    Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidDetailsBookTip}"
-                    AutomationProperties.Name="{x:Bind local:MainWindow.BookName(Name)}">
-              <FontIcon Glyph="&#xE736;" FontSize="13" Foreground="{StaticResource InkBrush}" />
-            </Button>
-            <controls:KeepToggle Grid.Column="5" QuestId="{x:Bind QuestId}" Margin="-5,-4,-5,0" />
-          </Grid>
-          <ItemsControl ItemsSource="{x:Bind Objectives}" Margin="26,2,0,0">
-            <ItemsControl.ItemTemplate>
-              <DataTemplate x:DataType="local:ObjectiveItem">
-                <!-- Its words keep at least half of the line: beside a hand-over a long direction tag wraps under the
-                     distance, the height under the direction (Controls.ObjectiveLine; review of 2026-10-10). -->
-                <Grid Padding="6,3" Margin="-6,0" controls:Linked.Objective="{x:Bind ObjectiveId}" controls:Linked.Also="{x:Bind QuestId}">
-                  <controls:ObjectiveLine Spacing="10">
-                    <StackPanel Spacing="1">
-                      <!-- Muted when done or after the raid; in ink while its line is lit (owner, 2026-11-01; Linked.LitBrush). -->
-                      <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" FontSize="13" Foreground="{x:Bind TextBrush}"
-                                 controls:Linked.LitBrush="{StaticResource InkBrush}" />
-                      <Border Visibility="{x:Bind NeedsVisibility}" HorizontalAlignment="Left" Padding="4,0" Margin="-4,0"
-                              controls:Linked.Item="{x:Bind KeyId}" controls:Linked.Inline="True">
-                        <TextBlock Text="{x:Bind Needs}" FontSize="12.5" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap" />
-                      </Border>
-                    </StackPanel>
-                    <!-- What this line gets goes to the trader after the raid: the thing's cell, its count, an arrow and the
-                         trader's portrait, before the distance, in the place of the hand-over's own line (owner,
-                         2026-10-06, "Hand-over: E"; Handovers). The cell is that item, as a need cell is. -->
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Top" Visibility="{x:Bind HandoverVisibility}">
-                      <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="20" Visibility="{x:Bind ItemVisibility}"
-                                        controls:Linked.Item="{x:Bind ItemId}" controls:Linked.Inline="True" />
-                      <controls:HandoverMark TraderId="{x:Bind TraderId}" Count="{x:Bind HandoverCount}" PortraitSize="20" Tip="{x:Bind HandoverTip}" />
-                    </StackPanel>
-                    <StackPanel>
-                      <TextBlock Text="{x:Bind Distance}" Visibility="{x:Bind DistanceVisibility}" Style="{StaticResource FigureText}" HorizontalAlignment="Right" />
-                      <controls:TagLines Parts="{x:Bind TagParts}" Visibility="{x:Bind DirectionVisibility}" HorizontalAlignment="Right" />
-                    </StackPanel>
-                  </controls:ObjectiveLine>
-                </Grid>
-              </DataTemplate>
-            </ItemsControl.ItemTemplate>
-          </ItemsControl>
-        </StackPanel>
+        <Grid ColumnSpacing="9" Padding="9,0,1,0" Margin="-4,0" controls:Linked.Quest="{x:Bind QuestId}" controls:Linked.ShowsShown="True"
+              BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,7,0,6" />
+          <StackPanel Grid.Column="1" Spacing="1" Margin="0,6">
+            <TextBlock x:Name="RowName" Text="{x:Bind Name}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind Open}" Visibility="{x:Bind OpenVisibility}" Style="{StaticResource NoteText}"
+                       MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
+          </StackPanel>
+          <StackPanel Grid.Column="2" Margin="0,5,0,6">
+            <TextBlock Text="{x:Bind Distance}" Visibility="{x:Bind DistanceVisibility}" Style="{StaticResource FigureText}" />
+            <TextBlock Text="{x:Bind local:Caps.Of(Direction)}" Visibility="{x:Bind DirectionVisibility}" Style="{StaticResource StatusText}"
+                       FontSize="10.5" HorizontalAlignment="Right" />
+            <TextBlock Text="{x:Bind Instead}" Visibility="{x:Bind InsteadVisibility}" Style="{StaticResource NoteText}" Margin="0,1,0,0" />
+          </StackPanel>
+          <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="-5,0,0,0" />
+          <controls:ShownMark Grid.ColumnSpan="4" Margin="-9,0,-1,-1" Nub="True" QuestId="{x:Bind QuestId}" Title="{Binding ElementName=RowName}" />
+        </Grid>
       </DataTemplate>
     </Grid.Resources>
     <Grid.RowDefinitions>
@@ -929,7 +892,7 @@
 
     <Grid x:Name="MainBody" Grid.Row="1">
       <Grid.ColumnDefinitions>
-        <!-- 384 DIP, and 440 in a raid, open or closed (docs/QUESTVIEW.md §8, layout A; MainWindow.RaidDetails). -->
+        <!-- 384 DIP, in a raid too, whatever the pane shows (docs/QUESTVIEW.md §8). -->
         <ColumnDefinition x:Name="RailColumn" Width="384" />
         <ColumnDefinition Width="*" />
       </Grid.ColumnDefinitions>
@@ -943,7 +906,7 @@
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <StackPanel Margin="16,4,16,0">
+        <StackPanel x:Name="RailTop" Margin="16,4,16,0">
           <!-- PLAN | DESK, the one choice of view (owner, 2026-10-19, from a panel: A1; docs/DESIGN.md §4, principle 3 and
                *The stash desk*), a primary control at the rail's head (owner, 2026-10-19: "The Plan/Desk switch is way to
                small, needs much bigger."; until then two 11 px words in a frame at the right of MAP): two halves across the
@@ -999,8 +962,9 @@
               </Grid>
             </Button>
           </Grid>
-          <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3). -->
-          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
+          <!-- MAP and its list: Plan's and the desk's, not the quest view's (docs/QUESTVIEW.md §3); in a raid at the foot of
+               what scrolls (§8, LayRail). -->
+          <StackPanel x:Name="PlanMapPart" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}">
             <!-- Plan's search (owner, 2026-12-19; docs/QUESTVIEW.md §18): Quests' field's look and placeholder, the rail's
                  width less its padding, Plan only; a choice among its suggestions opens Quests with it (MainWindow.Search). -->
             <Grid Margin="0,12,0,0" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanUp), Mode=OneWay}">
@@ -1056,7 +1020,7 @@
              width, the portrait and its count scaling down with them, and from ten traders the count stands on the
              portrait as a badge (Rules.TraderStrip). -->
         <ItemsControl x:Name="TraderPortraits" Grid.Row="1" Margin="16,8,16,0" IsTabStop="False"
-                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.PlanRailUp, ViewModel.RaidDetailsUp), Mode=OneWay}">
+                      ItemsSource="{x:Bind ViewModel.Traders, Mode=OneWay}" Visibility="{x:Bind PlanStripShown(ViewModel.Traders, ViewModel.PlanRailUp), Mode=OneWay}">
           <ItemsControl.ItemsPanel>
             <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
           </ItemsControl.ItemsPanel>
@@ -1220,50 +1184,148 @@
           <!-- The plate flashes once, faintly, as it glows in (Controls.Glow). -->
           <Rectangle x:Name="UpdateBandFlash" Fill="{StaticResource AmberBrush}" Opacity="0" IsHitTestVisible="False" />
         </Grid>
-        <!-- RAID, the card's head: the map's name, the side and the raid's time stay at the top of the rail, and the rest
-             of the card scrolls under them (owner, 2026-10-08: "the remaining time is crucial information and when
-             scrolling down in the quest window it gets pushed outside of view. It should always stay on top"). The
-             card is drawn in two parts that meet without a seam: this head, open at its foot, and the body below,
-             open at its top. -->
-        <!-- While the raid's quest details are open (docs/QUESTVIEW.md §8) the head stands alone at the rail's top, 8 DIP
-             down and 14 in, the clock at its right without MIN IN or its rule (MainWindow.RaidDetails, LayRaidHead). -->
-        <StackPanel x:Name="RaidHeadOuter" Grid.Row="2" Margin="16,0,16,0" Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
-          <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintInRaid(ViewModel.Hint, ViewModel.InRaid), Mode=OneWay}"
-                     Style="{StaticResource NoteText}" Margin="0,16,0,0" TextWrapping="Wrap" x:Name="RaidHint" />
-          <TextBlock x:Name="RaidEyebrow" Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidHeading}" Margin="0,18,0,6" />
-          <Border x:Name="RaidHead" Padding="14,12,14,6" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1,1,1,0">
-            <Grid x:Name="RaidHeadLayout" RowSpacing="3" ColumnSpacing="12">
+        <!-- A raid's head, NEXT, EXIT and OR (docs/QUESTVIEW.md §8): outside what scrolls, so the time left, where to go and
+             the way out are in view whatever the lists show (owner, 2026-10-08, 2026-12-22). At a very large text in a low
+             window NEXT, EXIT and OR scroll with the lists (FitRaidRail). -->
+        <StackPanel x:Name="RaidFixed" Grid.Row="2" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="0,0,0,1"
+                    Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
+          <!-- The map and the side at the left, the minutes left at the right, the rail's largest figure; it changes once a
+               minute, without motion (Controls.RaidClock, Rules.RaidTime). While the raid loads, how long it will be. -->
+          <Grid x:Name="RaidHeadOuter" Padding="14,10,14,9" MinHeight="58" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="{x:Bind ViewModel.RaidTitle, Mode=OneWay}" Style="{StaticResource TitleText}" CharacterSpacing="40" TextLineBounds="Tight" VerticalAlignment="Bottom" />
+            <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource MutedBrush}" TextLineBounds="Tight" VerticalAlignment="Bottom" Grid.Column="1"
+                       Visibility="{x:Bind ShownIfNot(ViewModel.SideSwitchable), Mode=OneWay}"
+                       ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidSideTip}" />
+            <!-- A raid hosted on your own machine (PvE can be) looks the same in the log for a PMC and a
+                 Scav: then the tag is a switch. -->
+            <Button Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,-4" Padding="6,1" Click="OnSideClick"
+                    Visibility="{x:Bind ShownIfTrue(ViewModel.SideSwitchable), Mode=OneWay}"
+                    ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidSideSwitchTip}">
+              <StackPanel Orientation="Horizontal" Spacing="5">
+                <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" />
+                <FontIcon Glyph="&#xE8AB;" FontSize="10" Foreground="{StaticResource MutedBrush}" />
+              </StackPanel>
+            </Button>
+            <controls:RaidClock Grid.Column="2" VerticalAlignment="Bottom" Reading="{x:Bind ViewModel.RaidClock, Mode=OneWay}" />
+            <TextBlock Grid.Column="2" Text="{x:Bind local:Caps.Of(ViewModel.RaidLength), Mode=OneWay}" Style="{StaticResource StatusText}" TextLineBounds="Tight"
+                       VerticalAlignment="Bottom" Visibility="{x:Bind ShownIf(ViewModel.RaidLength), Mode=OneWay}" />
+          </Grid>
+          <!-- The labels share one column, as wide as the longest of them in the language in use (Controls.Columns.Glance), so
+               the names line up. At a larger text size, where that column and the figures would leave the names a word or two
+               a line, each label stands above its name instead (Rules.GlanceFold, FitGlance). -->
+          <StackPanel x:Name="RaidGlance" Padding="0,6,0,4" Background="Transparent">
+            <!-- NEXT: the nearest open objective, its quest under it with its mark's colour; a click shows that quest at
+                 the right and it stays (docs/QUESTVIEW.md §8). -->
+            <Grid x:Name="GlanceNext" Padding="14,6" controls:Linked.Untinted="True"
+                  Visibility="{x:Bind ShownIfSet(ViewModel.RaidNext), Mode=OneWay, FallbackValue=Collapsed}" controls:Linked.Quest="{x:Bind ViewModel.RaidNext.QuestId, Mode=OneWay}"
+                  controls:Linked.Objective="{x:Bind ViewModel.RaidNext.ObjectiveId, Mode=OneWay}" SizeChanged="OnGlanceSizeChanged">
               <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{x:Bind controls:Columns.Glance}" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-              </Grid.RowDefinitions>
-              <Grid Grid.ColumnSpan="2" x:Name="RaidTitleRow">
-                <TextBlock Text="{x:Bind ViewModel.RaidTitle, Mode=OneWay}" Style="{StaticResource TitleText}" CharacterSpacing="60" />
-                <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Right"
-                           Visibility="{x:Bind ShownIfNot(ViewModel.SideSwitchable), Mode=OneWay}"
-                           ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidSideTip}" />
-                <!-- A raid hosted on your own machine (PvE can be) looks the same in the log for a PMC and a
-                     Scav: then the tag is a switch. -->
-                <Button HorizontalAlignment="Right" VerticalAlignment="Center" Padding="6,1" Click="OnSideClick"
-                        Visibility="{x:Bind ShownIfTrue(ViewModel.SideSwitchable), Mode=OneWay}"
-                        ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidSideSwitchTip}">
-                  <StackPanel Orientation="Horizontal" Spacing="5">
-                    <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" />
-                    <FontIcon Glyph="&#xE8AB;" FontSize="10" Foreground="{StaticResource MutedBrush}" />
-                  </StackPanel>
-                </Button>
-              </Grid>
-              <!-- How long the raid still runs: what one looks for in a raid, so it is the card's largest figure,
-                   right under the map's name, over a rule of the raid's length (owner, 2026-10-04: "This is crucial
-                   information"; 2026-10-05: "should be more visible ... a prominent item in the UI"). It changes once
-                   a minute, without motion (Controls.RaidClock, Rules.RaidTime). -->
-              <controls:RaidClock x:Name="RaidClockView" Grid.Row="1" Grid.ColumnSpan="2" Reading="{x:Bind ViewModel.RaidClock, Mode=OneWay}" />
+              <TextBlock Text="{x:Bind local:ViewTexts.RaidNextLabel}" Style="{StaticResource EyebrowText}" Foreground="{StaticResource AmberBrush}" Margin="0,1,0,0" />
+              <StackPanel Grid.Column="1" Spacing="1">
+                <TextBlock Text="{x:Bind ViewModel.RaidNext.Text, Mode=OneWay}" TextWrapping="Wrap" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <Rectangle Width="8" Height="8" Margin="0,5,6,0" VerticalAlignment="Top" Fill="{x:Bind ViewModel.RaidNext.MarkBrush, Mode=OneWay}"
+                             Visibility="{x:Bind ViewModel.RaidNext.MarkVisibility, Mode=OneWay, FallbackValue=Collapsed}" />
+                  <TextBlock Grid.Column="1" Text="{x:Bind ViewModel.RaidNext.Quest, Mode=OneWay}" Style="{StaticResource NoteText}" />
+                </Grid>
+              </StackPanel>
+              <StackPanel Grid.Column="2" Padding="10,0,0,0">
+                <TextBlock Text="{x:Bind ViewModel.RaidNext.Distance, Mode=OneWay}" Style="{StaticResource FigureText}" FontSize="22" Margin="0,-4,0,-2" HorizontalAlignment="Right" />
+                <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidNext.Direction), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="10.5"
+                           Foreground="{StaticResource InkBrush}" HorizontalAlignment="Right" />
+              </StackPanel>
             </Grid>
-          </Border>
+            <!-- Nothing left to go to: said in NEXT's place (§8). -->
+            <Grid x:Name="GlanceNone" Padding="14,6" Visibility="{x:Bind ShownIfTrue(ViewModel.RaidNoneLeft), Mode=OneWay}" SizeChanged="OnGlanceSizeChanged">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{x:Bind controls:Columns.Glance}" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{x:Bind local:ViewTexts.RaidNextLabel}" Style="{StaticResource EyebrowText}" Margin="0,1,0,0" />
+              <StackPanel Grid.Column="1">
+                <TextBlock Text="{x:Bind local:ViewTexts.RaidNextNone}" Style="{StaticResource NoteText}" />
+              </StackPanel>
+            </Grid>
+            <Grid x:Name="GlanceExit" Padding="14,6"
+                  Visibility="{x:Bind ShownIfSet(ViewModel.RaidExit), Mode=OneWay, FallbackValue=Collapsed}" controls:Linked.Marker="{x:Bind ViewModel.RaidExit.Id, Mode=OneWay}"
+                  SizeChanged="OnGlanceSizeChanged">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{x:Bind controls:Columns.Glance}" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <!-- In the colour of its kind, as its symbol on the map: a PMC extract green, a Scav's teal, one for
+                   both sides khaki, a transit violet (2026-10-04: every way out was green here). -->
+              <TextBlock Text="{x:Bind local:ViewTexts.RaidExitLabel}" Style="{StaticResource EyebrowText}" Foreground="{x:Bind ViewModel.RaidExit.KindBrush, Mode=OneWay}" Margin="0,1,0,0" />
+              <StackPanel Grid.Column="1" Spacing="1">
+                <TextBlock Text="{x:Bind ViewModel.RaidExit.Name, Mode=OneWay}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind ViewModel.RaidExit.Needs, Mode=OneWay}" FontSize="12.5" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap"
+                           Visibility="{x:Bind ShownIf(ViewModel.RaidExit.Needs), Mode=OneWay}" />
+                <!-- The game opens only some extracts each raid (owner, 2026-10-04): until a screenshot showed its
+                     list, the nearest is named as only that, muted, with how to check; once the list was read,
+                     this is the nearest one on it and says so in the way out's colour (owner, 2026-10-05;
+                     Rules.ExitsNote). Two lines where the column is narrow (review of 2026-10-09: a wide direction,
+                     "BEHIND-LEFT", cut it off mid-word). -->
+                <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidExit.NearestNote), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="10.5"
+                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True"
+                           Foreground="{x:Bind ViewModel.RaidExit.NoteBrush, Mode=OneWay}" HorizontalAlignment="Left" Margin="0,2,0,0"
+                           Visibility="{x:Bind ShownIf(ViewModel.RaidExit.NearestNote), Mode=OneWay}"
+                           ToolTipService.ToolTip="{x:Bind ViewModel.RaidExit.NearestTip, Mode=OneWay}" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Padding="10,0,0,0">
+                <TextBlock Text="{x:Bind ViewModel.RaidExit.Distance, Mode=OneWay}" Style="{StaticResource FigureText}" FontSize="22" Margin="0,-4,0,-2" Foreground="{x:Bind ViewModel.RaidExit.KindBrush, Mode=OneWay}" HorizontalAlignment="Right" />
+                <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidExit.Direction), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="10.5"
+                           Foreground="{StaticResource InkBrush}" HorizontalAlignment="Right" />
+                <!-- The other ways out stand under the lists, a long way down in a raid with several quests (the
+                     review of 2026-10-04, H5), and the nearest is often not one of the player's: one click
+                     brings the whole list up. -->
+                <HyperlinkButton Padding="0" HorizontalAlignment="Right" Margin="0,4,0,0" Click="OnAllExitsClick"
+                                 Visibility="{x:Bind ShownIf(ViewModel.AllExitsText), Mode=OneWay}"
+                                 ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidAllExitsTip}">
+                  <TextBlock Text="{x:Bind ViewModel.AllExitsText, Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="10.5"
+                             Foreground="{StaticResource AmberBrush}" />
+                </HyperlinkButton>
+              </StackPanel>
+            </Grid>
+            <!-- OR: where EXIT takes something or isn't sure, the nearest extract on the list that takes nothing
+                 (owner, 2026-10-05; Rules.ExitsNote.Plain). Smaller than EXIT: the
+                 second answer to the same question. -->
+            <Grid x:Name="GlanceOr" Padding="14,3,14,6"
+                  Visibility="{x:Bind ShownIfSet(ViewModel.RaidPlainExit), Mode=OneWay, FallbackValue=Collapsed}" controls:Linked.Marker="{x:Bind ViewModel.RaidPlainExit.Id, Mode=OneWay}"
+                  ToolTipService.ToolTip="{x:Bind PlainExitTip}" SizeChanged="OnGlanceSizeChanged">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="{x:Bind controls:Columns.Glance}" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="{x:Bind local:ViewTexts.RaidOrLabel}" Style="{StaticResource EyebrowText}" Foreground="{x:Bind ViewModel.RaidPlainExit.KindBrush, Mode=OneWay}" Margin="0,1,0,0" />
+              <StackPanel Grid.Column="1" Spacing="1">
+                <TextBlock Text="{x:Bind ViewModel.RaidPlainExit.Name, Mode=OneWay}" FontSize="13.5" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind PlainExitNote}" Style="{StaticResource StatusText}" FontSize="10.5"
+                           TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True"
+                           Foreground="{x:Bind ViewModel.RaidPlainExit.KindBrush, Mode=OneWay}" HorizontalAlignment="Left" Margin="0,1,0,0" />
+              </StackPanel>
+              <StackPanel Grid.Column="2" Padding="10,0,0,0">
+                <TextBlock Text="{x:Bind ViewModel.RaidPlainExit.Distance, Mode=OneWay}" Style="{StaticResource FigureText}" FontSize="17"
+                           Foreground="{x:Bind ViewModel.RaidPlainExit.KindBrush, Mode=OneWay}" HorizontalAlignment="Right" />
+                <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidPlainExit.Direction), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="10.5"
+                           Foreground="{StaticResource InkBrush}" HorizontalAlignment="Right" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
         </StackPanel>
         <!-- The rail's typeface and ink are set here: the app's implicit TextBlock style doesn't reach text inside the
              list templates below, which fell back to Segoe UI and white (the raid card's quest names and objective
@@ -1271,12 +1333,12 @@
         <!-- The quest view's list (docs/QUESTVIEW.md §3; Controls.QuestRows): the search's count and unlocks, Active, and a
              group per trader. -->
         <controls:QuestRows x:Name="QuestListRows" Grid.Row="3" Visibility="{x:Bind ShownIfTrue(ViewModel.QuestsRailUp), Mode=OneWay}" />
-        <ScrollViewer x:Name="RailScroll" Grid.Row="3" Padding="{x:Bind RailPadding(ViewModel.DeskUp), Mode=OneWay}" ViewChanged="OnRailScrolled"
-                      Visibility="{x:Bind ShownIfFirstNotSecond(ViewModel.PlanRailUp, ViewModel.RaidListsHidden), Mode=OneWay}"
+        <ScrollViewer x:Name="RailScroll" Grid.Row="3" Padding="{x:Bind RailPadding(ViewModel.DeskUp, ViewModel.InRaid), Mode=OneWay}" ViewChanged="OnRailScrolled"
+                      Visibility="{x:Bind ShownIfTrue(ViewModel.PlanRailUp), Mode=OneWay}"
                       FontFamily="{StaticResource UiFont}" Foreground="{StaticResource InkBrush}">
           <StackPanel>
-            <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintOutsideRaid(ViewModel.Hint, ViewModel.InRaid, ViewModel.DeskUp), Mode=OneWay}"
-                       Style="{StaticResource NoteText}" Margin="0,16,0,0" />
+            <TextBlock Text="{x:Bind ViewModel.Hint, Mode=OneWay}" Visibility="{x:Bind HintShown(ViewModel.Hint, ViewModel.DeskUp), Mode=OneWay}"
+                       Style="{StaticResource NoteText}" Margin="{x:Bind HintMargin(ViewModel.InRaid), Mode=OneWay}" />
 
             <!-- DESK: the rail is the desk's cards (docs/DESIGN.md §4, *The stash desk*, *Its place*, *The card*, *The click*;
                  step C, 2026-10-19; the order since the QA pass of step C, F2): the card of the cell pointed at, until
@@ -1565,151 +1627,43 @@
               </ItemsControl>
             </StackPanel>
 
-            <!-- RAID: the map's Plan card, live. The same header and COMPLETE / PROGRESS / BRING; each quest carries its
-                 objectives here, nearest first, and the quests are ordered by their nearest objective. The card's head
-                 (name, side, the raid's time) stands above, outside what scrolls; this is the rest of it, open at its top
-                 (the gap under the clock is the head's, so its rule's ticks keep clear of the edge it gets when scrolled). -->
-            <StackPanel Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
-              <Border Padding="14,0,14,12" Background="{StaticResource RaisedBrush}" BorderBrush="{StaticResource LineStrongBrush}" BorderThickness="1,0,1,1">
-                <!-- Each list is collapsed while it is empty, as its label is: an empty one still took the spacing, 3 DIP
-                     each, so a gap grew with every empty list before it (a UI check of 2026-11-01: from the glance's
-                     hairline to the capitals of FIND IN RAID 35 px in a Scav raid, of COMPLETE 26 in a PMC raid; 20 now). -->
-                <StackPanel Spacing="3">
-                  <TextBlock Text="{x:Bind ViewModel.RaidSummary, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidSummary), Mode=OneWay}"
-                             Foreground="{StaticResource AmberBrush}" FontSize="14" TextWrapping="Wrap"
-                             ToolTipService.ToolTip="{x:Bind local:ViewTexts.CardSummaryTip}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLineParts, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidLine), Mode=OneWay}"
-                                ItemTemplate="{StaticResource LinePartTemplate}" ItemsPanel="{StaticResource LinePartsPanel}" IsTabStop="False"
-                                AutomationProperties.Name="{x:Bind ViewModel.RaidLine, Mode=OneWay}" />
-                  <!-- No loading progress here (owner, 2026-10-04: "we really don't need the loading progress bar in the
-                       upper left, the game already shows a loading progress bar"). Until then a line named the last
-                       loading step the log reported, over one segment per step. -->
-                  <TextBlock Text="{x:Bind ViewModel.RaidFixNote, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidFixNote), Mode=OneWay}" Style="{StaticResource NoteText}" />
-                  <TextBlock Text="{x:Bind ViewModel.RaidNote, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidNote), Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" />
-                  <!-- While the raid loads: the kit to check, while matching can still be cancelled (owner, 2026-10-03). What
-                       gets you in or out first, then the picks' items; with picks here the rest under ALSO USEFUL. A list
-                       to check: Shturmap knows no inventory. Gone when the raid starts; BRING is back below then. -->
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidCheckYourKit}" Foreground="{StaticResource AmberBrush}" Margin="0,14,0,6"
-                             Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKit, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidAlsoUseful}" Margin="0,12,0,4"
-                             Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKitMore, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
-                  <!-- The glance: the nearest objective and the nearest way out, big, before anything else. Its labels share
-                       one column, as wide as the longest of them in the language in use (Controls.Columns.Glance), so the
-                       names line up. At a larger text size, where that column and the figures would leave the names a
-                       word or two a line, each label stands above its name instead (Rules.GlanceFold, FitGlance). -->
-                  <Grid x:Name="GlanceNext" Margin="-6,12,-6,0" Padding="6,0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0"
-                        Visibility="{x:Bind ShownIfSet(ViewModel.RaidNext), Mode=OneWay, FallbackValue=Collapsed}" controls:Linked.Quest="{x:Bind ViewModel.RaidNext.QuestId, Mode=OneWay}"
-                        controls:Linked.Objective="{x:Bind ViewModel.RaidNext.ObjectiveId, Mode=OneWay}" SizeChanged="OnGlanceSizeChanged">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="{x:Bind controls:Columns.Glance}" />
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="{x:Bind local:ViewTexts.RaidNextLabel}" Style="{StaticResource EyebrowText}" Foreground="{StaticResource AmberBrush}" Margin="0,12,0,0" />
-                    <StackPanel Grid.Column="1" Spacing="1" Padding="0,9">
-                      <TextBlock Text="{x:Bind ViewModel.RaidNext.Text, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                      <TextBlock Text="{x:Bind ViewModel.RaidNext.Quest, Mode=OneWay}" Style="{StaticResource NoteText}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Padding="10,8,0,8">
-                      <TextBlock Text="{x:Bind ViewModel.RaidNext.Distance, Mode=OneWay}" Style="{StaticResource FigureText}" FontSize="22" HorizontalAlignment="Right" />
-                      <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidNext.Direction), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="11.5"
-                                 Foreground="{StaticResource InkBrush}" HorizontalAlignment="Right" />
-                    </StackPanel>
-                  </Grid>
-                  <Grid x:Name="GlanceExit" Margin="{x:Bind GlanceExitMargin(ViewModel.RaidNext), Mode=OneWay}" Padding="6,0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,1"
-                        Visibility="{x:Bind ShownIfSet(ViewModel.RaidExit), Mode=OneWay, FallbackValue=Collapsed}" controls:Linked.Marker="{x:Bind ViewModel.RaidExit.Id, Mode=OneWay}"
-                        SizeChanged="OnGlanceSizeChanged">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="{x:Bind controls:Columns.Glance}" />
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <!-- In the colour of its kind, as its symbol on the map: a PMC extract green, a Scav's teal, one for
-                         both sides khaki, a transit violet (2026-10-04: every way out was green here). -->
-                    <TextBlock Text="{x:Bind local:ViewTexts.RaidExitLabel}" Style="{StaticResource EyebrowText}" Foreground="{x:Bind ViewModel.RaidExit.KindBrush, Mode=OneWay}" Margin="0,12,0,0" />
-                    <StackPanel Grid.Column="1" Spacing="1" Padding="0,9">
-                      <TextBlock Text="{x:Bind ViewModel.RaidExit.Name, Mode=OneWay}" FontSize="15" FontWeight="SemiBold" TextWrapping="Wrap" />
-                      <TextBlock Text="{x:Bind ViewModel.RaidExit.Needs, Mode=OneWay}" FontSize="12.5" Foreground="{StaticResource AmberBrush}" TextWrapping="Wrap"
-                                 Visibility="{x:Bind ShownIf(ViewModel.RaidExit.Needs), Mode=OneWay}" />
-                      <!-- The game opens only some extracts each raid (owner, 2026-10-04): until a screenshot showed its
-                           list, the nearest is named as only that, muted, with how to check; once the list was read,
-                           this is the nearest one on it and says so in the way out's colour (owner, 2026-10-05;
-                           Rules.ExitsNote). Two lines where the column is narrow (review of 2026-10-09: a wide direction,
-                           "BEHIND-LEFT", cut it off mid-word). -->
-                      <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidExit.NearestNote), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="10.5"
-                                 TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True"
-                                 Foreground="{x:Bind ViewModel.RaidExit.NoteBrush, Mode=OneWay}" HorizontalAlignment="Left" Margin="0,2,0,0"
-                                 Visibility="{x:Bind ShownIf(ViewModel.RaidExit.NearestNote), Mode=OneWay}"
-                                 ToolTipService.ToolTip="{x:Bind ViewModel.RaidExit.NearestTip, Mode=OneWay}" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Padding="10,8,0,8">
-                      <TextBlock Text="{x:Bind ViewModel.RaidExit.Distance, Mode=OneWay}" Style="{StaticResource FigureText}" FontSize="22" Foreground="{x:Bind ViewModel.RaidExit.KindBrush, Mode=OneWay}" HorizontalAlignment="Right" />
-                      <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidExit.Direction), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="11.5"
-                                 Foreground="{StaticResource InkBrush}" HorizontalAlignment="Right" />
-                      <!-- The other ways out stand under the card, a long way down in a raid with several quests (the
-                           review of 2026-10-04, H5), and the nearest is often not one of the player's: one click
-                           brings the whole list up. -->
-                      <HyperlinkButton Padding="0" HorizontalAlignment="Right" Margin="0,4,0,0" Click="OnAllExitsClick"
-                                       Visibility="{x:Bind ShownIf(ViewModel.AllExitsText), Mode=OneWay}"
-                                       ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidAllExitsTip}">
-                        <TextBlock Text="{x:Bind ViewModel.AllExitsText, Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="10.5"
-                                   Foreground="{StaticResource AmberBrush}" />
-                      </HyperlinkButton>
-                    </StackPanel>
-                  </Grid>
-                  <!-- OR: where EXIT takes something or isn't sure, the nearest extract on the list that takes nothing
-                       (owner, 2026-10-05: "where you can simply exfil"; Rules.ExitsNote.Plain). Smaller than EXIT: the
-                       second answer to the same question. -->
-                  <Grid x:Name="GlanceOr" Margin="-6,0" Padding="6,0" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1"
-                        Visibility="{x:Bind ShownIfSet(ViewModel.RaidPlainExit), Mode=OneWay, FallbackValue=Collapsed}" controls:Linked.Marker="{x:Bind ViewModel.RaidPlainExit.Id, Mode=OneWay}"
-                        ToolTipService.ToolTip="{x:Bind PlainExitTip}" SizeChanged="OnGlanceSizeChanged">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="{x:Bind controls:Columns.Glance}" />
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="{x:Bind local:ViewTexts.RaidOrLabel}" Style="{StaticResource EyebrowText}" Foreground="{x:Bind ViewModel.RaidPlainExit.KindBrush, Mode=OneWay}" Margin="0,9,0,0" />
-                    <StackPanel Grid.Column="1" Spacing="1" Padding="0,6">
-                      <TextBlock Text="{x:Bind ViewModel.RaidPlainExit.Name, Mode=OneWay}" FontSize="13.5" FontWeight="SemiBold" TextWrapping="Wrap" />
-                      <TextBlock Text="{x:Bind PlainExitNote}" Style="{StaticResource StatusText}" FontSize="10.5"
-                                 TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True"
-                                 Foreground="{x:Bind ViewModel.RaidPlainExit.KindBrush, Mode=OneWay}" HorizontalAlignment="Left" Margin="0,1,0,0" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" Padding="10,5,0,6">
-                      <TextBlock Text="{x:Bind ViewModel.RaidPlainExit.Distance, Mode=OneWay}" Style="{StaticResource FigureText}" FontSize="17"
-                                 Foreground="{x:Bind ViewModel.RaidPlainExit.KindBrush, Mode=OneWay}" HorizontalAlignment="Right" />
-                      <TextBlock Text="{x:Bind local:Caps.Of(ViewModel.RaidPlainExit.Direction), Mode=OneWay}" Style="{StaticResource StatusText}" FontSize="11"
-                                 Foreground="{StaticResource InkBrush}" HorizontalAlignment="Right" />
-                    </StackPanel>
-                  </Grid>
-                  <!-- The picks first of the quests, nearest first, as in Plan. -->
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardPicked}" Margin="0,14,0,4"
-                             Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidPicks, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
-                  <!-- OPERATIONAL: the raid's map's daily and weekly tasks, then the any-map ones (owner, 2026-10-19, B); under
-                       the picks, above COMPLETE, as in Plan (owner, 2026-10-19: "Ordering - under picked."), the one that ends
-                       soonest first. -->
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardOperational}" Margin="0,14,0,4"
-                             Visibility="{x:Bind ShownIfOperational(ViewModel.RaidOperational, ViewModel.RaidOperationalEnded), Mode=OneWay}" />
-                  <TextBlock Text="{x:Bind ViewModel.RaidOperationalEnded, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,0,0,4"
-                             Visibility="{x:Bind ShownIf(ViewModel.RaidOperationalEnded), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidOperational, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidOperational), Mode=OneWay}" ItemTemplate="{StaticResource OperationalTemplate}" IsTabStop="False" />
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardComplete}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidComplete, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardProgress}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidProgress, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardBring}" Margin="0,14,0,6" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidBring, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
-                  <!-- A Scav raid: the loot your quests need found in raid takes the place of their objectives. -->
-                  <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidFindInRaid}" Margin="0,14,0,6" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" />
-                  <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLoot, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
-                  <TextBlock Text="{x:Bind ViewModel.RaidLootMore, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidLootMore), Mode=OneWay}"
-                             Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,4,0,0" />
-                </StackPanel>
-              </Border>
-
+            <!-- A raid's lists (docs/QUESTVIEW.md §8): what is marked, operational, completes or moves on here, what to bring,
+                 the ways out and the quests of any map; each quest a row, its details in the pane at the right. At the foot
+                 the bosses and the MAP list for a look at another map. -->
+            <StackPanel Margin="14,0" Visibility="{x:Bind ShownIfTrue(ViewModel.InRaid), Mode=OneWay}">
+              <StackPanel x:Name="RaidGlanceHost" Margin="-14,0" />
+              <TextBlock Text="{x:Bind ViewModel.RaidNote, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidNote), Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,10,0,0" />
+              <!-- While the raid loads: the kit to check, while matching can still be cancelled (owner, 2026-10-03). What
+                   gets you in or out first, then the picks' items; with picks here the rest under ALSO USEFUL. A list
+                   to check: Shturmap knows no inventory. Gone when the raid starts; BRING is back below then. -->
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidCheckYourKit}" Foreground="{StaticResource AmberBrush}" Margin="0,14,0,6"
+                         Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKit, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidAlsoUseful}" Margin="0,12,0,4"
+                         Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKitMore, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardPicked}" Margin="0,14,0,4"
+                         Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidPicks, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" IsTabStop="False" />
+              <!-- OPERATIONAL: the raid's map's daily and weekly tasks, then the any-map ones (owner, 2026-10-19, B); under
+                   the picks, above COMPLETE, as in Plan (owner, 2026-10-19), the one that ends
+                   soonest first. -->
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardOperational}" Margin="0,14,0,4"
+                         Visibility="{x:Bind ShownIfOperational(ViewModel.RaidOperational, ViewModel.RaidOperationalEnded), Mode=OneWay}" />
+              <TextBlock Text="{x:Bind ViewModel.RaidOperationalEnded, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,0,0,4"
+                         Visibility="{x:Bind ShownIf(ViewModel.RaidOperationalEnded), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidOperational, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidOperational), Mode=OneWay}" ItemTemplate="{StaticResource OperationalTemplate}" IsTabStop="False" />
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardComplete}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidComplete, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardProgress}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidProgress, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardBring}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidBring, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <!-- A Scav raid: the loot your quests need found in raid takes the place of their objectives. -->
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidFindInRaid}" Margin="0,14,0,6" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLoot, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <TextBlock Text="{x:Bind ViewModel.RaidLootMore, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidLootMore), Mode=OneWay}"
+                         Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,4,0,0" />
               <TextBlock x:Name="ExtractsHeading" Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidExtractsHeading}" />
               <!-- Whether the game's own extract list was read this raid, or how to have it read (owner, 2026-10-05: "it
                    should also be visible if the exfils [are] not verified yet"; Rules.ExitsNote). -->
@@ -1754,11 +1708,16 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.AnyMapHeading}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidAnyMap), Mode=OneWay}" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidAnyMap, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidAnyMap), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" IsTabStop="False" />
+              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLineParts, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidLine), Mode=OneWay}" Margin="0,16,0,0"
+                            ItemTemplate="{StaticResource LinePartTemplate}" ItemsPanel="{StaticResource LinePartsPanel}" IsTabStop="False"
+                            AutomationProperties.Name="{x:Bind ViewModel.RaidLine, Mode=OneWay}" />
+              <StackPanel x:Name="RaidMapHost" />
             </StackPanel>
 
-            <!-- Quests that move on in any raid, in Plan and in a PMC raid alike (a Scav's kills don't count; its loot
-                 is in FIND IN RAID). -->
-            <StackPanel Visibility="{x:Bind AnyMapShown(ViewModel.ScavRaid, ViewModel.DeskUp), Mode=OneWay}">
+            <!-- Quests that move on in any raid, in Plan; a raid's lists have their own. -->
+            <StackPanel Visibility="{x:Bind ShownIfTrue(ViewModel.PlanUp), Mode=OneWay}">
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.AnyMapHeading}" Visibility="{x:Bind ShownIfAny(ViewModel.AnyMap), Mode=OneWay}" />
               <ItemsControl ItemsSource="{x:Bind ViewModel.AnyMap, Mode=OneWay}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
             </StackPanel>
@@ -1776,9 +1735,6 @@
             </ScrollViewer>
           </Border>
         </Grid>
-        <!-- The raid's quest details over the raid card's lists (docs/QUESTVIEW.md §8, layout A): they slide in from the
-             rail's left edge and out to it (MainWindow.RaidDetails). -->
-        <controls:RaidDetailsPane x:Name="RaidPane" Grid.Row="3" Grid.RowSpan="2" Visibility="Collapsed" />
       </Grid>
 
       <!-- The map. -->

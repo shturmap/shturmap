@@ -112,13 +112,11 @@ public sealed partial class MainWindow
         var (held, closeCards) = TraderFocus.Escape(_heldTrader, _cards.Cards.Count > 0);
         if (closeCards)
             _cards.CloseAll();
-        // A quest's pictures close first (docs/QUESTVIEW.md §16), in a raid too; then the details (§8, §15).
+        // A quest's pictures close first (docs/QUESTVIEW.md §16), in a raid too.
         else if (ClosePictures("esc", focus: true))
             return;
         // A step inside the quest pane goes back one; Esc never closes the pane (docs/QUESTVIEW.md §15).
-        else if (!ViewModel.InRaid && !_deskChosen && StepBack("esc"))
-            return;
-        else if (ViewModel.InRaid && EscapeRaidDetails())
+        else if (!_deskChosen && StepBack("esc"))
             return;
         else if (_questsChosen && _questAsk is not null)
             ClearAnswer("esc");

@@ -33,6 +33,22 @@ public sealed partial class ShownMark : Grid
         Unloaded += (_, _) => Linked.ShownChanged -= Update;
     }
 
+    /// <summary>In a raid, a nub of ink at the rail's right edge, 10 DIP out of the row, points at the pane (§15).</summary>
+    public bool Nub
+    {
+        get;
+        set
+        {
+            field = value;
+            if (value && Children.Count == 1)
+                Children.Add(new Polygon
+                {
+                    Points = [new(0, 0), new(7, 7), new(0, 14)], Fill = (Brush)Application.Current.Resources["InkBrush"],
+                    HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, -11, 0),
+                });
+        }
+    }
+
     public string? QuestId
     {
         get => (string?)GetValue(QuestIdProperty);

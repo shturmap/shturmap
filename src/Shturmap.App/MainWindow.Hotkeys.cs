@@ -37,10 +37,6 @@ public sealed partial class MainWindow
 
     private bool _hotkeysLoaded;
 
-    // The raid's strip and candidates as last shown, for previous and next in nearest order.
-    private IReadOnlyList<string> _raidStripQuests = [];
-    private IReadOnlyList<RaidCandidate> _raidCandidates = [];
-
     private sealed record HotkeyRow(Button Box, TextBlock BoxWords, Button Reset, TextBlock State, StackPanel Lines);
 
     private readonly Dictionary<HotkeyAction, HotkeyRow> _hotkeyRows = [];
@@ -154,14 +150,22 @@ public sealed partial class MainWindow
         switch (action)
         {
             case HotkeyAction.Previous or HotkeyAction.Next:
-                if (!inRaid)
+                // Through the raid's tabs as they stand; the first press opens a closed pane as it was.
+                if (!inRaid || s.Data is not { } known)
                     return;
-                if (Hotkeys.Step(Hotkeys.NearestOrder(_raidStripQuests, _raidCandidates), _raidDetails.Pinned ?? _raidShown, action == HotkeyAction.Next) is { } to)
-                    PinRaidQuest(to, "tab");
+                if (!PaneOpen)
+                    OpenPane("hotkey");
+                else if (QuestTabs.Step(TabsNow(s, known, quests: false), action == HotkeyAction.Next) is { } to)
+                {
+                    if (to.Next)
+                        FollowNext("hotkey");
+                    else
+                        ShowInPane(to.QuestId, "hotkey");
+                }
                 break;
             case HotkeyAction.Pin:
                 // Marks or unmarks the quest shown (docs/QUESTVIEW.md §17); Quests has no marks (§15).
-                if ((inRaid ? _raidDetails.Pinned ?? _raidShown : _questsChosen || _deskChosen ? null : _questChosen) is { } shown)
+                if ((_questsChosen || _deskChosen ? null : PaneQuest) is { } shown)
                     _ = _session.TogglePickAsync(shown, "hotkey");
                 break;
             case HotkeyAction.Pictures:
@@ -170,21 +174,14 @@ public sealed partial class MainWindow
                     ClosePictures("button");
                     return;
                 }
-                if ((inRaid ? _raidShown : _questChosen) is { } quest && s.Data is { } data
+                if (PaneQuest is { } quest && s.Data is { } data
                     && _session.QuestPictureSets(data, quest).SelectMany(set => set.Pictures).FirstOrDefault() is { } first)
                     AskPictures(quest, first, null, "pane");
                 break;
             case HotkeyAction.Details:
-                if (inRaid)
-                {
-                    if (_raidDetails.Open && _raidPaneUp)
-                        CloseRaidDetails("button");
-                    else if (QuestDetailsButton.Visibility == Visibility.Visible)
-                        ReopenRaidDetails();
-                }
-                else if (_deskChosen)
+                if (!inRaid && _deskChosen)
                     return;
-                else if (_questChosen is not null)
+                if (PaneOpen)
                     ClosePane("hotkey");
                 else
                     OpenPane("hotkey");
@@ -252,9 +249,7 @@ public sealed partial class MainWindow
             }
         }
         PlaceInsideGrid();
-        RaidPane.KeyHints = ViewModel.HotkeysOn ? Hotkeys.Actions.ToDictionary(a => a, HintOf) : null;
-        if (_raidPaneUp)
-            UpdateRaidDetails(_snapshot);
+        PlanQuestPane.ShowLine(RaidLine());
     }
 
     /// <summary>Help: while on, a heading of their own after KEYS and each action with its combination; off, one line.</summary>

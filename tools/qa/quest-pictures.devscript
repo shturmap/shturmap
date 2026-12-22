@@ -1,7 +1,7 @@
 # QA replay of a quest's pictures in the middle (owner, 2026-12-19; docs/QUESTVIEW.md §16) and the preview card with the
 # details' content (§15, *Its content*): Background Check's preview card from Plan's rail, its pictures opened from the
 # pane over Plan's map, all at once and one large, closed; in Quests over the widened details and over a linked quest's
-# web; in a raid over the map's room, closing when the rail's quest changes. The quests are tarkov.dev's, by their ids;
+# web; in a raid over the map's room, closing when the pane's quest changes. The quests are tarkov.dev's, by their ids;
 # their states are made up through the fake game's log. The first half shows the corrections file's real briefs and the
 # wiki's pictures; the second the same views with made-up pictures drawn by the app (wiki demo), with more pictures, the
 # offline line and loading frames. A developer build plays it with --dev-view --dev-script; how to run it, and what each
@@ -60,9 +60,9 @@ quests plan
 pane close
 wait 1
 
-# A raid on Customs: Background Check pinned into the pane, the rail's landmark clicked: the pictures over the map's room, the rail
-# as it was (raid-pictures); one large (raid-large); Shootout Picnic pinned into the right-hand pane (owner, 2026-12-20):
-# the rail's quest is unchanged, so they stay (raid-closed).
+# A raid on Customs: Background Check clicked, its first picture clicked: the pictures over the map's room, the pane as it
+# was (raid-pictures); one large (raid-large); Shootout Picnic clicked: the pane's quest changed, so they close
+# (raid-closed).
 load
 steps
 wait 2
@@ -70,7 +70,7 @@ start
 wait 2
 pos -220.21 1.07 -141.94 90
 wait 2
-raid pin 5936da9e86f7742d65037edf
+raid show 5936da9e86f7742d65037edf
 wait 2
 raid picture 1
 wait 2
@@ -78,7 +78,7 @@ snapshot %TEMP%\shturmap-qa\quest-pictures\raid-pictures
 pictures large 1
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-pictures\raid-large
-raid pin 59674cd986f7744ab26e32f2
+raid show 59674cd986f7744ab26e32f2
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-pictures\raid-closed
 end

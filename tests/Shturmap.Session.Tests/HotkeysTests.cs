@@ -150,30 +150,4 @@ public class HotkeysTests
         Assert.Contains("pictures LeftControl+LeftAlt+O refused", said);
         Assert.EndsWith("zoomOut LeftControl+LeftAlt+PageDown registered", said);
     }
-
-    private static RaidCandidate At(string quest, double distance) => new(quest, "o-" + quest + distance, distance, 0, 0);
-
-    [Fact]
-    public void Nearest_order_goes_by_each_quests_nearest_objective_then_the_strip()
-    {
-        string[] strip = ["q-shown", "q-after", "q-pick", "q-far"];
-        var order = Hotkeys.NearestOrder(strip, [At("q-far", 300), At("q-pick", 40), At("q-pick", 500), At("q-shown", 120)]);
-        Assert.Equal(["q-pick", "q-shown", "q-far", "q-after"], order);
-        // Before a first fix: the strip's order alone.
-        Assert.Equal(strip, Hotkeys.NearestOrder(strip, []));
-    }
-
-    [Fact]
-    public void Previous_and_next_wrap_round_and_do_nothing_with_nothing_to_go_to()
-    {
-        string[] order = ["q-a", "q-b", "q-c"];
-        Assert.Equal("q-b", Hotkeys.Step(order, "q-a", forward: true));
-        Assert.Equal("q-a", Hotkeys.Step(order, "q-c", forward: true));
-        Assert.Equal("q-c", Hotkeys.Step(order, "q-a", forward: false));
-        // Nothing shown, or the shown quest not in the strip: from the first or the last.
-        Assert.Equal("q-a", Hotkeys.Step(order, null, forward: true));
-        Assert.Equal("q-c", Hotkeys.Step(order, "q-other", forward: false));
-        Assert.Null(Hotkeys.Step(["q-a"], "q-a", forward: true));
-        Assert.Null(Hotkeys.Step([], "q-a", forward: true));
-    }
 }

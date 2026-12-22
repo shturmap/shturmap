@@ -320,10 +320,6 @@
     <value>MAP</value>
     <comment>Left column, top: heading over the list of maps. Upper case.</comment>
   </data>
-  <data name="RaidHeading" xml:space="preserve">
-    <value>THIS RAID</value>
-    <comment>Left column, in a raid: heading over the raid card. Upper case.</comment>
-  </data>
   <data name="RaidSideTip" xml:space="preserve">
     <value>The side you play this raid, from the game's log</value>
     <comment>Raid card: tooltip of the side (PMC or SCAV) at the right of the map's name.</comment>
@@ -394,11 +390,11 @@
   </data>
   <data name="CardSummaryTip" xml:space="preserve">
     <value>Complete: every raid objective doable here in one raid, no found-in-raid items, at most 3 kills. The rest only progress here.</value>
-    <comment>Plan's map card and the raid card: tooltip of the line that counts the quests to complete and to progress there. "Complete" and "progress" as the headings CardComplete and CardProgress say them.</comment>
+    <comment>Plan's map card: tooltip of the line that counts the quests to complete and to progress there. "Complete" and "progress" as the headings CardComplete and CardProgress say them.</comment>
   </data>
   <data name="CardPicked" xml:space="preserve">
     <value>MARKED</value>
-    <comment>Plan's map card and the raid card: heading over the quests marked for the raid. Upper case.</comment>
+    <comment>Plan's map card and the raid's lists: heading over the quests marked for the raid. Upper case.</comment>
   </data>
   <data name="PlanNothingMarked" xml:space="preserve">
     <value>Nothing marked. The marker on a quest's row marks it for the raid.</value>
@@ -435,6 +431,10 @@
   <data name="RaidNextLabel" xml:space="preserve">
     <value>NEXT</value>
     <comment>Raid card: label of the nearest objective's row; also the tour's example raid card. Upper case, small; the three labels share a column as wide as the longest of them (at least 48 px), so a long one narrows the names beside them.</comment>
+  </data>
+  <data name="RaidNextNone" xml:space="preserve">
+    <value>No place left on this map</value>
+    <comment>In a raid, in NEXT's row at the top of the left column: none of the quests has an open objective with a place on this map any more.</comment>
   </data>
   <data name="RaidExitLabel" xml:space="preserve">
     <value>EXIT</value>
@@ -1108,89 +1108,17 @@
     <value>Its needs and gates are in the answer list.</value>
     <comment>Quest view, the chosen quest's details, under NEEDS, while the quest stands as a row in the answer in the list: what it needs is said there, once.</comment>
   </data>
-  <data name="RaidDetailsNearest" xml:space="preserve">
-    <value>Nearest</value>
-    <comment>Quest view in a raid, the mode band at the details' top: the details show the quest of the nearest objective (shown in capitals).</comment>
-  </data>
-  <data name="RaidDetailsNearestTip" xml:space="preserve">
-    <value>Changes only when another objective is at least 15 m and 15% nearer; handovers excluded</value>
-    <comment>Quest view in a raid, the tooltip of NEAREST in the mode band: when the shown quest changes by itself.</comment>
-  </data>
-  <data name="RaidDetailsPinned" xml:space="preserve">
-    <value>Pinned</value>
-    <comment>Quest view in a raid, the mode band: the details hold a quest the player pinned (shown in capitals); also the label of its tab in the quest strip.</comment>
-  </data>
-  <data name="RaidDetailsPinnedTip" xml:space="preserve">
-    <value>Stays until unpinned or raid end</value>
-    <comment>Quest view in a raid, the tooltip of PINNED in the mode band.</comment>
-  </data>
-  <data name="RaidDetailsPin" xml:space="preserve">
-    <value>Pin</value>
-    <comment>Quest view in a raid, the mode band's button that keeps the shown quest in the details.</comment>
-  </data>
-  <data name="RaidDetailsPinTip" xml:space="preserve">
-    <value>Open this quest in the pane at the right until unpinned or raid end</value>
-    <comment>Quest view in a raid, the tooltip of the Pin button.</comment>
-  </data>
-  <data name="RaidDetailsUnpin" xml:space="preserve">
-    <value>Unpin</value>
-    <comment>Quest view in a raid, the mode band's button that lets go of the pinned quest.</comment>
-  </data>
-  <data name="RaidDetailsUnpinTip" xml:space="preserve">
-    <value>Return to Nearest at your current position</value>
-    <comment>Quest view in a raid, the tooltip of the Unpin button.</comment>
-  </data>
-  <data name="RaidDetailsClose" xml:space="preserve">
-    <value>Close details</value>
-    <comment>Quest view in a raid, the mode band's button that closes the quest details for the rest of the raid, the raid card's lists coming back.</comment>
-  </data>
   <data name="RaidDetailsOpen" xml:space="preserve">
     <value>‹ Quest details</value>
     <comment>The button at the map's top right that opens the quest details pane again after it was closed, out of a raid and in one.</comment>
-  </data>
-  <data name="RaidDetailsTabShown" xml:space="preserve">
-    <value>Shown</value>
-    <comment>Quest view in a raid, the quest strip: the small label under the tab of the quest the details show (shown in capitals).</comment>
-  </data>
-  <data name="RaidDetailsTabAfter" xml:space="preserve">
-    <value>After</value>
-    <comment>Quest view in a raid, the quest strip: the small label under the tab of the quest NEXT leads to after the shown one (shown in capitals).</comment>
-  </data>
-  <data name="RaidDetailsTabPicked" xml:space="preserve">
-    <value>Picked</value>
-    <comment>Quest view in a raid, the quest strip: the small label under the tab of a quest picked for this raid (shown in capitals).</comment>
-  </data>
-  <data name="RaidDetailsTabTip" xml:space="preserve">
-    <value>Pin {quest} until unpinned or raid end</value>
-    <comment>Quest view in a raid, the tooltip of a tab in the quest strip. {quest}: the quest's name.</comment>
-  </data>
-  <data name="RaidDetailsStripName" xml:space="preserve">
-    <value>Raid quests; choose a quest to pin it</value>
-    <comment>Quest view in a raid, the quest strip's accessible name, for screen readers.</comment>
-  </data>
-  <data name="RaidDetailsBookTip" xml:space="preserve">
-    <value>Pin quest details</value>
-    <comment>Raid card, the tooltip of the book button on a quest's line, which opens the quest details pinned to it.</comment>
-  </data>
-  <data name="RaidDetailsBookName" xml:space="preserve">
-    <value>Pin {quest} details</value>
-    <comment>Raid card, the accessible name of the book button on a quest's line. {quest}: the quest's name.</comment>
-  </data>
-  <data name="RaidDetailsLineActive" xml:space="preserve">
-    <value>{trader} · Active · from the game log</value>
-    <comment>Quest view in a raid, under the shown quest's name. {trader}: the trader's name.</comment>
-  </data>
-  <data name="RaidDetailsLineDone" xml:space="preserve">
-    <value>{trader} · Done · from the game log</value>
-    <comment>Quest view in a raid, under the shown quest's name once the game's log says it is done. {trader}: the trader's name.</comment>
   </data>
   <data name="RaidDetailsOpenObjectives" xml:space="preserve">
     <value>Open objectives</value>
     <comment>Quest view in a raid, the heading over the shown quest's objectives not done yet (shown in capitals).</comment>
   </data>
   <data name="RaidDetailsFixAge" xml:space="preserve">
-    <value>Fix {age} ago</value>
-    <comment>Quest view in a raid, at the right of OPEN OBJECTIVES: how old the position the distances come from is. {age}: as the status bar says it, "3 s".</comment>
+    <value>Position {age} ago</value>
+    <comment>Quest details pane in a raid, at the right of OPEN OBJECTIVES: how old the position the distances come from is. {age}: as the status bar says it, "3 s".</comment>
   </data>
   <data name="RaidDetailsAfterRaid" xml:space="preserve">
     <value>After raid</value>
@@ -1204,29 +1132,17 @@
     <value>No special gear needed.</value>
     <comment>Quest details pane, and the raid's quest details, under BRING when the shown quest needs nothing brought.</comment>
   </data>
-  <data name="RaidDetailsLandmarks" xml:space="preserve">
-    <value>Landmarks</value>
-    <comment>Quest view in a raid, the heading over the wiki's pictures of the open objectives' places (shown in capitals).</comment>
-  </data>
   <data name="RaidDetailsDone" xml:space="preserve">
     <value>Done objectives · {n}</value>
     <comment>Quest view in a raid, the folded row of the shown quest's objectives already done; a click unfolds it. {n}: how many.</comment>
   </data>
-  <data name="RaidDetailsEmpty" xml:space="preserve">
-    <value>No map objectives left</value>
-    <comment>Quest view in a raid, in place of the quest when no quest has work left on this map and none is pinned.</comment>
-  </data>
-  <data name="RaidDetailsEmptyNote" xml:space="preserve">
-    <value>Your map and the way out stay in view.</value>
-    <comment>Quest view in a raid, under "No map objectives left".</comment>
-  </data>
   <data name="RaidDetailsWaiting" xml:space="preserve">
     <value>Waiting for your position</value>
-    <comment>Quest view in a raid, in place of the quest before the raid's first position: no quest is chosen and no distance said until then.</comment>
+    <comment>Quest details pane in a raid, the line under its tabs before the raid's first position: distances come with it (shown in capitals).</comment>
   </data>
   <data name="RaidDetailsHandoff" xml:space="preserve">
     <value>Quest details: {quest}</value>
-    <comment>Quest view in a raid, said to screen readers when the details show another quest by themselves. {quest}: the quest's name.</comment>
+    <comment>Quest details pane in a raid, said to screen readers when the pane goes to another quest by itself. {quest}: the quest's name.</comment>
   </data>
   <data name="PaneBack" xml:space="preserve">
     <value>← Back</value>
@@ -1239,6 +1155,50 @@
   <data name="PaneTabsName" xml:space="preserve">
     <value>Quests to show here</value>
     <comment>Quest details pane, for a screen reader: the name of the row of tabs at its top, one per marked quest.</comment>
+  </data>
+  <data name="PaneTabNext" xml:space="preserve">
+    <value>Next</value>
+    <comment>Quest details pane in a raid, its first tab: the pane follows the quest that the NEXT row at the left names. Short.</comment>
+  </data>
+  <data name="PaneTabNoPlace" xml:space="preserve">
+    <value>No place left</value>
+    <comment>Quest details pane in a raid, the small words under Next on its tab where a quest's name stands otherwise: no quest has a place left on this map. Short.</comment>
+  </data>
+  <data name="PaneTabNextTip" xml:space="preserve">
+    <value>Show the next quest and change with it as you move</value>
+    <comment>Quest details pane in a raid, the tooltip of the tab Next.</comment>
+  </data>
+  <data name="PaneTabNextName" xml:space="preserve">
+    <value>Next: {quest}</value>
+    <comment>Quest details pane in a raid, for a screen reader: the tab Next. {quest}: the quest it leads to now, or "No place left".</comment>
+  </data>
+  <data name="PaneFollows" xml:space="preserve">
+    <value>Follows NEXT</value>
+    <comment>Quest details pane in a raid, the line under its tabs while it changes by itself (shown in capitals). NEXT as the row at the left calls it.</comment>
+  </data>
+  <data name="PaneFollowsMarked" xml:space="preserve">
+    <value>changes to the next marked quest as you move</value>
+    <comment>Quest details pane in a raid, after "Follows NEXT" in the line under its tabs, while the marked quests decide which is next.</comment>
+  </data>
+  <data name="PaneFollowsNearest" xml:space="preserve">
+    <value>changes to the nearest quest as you move</value>
+    <comment>Quest details pane in a raid, after "Follows NEXT" in the line under its tabs, while no marked quest has a place on this map.</comment>
+  </data>
+  <data name="PaneFollowsTip" xml:space="preserve">
+    <value>Changes only when another place is at least 15 m and 15% nearer</value>
+    <comment>Quest details pane in a raid, the tooltip of "Follows NEXT".</comment>
+  </data>
+  <data name="PaneHolds" xml:space="preserve">
+    <value>Stays on this quest</value>
+    <comment>Quest details pane in a raid, the line under its tabs after a click on a quest: it no longer changes by itself (shown in capitals).</comment>
+  </data>
+  <data name="PaneHoldsNote" xml:space="preserve">
+    <value>until you click Next or the raid ends</value>
+    <comment>Quest details pane in a raid, after "Stays on this quest". Next is the pane's first tab.</comment>
+  </data>
+  <data name="PaneMore" xml:space="preserve">
+    <value>Needs, unlocks, notes, links</value>
+    <comment>Quest details pane in a raid, the folded row at its foot with what matters between raids; a click unfolds it.</comment>
   </data>
   <data name="PaneTabNotMarked" xml:space="preserve">
     <value>Not marked</value>
@@ -1474,7 +1434,7 @@
   </data>
   <data name="RaidDetailsHotkeys" xml:space="preserve">
     <value>{previous} / {next}</value>
-    <comment>Quest view in a raid, after the mode's word (NEAREST or PINNED) while global hotkeys are on: the combinations for the previous and the next quest. {previous}: e.g. Ctrl+Alt+K. {next}: e.g. Ctrl+Alt+J.</comment>
+    <comment>Quest details pane in a raid, at the right of the line under its tabs while global hotkeys are on: the combinations for the previous and the next tab. {previous}: e.g. Ctrl+Alt+K. {next}: e.g. Ctrl+Alt+J.</comment>
   </data>
   <data name="SearchSuggestItems" xml:space="preserve">
     <value>ITEMS</value>

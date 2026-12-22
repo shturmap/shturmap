@@ -209,6 +209,14 @@ public static class Linked
 
     public static void SetShowsShown(DependencyObject d, bool value) => d.SetValue(ShowsShownProperty, value);
 
+    public static readonly DependencyProperty UntintedProperty = DependencyProperty.RegisterAttached(
+        "Untinted", typeof(bool), typeof(Linked), new PropertyMetadata(false));
+
+    /// <summary>A part that says its quest's mark itself (NEXT's row has the colour's square): without the mark's tint.</summary>
+    public static bool GetUntinted(DependencyObject d) => (bool)d.GetValue(UntintedProperty);
+
+    public static void SetUntinted(DependencyObject d, bool value) => d.SetValue(UntintedProperty, value);
+
     /// <summary>The quest the pane at the right shows, for its rows in Plan; null with the pane closed.</summary>
     public static string? ShownQuest
     {
@@ -967,7 +975,7 @@ public static class Linked
 
     // A pick's row, and a row that serves picks, in the pick's colour (the first's, where it serves several); else none.
     private static Brush PickTint(FrameworkElement element) =>
-        _picks.Count > 0 && QuestsOf(element).Where(_picks.Contains).Select(SlotOf).DefaultIfEmpty(-1).Min() is >= 0 and var slot
+        _picks.Count > 0 && !GetUntinted(element) && QuestsOf(element).Where(_picks.Contains).Select(SlotOf).DefaultIfEmpty(-1).Min() is >= 0 and var slot
             ? PickTints[slot]
             : Clear;
 

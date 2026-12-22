@@ -16,7 +16,7 @@ combination another program holds and the exit giving them back are checked by h
 are made up through the fake game's log. The raid is played with the corrections file's real briefs and the wiki's
 pictures, then with made-up ones drawn by the app (`wiki demo`). The game's bindings in `settings-warnings` are made up
 (`hotkey game`). The rules are held by `HotkeysTests` (defaults, combinations, duplicates, the clash, a made-up layout,
-nearest order, the diagnostics), `GameSettingsTests` and `SafetyTests`.
+diagnostics), `GameSettingsTests` and `SafetyTests`.
 
 ## Run it
 
@@ -40,11 +40,11 @@ Every still: no layout file reports a problem, a sideways scroller included; no 
 - `plan-hints`: Background Check shown in Plan, no hint in its pane (×'s and Mark for raid's tooltips end with theirs); the zoom combinations under + and −.
 - `plan-pictures`: its pictures over the map, Ctrl+Alt+O under `← Back to map`.
 - `plan-details`: closed by Details, then opened again: the pane back on Background Check.
-- `raid-hints`: the raid's rail: `NEAREST Ctrl+Alt+K / Ctrl+Alt+J`, Ctrl+Alt+D under Close details.
-- `raid-next`: the next quest in nearest order pinned, the band `PINNED`.
+- `raid-hints`: the raid's pane following NEXT: `Ctrl+Alt+K / Ctrl+Alt+J` at the end of the line under its tabs.
+- `raid-next`: the tab after Next shown, `STAYS ON THIS QUEST`; with nothing marked only Next is there and nothing changes.
 - `raid-pictures`: the shown quest's pictures over the map's room.
 - `raid-closed`: the details closed; `Quest details` on the map with Ctrl+Alt+D under it.
 - `demo-raid-hints`, `demo-raid-previous`, `demo-raid-pictures`: the same with made-up briefs and pictures; Previous
-  pins the quest before the shown one.
+  shows the tab before the shown one, round from Next to the last.
 - `off`: unticked: Settings' every row `OFF` (`settings.png`), no hint left in the window.
 - `off-help`: help's one line under KEYS (`help.png`), no combinations listed.

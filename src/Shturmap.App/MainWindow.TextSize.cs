@@ -66,11 +66,11 @@ public sealed partial class MainWindow
     }
 
     // The glance's labels beside their names, or above them where the names would be left too little room
-    // (Rules.GlanceFold): all three rows alike, so the names still line up. Looked at again when the row's width, the
+    // (Rules.GlanceFold): all rows alike, so the names still line up. Looked at again when the row's width, the
     // language or the text size changes.
     private void FitGlance()
     {
-        Grid[] rows = [GlanceNext, GlanceExit, GlanceOr];
+        Grid[] rows = [GlanceNext, GlanceNone, GlanceExit, GlanceOr];
         if (rows.FirstOrDefault(r => r.ActualWidth > 0) is not { } row)
             return;
         var inner = row.ActualWidth - row.Padding.Left - row.Padding.Right;
@@ -84,14 +84,14 @@ public sealed partial class MainWindow
 
     // As written in MainWindow.xaml: the names' size, and the figures' column (its gap before it, and the widest of a
     // distance and a direction).
-    private const double GlanceNameSize = 15;
+    private const double GlanceNameSize = 14;
     private const double GlanceFigureGap = 10;
 
     private double GlanceFigures()
     {
         var widest = Measured("FigureText", 22, "888 m").Width;
         foreach (var direction in Enum.GetValues<RelativeDirection>())
-            widest = Math.Max(widest, Measured("StatusText", 11.5, Caps.Of(Bearing.Describe(direction))).Width);
+            widest = Math.Max(widest, Measured("StatusText", 10.5, Caps.Of(Bearing.Describe(direction))).Width);
         return widest + GlanceFigureGap;
     }
 

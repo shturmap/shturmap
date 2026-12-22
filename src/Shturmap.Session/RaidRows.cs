@@ -1,0 +1,54 @@
+using Shturmap.Core.Quests;
+
+namespace Shturmap.Session;
+
+/// <summary>A quest's row in the raid's lists (docs/QUESTVIEW.md §8, *A quest's row*).</summary>
+/// <param name="Open">What is still open here in a few words, as Plan's row says it.</param>
+/// <param name="Nearest">Its nearest open place on the raid's map, once there is a position.</param>
+/// <param name="Anywhere">No open objective has a place on this map, and one needs none.</param>
+public sealed record RaidRow(string QuestId, string Name, ObjectiveKind Kind, string Open, ObjectiveView? Nearest, bool Anywhere);
+
+/// <summary>The raid's quest lists, each nearest first.</summary>
+public sealed record RaidRowGroups(IReadOnlyList<RaidRow> Marked, IReadOnlyList<RaidRow> Complete, IReadOnlyList<RaidRow> Progress, IReadOnlyList<RaidRow> AnyMap);
+
+/// <summary>
+/// The rows of a raid's lists (docs/QUESTVIEW.md §8; owner, 2026-12-22): the marked quests in their own group, those of
+/// any map last in it; then what this raid can complete, what it only moves on, and the quests of any map. A quest with
+/// nothing open here has no row: a hand-over is done at the trader.
+/// </summary>
+public static class RaidRows
+{
+    /// <param name="objectives">The active quests' objectives on the raid's map, measured from the last fix.</param>
+    /// <param name="plan">The raid's map's plan, for what completes there and its rows' words.</param>
+    /// <param name="marks">The map's marked quests.</param>
+    /// <param name="anyMap">The active quests that move on in any raid.</param>
+    /// <param name="names">How names are ordered where nothing else decides.</param>
+    public static RaidRowGroups Of(IEnumerable<ObjectiveView> objectives, MapPlanView? plan, IReadOnlySet<string> marks, IEnumerable<PlanQuestView> anyMap,
+        IComparer<string>? names = null)
+    {
+        var planned = (plan?.Finish ?? []).Concat(plan?.Progress ?? []).GroupBy(q => q.QuestId, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var completes = (plan?.Finish ?? []).Select(q => q.QuestId).ToHashSet(StringComparer.Ordinal);
+        var rows = objectives.GroupBy(o => o.QuestId, StringComparer.Ordinal)
+            .Where(g => g.Any(o => !o.Done && o.Kind != ObjectiveKind.Trader))
+            .Select(g =>
+            {
+                var first = g.First();
+                var open = g.Where(o => !o.Done && o.Kind != ObjectiveKind.Trader).ToList();
+                var inPlan = planned.GetValueOrDefault(g.Key);
+                return new RaidRow(g.Key, first.QuestName, inPlan?.Kind ?? QuestTaxonomy.QuestKind(g.Select(o => o.Kind)),
+                    inPlan?.Synopsis ?? "", open.Where(o => o is { HasPlace: true, Distance: not null }).MinBy(o => o.Distance), !open.Any(o => o.HasPlace));
+            })
+            .OrderBy(r => r.Nearest?.Distance ?? double.MaxValue)
+            .ThenBy(r => r.Name, names ?? StringComparer.Ordinal)
+            .ToList();
+        var listed = rows.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal);
+        var any = anyMap.Where(q => !listed.Contains(q.QuestId))
+            .Select(q => new RaidRow(q.QuestId, q.Name, q.Kind, q.Synopsis, null, Anywhere: true)).ToList();
+        return new RaidRowGroups(
+            [.. rows.Where(r => marks.Contains(r.QuestId)), .. any.Where(r => marks.Contains(r.QuestId))],
+            rows.Where(r => !marks.Contains(r.QuestId) && completes.Contains(r.QuestId)).ToList(),
+            rows.Where(r => !marks.Contains(r.QuestId) && !completes.Contains(r.QuestId)).ToList(),
+            any.Where(r => !marks.Contains(r.QuestId)).ToList());
+    }
+}

@@ -24,24 +24,4 @@ public class FixAgeTests
     [Fact]
     public void A_clock_running_backwards_never_gives_a_negative_age() =>
         Assert.Equal("0\u00A0s", FixAge.Text(TimeSpan.FromSeconds(-3)));
-
-    [Fact]
-    public void While_fresh_the_raid_card_says_nothing()
-    {
-        Assert.Equal("", FixAge.Note(TimeSpan.Zero, "PrtSc"));
-        Assert.Equal("", FixAge.Note(TimeSpan.FromSeconds(44.9), "PrtSc"));
-    }
-
-    [Theory]
-    [InlineData(45, "Distances from your screenshot 45\u00A0s ago")]
-    [InlineData(59, "Distances from your screenshot 59\u00A0s ago")]
-    [InlineData(61, "Distances from your screenshot 1\u00A0min ago")]
-    [InlineData(9 * 60 + 5, "Distances from your screenshot 9\u00A0min ago")]
-    [InlineData(3 * 3600, "Distances from your screenshot 3\u00A0h ago")]
-    public void Past_that_it_says_how_old_the_screenshot_is(int seconds, string note) =>
-        Assert.Equal(note, FixAge.Note(TimeSpan.FromSeconds(seconds), "PrtSc"));
-
-    [Fact]
-    public void Without_a_position_it_says_how_to_get_one() =>
-        Assert.Equal("No position yet: press PrtSc or Home for distances", FixAge.Note(null, "PrtSc or Home"));
 }

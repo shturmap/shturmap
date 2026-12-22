@@ -82,8 +82,8 @@ click handler. The placed example is Falling Skies part 15 on Woods (numbered in
   Tab reaches each chip; Space or Enter filters it. A trader portrait clears the chapter choice.
 - `own-words`: the shown part's title and objective use the made-up reading, with the small provenance note. Typed
   wording remains the fallback for objectives absent from a reading. Hover its row to check the same preview title.
-- `raid-story`: the Woods plane objective becomes Nearest at the scripted position, the strip offers its part and the
-  raid details show the made-up wording with screenshot provenance. No click is needed to open it.
+- `raid-story`: the Woods plane objective becomes NEXT at the scripted position and the
+  pane at the right shows the made-up wording with screenshot provenance. No click is needed to open it.
 
 Build Debug and Release, run the solution tests, then replay at 1600x900 and 900x560 with separate data folders as above.
 Check that logs contain no made-up objective sentence; story diagnostics contain counts only. Tests use synthetic ids

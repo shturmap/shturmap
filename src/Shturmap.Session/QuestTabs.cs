@@ -1,17 +1,21 @@
 namespace Shturmap.Session;
 
-/// <summary>What a tab says under its quest's name: nothing for a marked quest, else why it has no mark.</summary>
+/// <summary>What a tab says under its quest's name: nothing for a marked quest, else why it has no mark; <c>Next</c>
+/// with nothing left to go to says so.</summary>
 public enum QuestTabWord
 {
     None,
     NotMarked,
     Done,
+    NoPlace,
 }
 
 /// <summary>One tab of the quest pane.</summary>
 /// <param name="Slot">Its mark's colour (<see cref="QuestPicks.Slots"/>); null for a quest that isn't marked.</param>
 /// <param name="Shown">Whether the pane shows this quest.</param>
-public sealed record QuestTab(string QuestId, int? Slot, bool Shown, QuestTabWord Word = QuestTabWord.None);
+/// <param name="Next">In a raid, the tab that follows NEXT: <paramref name="QuestId"/> is the quest it leads to now, empty
+/// where there is none.</param>
+public sealed record QuestTab(string QuestId, int? Slot, bool Shown, QuestTabWord Word = QuestTabWord.None, bool Next = false);
 
 /// <summary>
 /// The tabs at the top of the quest pane (docs/QUESTVIEW.md §15, *The tabs*; owner, 2026-12-22): one per marked quest of
@@ -31,6 +35,25 @@ public static class QuestTabs
         if (shown is not null && !tabs.Any(t => t.Shown))
             tabs.Add(new QuestTab(shown, null, true, done ? QuestTabWord.Done : QuestTabWord.NotMarked));
         return tabs;
+    }
+
+    /// <summary>A raid's tabs (§8): <c>Next</c> first, shown while the pane follows; then as in Plan, the held quest's tab
+    /// shown.</summary>
+    /// <param name="done">Whether the held quest is done.</param>
+    public static IReadOnlyList<QuestTab> InRaid(IReadOnlyList<KeyValuePair<string, int>> marks, RaidPaneView pane, bool done) =>
+    [
+        new QuestTab(pane.Follows ?? "", pane.Follows is { } quest ? marks.Where(m => m.Key == quest).Select(m => (int?)m.Value).FirstOrDefault() : null,
+            !pane.Held, pane is { Follows: null, Waiting: false } ? QuestTabWord.NoPlace : QuestTabWord.None, Next: true),
+        .. Of(marks, pane.Held ? pane.Quest : null, done),
+    ];
+
+    /// <summary>The tab before or after the one shown, round at the ends; null where there is no other.</summary>
+    public static QuestTab? Step(IReadOnlyList<QuestTab> tabs, bool forward)
+    {
+        var at = tabs.ToList().FindIndex(t => t.Shown);
+        if (tabs.Count == 0 || at >= 0 && tabs.Count == 1)
+            return null;
+        return at < 0 ? (forward ? tabs[0] : tabs[^1]) : tabs[(at + (forward ? 1 : -1) + tabs.Count) % tabs.Count];
     }
 
     /// <summary>What Quest details opens while the pane is closed (§15): the quest shown last, else the first marked one

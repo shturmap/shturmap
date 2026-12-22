@@ -120,14 +120,6 @@
     <value>{hours} h</value>
     <comment>How old the last position is, an hour or more: "Fix 2 h ago". {hours}: whole hours.</comment>
   </data>
-  <data name="FixNoneYet" xml:space="preserve">
-    <value>No position yet: press {keys} for distances</value>
-    <comment>Raid card, the line under the raid line, in a raid without a position. {keys}: the game's screenshot keys as help names them, "PrtSc or Home".</comment>
-  </data>
-  <data name="FixDistancesFrom" xml:space="preserve">
-    <value>Distances from your screenshot {age} ago</value>
-    <comment>Raid card, the line under the raid line, once the last position is no longer fresh. {age}: how old it is ("45 s", "9 min"; AgeSeconds, AgeMinutes, AgeHours).</comment>
-  </data>
   <data name="RaidTimeTip" xml:space="preserve">
     <value>Time left: the map's raid length minus the time since the raid's start in the log. Can be off after a reconnect.</value>
     <comment>Tooltip of the raid card's clock (time in the raid and time left).</comment>

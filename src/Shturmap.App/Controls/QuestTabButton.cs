@@ -12,7 +12,8 @@ namespace Shturmap.App.Controls;
 /// <summary>
 /// One tab of the quest pane (docs/QUESTVIEW.md §15, *The tabs*): a bar in its mark's colour, hollow amber without a mark,
 /// and the quest's name on up to two lines, under it Not marked or Done. The tab shown stands on <c>Raised</c> with a line
-/// of ink at its foot. Pointing at it lights the quest's rows and places; it opens no card.
+/// of ink at its foot. In a raid the first tab is <c>Next</c> (§8): its glyph and word, under them the quest it leads to now,
+/// whose mark its bar wears. Pointing at it lights the quest's rows and places; it opens no card.
 /// </summary>
 internal sealed partial class QuestTabButton : Button
 {
@@ -23,29 +24,48 @@ internal sealed partial class QuestTabButton : Button
     private readonly Rectangle _foot = new() { Height = 3, Fill = Res("InkBrush"), VerticalAlignment = VerticalAlignment.Bottom };
     private readonly TextBlock _name = new() { FontSize = 12.5, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly TextBlock _word = new() { FontSize = 11, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.Wrap };
+    private readonly FontIcon _glyph = new() { Glyph = "\uE81D", FontSize = 12, Foreground = Res("MutedBrush"), VerticalAlignment = VerticalAlignment.Center };
     private bool _over;
 
-    public QuestTabButton(string quest)
+    public QuestTabButton(string quest, bool next)
     {
         QuestId = quest;
+        IsNext = next;
         Style = (Style)Application.Current.Resources["BareRowButton"];
         HorizontalAlignment = HorizontalAlignment.Left;
         Fit.SetMayTrim(_name, true);
         var words = new StackPanel { Margin = new Thickness(15, 5, 10, 5), VerticalAlignment = VerticalAlignment.Center };
-        words.Children.Add(_name);
+        if (next)
+        {
+            var head = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+            head.Children.Add(_glyph);
+            head.Children.Add(_name);
+            words.Children.Add(head);
+            _shown.MaxWidth = 150;
+            _word.TextWrapping = TextWrapping.NoWrap;
+            _word.TextTrimming = TextTrimming.CharacterEllipsis;
+            Fit.SetMayTrim(_word, true);
+            AutomationProperties.SetAccessibilityView(_glyph, AccessibilityView.Raw);
+            ToolTipService.SetToolTip(this, ViewTexts.PaneTabNextTip);
+        }
+        else
+            words.Children.Add(_name);
         words.Children.Add(_word);
         _ground.Children.Add(words);
         _ground.Children.Add(_bar);
         _ground.Children.Add(_foot);
         _shown.Child = _ground;
         Content = _shown;
-        Linked.SetAlso(_ground, quest);
         PointerEntered += (_, _) => Over(true);
         PointerExited += (_, _) => Over(false);
         PointerCanceled += (_, _) => Over(false);
     }
 
-    public string QuestId { get; }
+    /// <summary>The tab's quest; Next's, the one it leads to now, or empty.</summary>
+    public string QuestId { get; private set; }
+
+    /// <summary>The raid's tab that follows NEXT.</summary>
+    public bool IsNext { get; }
 
     public bool IsShown { get; private set; }
 
@@ -54,18 +74,29 @@ internal sealed partial class QuestTabButton : Button
     private void Over(bool over)
     {
         _over = over;
-        _name.Foreground = Res(IsShown || _over ? "InkBrush" : "MutedBrush");
+        _name.Foreground = _glyph.Foreground = Res(IsShown || _over ? "InkBrush" : "MutedBrush");
     }
 
     public void Show(QuestTab tab, string name)
     {
         IsShown = tab.Shown;
+        QuestId = tab.QuestId;
+        Linked.SetAlso(_ground, tab.QuestId.Length > 0 ? tab.QuestId : null);
         _shown.Background = tab.Shown ? Res("RaisedBrush") : null;
         _foot.Visibility = tab.Shown ? Visibility.Visible : Visibility.Collapsed;
         _bar.Height = tab.Slot is null ? 20 : 22;
         _bar.Fill = tab.Slot is { } slot ? Linked.PickBrush(slot) : null;
         _bar.Stroke = tab.Slot is null ? Res("AmberBrush") : null;
         _bar.StrokeThickness = tab.Slot is null ? 1 : 0;
+        if (IsNext)
+        {
+            _name.Text = ViewTexts.PaneTabNext;
+            _word.Text = tab.Word == QuestTabWord.NoPlace ? ViewTexts.PaneTabNoPlace : name;
+            _word.Visibility = _word.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+            AutomationProperties.SetName(this, _word.Text.Length > 0 ? ViewTexts.PaneTabNextName(quest: _word.Text) : ViewTexts.PaneTabNext);
+            Over(_over);
+            return;
+        }
         _name.Text = name;
         ToolTipService.SetToolTip(_name, name);
         _word.Text = tab.Word switch { QuestTabWord.Done => ViewTexts.PaneTabDone, QuestTabWord.NotMarked => ViewTexts.PaneTabNotMarked, _ => "" };

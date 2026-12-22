@@ -79,7 +79,7 @@ public sealed partial class QuestCard : UserControl, ICard
         ObjectivesHead.Visibility = details is not null && View.Objectives.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         if (!Equals(before?.Brief, details?.Brief) || BriefHost.Child is null != details?.Brief is null)
         {
-            BriefHost.Child = details?.Brief is { } brief ? new BriefView(brief, inRaid: false, compact: false) : null;
+            BriefHost.Child = details?.Brief is { } brief ? new BriefView(brief) : null;
             BriefHost.Visibility = details?.Brief is null ? Visibility.Collapsed : Visibility.Visible;
         }
         NeedsSection.Visibility = d is null ? Visibility.Collapsed : Visibility.Visible;

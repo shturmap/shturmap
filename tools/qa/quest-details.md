@@ -37,7 +37,7 @@ Then `--window 900x560` with another data folder and the stills' folder changed 
 
 The details' heads (owner, 2026-12-20): an `EyebrowText` line above the name, `STORY · {chapter}` with the book
 for a story part or chapter, or `{TRADER} · TRADER QUEST` with the portrait for a trader quest. The part's title
-stays unchanged. No generic source heading or paragraph in the pane, preview or raid rail; WIKI PAGE ↗ and any
+stays unchanged. No generic source heading or paragraph in the pane or preview; WIKI PAGE ↗ and any
 objective-level Sources differ marks and lines stay.
 
 Every still: no layout file reports a problem, a sideways scroller included; no text cut without "…"; no WARN or ERROR
@@ -76,8 +76,10 @@ middle behind a `Line` rule, no splitter, the map keeping room for its buttons a
   with the book glyph.
 - `story-chapter-head`: the chapter in Quests, the same eyebrow and book above its chapter name.
 - `story-preview` (and its `card.png`): the second part's preview, with the same story eyebrow and book.
-- `raid-story-head`, `raid-trader-head`: the corresponding heads in the raid rail; eyebrow and book/portrait remain
-  visible at 900 × 560 as well.
+- `raid-rest`: a raid's pane following NEXT (raid-sides.md has the raid's states).
+- `raid-story-head`, `raid-trader-head`: the corresponding heads in the raid's pane, each held; eyebrow and book/portrait
+  remain visible at 900 × 560 as well.
+- `raid-closed`: × closed the raid's pane; Quest details at the map's top right.
 
 ## Motion check
 

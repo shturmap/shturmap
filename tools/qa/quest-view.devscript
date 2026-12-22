@@ -331,7 +331,7 @@ quests esc
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\desk-back
 
-# A raid loading takes the window at once (raid): the rail 440 DIP, the raid card's lists.
+# A raid loading takes the window at once (raid): the raid's lists in the rail, no pane.
 quest here 4
 wait 3
 wiki demo active
@@ -339,22 +339,21 @@ load
 steps
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-view\raid
-# The raid (§8, layout A): before the first position the details open, waiting for it (raid-waiting); at a position
-# Nearest shows the nearest objective's quest (raid-nearest); the strip's second tab pins its quest (raid-pinned); Pin
-# on Chemical - Part 4: a landmark clicked, its pictures over the map (raid-picture-large), the pictures offline (raid-pictures-offline) and
-# loading (raid-pictures-loading), its done objectives unfolded after a tick (raid-done); Unpin back to Nearest; Close
-# details: the raid card's lists and Quest details on the map (raid-closed); Shootout Picnic's book opens them pinned
-# to it (raid-book); Esc closes them.
+# The raid (§8): before the first position the pane waits for it (raid-waiting); at a position it follows NEXT (raid-next);
+# Shootout Picnic clicked: held (raid-held); Chemical - Part 4 clicked, its first picture clicked: its pictures over the
+# map (raid-picture-large), offline (raid-pictures-offline) and loading (raid-pictures-loading), its done objectives
+# unfolded after a tick (raid-done); ×: the map whole and Quest details on it (raid-closed); opened again, following,
+# and Shootout Picnic held once more (raid-opened).
 start
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-view\raid-waiting
 pos -220.21 1.07 -141.94 90
 wait 2
-snapshot %TEMP%\shturmap-qa\quest-view\raid-nearest
-raid tab 2
+snapshot %TEMP%\shturmap-qa\quest-view\raid-next
+raid show 59674cd986f7744ab26e32f2
 wait 1
-snapshot %TEMP%\shturmap-qa\quest-view\raid-pinned
-raid pin 597a0f5686f774273b74f676
+snapshot %TEMP%\shturmap-qa\quest-view\raid-held
+raid show 597a0f5686f774273b74f676
 wait 1
 raid picture 1
 wait 1
@@ -371,15 +370,14 @@ tick 597a0f5686f774273b74f676 1
 raid done
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\raid-done
-raid unpin
 raid close
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-view\raid-closed
-raid book 59674cd986f7744ab26e32f2
+raid open
+raid next
+raid show 59674cd986f7744ab26e32f2
 wait 1
-snapshot %TEMP%\shturmap-qa\quest-view\raid-book
-raid esc
-wait 1
+snapshot %TEMP%\shturmap-qa\quest-view\raid-opened
 end
 wait 7
 snapshot %TEMP%\shturmap-qa\quest-view\after

@@ -8,9 +8,9 @@ using Windows.Foundation;
 namespace Shturmap.App.Controls;
 
 /// <summary>
-/// The tag under an objective's distance in the raid card ("AHEAD-LEFT · 5 M DOWN"), right-aligned: its parts on one
-/// line, or, given less room than that line takes, one under the other, each whole (the height under the direction;
-/// Rules.LineRoom). It is never narrower than its widest part.
+/// The tag under an objective's distance in a raid ("AHEAD-LEFT · 5 M DOWN"), right-aligned: its parts on one
+/// line, or, given less room than that line takes, one under the other, each whole (the height under the direction).
+/// It is never narrower than its widest part.
 /// </summary>
 public sealed class TagLines : Panel
 {
@@ -64,8 +64,8 @@ public sealed class TagLines : Panel
 
     private static TextBlock Text() => new()
     {
-        Style = (Style)Application.Current.Resources["StatusText"], FontSize = 11, TextAlignment = TextAlignment.Right,
-        Foreground = (Brush)Application.Current.Resources["MutedBrush"],
+        Style = (Style)Application.Current.Resources["StatusText"], FontSize = 10.5, TextAlignment = TextAlignment.Right,
+        Foreground = (Brush)Application.Current.Resources["InkBrush"],
     };
 
     protected override Size MeasureOverride(Size availableSize)

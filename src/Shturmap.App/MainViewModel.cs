@@ -4,44 +4,13 @@ using Shturmap.Core.Quests;
 
 namespace Shturmap.App;
 
-/// <param name="Needs">Keys or items this objective needs, or empty.</param>
-/// <param name="ObjectiveId">The objective, for linked highlighting: its line marks it within its quest.</param>
-/// <param name="KeyId">The key the gold "Key: …" line stands for, when it names exactly one: the line is that key.</param>
-/// <param name="Handover">What the line gets goes to the trader after the raid ("Hand over ×3 to Therapist"), or empty.</param>
-/// <param name="HandoverCount">How many go, 0 without a hand-over.</param>
-/// <param name="ItemId">The item the line is about, pictured before a hand-over's mark.</param>
-public sealed record ObjectiveItem(string QuestId, string Text, string Quest, string Distance, string Direction, bool Done, ObjectiveKind Kind, string Needs,
-    string? TraderId = null, string? TraderName = null, string? ObjectiveId = null, string? KeyId = null, string Handover = "",
-    int HandoverCount = 0, string? ItemId = null)
+/// <summary>What NEXT's row names in a raid: the objective, its quest and how far.</summary>
+/// <param name="Slot">Its quest's mark, the colour's number, or null.</param>
+public sealed record ObjectiveItem(string QuestId, string ObjectiveId, string Text, string Quest, string Distance, string Direction, int? Slot)
 {
-    /// <summary>The hand-over mark before the distance (the item's cell, its count, an arrow, the trader); the tooltip
-    /// says it in words.</summary>
-    public Visibility HandoverVisibility => Handover.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+    public Microsoft.UI.Xaml.Media.Brush? MarkBrush => Slot is { } slot ? Controls.Linked.PickBrush(slot) : null;
 
-    public Visibility ItemVisibility => ItemId is not null ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>The item whose icon pictures <see cref="ItemId"/>: a gun's default preset, else the item itself
-    /// (Data.TarkovDev.ItemSources.PictureId).</summary>
-    public string? PictureId { get; init; } = ItemId;
-
-    public string HandoverTip => Handover.Length > 0 ? AppTexts.HandoverAfterRaid(handover: Handover) : "";
-
-    // An objective ticked as done needs nothing any more.
-    public Visibility NeedsVisibility => Needs.Length > 0 && !Done ? Visibility.Visible : Visibility.Collapsed;
-
-    // Without a position there is no distance and no direction; an empty line would still take its height.
-    public Visibility DistanceVisibility => Distance.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-
-    public Visibility DirectionVisibility => Direction.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>The tag under the distance, in capitals, by its parts (the direction, the height): given less room they
-    /// stand one under the other (Controls.TagLines, Rules.LineRoom).</summary>
-    public IReadOnlyList<string> TagParts => Caps.Of(Direction).Split(" · ");
-
-    /// <summary>Muted for what is done at a trader after the raid, and for what the player ticked as done: nothing to
-    /// do about either here.</summary>
-    public Microsoft.UI.Xaml.Media.Brush TextBrush =>
-        (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[QuestTaxonomy.InRaid(Kind) && !Done ? "InkBrush" : "MutedBrush"];
+    public Visibility MarkVisibility => Slot is null ? Visibility.Collapsed : Visibility.Visible;
 }
 
 /// <param name="Id">The map marker's id, for linked highlighting.</param>
@@ -466,16 +435,20 @@ public static class MapChoiceView
     public static Visibility ForHeader(bool isHeader) => isHeader ? Visibility.Visible : Visibility.Collapsed;
 }
 
-/// <summary>A quest in the raid card: its line as in Plan, with its objectives on this map under it.</summary>
-/// <param name="Complete">Whether this raid can complete it (Plan's COMPLETE), or only progress it.</param>
-public sealed record RaidQuest(string QuestId, ObjectiveKind Kind, string Name, string? TraderId, string TraderName,
-    IReadOnlyList<ObjectiveItem> Objectives, bool Complete, IReadOnlyList<Controls.NeedChip>? Needs = null)
+/// <summary>A quest's row in a raid's lists (docs/QUESTVIEW.md §8; Session.RaidRows).</summary>
+/// <param name="Open">What is still open here in a few words.</param>
+/// <param name="Instead">Anywhere in the distance's place, or empty.</param>
+public sealed record RaidQuest(string QuestId, ObjectiveKind Kind, string Name, string Open, string Distance, string Direction, string Instead)
 {
-    /// <summary>Whether two quests say the same, their lines and need cells too: then the one on screen stays
-    /// (Rules.RowLists).</summary>
-    public static bool Same(RaidQuest a, RaidQuest b) =>
-        a == b with { Objectives = a.Objectives, Needs = a.Needs }
-        && Rules.RowLists.Same(a.Objectives, b.Objectives) && Rules.RowLists.Same(a.Needs, b.Needs, Controls.NeedChip.Same);
+    public Visibility OpenVisibility => Shown(Open);
+
+    public Visibility DistanceVisibility => Shown(Distance);
+
+    public Visibility DirectionVisibility => Shown(Direction);
+
+    public Visibility InsteadVisibility => Shown(Instead);
+
+    private static Visibility Shown(string text) => text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 }
 
 public sealed record LegendItem(ObjectiveKind Kind, string Label, string Explanation);
@@ -530,13 +503,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The rail's body is the quest view's: its fixed part and its list.</summary>
     [ObservableProperty] public partial bool QuestsRailUp { get; set; }
-
-    /// <summary>The raid's quest details cover the raid card's lists (docs/QUESTVIEW.md §8): they give way until closed.</summary>
-    [ObservableProperty] public partial bool RaidListsHidden { get; set; }
-
-    /// <summary>The raid's quest details stand in the rail (from their opening's start to their closing's end): the MAP list
-    /// and the trader strip give way (docs/QUESTVIEW.md §8).</summary>
-    [ObservableProperty] public partial bool RaidDetailsUp { get; set; }
 
     /// <summary>The quest view's trader strip: the portraits as Plan's, each a filter (docs/QUESTVIEW.md §3).</summary>
     [ObservableProperty] public partial IReadOnlyList<TraderChip> QuestTraders { get; set; } = [];
@@ -618,14 +584,14 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>The raid card's title: the map, in capitals like Plan's cards.</summary>
     [ObservableProperty] public partial string RaidTitle { get; set; } = "";
 
-    /// <summary>"Complete 3 quests · progress 2 more", as on the map's Plan card.</summary>
-    [ObservableProperty] public partial string RaidSummary { get; set; } = "";
-
-    /// <summary>What the distances are measured from when it isn't a fresh screenshot, or empty.</summary>
-    [ObservableProperty] public partial string RaidFixNote { get; set; } = "";
+    /// <summary>While the raid loads, how long it will be, in the clock's place; else empty.</summary>
+    [ObservableProperty] public partial string RaidLength { get; set; } = "";
 
     /// <summary>The nearest objective with a place, from the last position: the first thing a glance should find.</summary>
     [ObservableProperty] public partial ObjectiveItem? RaidNext { get; set; }
+
+    /// <summary>There is a position, and no open objective with a place on the raid's map: said in NEXT's place.</summary>
+    [ObservableProperty] public partial bool RaidNoneLeft { get; set; }
 
     /// <summary>The nearest extract or transit for your side, from the last position.</summary>
     [ObservableProperty] public partial ExtractItem? RaidExit { get; set; }
@@ -639,6 +605,8 @@ public sealed partial class MainViewModel : ObservableObject
     [ObservableProperty] public partial IReadOnlyList<RaidQuest> RaidComplete { get; set; } = [];
 
     [ObservableProperty] public partial IReadOnlyList<RaidQuest> RaidProgress { get; set; } = [];
+
+    [ObservableProperty] public partial IReadOnlyList<RaidQuest> RaidAnyMap { get; set; } = [];
 
     [ObservableProperty] public partial IReadOnlyList<RequirementLine> RaidBring { get; set; } = [];
 

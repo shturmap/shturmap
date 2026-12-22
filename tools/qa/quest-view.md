@@ -6,7 +6,7 @@ THE QUEST WEB → (§2); the list with its groups, states from the logs alone, c
 search with its unlocks (§4); the chosen quest's details (§7); their motions (§12) and texts (§13). Slice 2 adds the web around one quest (§5). Slice 3
 adds the map menu, Could start and Not seen yet, two quests of one name told apart, Kappa by the 1.0 rule (§3), the
 search header's count and Clear search (§4), the web's fit without sideways scrolling (§5), the answers and the goal
-graph (§6) and the details' questions (§7). Layout A adds the raid's details (§8), the raid briefs (§9) and the wiki's
+graph (§6) and the details' questions (§7). The raid has its pane (§8), the raid briefs (§9) and the wiki's
 pictures (§10), in the details out of a raid and in the raid's rail; the briefs and pictures here are made up and drawn by
 the app (`wiki demo`), never the wiki's or the game's. The Story button and group, a story chapter's and a step's
 details come with the corrections file's story chapters (§3, §7). Lightkeeper's goal row and quests known only to the
@@ -188,26 +188,19 @@ web's edges may cut tiles where it scrolls.
 - `pictures-offline`: no frame; one line under the objectives, "Pictures need the internet; everything else here works
   without them.".
 - `pictures-mixed`: each set's first picture drawn, its second failed, nothing empty.
-- `raid`: a raid loading took the window: the rail 440 DIP wide, the raid card; no switch.
-- `raid-waiting`: the raid started, no position yet: the head alone at the rail's top (CUSTOMS, PMC, the minutes and MIN
-  LEFT at its right, no MIN IN and no rule; no MAP list or THIS RAID), no NEXT or EXIT yet (as on today's raid card,
-  both wait for a position to measure from), a LineStrong rule, NEAREST with Pin (off) and Close details, and "Waiting
-  for your position"; no Quest details on the map.
-- `raid-nearest`: a position: the strip's tabs (the shown first, its 3 DIP Ink foot line, After, the picks), the shown
-  quest's head with its portrait, "{trader} · Active · from the game log", its brief, OPEN OBJECTIVES with "Fix n s ago",
-  each placed objective's distance in Amber 22 over its direction, BRING, LANDMARKS two to a row at 64 DIP. The head a
-  plain band on Panel. A made-up count difference under its objective, across the row under the distance, always open;
-  no prerequisite's mark. Nothing scrolls sideways; a strip that doesn't fit wraps into rows.
-- `raid-pinned`: the second tab clicked: PINNED with the pin mark on Raised with its Ink bar, Unpin, the tab PINNED, the
-  name bold.
-- `raid-picture-large`: Chemical - Part 4 pinned, its first landmark clicked: its pictures over the map's room, `← Back
-  to map` focused; the rail as it was.
-- `raid-pictures-offline`: no frame; "No pictures: they were fetched before the raid only where there was a connection."
-  under LANDMARKS.
-- `raid-pictures-loading`: the landmarks' frames "Loading picture…".
-- `raid-done`: Chemical - Part 4's first objective ticked: it left OPEN OBJECTIVES, "Done objectives · 1" unfolded with
+- `raid`: a raid loading took the window: the rail 384 DIP wide with the raid's lists; no switch, no pane.
+- `raid-waiting`: the raid started, no position yet: the head at the rail's top (CUSTOMS, PMC, the minutes and MIN), no
+  NEXT or EXIT, the lists; the pane at the right on the first marked quest with work here, or with none the line `WAITING
+  FOR YOUR POSITION` alone; no Quest details on the map. raid-sides.md has the raid's layout.
+- `raid-next`: a position: NEXT and EXIT, the pane on NEXT's quest under `FOLLOWING NEXT`, its brief and its objectives,
+  each placed one's distance at its right.
+- `raid-held`: Shootout Picnic clicked: `STAYS ON THIS QUEST`, its objectives "Anywhere".
+- `raid-picture-large`: Chemical - Part 4 held, its first picture clicked: its pictures over the map's room, `← Back to
+  map` focused; the pane as it was.
+- `raid-pictures-offline`: no frame; one line in the pictures' place.
+- `raid-pictures-loading`: the frames "Loading picture…".
+- `raid-done`: Chemical - Part 4's first objective ticked: it left the open objectives, "Done objectives · 1" unfolded with
   its "DONE · TICKED BY YOU" line.
-- `raid-closed`: Unpin, then Close details: the raid card back in the 440 DIP rail with THIS RAID, its lists and a book
-  on each quest's line; QUEST DETAILS at the map's top right.
-- `raid-book`: Shootout Picnic's book: the details open again, PINNED on it, its objectives "Anywhere".
-- `after`: Esc closed the details; the raid over: Plan, the rail 384 DIP.
+- `raid-closed`: ×: the map whole, QUEST DETAILS at its top right, the rail as it was.
+- `raid-opened`: opened again and Shootout Picnic held once more.
+- `after`: the raid over: Plan as it was before the raid.
