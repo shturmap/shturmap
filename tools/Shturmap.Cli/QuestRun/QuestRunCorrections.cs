@@ -303,8 +303,10 @@ internal static class QuestRunCorrections
             diff.AppendLine(line);
         var output = new StringBuilder();
         output.AppendLine($"{{\"format\":1,\"run\":{run.ToString(CultureInfo.InvariantCulture)},\"facts\":[");
-        for (var i = 0; i < merged.Count; i++)
-            output.AppendLine("  " + merged[i].ToJsonString() + (i + 1 == merged.Count ? "" : ","));
+        var keysOf = merged.ToLookup(f => f["kind"]!.GetValue<string>() == QuestRunKeys.Kind);
+        var others = keysOf[false].ToList();
+        for (var i = 0; i < others.Count; i++)
+            output.AppendLine("  " + others[i].ToJsonString() + (i + 1 == others.Count ? "" : ","));
         output.AppendLine("],\"quests\":[");
         for (var i = 0; i < added.Count; i++)
             output.AppendLine("  " + added[i].ToJsonString() + (i + 1 == added.Count ? "" : ","));
@@ -316,7 +318,7 @@ internal static class QuestRunCorrections
             output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
         // Names for quest items tarkov.dev has none for are read by hand (story-review); the app uses one only while that holds.
         var readByHand = QuestRunWikiRead.Sorted(wikiRead ?? QuestRunWikiRead.Of(published).Records).ToList();
-        foreach (var (section, records) in new[] { ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts), ("storyEndings", endings),
+        foreach (var (section, records) in new[] { (QuestCorrections.ObjectiveKeys, (IReadOnlyList<JsonObject>)keysOf[true].ToList()), ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts), ("storyEndings", endings),
             (QuestRunWikiRead.Section, (IReadOnlyList<JsonObject>)readByHand) })
         {
             if (records.Count == 0)

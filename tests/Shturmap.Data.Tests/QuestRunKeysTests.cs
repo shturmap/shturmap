@@ -99,12 +99,14 @@ public class QuestRunKeysTests
             $$"""{"id":"{{Quest}}","name":"q","trader":"bbbbbbbbbbbbbbbbbbbbbbbb","taskRequirements":[],"neededKeys":[],"objectives":[{"id":"{{Stash}}","type":"plantItem","description":"d","maps":[],"requiredKeys":[["{{Other}}"]]}]}""",
             ApiJsonContext.Default.ApiTask)!;
         var tasks = new Dictionary<string, ApiTask> { [Quest] = task };
-        string File(string more) => $$"""{"format":1,"run":1,"facts":[{"quest":"{{Quest}}","kind":"keys","value":[["{{Mill}}"]],"was":[["{{Other}}"]],"by":"wiki"{{more}}}],"quests":[],"retired":[]}""";
+        string File(string more) => $$"""{"format":1,"run":1,"facts":[],"objectiveKeys":[{"quest":"{{Quest}}","kind":"keys","value":[["{{Mill}}"]],"was":[["{{Other}}"]],"by":"wiki"{{more}}}],"quests":[],"retired":[]}""";
         var result = QuestCorrections.Apply(tasks, File($$""","objective":"{{Stash}}" """), GameMode.Pve);
         Assert.Null(result.Problem);
         Assert.Equal([[Mill]], Assert.Single(result.Tasks[Quest].Objectives!).RequiredKeys!);
         Assert.Equal("applied", Assert.Single(result.Done).Status);
         // A quest has its keys under another kind: without an objective this is not format 1.
         Assert.NotNull(QuestCorrections.Apply(tasks, File(""), GameMode.Pve).Problem);
+        // Among the facts 0.9.0-beta.1 would refuse the whole file for it, so this build does as well.
+        Assert.NotNull(QuestCorrections.Apply(tasks, File($$""","objective":"{{Stash}}" """).Replace("\"facts\":[],\"objectiveKeys\"", "\"facts\"", StringComparison.Ordinal), GameMode.Pve).Problem);
     }
 }

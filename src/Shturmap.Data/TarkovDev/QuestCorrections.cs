@@ -52,6 +52,9 @@ public static class QuestCorrections
         public string? Source { get; init; }
     }
 
+    /// <summary>The file's section with the facts of the kind "keys".</summary>
+    public const string ObjectiveKeys = "objectiveKeys";
+
     public static Document Parse(string json)
     {
         try
@@ -63,7 +66,10 @@ public static class QuestCorrections
                 throw new JsonException("Unsupported quest corrections format.");
             // Added trader quests and retired quest ids belong to slice 7; zones belong to slice 5.
             var entries = new List<JsonObject>();
-            foreach (var node in facts)
+            // An objective's keys stand in a section of their own: 0.9.0-beta.1 refuses the whole file for a kind of fact it
+            // doesn't know, and reads past a section it doesn't know (build ruling, 2026-12-22).
+            var objectiveKeys = (root[ObjectiveKeys] as JsonArray ?? []).ToHashSet();
+            foreach (var node in facts.Concat(objectiveKeys))
             {
                 var entry = node as JsonObject ?? throw new JsonException();
                 if (string.IsNullOrEmpty(entry["quest"]?.GetValue<string>())
@@ -77,6 +83,7 @@ public static class QuestCorrections
                     _ = line.GetValue<string>();
                 // A hand-over only the wiki has is one mark with its item, count and found in raid together.
                 if (kind is not ("minLevel" or "unlockedBy" or "neededKeys" or "count" or "foundInRaid" or "maps" or "handOverItem" or "keys")
+                    || kind == "keys" != objectiveKeys.Contains(node)
                     || kind == "handOverItem" && !mark
                     || (kind is "count" or "foundInRaid" or "keys") && entry["objective"] is null
                     || !mark && kind == "maps" && entry["objective"] is null)
