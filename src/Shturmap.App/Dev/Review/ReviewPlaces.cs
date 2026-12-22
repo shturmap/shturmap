@@ -2,6 +2,7 @@
 using System.Text.Json.Nodes;
 using Shturmap.Core;
 using Shturmap.Core.Maps;
+using Shturmap.Core.Quests;
 using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.App.Dev.Review;
@@ -23,7 +24,11 @@ internal sealed record ObjectivePlace(string Key, string ObjectiveId, int Number
 /// <summary>An objective of the quest, in the data's order, with its places (none for kills or hand-overs).</summary>
 /// <param name="MapIds">The maps the objective names, its places' and its own; the quest's map where it names none.</param>
 internal sealed record ReviewObjective(string Id, int Index, string Text, string? Type, bool Optional, IReadOnlyList<string> MapIds,
-    IReadOnlyList<ObjectivePlace> Places);
+    IReadOnlyList<ObjectivePlace> Places)
+{
+    /// <summary>What it asks the player to do, as the data classifies it; of a quest only the wiki has, the trader's.</summary>
+    public ObjectiveKind Kind { get; init; } = ObjectiveKind.Trader;
+}
 
 /// <summary>Where a place stands for the review: as tarkov.dev gives it, moved, wrong (no right place known), or added
 /// by the developer where tarkov.dev has none.</summary>
@@ -96,7 +101,7 @@ internal static class ReviewPlaces
             var maps = places.Select(p => p.MapId).Concat(o.Maps ?? []).ToList();
             if (maps.Count == 0 && task.Map is not null)
                 maps.Add(task.Map);
-            objectives.Add(new ReviewObjective(o.Id, index++, o.Description ?? o.Type ?? o.Id, o.Type, o.Optional, maps.Distinct().ToList(), places));
+            objectives.Add(new ReviewObjective(o.Id, index++, o.Description ?? o.Type ?? o.Id, o.Type, o.Optional, maps.Distinct().ToList(), places) { Kind = o.Kind });
         }
         return objectives;
     }
