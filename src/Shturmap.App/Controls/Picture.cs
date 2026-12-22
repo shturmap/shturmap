@@ -116,9 +116,30 @@ public sealed partial class Picture : Grid
 
     private void Frame() => _held.BorderBrush = Held ? Brush("AmberBrush") : null;
 
+    // Whether what it shows is made for its properties as they are.
+    private bool _made;
+
+    // A property changed. The cell is made anew at its next layout, once: made at each property, every cell of a card was
+    // made four or five times, its picture opened each time, and so were the cells a row has but doesn't show.
     private void Update()
     {
         Width = Height = Size;
+        _made = false;
+        InvalidateMeasure();
+    }
+
+    protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size availableSize)
+    {
+        if (!_made)
+        {
+            _made = true;
+            Make();
+        }
+        return base.MeasureOverride(availableSize);
+    }
+
+    private void Make()
+    {
         var kind = IsTrader ? ArtKind.Trader : ArtKind.Item;
         // The pictures to try in turn: a gun's preset, then the gun's own (never for a trader).
         string[] ids = IsTrader ? [TraderId!]

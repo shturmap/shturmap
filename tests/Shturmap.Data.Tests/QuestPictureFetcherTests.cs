@@ -312,6 +312,55 @@ public sealed class QuestPictureFetcherTests : IDisposable
         Assert.Empty(wiki.Requests);
     }
 
+    // The start reads every kept picture in the background; a card or the details asking for one meanwhile, on the window's
+    // thread, must not wait for all of them.
+    [Fact]
+    public async Task A_picture_asked_for_never_waits_for_the_backgrounds_reading_of_the_kept_ones()
+    {
+        var (background, asked) = (Picture("Made up one.png"), Picture("Made up two.png"));
+        await Task.WhenAll(Fetcher(new FakeWiki()).GetAsync(background), Fetcher(new FakeWiki()).GetAsync(asked));
+        using var clock = new HeldClock();
+        var fetcher = new QuestPictureFetcher(QuestPictureFetcher.CreateClient(new FakeWiki()), _folder, null, clock);
+        var reading = Task.Run(() => fetcher.Prefetch([background], rest: true));
+        Assert.True(clock.Reading.Wait(TimeSpan.FromSeconds(10)));
+        try
+        {
+            var load = await Task.Run(() => fetcher.GetAsync(asked)).WaitAsync(TimeSpan.FromSeconds(5));
+            Assert.Equal(PictureOutcome.Shown, load.Outcome);
+        }
+        finally
+        {
+            clock.GoOn.Set();
+        }
+        Assert.Equal(PictureOutcome.Shown, Assert.Single(await reading).Outcome);
+    }
+
+    // Holds the first reading of a kept picture where it looks at the picture's age.
+    private sealed class HeldClock : TimeProvider, IDisposable
+    {
+        private int _asked;
+
+        public ManualResetEventSlim Reading { get; } = new();
+
+        public ManualResetEventSlim GoOn { get; } = new();
+
+        public override DateTimeOffset GetUtcNow()
+        {
+            if (Interlocked.Increment(ref _asked) == 1)
+            {
+                Reading.Set();
+                GoOn.Wait(TimeSpan.FromSeconds(30));
+            }
+            return base.GetUtcNow();
+        }
+
+        public void Dispose()
+        {
+            Reading.Dispose();
+            GoOn.Dispose();
+        }
+    }
+
     // A clock that jumps ahead by every wait, so the gaps can be counted without waiting them out.
     private sealed class FakeClock : TimeProvider
     {
