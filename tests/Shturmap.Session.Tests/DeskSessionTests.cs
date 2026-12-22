@@ -197,4 +197,30 @@ public class DeskSessionTests
         var armour = DeskValues.Of(DeskData.Facts(sources, armourId)!, 1, new DeskPrint(23, 46), null, flea);
         Assert.Equal((30_000d, 60_000d, 0.5), (armour.Value, armour.Full, armour.Scale));
     }
+
+    // A gun's cell shows the gun assembled, its default preset's art; its item, figure and footprint stay the gun's.
+    [Fact]
+    public void A_guns_cell_is_pictured_by_its_default_preset()
+    {
+        const string gunId = "000000000000000000000403", presetId = "000000000000000000000405", armourId = "000000000000000000000404";
+        var sources = new ItemSources
+        {
+            Items = new Dictionary<string, ApiItem>
+            {
+                [gunId] = new(gunId, ["gun", "wearable"], 1, 40_000, [], BasePrice: 20_000, Width: 2, Height: 1) { Properties = new ApiItemProperties(presetId) },
+                [armourId] = new(armourId, ["armor", "wearable"], 1, 60_000, [], BasePrice: 30_000, Width: 3, Height: 3),
+            },
+            Barters = Array.Empty<ApiBarter>().ToLookup(b => ""),
+            Crafts = Array.Empty<ApiCraft>().ToLookup(c => ""),
+            Stations = new Dictionary<string, string>(),
+        };
+        var page = new DeskPage(DateTimeOffset.MinValue, [
+            new("stash", DeskRegionKind.Stash, 10, 5, [new DeskCell(0, 0, 5, 2, [gunId]), new DeskCell(5, 0, 3, 3, [armourId]),
+                new DeskCell(0, 2, 5, 2, [gunId, armourId]), new DeskCell(0, 4, 1, 1, [armourId, gunId])]),
+        ]);
+        var cells = DeskSheet.Of(page, id => DeskData.Facts(sources, id), new DeskFleaRules(0.05, 0.05)).Regions.Single().Cells;
+        Assert.Equal([presetId, null, presetId, null], cells.Select(c => c.PictureId));
+        Assert.Equal(gunId, cells[0].Cell.ItemId);
+        Assert.Equal((2, 1), (DeskData.Facts(sources, gunId)!.W, DeskData.Facts(sources, gunId)!.H));
+    }
 }

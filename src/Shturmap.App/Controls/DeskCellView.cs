@@ -64,7 +64,8 @@ public sealed partial class DeskCellView : Grid
             var canvas = new Canvas { IsHitTestVisible = false, Opacity = Marks.ArtOpacity };
             Children.Add(canvas);
             // A slot's box shows the item as the game's box does, its grid image (a weapon's wide); a strip's slot its icon.
-            Load(canvas, art, grid: !cell.IsSlot || box is not null, boxed: box is not null);
+            // A gun's is its default preset's, the gun assembled (§3, "Trader portraits and item icons").
+            Load(canvas, sheet.PictureId is { } picture ? [picture, art] : [art], grid: !cell.IsSlot || box is not null, boxed: box is not null);
         }
         if (Marks.Tint > 0)
             Children.Add(new Border { Background = Ink(Marks.Tint), Margin = new Thickness(1), IsHitTestVisible = false });
@@ -319,19 +320,20 @@ public sealed partial class DeskCellView : Grid
     };
 
     // The art: a grid cell's grid image (its footprint; turned a quarter where the cell stands the other way), a slot's
-    // item icon, fitted. The grid image falls back to the icon; with neither, the cell stays its ground. In a slot's box
+    // item icon, fitted. The first of the ids whose grid image can be had, else the first icon; with none, the cell stays
+    // its ground. In a slot's box
     // (boxed) the grid image is never turned and stands at the box's top, so the figure's band covers the short name it
     // prints there (a gun in the weapon's wide box, a pistol in the holster's).
-    private async void Load(Canvas canvas, string id, bool grid, bool boxed = false)
+    private async void Load(Canvas canvas, IReadOnlyList<string> ids, bool grid, bool boxed = false)
     {
         if (Picture.Art() is not { } art)
             return;
         try
         {
-            var kind = grid ? ArtKind.Grid : ArtKind.Item;
-            var path = art.Cached(kind, id) ?? await art.GetAsync(kind, id);
-            if (path is null && grid)
-                path = art.Cached(ArtKind.Item, id) ?? await art.GetAsync(ArtKind.Item, id);
+            string? path = null;
+            foreach (var kind in grid ? new[] { ArtKind.Grid, ArtKind.Item } : [ArtKind.Item])
+                foreach (var id in ids)
+                    path ??= art.Cached(kind, id) ?? await art.GetAsync(kind, id);
             if (path is null)
                 return;
             var w = Width - 2;

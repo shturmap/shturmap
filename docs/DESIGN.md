@@ -1238,7 +1238,8 @@ quoting it anywhere new.
   **A gun is pictured by its default preset** (owner, 2026-10-19, from a panel of five, 2026-10-19: A): the gun's own
   item is its receiver alone, without stock, grip, magazine or sight, and its icon was barely a weapon ("When a weapon
   is required for a quest … barely recognisable as a weapon using that icon"). Every cell that pictures a gun (BRING's
-  rows and cells, the quest card's objective and BRING cells, the item card, the kit cue, a hand-over's cell) shows the
+  rows and cells, the quest card's objective and BRING cells, the item card, the kit cue, a hand-over's cell; the desk's and
+  the in-raid glance's cells since 2026-12-22, by the preset's grid image, owner) shows the
   icon of the gun's default preset instead (tarkov.dev's `properties.defaultPreset`: an item of its own, the gun
   assembled as the traders sell it, its icon at the same `assets.tarkov.dev/<id>-icon.webp`, 64×64, about 1.7 KB: an
   item icon like any other, fetched and kept under the terms above), in the same square cell. Links, the item card
