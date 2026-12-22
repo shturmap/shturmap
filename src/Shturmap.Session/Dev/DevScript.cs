@@ -153,6 +153,8 @@ public static class DevScript
         ["snapshot"] = "<folder>: the window and the map as PNGs, written over what the folder had; %VARIABLES% in it are expanded",
         ["exit"] = "closes the app",
         ["note"] = "<quest id or name> <text>: adds a note to the quest, as the field on its card does (the quest one word or \"quoted\"; \\n in the text breaks the line); not saved",
+        ["request"] = "press | write <text> | save | cancel: F11 pressed (what the window shows, with its state, held for a request), the request typed (\\n "
+            + "breaks the line), Save (the clipboard left alone in a script) or Cancel; a snapshot while the dialog is up adds its request.png",
         ["review"] = "open [<data folder>] | demo | answer <key> [<value>] | page-key <key> | group | undo | next-quest | picture <n> | off | "
             + "place select | nudge <right> <up> | save | cancel | wrong | add | drag <fx> <fy> | map next | prev | "
             + "list [key <key> | type <text> | filter status|trader|kind <words> | sort <column>] | size <width> <height> | close: "
@@ -286,6 +288,14 @@ public static class DevScript
     /// </summary>
     public static (string Quest, string Text)? Note(DevStep step) =>
         step.Args.Count < 2 ? null : (step.Args[0], string.Join(' ', step.Args.Skip(1)).Replace("\\n", "\n", StringComparison.Ordinal));
+
+    /// <summary>What a "request" step does, or null where it reads as none; "write" has its words.</summary>
+    public static (string Act, string Text)? RequestOf(DevStep step) => step.Arg(0).ToLowerInvariant() switch
+    {
+        "write" when step.Args.Count > 1 => ("write", string.Join(' ', step.Args.Skip(1)).Replace("\\n", "\n", StringComparison.Ordinal)),
+        var act and ("press" or "save" or "cancel") when step.Args.Count == 1 => (act, ""),
+        _ => null,
+    };
 
     /// <summary>
     /// An "exits" step's rows, in the order the list shows them: each name, and whether the game marks it "??:??:??" (the
@@ -687,6 +697,11 @@ public static class DevScript
             if (verb == "story" && StoryOf(step) is null)
             {
                 errors.Add($"line {i + 1}: 'story' takes words <chapter> <part>, read <chapter> [done <n>...] [active <n>...] [unread <n>...], fail, age <days> or undo");
+                continue;
+            }
+            if (verb == "request" && RequestOf(step) is null)
+            {
+                errors.Add($"line {i + 1}: 'request' takes press, write <text>, save or cancel");
                 continue;
             }
             if (verb == "glance" && GlanceOf(step) is null)

@@ -761,7 +761,10 @@ public sealed partial class MapView : Grid
 
     /// <summary>Draws the current view into a PNG (developer snapshot; the GPU surface itself can't be read back),
     /// at <paramref name="scale"/> times the screen's pixels.</summary>
-    public void SaveSnapshot(string path, int scale = 1)
+    public void SaveSnapshot(string path, int scale = 1) => File.WriteAllBytes(path, Picture(scale));
+
+    /// <summary>The current view as a PNG, as <see cref="SaveSnapshot"/> writes it.</summary>
+    public byte[] Picture(int scale = 1)
     {
         var size = _camera.Viewport;
         using var surface = SKSurface.Create(new SKImageInfo(Math.Max(1, (int)size.Width * scale), Math.Max(1, (int)size.Height * scale)));
@@ -776,7 +779,7 @@ public sealed partial class MapView : Grid
             MapRenderer.Render(surface.Canvas, Sized(), _scene, UiScale);
         using var image = surface.Snapshot();
         using var png = image.Encode(SKEncodedImageFormat.Png, 90);
-        File.WriteAllBytes(path, png.ToArray());
+        return png.ToArray();
     }
 
     private int _paints;

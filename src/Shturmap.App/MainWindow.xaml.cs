@@ -2810,7 +2810,12 @@ public sealed partial class MainWindow : Window
     // A text box has the keyboard: a held quest card's note field (owner, 2026-10-15). Its keys are text, so none of
     // the window's shortcuts fires, Esc included (the field clears itself), and typing a note never moves the map or
     // changes the picks. Asked of the window's XAML root: the cards lie in popups, which share it.
-    private bool TypingText => Content?.XamlRoot is { } xamlRoot && FocusManager.GetFocusedElement(xamlRoot) is TextBox;
+    private bool TypingText =>
+#if DEVTOOLS
+        // A request's dialog takes every key, its buttons focused too (Dev/MainWindow.Request).
+        _devRequest is not null ||
+#endif
+        Content?.XamlRoot is { } xamlRoot && FocusManager.GetFocusedElement(xamlRoot) is TextBox;
 
     private void AddShortcuts(UIElement root)
     {

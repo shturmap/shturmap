@@ -201,14 +201,18 @@ public sealed partial class MainWindow
                     QuestWebPane.GoTo(graph.Goal);
                 break;
         }
-        var line = $"quests {act} {arg}".TrimEnd() + $": {State}, chosen {_questChosen ?? "none"}, "
+        var line = $"quests {act} {arg}".TrimEnd() + ": " + DevQuestsNow();
+        AppLog.Info("Developer view: " + line);
+        return line;
+    }
+
+    // The quest view as it stands: a "quests" step's line and a request's state.
+    private string DevQuestsNow() =>
+        $"{State}, chosen {_questChosen ?? "none"}, "
             + $"filter [{string.Join(' ', _questFilter.Chips)}] trader {_questFilter.Trader ?? "none"} map {_questFilter.Map ?? "all"} item {_questFilter.Item ?? "none"} search \"{_questFilter.Search}\", "
             + (SearchSuggest.IsOpen ? $"suggestions [{string.Join(" | ", SearchSuggest.Choices.Select(c => $"{c.Kind} {c.Name}"))}] highlight {SearchSuggest.Highlighted?.Name ?? "none"}, " : "")
             + $"focus {(Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Content.XamlRoot) is FrameworkElement { Name: { Length: > 0 } focused } ? focused : "elsewhere")}, "
             + $"{QuestListRows.Order.Count(k => k.StartsWith("row:", StringComparison.Ordinal))} rows, {DevAnswer()}, web {DevWeb()}";
-        AppLog.Info("Developer view: " + line);
-        return line;
-    }
 
     /// <summary>One "pictures" step (docs/QUESTVIEW.md §16): what was done, for the developer view's lines and the app log.</summary>
     internal string DevPictures(string act, string arg, string? quest, int? k)
@@ -300,11 +304,17 @@ public sealed partial class MainWindow
                 lists[nth - 1].Toggle();
                 break;
         }
-        var plan = PlanPaneShown ? PlanQuestPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
-        var line = $"pane {act} {arg}".TrimEnd() + $": {State}, shown {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
-            + $"width {Rules.PaneWidth.Format(_paneWidth)} kept, Plan's {plan}, Quests' middle {_questMiddle}";
+        var line = $"pane {act} {arg}".TrimEnd() + ": " + DevPaneNow();
         AppLog.Info("Developer view: " + line);
         return line;
+    }
+
+    // The quest pane as it stands: a "pane" step's line and a request's state.
+    private string DevPaneNow()
+    {
+        var plan = PlanPaneShown ? PlanQuestPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
+        return $"{State}, shown {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
+            + $"width {Rules.PaneWidth.Format(_paneWidth)} kept, Plan's {plan}, Quests' middle {_questMiddle}";
     }
 
     // The answer shown: its question and quest, its groups as id:rows, its count, and whether it has a graph.
