@@ -89,7 +89,7 @@ public sealed partial class TickBox : Grid
 
     private void Update()
     {
-        _box.BorderBrush = Resource(Ticked ? "AmberBrush" : _over ? "InkBrush" : "LineStrongBrush");
+        _box.BorderBrush = Resource(Ticked ? "AmberBrush" : _over ? "InkBrush" : "MutedBrush");
         _box.Background = Ticked ? Resource("AmberBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         _check.Foreground = Resource("GroundBrush");
         _check.Visibility = Ticked ? Visibility.Visible : Visibility.Collapsed;

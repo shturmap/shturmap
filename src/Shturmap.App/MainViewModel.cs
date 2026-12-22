@@ -248,7 +248,7 @@ public sealed record FloorChoice(int Index, string Name, bool Shown, bool Player
 {
     public Microsoft.UI.Xaml.Media.Brush Foreground => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Shown ? "AmberBrush" : "InkBrush"];
 
-    public Microsoft.UI.Xaml.Media.Brush Border => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Shown ? "AmberBrush" : "LineBrush"];
+    public Microsoft.UI.Xaml.Media.Brush Border => (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Shown ? "AmberBrush" : "LineStrongBrush"];
 
     public Visibility PlayerVisibility => PlayerHere ? Visibility.Visible : Visibility.Collapsed;
 }

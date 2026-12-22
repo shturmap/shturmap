@@ -1915,7 +1915,14 @@ fit a fixed box.
 
 **Shape and spacing.** Square corners everywhere (`ControlCornerRadius` and `OverlayCornerRadius` 0, no
 `border-radius` on the web); flat panels; 1 px hairlines in `Line`, the selected one in `LineStrong`; map symbols wear
-a dark collar (see "Visual language"). Spacing in the app steps 2–3 px inside a row, 6–10 px between lines, 12–18 px
+a dark collar (see "Visual language"). What can be clicked has a `LineStrong` edge, `Muted` under the pointer, a tick box
+a `Muted` one, `Ink` under the pointer; amber stays the edge of what is on or chosen (owner, 2026-12-22). A button's words
+stand in the middle of its height: their text box is their capitals' (`TextLineBounds="Tight"`, or `ButtonWords` where the
+content is plain text), with 3 px more padding above and below for the height it had; a field, whose words take no such box,
+has 3 px more above and less below (owner, 2026-12-22). `Tight` moves words, it doesn't sharpen them (compared pixel by
+pixel, 2026-12-22): what decides is how many pixels a letter has, its size, its weight and the screen's scaling. A quest's
+or objective's symbol stands level with the capitals of its first line. Lists and fields use the palette's `Ink` and
+`Muted`, on `Panel`, never WinUI's whites. Spacing in the app steps 2–3 px inside a row, 6–10 px between lines, 12–18 px
 between groups, 20 px above a section label; the rail is 384 px, the status bar 40 px. The website lays out on a 96 px
 grid with a 72 px reference column, rows 80 px apart (52 px on phones), gaps from 8 to 56 px.
 

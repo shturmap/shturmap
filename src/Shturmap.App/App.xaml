@@ -86,8 +86,8 @@
       <SolidColorBrush x:Key="ButtonForeground" Color="{StaticResource InkColor}" />
       <SolidColorBrush x:Key="ButtonForegroundPointerOver" Color="{StaticResource InkColor}" />
       <SolidColorBrush x:Key="ButtonForegroundPressed" Color="{StaticResource InkColor}" />
-      <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource LineColor}" />
-      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource LineStrongColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrush" Color="{StaticResource LineStrongColor}" />
+      <SolidColorBrush x:Key="ButtonBorderBrushPointerOver" Color="{StaticResource MutedColor}" />
       <SolidColorBrush x:Key="ButtonBorderBrushPressed" Color="{StaticResource LineStrongColor}" />
 
       <SolidColorBrush x:Key="ToggleButtonBackground" Color="{StaticResource PanelColor}" />
@@ -100,15 +100,16 @@
       <SolidColorBrush x:Key="ToggleButtonForegroundChecked" Color="{StaticResource AmberColor}" />
       <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPointerOver" Color="{StaticResource AmberColor}" />
       <SolidColorBrush x:Key="ToggleButtonForegroundCheckedPressed" Color="{StaticResource AmberColor}" />
-      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="{StaticResource LineColor}" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrush" Color="{StaticResource LineStrongColor}" />
+      <SolidColorBrush x:Key="ToggleButtonBorderBrushPointerOver" Color="{StaticResource MutedColor}" />
       <SolidColorBrush x:Key="ToggleButtonBorderBrushChecked" Color="{StaticResource AmberColor}" />
       <SolidColorBrush x:Key="ToggleButtonBorderBrushCheckedPointerOver" Color="{StaticResource AmberColor}" />
 
       <SolidColorBrush x:Key="ComboBoxBackground" Color="{StaticResource PanelColor}" />
       <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="{StaticResource RaisedColor}" />
       <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="{StaticResource PanelColor}" />
-      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource LineColor}" />
-      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource LineStrongColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrush" Color="{StaticResource LineStrongColor}" />
+      <SolidColorBrush x:Key="ComboBoxBorderBrushPointerOver" Color="{StaticResource MutedColor}" />
       <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource PanelColor}" />
       <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource LineStrongColor}" />
 
