@@ -1586,6 +1586,10 @@
   </data>
   <data name="StoryAsYourGame" xml:space="preserve"><value>As your game shows it</value></data>
   <data name="StoryMapMissing" xml:space="preserve"><value>Map: not in the data · see the wiki</value><comment>A story part's objective with no known map.</comment></data>
+  <data name="StoryMade" xml:space="preserve"><value>Made in the hideout</value><comment>Where a story objective's map stands: its item is crafted, not found on a map.</comment></data>
+  <data name="StoryFromTrader" xml:space="preserve"><value>From a trader</value><comment>Where a story objective's map stands: a trader gives, sends or sells its item.</comment></data>
+  <data name="StoryGiven" xml:space="preserve"><value>Given in the story</value><comment>Where a story objective's map stands: someone in the story who is no trader gives its item.</comment></data>
+  <data name="StoryUnpacked" xml:space="preserve"><value>Unpacked from another item</value><comment>Where a story objective's map stands: its item comes out of another one, such as a case.</comment></data>
   <data name="StoryUpToDate" xml:space="preserve"><value>Up to date</value></data>
   <data name="QuestHeadStory" xml:space="preserve">
     <value>Story · {chapter}</value>

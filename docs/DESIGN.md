@@ -1435,7 +1435,10 @@ quoting it anywhere new.
   known picture answers only where every mark is settled by the game's zone boxes to the same objective;
   readable SPT objective text is never exported in these questions.
   Story map facts are exported per matched objective as well as per chapter (build ruling, 2026-12-20). A map linked
-  by its wiki line takes the normal wiki rule; SPT's maps and named zones stand in where the line names none. Item
+  by its wiki line takes the normal wiki rule; SPT's maps and named zones stand in where the line names none. A map
+  only the wiki's guide names, or one the line's link got wrong, is read in a review and kept in the corrections file with
+  the page and revision read (build ruling, 2026-12-22; docs/QUESTVIEW.md, "Story sources"). A wiki line's item gives
+  way to the game's where the line names the game's quest item or a thing tarkov.dev has no item for. Item
   spawn positions already in the run's tarkov.dev snapshot become `possibleLocations`, preserving alternatives and
   restricted to the objective's known maps. Each location is `{map: id, positions: [{x: number, y: number, z: number}]}`;
   all coordinates must be finite. No extra download is made. Story `wiki` records carry positive integer `page` and

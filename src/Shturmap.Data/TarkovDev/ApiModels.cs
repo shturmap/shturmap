@@ -164,6 +164,8 @@ public sealed record ApiPossibleLocation(string? Map, List<ApiPosition>? Positio
 /// <param name="NotWearing">Gear a kill objective forbids (body armor, helmets): none of it may be worn.</param>
 /// <param name="Condition">For an objective of type "condition" (a story step's requirement Shturmap shows without
 /// progress): the game's kind of condition, such as "HideoutArea", "Skill" or "GlobalVariableValue".</param>
+/// <param name="NoMap">Why a story objective done at a place has no map, from the corrections file's review: one of
+/// <see cref="NoMapReason"/>, or one a later file brings.</param>
 public sealed record ApiObjective(
     string Id,
     string? Type,
@@ -185,7 +187,32 @@ public sealed record ApiObjective(
     List<ApiItemRef>? NotWearing = null,
     string? Condition = null,
     ApiConditionFacts? ConditionFacts = null,
-    IReadOnlyList<string>? WordHashes = null);
+    IReadOnlyList<string>? WordHashes = null,
+    string? NoMap = null);
+
+/// <summary>The reviewed reasons a story objective done at a place has no map (docs/QUESTVIEW.md, "Story sources").</summary>
+public static class NoMapReason
+{
+    /// <summary>Any map will do.</summary>
+    public const string Anywhere = "anywhere";
+
+    /// <summary>Crafted in the hideout.</summary>
+    public const string Made = "made";
+
+    /// <summary>From a trader: a reward, bought or sent.</summary>
+    public const string Given = "given";
+
+    /// <summary>From someone else in the story.</summary>
+    public const string Story = "story";
+
+    /// <summary>Unpacked from another item.</summary>
+    public const string Unpacked = "unpacked";
+
+    /// <summary>No source says.</summary>
+    public const string Unknown = "unknown";
+
+    public static readonly IReadOnlyList<string> All = [Anywhere, Made, Given, Story, Unpacked, Unknown];
+}
 
 /// <summary>
 /// What a story step's condition is about, from the corrections file (ids and numbers only), so the app can word it:

@@ -182,7 +182,7 @@ public static partial class QuestCards
             Story = task.Story is not null,
             Notes = notes?.GetValueOrDefault(questId) ?? [],
             OwnWords = ownWords ? SessionTexts.StoryAsYourGame : "",
-            MapNote = task.Story is { Chapter: not null } && objectives.All(OutOfSight) && !objectives.SelectMany(MapIds).Any()
+            MapNote = task.Story is { Chapter: not null } && objectives.Count == 0
                 ? SessionTexts.StoryMapMissing : "",
         };
     }
@@ -234,8 +234,9 @@ public static partial class QuestCards
         var text = string.IsNullOrWhiteSpace(o.Description) ? Words(data, task, o) : o.Description!;
         if (SaysWhere(data, text, where))
             where = "";
+        // A story objective the wiki was read for and that any map will do for says so, as a trader quest's does.
         if (task.Story is not null && !MapIds(o).Any())
-            where = SessionTexts.StoryMapMissing;
+            where = StoryWhere(o, kind);
         if (Handovers.Optional(task, o))
             text = SessionTexts.ObjectiveOptional(objective: text);
         // More than three items will do: no one item's cell, which with the hand-over's count would read as that many of
@@ -264,6 +265,26 @@ public static partial class QuestCards
             Alternatives = alternatives ?? [],
         };
     }
+
+    // A story objective without a map says how its thing is got where the wiki or the game told it, and nothing where it
+    // is done nowhere on a map (owner, 2026-12-22; docs/QUESTVIEW.md, "Story sources").
+    private static string StoryWhere(ApiObjective o, ObjectiveKind kind) => o.NoMap switch
+    {
+        _ when Placeless(o) => "",
+        NoMapReason.Anywhere when QuestTaxonomy.WorksAnywhere(kind) => SessionTexts.QuestAnyMap,
+        NoMapReason.Made => SessionTexts.StoryMade,
+        NoMapReason.Given => SessionTexts.StoryFromTrader,
+        NoMapReason.Story => SessionTexts.StoryGiven,
+        NoMapReason.Unpacked => SessionTexts.StoryUnpacked,
+        _ => SessionTexts.StoryMapMissing,
+    };
+
+    /// <summary>
+    /// Done nowhere on a map: a hand-over, or a condition such as a level, a loyalty, another quest or one the game keeps
+    /// to itself. A note or tape to get and read is a condition too, but it lies somewhere. Told by the condition's kind,
+    /// never by a missing map, which would hide a gap.
+    /// </summary>
+    internal static bool Placeless(ApiObjective o) => o is { Type: "giveItem" } or { Type: "condition", Condition: not "CompletableItem" };
 
     /// <summary>
     /// A condition the game keeps to itself (a story step's game variable): no words or place say anything of it to the

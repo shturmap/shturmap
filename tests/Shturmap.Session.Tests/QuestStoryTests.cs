@@ -19,11 +19,15 @@ public class QuestStoryTests
     // Bosun's Cold Storage and Vera's Lamp Room, which needs the chapter's second step done. The chapter Long Road lists
     // its steps second, then first; the first names Bosun, the second a trader the data doesn't know. A loose step names no
     // chapter the data has.
-    private static GameData Data(bool story = true, params ApiTask[] replace) => new()
+    private static GameData Data(bool story = true, params ApiTask[] replace) => Data([], story, replace);
+
+    private static GameData Data(ApiMap[] maps, params ApiTask[] replace) => Data(maps, true, replace);
+
+    private static GameData Data(ApiMap[] maps, bool story, ApiTask[] replace) => new()
     {
         Mode = GameMode.Pve,
         Language = "en",
-        Maps = new Dictionary<string, ApiMap>(),
+        Maps = maps.ToDictionary(m => m.Id),
         Tasks = new[]
         {
             Quest("q1", "Cold Storage", Bosun, 5),
@@ -71,10 +75,84 @@ public class QuestStoryTests
         var data = Data();
         Assert.Equal("Map: not in the data · see the wiki", Assert.Single(QuestCards.Build(data, States(), "s1")!.Objectives).Where);
         Assert.Equal("any map", Assert.Single(QuestCards.Build(data, States(), "q1")!.Objectives).Where);
+        // One the wiki was read for: any map will do. Only for what works anywhere; a place to visit has one.
+        ApiTask Read(string type) => data.Tasks["s1"] with { Objectives = [data.Tasks["s1"].Objectives![0] with { Type = type, NoMap = NoMapReason.Anywhere }] };
+        Assert.Equal("any map", Assert.Single(QuestCards.Build(Data(true, Read("findItem")), States(), "s1")!.Objectives).Where);
+        Assert.Equal("Map: not in the data \u00b7 see the wiki", Assert.Single(QuestCards.Build(Data(true, Read("visit")), States(), "s1")!.Objectives).Where);
         var hidden = data.Tasks["s1"] with { Objectives = [] };
         data = Data(true, hidden);
         Assert.Equal("Map: not in the data · see the wiki", QuestList.Details(data, null, States(), "s1")!.Card.MapNote);
         Assert.Equal("Map: not in the data · see the wiki", Assert.Single(QuestList.Details(data, null, States(), "ch")!.Parts, p => p.Link.QuestId == "s1").MapNote);
+    }
+
+    // A thing not found on a map says how it is got; what is done nowhere on a map says nothing; a gap stays a gap.
+    [Theory]
+    [InlineData("findItem", null, "made", "Made in the hideout")]
+    [InlineData("findItem", null, "given", "From a trader")]
+    [InlineData("findItem", null, "story", "Given in the story")]
+    [InlineData("findItem", null, "unpacked", "Unpacked from another item")]
+    [InlineData("findItem", null, "unknown", "Map: not in the data \u00b7 see the wiki")]
+    [InlineData("findItem", null, "a later file's", "Map: not in the data \u00b7 see the wiki")]
+    [InlineData("condition", "CompletableItem", "made", "Made in the hideout")]
+    [InlineData("condition", "CompletableItem", null, "Map: not in the data \u00b7 see the wiki")]
+    [InlineData("condition", "TraderLoyalty", null, "")]
+    [InlineData("condition", "GlobalVariableValue", null, "")]
+    [InlineData("condition", "Quest", null, "")]
+    [InlineData("giveItem", null, null, "")]
+    public void A_story_objective_without_a_map_says_how_its_thing_is_got_or_nothing(string type, string? condition, string? reason, string where)
+    {
+        var data = Data();
+        var first = data.Tasks["s1"].Objectives![0];
+        // Named by the game, so that one the game keeps to itself stands as a row too.
+        var part = data.Tasks["s1"] with { Objectives = [first with { Type = type, Condition = condition, NoMap = reason, Description = "Made-up words" }] };
+        var details = QuestList.Details(Data(true, part), null, States(), "s1")!;
+        Assert.Equal((where, ""), (Assert.Single(details.Card.Objectives).Where, details.Card.MapNote));
+        Assert.Equal(where, Assert.Single(Assert.Single(QuestList.Details(Data(true, part), null, States(), "ch")!.Parts, p => p.Link.QuestId == "s1").Objectives).Where);
+    }
+
+    [Fact]
+    public void A_condition_that_belongs_to_a_map_keeps_it()
+    {
+        ApiMap[] maps = [new("m-yard", "Test Yard", "test-yard", "test_yard", null, null, null, null, null, null, null, null)];
+        var survive = new ApiObjective("o-s1", "condition", "Survive the made-up raid", false, ["m-yard"], null, null, null, null, null, null, null, null, false, Condition: "Quest");
+        var data = Data(maps, Data().Tasks["s1"] with { Objectives = [survive] });
+        Assert.Equal("Test Yard", Assert.Single(QuestCards.Build(data, States(), "s1")!.Objectives).Where);
+    }
+
+    // In a raid the details list every objective of the part shown, those got nowhere on a map too, and say of none that
+    // it is anywhere or for after the raid unless it is.
+    [Fact]
+    public void In_a_raid_no_objective_of_a_part_is_left_out_for_want_of_a_map()
+    {
+        var first = Data().Tasks["s1"].Objectives![0];
+        ApiObjective O(string id, string type, string? reason = null, string? condition = null, string? map = null) =>
+            first with { Id = id, Type = type, NoMap = reason, Condition = condition, Maps = map is null ? [] : [map], Description = "Made-up " + id };
+        (ApiObjective Objective, RaidInstead Instead)[] all =
+        [
+            (O("made", "findItem", "made"), RaidInstead.Nothing), (O("given", "findItem", "given"), RaidInstead.Nothing),
+            (O("unknown", "findItem", "unknown"), RaidInstead.Nothing), (O("any", "findItem", "anywhere"), RaidInstead.Anywhere),
+            (O("note", "condition", condition: "CompletableItem", map: "m-yard"), RaidInstead.Anywhere),
+            (O("far note", "condition", condition: "CompletableItem", map: "m-pier"), RaidInstead.OtherMaps),
+            (O("loyalty", "condition", condition: "TraderLoyalty"), RaidInstead.AfterRaid), (O("pay", "giveItem"), RaidInstead.AfterRaid),
+        ];
+        var part = Data().Tasks["s1"] with { Objectives = all.Select(a => a.Objective).ToList() };
+        var rows = QuestCards.Build(Data(true, part), States(), "s1")!.Objectives;
+        Assert.Equal(all.Select(a => a.Objective.Id), rows.Select(r => r.ObjectiveId));
+        Assert.Equal(all.Select(a => a.Instead), rows.Zip(all, (r, a) => RaidDetails.Instead(part, a.Objective, r.Kind, false, "m-yard")));
+        // A trader quest's objective without a map can be done anywhere, as before.
+        Assert.Equal(RaidInstead.Anywhere, RaidDetails.Instead(part with { Story = null }, all[0].Objective, rows[0].Kind, false, "m-yard"));
+    }
+
+    // A part unfolded before any screenshot of its chapter gave the game's words: what to do, which item and on which map,
+    // from the facts alone.
+    [Fact]
+    public void A_story_find_says_what_to_find_and_where_without_the_games_words()
+    {
+        var find = new ApiObjective("o-s1", "findItem", null, false, ["m-yard"], null, null, 1, null, ["i-bolt"], null, null, null, false);
+        var data = Data([new ApiMap("m-yard", "Test Yard", "test-yard", "test_yard", null, null, null, null, null, null, null, null)],
+            Data().Tasks["s1"] with { Objectives = [find] });
+        var row = Assert.Single(QuestCards.Build(data, States(), "s1")!.Objectives);
+        Assert.Equal(("Find Bolts", "Test Yard", "i-bolt"), (row.Text, row.Where, row.ItemId));
     }
 
     [Fact]
