@@ -15,7 +15,7 @@ internal sealed record QuestPage(long Page, long Rev, string Title, bool Story, 
 
 /// <summary>
 /// The check that nothing the wiki tells of where or how an objective is done is missing without a stated reason
-/// (docs/QUESTVIEW.md §20; build ruling, 2026-12-22). From the wiki's side: every section with words, every bullet that
+/// (docs/QUESTVIEW.md §23; build ruling, 2026-12-22). From the wiki's side: every section with words, every bullet that
 /// names a place, every map a section names, every picture and every row of an items table on the pages of the quests and
 /// story chapters in the game now is in the data, or left out for one of <see cref="WikiLeftOut.All"/>, by a rule or by a
 /// review (<see cref="QuestRunWikiRead"/>). From ours: every objective done at a place, or with an item to find, has a
@@ -47,7 +47,7 @@ internal static class QuestRunWikiLeftOut
     private static string PageKey(long page) => "page:" + page.ToString(CultureInfo.InvariantCulture);
 
     /// <param name="maps">The maps' names.</param>
-    /// <param name="wanted">Per quest, and per story chapter's page for all its parts, the item names its objectives, keys and rewards know, normalised (<see cref="Catalogue.Norm"/>).</param>
+    /// <param name="wanted">Per quest, and per story chapter's page for all its parts, the item names its objectives and keys know, and its maps' access keys, normalised (<see cref="Catalogue.Norm"/>).</param>
     /// <param name="things">All items' names, normalised: a bullet that is one lists an item, not a place.</param>
     /// <param name="unlicensed">Pictures the file page of which gives no uploader or no licence to show them under.</param>
     /// <param name="held">Per page, the keys its quests' objectives need as the app has them, normalised.</param>
@@ -80,8 +80,8 @@ internal static class QuestRunWikiLeftOut
                     var mine = lines.Where(l => l.Anchor == section.Anchor || l.Anchor == section.Heading).ToList();
                     var became = section.LeftOut ?? (WikiSections.IsObjectives(section.Root) ? WikiLeftOut.Objective : mine.Count > 0 ? Used : null)
                         ?? read.ReasonOf(page.Page, section, QuestRunWikiRead.Text) ?? ByRule(words, objectives);
-                    // One of several spawns, told by its picture under its own heading.
-                    if (became is null && Regex.IsMatch(section.Heading, @"\bspawns?\b", RegexOptions.IgnoreCase) && WikiSections.Pictures(section).Any(p => files.Contains("File:" + p.File)))
+                    // One of several spawns, told by its picture under its own heading: a shelf or a desk, not a place by name.
+                    if (became is null && Names(words, maps).Count == 0 && Regex.IsMatch(section.Heading, @"\bspawns?\b", RegexOptions.IgnoreCase) && WikiSections.Pictures(section).Any(p => files.Contains("File:" + p.File)))
                         became = WikiLeftOut.Pictured;
                     // The same words under another heading that is used (a guide's tabs).
                     if (became is null && page.Sections.Any(s => s != section && s.Heading == section.Heading && s.Hash == section.Hash && lines.Any(l => l.Anchor == s.Anchor)))
@@ -110,7 +110,7 @@ internal static class QuestRunWikiLeftOut
                     foreach (var key in QuestRunKeys.Needed(section))
                         Add(section, "key", key, held.GetValueOrDefault(page.Page)?.Contains(Catalogue.Norm(key)) == true ? Used : read.ReasonOf(page.Page, section, "key:" + key));
                 if (section.LeftOut is null)
-                    foreach (var row in WikiText.ItemTables(section.Body).Where(r => r.Items.Count > 0))
+                    foreach (var row in WikiText.ItemTables(section.Body, equipment: true).Where(r => r.Items.Count > 0))
                     {
                         var known = page.Quests.Select(q => q.Id).Append(PageKey(page.Page)).SelectMany(q => wanted.GetValueOrDefault(q) ?? new HashSet<string>()).ToHashSet(StringComparer.Ordinal);
                         var told = Catalogue.Norm(objectives + " " + string.Join(' ', lines.Select(l => l.Text)));
@@ -136,7 +136,7 @@ internal static class QuestRunWikiLeftOut
         // "In this quest you have to …": the objectives once more, unless it names something they do not.
         if (sentences.All(Opening.IsMatch) && Regex.Matches(words, @"(?<![.!?]\s|\n|^)\b[A-Z][\p{L}\d]+").All(m => objectives.Contains(m.Value.TrimEnd('s'), StringComparison.OrdinalIgnoreCase)))
             return WikiLeftOut.Objective;
-        return sentences.All(OutsideRaid.IsMatch) ? WikiLeftOut.Outside : sentences.All(AtTrader.IsMatch) ? WikiLeftOut.Source : null;
+        return sentences.All(OutsideRaid.IsMatch) ? WikiLeftOut.Outside : sentences.All(s => AtTrader.IsMatch(s) || Unlocked.IsMatch(s)) ? WikiLeftOut.Source : null;
     }
 
     private const RegexOptions Loose = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
@@ -147,6 +147,9 @@ internal static class QuestRunWikiLeftOut
     private static readonly Regex OutsideRaid = new(@"^•?\s*(visit [^.]*(through the trader screen|laptop screen)[^.]*|(wait|it takes) [^.]*\b(minutes|hours)\b[^.]*|hand (the |over )?[^.]*through the trader screen"
         + @"|read the [^.]* from the handbook|see (the )?requirements)\W*$", Loose);
     private static readonly Regex AtTrader = new(@"^•?\s*[^.]*\b(can be|are) (purchased|bought) from\b[^.]*\W*$", Loose);
+
+    // What taking the quest unlocks at a trader or in the hideout, as some pages say under "Initial Equipment".
+    private static readonly Regex Unlocked = new(@"^•?\s*unlocks? (a |the )?(purchase|barter|craft)\b", Loose);
 
     private static readonly HashSet<string> Common = new(StringComparer.Ordinal)
     {
@@ -175,7 +178,7 @@ internal static class QuestRunWikiLeftOut
         {
             var hash = QuestRunWikiRead.GuideHash(page.Sections);
             var guide = page.Sections.Where(s => s.LeftOut is null && !WikiSections.IsObjectives(s.Root)).ToList();
-            var silent = !guide.Any(s => WikiSections.Words(s.Body).Count(char.IsLetter) >= MinWords || WikiSections.Pictures(s).Count > 0);
+            var silent = !guide.Any(s => WikiSections.Words(s.Body) is var words && words.Count(char.IsLetter) >= MinWords && !words.Split('\n').All(Unlocked.IsMatch) || WikiSections.Pictures(s).Count > 0);
             foreach (var quest in page.Quests)
                 foreach (var o in quest.Objectives)
                 {
@@ -221,11 +224,16 @@ internal static class QuestRunWikiLeftOut
         var names = QuestRunPictures.ItemNames(manifest);
         var wanted = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         var placed = new HashSet<string>(StringComparer.Ordinal);
+        var access = QuestRunFacts.Entries(QuestRunPictures.Data(manifest, "pve/maps")?["data"]?["maps"]).SelectMany(m => m["accessKeys"] as JsonArray ?? [])
+            .Select(k => names.GetValueOrDefault(k?.GetValue<string>() ?? "")).OfType<string>().Select(Catalogue.Norm).ToList();
         void Take(JsonObject quest)
         {
             var id = quest["story"] is not null && quest["wiki"]?["page"]?.GetValue<long>() is { } chapter ? PageKey(chapter) : quest["id"]!.GetValue<string>();
             var mine = wanted.TryGetValue(id, out var known) ? known : wanted[id] = new(StringComparer.Ordinal);
-            foreach (Match m in Regex.Matches(quest.ToJsonString(), @"\b[0-9a-f]{24}\b"))
+            // Not what it gives: an item to bring that is only a reward here is one the app doesn't name.
+            var asked = new JsonObject(quest.Where(kv => !kv.Key.EndsWith("Rewards", StringComparison.Ordinal)).Select(kv => KeyValuePair.Create(kv.Key, kv.Value?.DeepClone())));
+            mine.UnionWith(access);
+            foreach (Match m in Regex.Matches(asked.ToJsonString(), @"\b[0-9a-f]{24}\b"))
                 if (names.TryGetValue(m.Value, out var name))
                     mine.Add(Catalogue.Norm(name));
             foreach (var o in (quest["objectives"] as JsonArray ?? []).OfType<JsonObject>())

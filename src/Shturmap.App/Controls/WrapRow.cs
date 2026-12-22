@@ -29,12 +29,20 @@ public sealed class WrapRow : Panel
         set => SetValue(VerticalSpacingProperty, value);
     }
 
+    /// <summary>The widest a child may be once they don't all stand in one row at the width each wants; null: no such limit.</summary>
+    public Func<UIElement, double>? Narrowed { get; set; }
+
     private static void OnSpacingChanged(DependencyObject d, DependencyPropertyChangedEventArgs e) => ((WrapRow)d).InvalidateMeasure();
 
     protected override Size MeasureOverride(Size availableSize)
     {
         foreach (var child in Children)
             child.Measure(new Size(availableSize.Width, double.PositiveInfinity));
+        if (Narrowed is { } narrowed && Children.Sum(c => c.DesiredSize.Width) + HorizontalSpacing * Math.Max(0, Children.Count - 1) > availableSize.Width)
+        {
+            foreach (var child in Children)
+                child.Measure(new Size(Math.Min(availableSize.Width, narrowed(child)), double.PositiveInfinity));
+        }
         return Arrange(availableSize.Width, place: false);
     }
 

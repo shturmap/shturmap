@@ -303,19 +303,24 @@ internal static partial class WikiText
 
     /// <summary>The rows of every "Related Quest Items" table. Columns are found by their headings (Item name, Amount,
     /// Requirement, Find in raid); an "OR" row joins the rows before and after it into one with alternatives.</summary>
-    public static List<WikiItemRow> ItemTables(string source, List<string>? problems = null)
+    /// <param name="equipment">The tables of what to bring too ("Initial Equipment"), which have the columns without that
+    /// title.</param>
+    public static List<WikiItemRow> ItemTables(string source, List<string>? problems = null, bool equipment = false)
     {
         source = source.ReplaceLineEndings("\n");
         var rows = new List<WikiItemRow>();
         foreach (Match table in TablePattern().Matches(source))
         {
             var body = table.Groups["body"].Value;
-            if (!body.Contains("Related Quest Items", StringComparison.OrdinalIgnoreCase))
+            var titled = body.Contains("Related Quest Items", StringComparison.OrdinalIgnoreCase);
+            if (!titled && !equipment)
                 continue;
             var raw = body.Split("\n|-").Select(Cells).ToList();
             var header = raw.FirstOrDefault(r => r.Any(c => Norm(StripMarkup(c)) == "item name"));
             if (header is null)
             {
+                if (!titled)
+                    continue;
                 problems?.Add("items table without an Item name column");
                 continue;
             }

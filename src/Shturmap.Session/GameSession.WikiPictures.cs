@@ -37,7 +37,7 @@ public sealed partial class GameSession
     }
 
     /// <summary>The quest's raid brief in the language in use, else its English one; null without one (§9, §11). In a raid
-    /// the lines of its map come first (§20).</summary>
+    /// the lines of its map come first (§23).</summary>
     public RaidBrief? QuestBrief(GameData data, string quest) =>
         MadeUpBrief(quest) ?? PlacesOf(data).Briefs.GetOrAdd(quest, q => data.RaidBrief(q, Shturmap.Core.UiLanguage.Code) is { } brief
             ? QuestWikiPlaces.Ordered(data, brief, _raidMap?.Id) : null);
@@ -46,7 +46,7 @@ public sealed partial class GameSession
     public IReadOnlyList<SourcesDifference> QuestSourcesOf(GameData data, string quest) => MadeUpDifferences(quest) ?? QuestSources.Of(data, quest);
 
     /// <summary>The wiki's picture sets of the quest's objectives' places (§10), by map and place, in a raid its map's
-    /// first (§20).</summary>
+    /// first (§23).</summary>
     public IReadOnlyList<QuestPictureSet> QuestPictureSets(GameData data, string quest) =>
         MadeUpPictureSets(quest) ?? PlacesOf(data).Sets.GetOrAdd(quest, q => QuestWikiPlaces.Ordered(data, q, data.PictureSets(q), _raidMap?.Id));
 

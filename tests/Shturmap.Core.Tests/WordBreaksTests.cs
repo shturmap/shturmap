@@ -8,6 +8,16 @@ namespace Shturmap.Core.Tests;
 /// </summary>
 public class WordBreaksTests
 {
+    // A narrow tab breaks "They Are Already Here · part 1" before "part", never before "1".
+    [Theory]
+    [InlineData("Long Road · part 1", "Long Road · part\u00A01")]
+    [InlineData("Long Road · part 12", "Long Road · part\u00A012")]
+    [InlineData("Hindsight 20/20", "Hindsight 20/20")]
+    [InlineData("Dandies", "Dandies")]
+    [InlineData("7", "7")]
+    [InlineData("", "")]
+    public void A_number_at_the_end_stays_with_its_word(string name, string drawn) => Assert.Equal(drawn, WordBreaks.NumberWithItsWord(name));
+
     [Theory]
     [InlineData("Primorsky Ave Taxi V-Ex", "Primorsky Ave Taxi V-⁠Ex")]
     [InlineData("ZB-1013", "ZB-⁠1013")]

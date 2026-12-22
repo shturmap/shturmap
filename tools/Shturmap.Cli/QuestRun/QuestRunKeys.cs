@@ -7,7 +7,7 @@ using Shturmap.Data.TarkovDev;
 namespace Shturmap.Cli.QuestRun;
 
 /// <summary>
-/// Which key an objective needs, by its quest's wiki page (docs/QUESTVIEW.md §20; build ruling, 2026-12-22). tarkov.dev
+/// Which key an objective needs, by its quest's wiki page (docs/QUESTVIEW.md §23; build ruling, 2026-12-22). tarkov.dev
 /// lists a quest's keys and each objective's own; a key on the wrong objective leaves the quest's list of what to keep
 /// while the player still needs it. A key the page names nowhere is no key of the objective; one the objective's own line
 /// links is; what neither settles a review says (<see cref="QuestRunWikiRead"/>), and until then the key is open.

@@ -7,7 +7,7 @@ namespace Shturmap.Data.Wiki;
 /// the source mark opens the page at (docs/QUESTVIEW.md §9).</summary>
 public sealed record RaidBriefLine(string Text, string Section, string Anchor)
 {
-    /// <summary>The maps the line tells of, by id; empty where it holds anywhere (§20).</summary>
+    /// <summary>The maps the line tells of, by id; empty where it holds anywhere (§23).</summary>
     public IReadOnlyList<string> Maps { get; init; } = [];
 }
 
@@ -35,7 +35,7 @@ public sealed record RaidBrief(string Quest, string Language, long Page, long Re
 public sealed partial record QuestPicture(string Quest, string Objective, string? Place, string Page, string File, Uri FilePage,
     string Uploader, string Licence, string? Caption)
 {
-    /// <summary>The map it was taken on, by id, where its page says so (§20).</summary>
+    /// <summary>The map it was taken on, by id, where its page says so (§23).</summary>
     public string? Map { get; init; }
 
     /// <summary>The caption, or where it has none the file's name in words.</summary>

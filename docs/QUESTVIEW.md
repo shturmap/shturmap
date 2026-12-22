@@ -910,8 +910,8 @@ changes the floor or moves the view. With the grid on, the button stands under i
 
 ## 9. The raid brief
 
-- **What**: two or three short lines per quest, where exactly, what to bring and the catch, written per quest by a
-  model in the developer check from the quest's wiki page, never by the player app (owner, 2026-12-12). Each line
+- **What**: short lines per quest, where exactly, what to bring and the catch: mostly two or three, up to fourteen where
+  the page tells that many places or steps *(build ruling, 2026-12-22, §23)*, written per quest by a model in the developer check from the quest's wiki page, never by the player app (owner, 2026-12-12). Each line
   keeps the wiki section it came from. A quest without one shows no slot, no gap and no message.
 - **Where**: under the quest's head, in the planning details and in a raid (owner, 2026-12-12; approved from the
   mock-up's defaults).
@@ -1308,8 +1308,9 @@ it and this text differ, this text wins.
   it in `Muted` and that quest's colour as its bar; then one tab per marked quest of the map, in the order they were
   marked, a 3 DIP bar in its colour and its name (12.5; the small line under it 11); last, where the quest shown isn't marked, its own tab with a hollow
   amber bar and `Not marked`, or `Done`, which goes when another quest is shown. The shown tab is on `Raised` with the
-  `Ink` line. A tab is at most 190 DIP wide (`Next` 150), at least 42 high, its name on up to two lines; tabs that
-  don't fit wrap into another row. They are the only switch between marked quests besides the list. × at their right,
+  `Ink` line. Tabs that all fit in one row are as wide as their names. Otherwise a tab is at most 190 DIP wide (`Next`
+  150), its name on up to two lines, a number at its end never alone on the second, and tabs that still don't fit wrap into
+  another row. A tab is at least 42 high. They are the only switch between marked quests besides the list. × at their right,
   40 DIP wide, closes the pane. In Plan there is no `Next`. **In Quests** the row holds only `Quest details`
   (`EyebrowText`) and × *(build ruling)*.
 - **Its content, in order** (owner, 2026-12-19; 2026-12-22): §7's head (portrait or book, story/chapter or trader
@@ -1456,7 +1457,7 @@ the balanced grid chosen the same day over one row).
   accepted, the floor stays *(build ruling, 2026-12-19)*.
 - **A picture's frame** as §10: a 1 DIP `LineStrong` frame, square corners, the image contained and centred on
   `Raised`, never cropped; under it on `Panel`, padding 10, a 1 DIP `Line` rule on top: `{k} · {caption}` (12.5
-  semibold `Ink`), the objective's maps (`NoteText`, `Muted`) and the credit with its file-page link (§10, note
+  semibold `Ink`), where the picture was taken, else the objective's maps (§23; `NoteText`, `Muted`) and the credit with its file-page link (§10, note
   style). A click or Enter on a picture opens it in One large. Accessible name `Picture {k} of {n}: {caption}`.
 - **One large**: the picture in its frame with its caption block (caption, maps, credit and `Open on the wiki ↗`),
   taking the room above a centred row of today's buttons `← Previous` and `Next →` with `{k} / {n}` between them (no
@@ -2072,3 +2073,46 @@ texts about endings, decisions, stretches and parts come from the corrections fi
 | details, a part | Decision here · On the way to · No ending needs it. · The game always ends this part as failed. That is how the story goes on. · You only get this part if you lost your access to Lightkeeper. |
 | credit | Endings and decisions from the Escape from Tarkov Wiki · {licence} |
 | screen reader | the names under *Keyboard and screen reader*, with these words |
+
+## 23. Everything the wiki tells of a place
+
+The wiki's page is the reference for where and how a quest's or story part's objective is done, so nothing it tells of
+that may be missing here without a reason *(build ruling, 2026-12-22)*.
+
+- **The wiki is the origin of truth** (owner, 2026-12-22): for where and how an objective is done, what the wiki
+  doesn't have, Shturmap doesn't have. That the wiki says nothing is a reason that closes an entry; no other source is
+  searched for it. Known coordinates (tarkov.dev's, the game's own boxes) only pin on the map a place the wiki names.
+  Where they contradict it, the wiki's place counts, and the run's summary names the spots left out.
+- **The accounting** *(build ruling, 2026-12-22)*: `shturmap-cli quest-run wiki-left-out` goes through the wiki page of
+  every current quest of both modes and of every story chapter. Each section with words, each bullet naming a place,
+  each picture, each needed key and each row of an item table is used or left out for a reason. From the other side,
+  each objective done at a place, or with something to find, has a brief, a picture or a spot, or a reason. What has
+  neither is OPEN, is printed, and fails the check (docs/UPDATES.md, step 1).
+- **The reasons are a closed list** (`WikiLeftOut`): `rewards`, `trivia`, `dialogue`, `build` (a weapon's parts, gear no objective asks for),
+  `links` (a list of links, told in the chapters linked), `icon`, `licence` (§10: not free to show), `condition` (who gets the
+  quest), `objective` (says what the objective already says), `repeats`, `pictured` (told by its picture), `outside`
+  (done in a menu, nothing to know), `source` (where an item is bought), `mode`, `old` (not in the game now) and
+  `nothing`. For an objective: `anywhere`, `trader`, `wiki` (the page doesn't say) and `other`. A rule gives most of
+  them; one that takes judgement stands in the corrections file under `wikiRead` with the page, its revision and the section's fingerprint,
+  so a changed section is open again. A craft, a level or a quest that gets an objective done is a way to do it, never
+  `outside`.
+- **Against the page as readers see it**: the accounting reads the page's source, so a form it doesn't know goes unseen.
+  Its pictures and sections are compared with the rendered page as well (docs/UPDATES.md, step 1).
+- **Keys per objective**: the keys an objective needs are the ones its page's text and tables tie to it. Where
+  tarkov.dev has others, the file's section `objectiveKeys` corrects them. It is a section of its own because
+  0.9.0-beta.1 refuses the whole file for a kind of fact it doesn't know.
+- **Installed apps read the file from `main`**: a new kind of record goes into a new section, never among those an
+  installed version reads, and the last release's own tests run against the new file before it is pushed.
+
+**In the app** *(build rulings, 2026-12-22)*:
+
+- *Several places*: the brief names each with its map. An objective's pictures stand in groups by map and place, in the
+  page's order; over each group its place (`{map} · {place}`, or the one of them that tells the groups apart). An
+  objective with one place has no such line.
+- *In a raid* the raid's map comes first, in the brief and among the pictures; the variants of a map (Factory by
+  night, Ground Zero from level 21) count as that map.
+- *The large view* (§16) says under the caption where the picture was taken; where the page doesn't say, the objective's maps.
+- *Spots*: a place gets a spot on the map only from a known coordinate: the objective's own box in the game, the lock
+  of the key it needs, or another objective's one known place that the same picture shows, at most 15 m apart. Only on
+  maps the wiki names for it. None is ever estimated from a text or a picture.
+- *An objective without a map* takes it from its pictures where they all show one map.

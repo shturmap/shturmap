@@ -4,7 +4,7 @@ using Shturmap.Data.Wiki;
 namespace Shturmap.Session;
 
 /// <summary>
-/// A quest's pictures and brief by the places they tell of (docs/QUESTVIEW.md §20; build ruling, 2026-12-22): an
+/// A quest's pictures and brief by the places they tell of (docs/QUESTVIEW.md §23; build ruling, 2026-12-22): an
 /// objective's pictures by map and place, each place under its name where there are several, and in a raid the raid's map
 /// first. Maps with the same artwork (Factory by day and by night) are one.
 /// </summary>
