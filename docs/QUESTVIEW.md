@@ -1368,7 +1368,8 @@ it and this text differ, this text wins.
   width for Plan, Quests and a raid, applied at once and clamped to each window's room without being rewritten.
 - **A narrow window** *(build ruling, from §5's stacked form)*: below 1100 DIP of width the pane stands under the
   middle, in a raid too: the middle the upper 44 %, the pane the lower 56 %, with a 1 DIP `Line` rule between and no
-  splitter; the remembered width is left as it is. The raid needs no compact form of its own any more. The smallest
+  splitter; the remembered width is left as it is. There the floors stand beside the map's buttons, not above them, and
+  the pane keeps the room its tabs take *(build ruling, 2026-12-22)*. The raid needs no compact form of its own any more. The smallest
   window must not break; it is not designed for (DESIGN.md §4, *Text size*).
 - **Larger text** *(build ruling)*: names, tabs and the head wrap and grow; a row's distance keeps its column and the
   name takes the lines it needs; where the raid's distances would leave an objective fewer than eight of its own ems,

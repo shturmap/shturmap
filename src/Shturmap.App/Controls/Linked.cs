@@ -713,6 +713,10 @@ public static class Linked
             };
             element.Unloaded += (_, _) =>
             {
+                // Taken out and put back in one go (Quests' rows as their list is laid out again), its Unloaded comes after its
+                // Loaded: it is in the window all the same.
+                if (element.IsLoaded)
+                    return;
                 Live.Remove(element);
                 if (LitRows.Remove(element, out var glyphs))
                     Rest(glyphs);

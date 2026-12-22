@@ -357,16 +357,26 @@ public sealed partial class MainWindow
     /// </summary>
     private void ArrangePlanPane()
     {
+        var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
+        // In a narrow window the floors stand beside the buttons, not above them: six floors left the pane under the map no
+        // room for its tabs, and stood over the button that opens it.
+        var lie = stacked ? Orientation.Horizontal : Orientation.Vertical;
+        if (MapControls.Orientation != lie)
+        {
+            MapControls.Orientation = lie;
+            FloorList.VerticalAlignment = lie == Orientation.Horizontal ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+            FloorList.Margin = lie == Orientation.Horizontal ? new Thickness(0, 0, 4, 0) : new Thickness(0, 0, 0, 12);
+            PlaceInsideGrid();
+        }
         if (!PlanPaneShown)
             return;
-        var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
         var reveal = PlanQuestPane.Reveal;
         var width = stacked ? MapPanel.ActualWidth : PaneWidth.In(_paneWidth, MapPanel.ActualWidth);
         if (stacked)
         {
             Grid.SetColumn(PlanPaneFrame, 0);
             Grid.SetRow(PlanPaneFrame, 1);
-            var controls = MapControls.ActualHeight + MapControls.Margin.Top + MapControls.Margin.Bottom;
+            var controls = Math.Max(Tall(MapButtons), FloorList.ItemsPanelRoot is Panel floors ? Tall(floors) : 0) + MapControls.Margin.Top + MapControls.Margin.Bottom;
             PlanPaneFrame.Height = Math.Max(0, Math.Round(Math.Min(MapPanel.ActualHeight * 0.56, MapPanel.ActualHeight - controls))) * reveal;
             PlanPaneColumn.Width = new GridLength(1, GridUnitType.Star);
             PlanSplitter.Visibility = Visibility.Collapsed;
@@ -390,6 +400,9 @@ public sealed partial class MainWindow
         QuestMotion.Shift(PlanPaneFrame).X = stacked ? room * (1 - reveal) : 0;
         PlanPaneFrame.Clip = reveal == 1 ? null : new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, stacked ? room : room * reveal, MapPanel.ActualHeight) };
     }
+
+    // How tall a column's parts are, also where it has less room than they take.
+    private static double Tall(Panel column) => column.Children.OfType<FrameworkElement>().Sum(c => c.DesiredSize.Height + ((column as StackPanel)?.Spacing ?? 0));
 
     /// <summary>The splitter dragged, a key on it, or a double-click: the width applied at once; kept at the end.</summary>
     private void SetPaneWidth(double width, bool final)
