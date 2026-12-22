@@ -215,7 +215,7 @@ public sealed partial class MainWindow
     {
         var left = QuestToken.Visibility == Visibility.Visible ? QuestToken.Margin.Left + QuestToken.ActualWidth + 6 : 34;
         if (Math.Abs(QuestSearch.Padding.Left - left) > 0.5)
-            QuestSearch.Padding = new Thickness(left, 6, 8, 5);
+            QuestSearch.Padding = new Thickness(left, 8, 8, 3);
     }
 
     private void OnQuestTokenRemove(object sender, RoutedEventArgs e) => RemoveQuestToken("button");
