@@ -105,4 +105,42 @@ public partial class QuestDetailsRealDataTests
         }
         Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
     }
+
+    // What the details draw beside the quest's own data, from the corrections file: where the sources differ, the raid
+    // brief and the pictures, at home and in a raid on each map. A kind of fact these can't read throws, and the pane
+    // stays empty.
+    [Theory]
+    [InlineData(GameMode.Pve)]
+    [InlineData(GameMode.Pvp)]
+    public async Task On_the_real_data_what_every_quest_s_details_draw_from_the_corrections_file_reads(GameMode mode)
+    {
+        var data = await CachedData(mode);
+        string?[] maps = [null, .. data.Maps.Keys];
+        var problems = new List<string>();
+        foreach (var quest in data.Tasks.Keys)
+        {
+            try
+            {
+                foreach (var difference in QuestSources.Of(data, quest))
+                    if (difference.Mark.Length == 0 || difference.Line.Split(' ', '.', ',', ':', '"').Any(w => GameId().IsMatch(w)))
+                        problems.Add($"{quest}: sources differ in {difference.Kind} as \"{difference.Line}\"");
+                var brief = data.RaidBrief(quest, "en");
+                if (brief is not null && brief.Lines.Any(l => string.IsNullOrWhiteSpace(l.Text)))
+                    problems.Add($"{quest}: an empty line in its brief");
+                var sets = data.PictureSets(quest);
+                foreach (var map in maps)
+                {
+                    if (brief is not null && QuestWikiPlaces.Ordered(data, brief, map).Lines.Count != brief.Lines.Count)
+                        problems.Add($"{quest}: its brief loses lines on {map}");
+                    if (QuestWikiPlaces.Ordered(data, quest, sets, map).Sum(s => s.Pictures.Count) != sets.Sum(s => s.Pictures.Count))
+                        problems.Add($"{quest}: its pictures don't all show on {map}");
+                }
+            }
+            catch (Exception e)
+            {
+                problems.Add($"{quest}: {e.GetType().Name}: {e.Message}");
+            }
+        }
+        Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
+    }
 }

@@ -5,7 +5,7 @@ using Shturmap.Data.Wiki;
 
 namespace Shturmap.Session.Tests;
 
-// Where a quest's pictures and brief lines belong, and which come first in a raid (docs/QUESTVIEW.md §20). Made-up maps,
+// Where a quest's pictures and brief lines belong, and which come first in a raid (docs/QUESTVIEW.md §23). Made-up maps,
 // quests and places.
 public class QuestWikiPlacesTests
 {

@@ -6,7 +6,7 @@ using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Data.Tests;
 
-/// <summary>Which key an objective needs, by a made-up quest page (docs/QUESTVIEW.md §20).</summary>
+/// <summary>Which key an objective needs, by a made-up quest page (docs/QUESTVIEW.md §23).</summary>
 public class QuestRunKeysTests
 {
     private const string Quest = "aaaaaaaaaaaaaaaaaaaa0001", Visit = "aaaaaaaaaaaaaaaaaaaa0002", Stash = "aaaaaaaaaaaaaaaaaaaa0003", Shoot = "aaaaaaaaaaaaaaaaaaaa0004",

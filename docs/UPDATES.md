@@ -113,6 +113,28 @@ corrections file adds*); each text there names its page and revision, and the pa
 those whose objective changed or for which the run found another map, and each line that links another item than the
 game's beside one tarkov.dev doesn't know. Where the wiki and the game disagree, leave the map out and say `unknown`.
 
+Then `shturmap-cli quest-run wiki-left-out` (build ruling, 2026-12-22; docs/QUESTVIEW.md §23), after each data update and
+before each release. **A release waits while it prints an `OPEN` entry.** It counts what every current quest's and story
+chapter's wiki page tells of places, pictures, keys and items as used or left out with a reason, and asks the wiki which
+of the pages changed since they were read (`--offline` leaves that out). For an open entry:
+
+- `quest-run judge export` asks a model for a brief or for the objective a picture belongs to; `judge import <file>
+  --model <name>` takes the answers. After a brief that says less than its page, `judge reask <key> --why <reason>`.
+- What takes judgement is one JSON object a line, for `quest-run wiki-review <file>`: `{"page":<page id>,"section":"<anchor>",…}`
+  with `"quests":["<id>"]` (the parts a section tells of) or `"reason":"<reason>"` (with `"file"`, `"files"`, `"item"`,
+  `"key"` or `"map"` for that one thing, else for the section's words); `{"page":<page id>,"objective":"<id>",…}` with
+  `"reason"`, `"keys":[["<item id>"]]` or `"spotsOf":["<objective id>"]` (the objectives at the same place).
+  `quest-run wiki-left-out --sections <page id>` lists a page's sections and whose they are.
+- Then `quest-run --offline`, `quest-run publish` and `wiki-left-out` again.
+
+It reads the pages' source, so after a change to how it reads them, compare with the rendered pages too: the pictures
+`action=parse` shows against the file's. On 2026-12-22 that found gallery lines without `File:`, which the source's
+reader had passed over. `wiki-left-out --list` prints every counted entry as a JSON line for such a comparison. The same day the comparison
+found the tables under `Initial Equipment`, which had been taken for rewards.
+
+Installed versions read `data/quest-corrections.json` from `main`. Before pushing it, check out the last release's tag
+beside this one, copy the file over its own, and run its Data and Session tests.
+
 ## 2. The audits, both modes (5 min)
 
 Run each with `pve` and with `regular`. They stay English, with no language to choose (owner, 2026-10-11): they check

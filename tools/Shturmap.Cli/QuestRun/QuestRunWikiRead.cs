@@ -8,7 +8,7 @@ using Shturmap.Data.TarkovDev;
 namespace Shturmap.Cli.QuestRun;
 
 /// <summary>
-/// What a person or a model read by hand on the quests' wiki pages where the rules don't decide (docs/QUESTVIEW.md §20;
+/// What a person or a model read by hand on the quests' wiki pages where the rules don't decide (docs/QUESTVIEW.md §23;
 /// build ruling, 2026-12-22), kept in the corrections file as <c>wikiRead</c>, which the app passes over. A record names
 /// the page and the revision read, the section by its anchor and its fingerprint (<see cref="WikiSection.Hash"/>: a
 /// changed section is read again), and says one of these:
@@ -166,7 +166,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
                         if (files?.FirstOrDefault(f => !shown.Contains(f)) is { } missing)
                             throw Bad($"the section shows no {missing}");
                         if (review["item"]?.GetValue<string>() is { } item)
-                            files = WikiText.ItemTables(section.Body).Any(r => r.Items.Count > 0 && r.Items[0].Target == item) ? ["item:" + item] : throw Bad($"the section's table has no {item}");
+                            files = WikiText.ItemTables(section.Body, equipment: true).Any(r => r.Items.Count > 0 && r.Items[0].Target == item) ? ["item:" + item] : throw Bad($"the section's table has no {item}");
                         if (review["key"]?.GetValue<string>() is { } key)
                             files = QuestRunKeys.Needed(section).Contains(key) ? ["key:" + key] : throw Bad($"the section needs no {key}");
                         if (review["map"]?.GetValue<string>() is { } map)

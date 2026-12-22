@@ -268,7 +268,7 @@ public sealed partial class QuestDetailsPane : UserControl
                 view.Opened += v => PicturesAsked?.Invoke(Details.Card.QuestId, v.Frame.Picture, v.Thumb!);
                 return view;
             });
-            // Of several places each stands under its name (§20).
+            // Of several places each stands under its name (§23).
             if (set.Set.Head is { } head)
                 slot.Children.Add(PlaceHead(head, first: slot.Children.Count == 0));
             slot.Children.Add(new PictureRows(frames, _widened ? 3 : int.MaxValue));

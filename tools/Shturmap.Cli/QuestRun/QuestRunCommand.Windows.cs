@@ -137,7 +137,7 @@ internal static class QuestRunCommand
         }
     }
 
-    private const string StoryUsage = "       quest-run story-review <file of JSON lines> | quest-run story-check | quest-run wiki-review <file of JSON lines> | quest-run wiki-left-out [--offline | --sections <page id>]";
+    private const string StoryUsage = "       quest-run story-review <file of JSON lines> | quest-run story-check | quest-run wiki-review <file of JSON lines> | quest-run wiki-left-out [--offline | --list | --sections <page id>]";
 
     private static async Task StoryAsync(IReadOnlyList<string> args)
     {
@@ -163,6 +163,12 @@ internal static class QuestRunCommand
             {
                 var manifest = QuestRunWikiLeftOut.Newest(Path.Combine(AppPaths.Default.Root, "quest-run"));
                 Console.Write(QuestRunWikiLeftOut.Sections(manifest, File.ReadAllText(path), one));
+            }
+            else if (args[0] == "wiki-left-out" && args.Count == 2 && args[1] == "--list")
+            {
+                var manifest = QuestRunWikiLeftOut.Newest(Path.Combine(AppPaths.Default.Root, "quest-run"));
+                foreach (var unit in QuestRunWikiLeftOut.Run(manifest, File.ReadAllText(path)))
+                    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(unit));
             }
             else if (args[0] == "wiki-left-out" && (args.Count == 1 || args.Count == 2 && args[1] == "--offline"))
             {
