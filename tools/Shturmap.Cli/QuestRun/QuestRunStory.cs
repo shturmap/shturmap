@@ -329,10 +329,13 @@ internal static partial class QuestRunStory
                 // A line matched by its words repeats the objective's text, so it has the objective's type, whatever its verb.
                 var wikiType = line is null ? null : textOf.ContainsKey(line.Index) ? o.Type : line.Type;
                 facts.Add(Make(chapter, page, step.Id, Objective, o.Id, index, JsonValue.Create(o.Type), wikiType is null ? null : JsonValue.Create(wikiType), true, at));
-                if (o.Maps.Count > 0 || line is { Maps.Count: > 0 })
+                // A hand-over, or what the game keeps to itself, is done with a trader: a map its line links is only spoken
+                // of ("Ask [[Mechanic]] for help decoding the hard drives from the [[Icebreaker]]").
+                var lineMaps = o.Type == "giveItem" || o.Kind == "GlobalVariableValue" ? [] : line?.Maps ?? [];
+                if (o.Maps.Count > 0 || lineMaps.Count > 0)
                     facts.Add(Make(chapter, page, step.Id, Maps, o.Id, index, Set(o.Maps),
-                        line is { Maps.Count: > 0 } ? Set(line.Maps) : null, line is { Maps.Count: > 0 }, at,
-                        equivalent: line is not null && SameMaps(o.Maps, cat).SetEquals(line.Maps)));
+                        lineMaps.Count > 0 ? Set(lineMaps) : null, lineMaps.Count > 0, at,
+                        equivalent: line is not null && SameMaps(o.Maps, cat).SetEquals(lineMaps)));
                 // Only a line matched by its items or maps is compared: one matched by its count alone says nothing more.
                 var compared = line is not null && byItems.Contains(o.Id);
                 if (compared && o.Count is { } count)
@@ -357,6 +360,9 @@ internal static partial class QuestRunStory
                     var f = Make(chapter, page, step.Id, Items, o.Id, index, Set(o.Items), questItem ? Set(o.Items) : wikiItems, agrees || !unknown, at,
                         equivalent: agrees);
                     facts.Add(f);
+                    // The game's item stands, but another item the line links may be a real disagreement: listed to look at.
+                    if (!agrees && unknown && links.Any(k => !cat.Names(k, o.Items)))
+                        manifest.Notes.Add($"story item, the game's kept: {step.Id} {o.Id}: the wiki's line links {string.Join(", ", targets)}");
                     facts.Add(Make(chapter, page, step.Id, Fir, o.Id, index, JsonValue.Create(o.FoundInRaid), line!.Fir ? JsonValue.Create(true) : null, line.Fir, at));
                 }
                 if (PlaceBound(o) && places[o.Id] is null)

@@ -149,7 +149,7 @@ internal static class QuestRunCommand
             {
                 var (json, changed) = QuestRunStoryReview.Apply(File.ReadAllText(path), File.ReadAllLines(args[1]));
                 File.WriteAllText(path, json, new System.Text.UTF8Encoding(false));
-                Console.WriteLine($"{changed} story objectives reviewed; run {QuestCorrections.Parse(json).Run}.");
+                Console.WriteLine($"{changed} reviews applied; run {QuestCorrections.Parse(json).Run}.");
             }
             else if (args[0] == "story-check" && args.Count == 1)
             {
@@ -167,9 +167,10 @@ internal static class QuestRunCommand
                 Environment.ExitCode = 1;
             }
         }
-        catch (Exception e) when (e is InvalidOperationException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException or HttpRequestException)
+        catch (Exception e) when (e is InvalidOperationException or System.Text.Json.JsonException or IOException or UnauthorizedAccessException or HttpRequestException
+            or TaskCanceledException)
         {
-            Console.WriteLine(e.Message.Split(['\r', '\n'])[0]);
+            Console.WriteLine(e is TaskCanceledException ? "The wiki didn't answer in time; try again." : e.Message.Split(['\r', '\n'])[0]);
             Environment.ExitCode = 1;
         }
     }

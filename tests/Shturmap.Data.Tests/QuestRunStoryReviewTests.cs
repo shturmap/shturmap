@@ -97,6 +97,10 @@ public sealed class QuestRunStoryReviewTests
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1001","reason":"made","maps":["aaaaaaaaaaaaaaaaaaaa0101"],"page":1,"rev":1,"by":["wiki"]}""", "not both")]
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1002","reason":"made","page":1,"rev":1,"by":["wiki"]}""", "it has a map")]
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1002","items":"game"}""", "no other items")]
+    [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1002","maps":[],"page":1,"rev":1,"by":["wiki"]}""", "only a hand-over's")]
+    [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1001","count":"game"}""", "no other count")]
+    [InlineData("""{"chapter":"aaaaaaaaaaaaaaaaaaaa0002","guides":[{"page":1,"rev":1}]}""", "no such chapter")]
+    [InlineData("""{"chapter":"aaaaaaaaaaaaaaaaaaaa0001","guides":[{"page":1}]}""", "pages and revisions")]
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1001","quote":"words","page":1,"rev":1}""", "unknown field")]
     public void A_bad_review_line_refuses_the_file(string line, string why) =>
         Assert.Contains(why, Assert.ThrowsAny<JsonException>(() => QuestRunStoryReview.Apply(File(), [line])).Message);
@@ -123,16 +127,48 @@ public sealed class QuestRunStoryReviewTests
         Assert.Contains(notes, n => n.Contains(Kills, StringComparison.Ordinal));
     }
 
+    // A hand-over the wiki's line put on a map it only speaks of, with a class read as its count; and the chapter's guide.
+    [Fact]
+    public void A_map_only_spoken_of_is_taken_away_a_count_put_right_and_a_guide_watched_and_a_run_keeps_all_three()
+    {
+        var file = File().Replace($"\"id\":\"{Pay}\",\"type\":\"giveItem\",\"items\":[\"{Bolt}\"],\"maps\":[]",
+            $"\"id\":\"{Pay}\",\"type\":\"giveItem\",\"count\":5,\"other\":{{\"count\":2,\"maps\":[]}},\"items\":[\"{Bolt}\"],\"maps\":[\"{Pier}\"]", StringComparison.Ordinal);
+        var published = Quests(QuestRunStoryReview.Apply(file,
+        [
+            $$"""{"objective":"{{Pay}}","maps":[],"count":"game","page":7001,"rev":7101,"by":["wiki"]}""",
+            $$"""{"chapter":"{{Chapter}}","guides":[{"page":7003,"rev":7103}]}""",
+        ]).Json);
+        var run = Quests(file);
+        Assert.Empty(QuestRunStoryReview.Carry(run, published));
+        foreach (var quests in new[] { published, run })
+        {
+            Assert.Equal(("[]", "2"), (Objective(quests, Pay)["maps"]!.ToJsonString(), Objective(quests, Pay)["count"]!.ToJsonString()));
+            Assert.Equal("{\"page\":7003,\"rev\":7103}", quests.Single(q => q["id"]!.GetValue<string>() == Chapter)["guides"]![0]!.ToJsonString());
+        }
+    }
+
+    [Fact]
+    public void A_run_finding_another_map_than_the_reviewed_one_is_named()
+    {
+        var published = Quests(QuestRunStoryReview.Apply(File(), Reviews).Json);
+        var run = Quests(File());
+        Objective(run, Find)["items"] = new JsonArray(Nut);
+        Objective(run, Find)["maps"] = new JsonArray(Pier);
+        Assert.Contains(QuestRunStoryReview.Carry(run, published), n => n.Contains(Find, StringComparison.Ordinal) && n.Contains(Pier, StringComparison.Ordinal));
+        Assert.Equal($"[\"{Yard}\"]", Objective(run, Find)["maps"]!.ToJsonString());
+    }
+
     private sealed class Pages : HttpMessageHandler
     {
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Assert.Contains("pageids=7001%7C7002", await request.Content!.ReadAsStringAsync(ct), StringComparison.Ordinal);
+            Assert.Contains("pageids=7001%7C7002%7C7003", await request.Content!.ReadAsStringAsync(ct), StringComparison.Ordinal);
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
                 Content = new StringContent("""
                     {"query":{"pages":[{"pageid":7001,"title":"Long Road","revisions":[{"revid":7101,"parentid":1,"timestamp":"2026-01-01T00:00:00Z"}]},
-                      {"pageid":7002,"title":"Template:Long Road guide","revisions":[{"revid":7999,"parentid":7102,"timestamp":"2026-01-01T00:00:00Z"}]}]}}
+                      {"pageid":7002,"title":"Template:Long Road guide","revisions":[{"revid":7999,"parentid":7102,"timestamp":"2026-01-01T00:00:00Z"}]},
+                      {"pageid":7003,"title":"Template:Long Road ending","revisions":[{"revid":7998,"parentid":7103,"timestamp":"2026-01-01T00:00:00Z"}]}]}}
                     """),
             };
         }
@@ -143,8 +179,11 @@ public sealed class QuestRunStoryReviewTests
     {
         using var client = WikiApi.CreateClient("Shturmap/0.0.0 (test)", new Pages());
         var api = new WikiApi(client, Path.Combine(Path.GetTempPath(), $"story-check-{Guid.NewGuid():N}"));
-        var quests = Quests(QuestRunStoryReview.Apply(File(), Reviews).Json);
-        var moved = Assert.Single(await QuestRunStoryReview.MovedAsync(quests, api, TestContext.Current.CancellationToken));
+        var quests = Quests(QuestRunStoryReview.Apply(File(), [.. Reviews, $$"""{"chapter":"{{Chapter}}","guides":[{"page":7003,"rev":7103}]}"""]).Json);
+        var all = await QuestRunStoryReview.MovedAsync(quests, api, TestContext.Current.CancellationToken);
+        Assert.Equal([7002L, 7003L], all.Select(m => m.Page));
+        Assert.Equal(["Long Road"], all[1].Names);
+        var moved = all[0];
         Assert.Equal((7002L, 7102L, (long?)7999L), (moved.Page, moved.Read, moved.Now));
         Assert.Equal(["Long Road \u00b7 part 1"], moved.Names);
         var report = QuestRunStoryReview.Report([], [moved]);

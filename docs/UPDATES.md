@@ -95,8 +95,11 @@ guide, compare with the game's own words and zones, and write one JSON object a 
 repository: `{"objective":"<id>","maps":["<map id>"],"page":<page id>,"rev":<revision>,"by":["wiki","game"]}`, or
 `"reason"` in place of `"maps"`: `anywhere` (any map, or bought), `made` (crafted or unpacked), `given` (from a trader
 or a quest), `unknown` (no source says). `"items":"game"` puts the game's own item back where the wiki's line named
-another. `quest-run story-review <file>` checks every line and writes them; later runs keep them and name in their
-summary those whose objective changed. Where the wiki and the game disagree, leave the map out and say `unknown`.
+another, `"count":"game"` its own count, and `"maps":[]` takes away a map a hand-over's line only speaks of. A guide
+template a chapter's page takes in is watched once named: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
+`quest-run story-review <file>` checks every line and writes them; later runs keep them and name in their summary those
+whose objective changed or for which the run found another map, and each line that links another item than the game's
+beside one tarkov.dev doesn't know. Where the wiki and the game disagree, leave the map out and say `unknown`.
 
 ## 2. The audits, both modes (5 min)
 

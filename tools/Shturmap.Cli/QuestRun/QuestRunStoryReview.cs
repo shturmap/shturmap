@@ -56,21 +56,35 @@ internal static class QuestRunStoryReview
                 continue;
             }
             // The run found a map of its own where the review found none to give.
-            if (!HasMaps(old) && HasMaps(o))
+            var found = Ids(o["maps"]);
+            var overruled = Ids((old["other"] as JsonObject)?["maps"]);
+            if (!HasMaps(old) && found.Count > 0 && !found.ToHashSet().SetEquals(overruled))
             {
                 notes.Add($"story review dropped: {Name(quests, x.Quest)}, objective {id}: a source gives its map now");
                 continue;
             }
+            // The review stands over a map of the run's, but one it didn't know of is named, not passed over.
+            if (found.Count > 0 && !found.ToHashSet().SetEquals(Ids(old["maps"])) && !found.ToHashSet().SetEquals(overruled))
+                notes.Add($"story review kept over another map: {Name(quests, x.Quest)}, objective {id}: the run gives {string.Join(", ", found)}; read the wiki again");
             SetMaps(o, Ids(old["maps"]));
+            if (old["count"] is { } count && (o["other"] as JsonObject)?["count"] is { } game && QuestCorrections.Same(game, count))
+                Game(o, "count");
             o["review"] = old["review"]!.DeepClone();
         }
+        // The guide templates the chapters' pages take in, watched for changes.
+        foreach (var chapter in published.Where(q => q["guides"] is not null))
+            if (quests.FirstOrDefault(q => Text(q, "id") == Text(chapter, "id")) is { } here)
+                here["guides"] = chapter["guides"]!.DeepClone();
         return notes;
     }
 
     /// <summary>Applies a file of reviewed objectives, one JSON object a line, to a corrections file and gives it the next
     /// run number, so an app with this build's copy prefers it to an older download. A line has <c>objective</c>; either
     /// <c>maps</c> or <c>reason</c>, with <c>page</c>, <c>rev</c> and <c>by</c>; and, where the wiki's line named another
-    /// item than the game does, <c>"items": "game"</c>. Any bad line refuses the whole file.</summary>
+    /// item than the game does, <c>"items": "game"</c>, or another count, <c>"count": "game"</c>. Empty <c>maps</c> take
+    /// away a map a hand-over's or an out-of-sight condition's line only speaks of. A line with <c>chapter</c> and
+    /// <c>guides</c> names the guide templates of a chapter's page, with the revisions read. Any bad line refuses the
+    /// whole file.</summary>
     public static (string Json, int Changed) Apply(string corrections, IEnumerable<string> reviews)
     {
         var document = QuestCorrections.Parse(corrections);
@@ -88,8 +102,22 @@ internal static class QuestRunStoryReview
             try
             {
                 var review = JsonNode.Parse(line) as JsonObject ?? throw Bad("not an object");
-                if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("objective" or "maps" or "reason" or "items" or "page" or "rev" or "by")) is { } odd)
+                if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("objective" or "maps" or "reason" or "items" or "count" or "page" or "rev" or "by"
+                    or "chapter" or "guides")) is { } odd)
                     throw Bad($"unknown field {odd}");
+                if (Text(review, "chapter") is { } chapterId)
+                {
+                    if (document.Quests.FirstOrDefault(q => Text(q, "id") == chapterId && q["steps"] is not null) is not { } chapter)
+                        throw Bad("no such chapter");
+                    if (review.Count != 2 || review["guides"] is not JsonArray { Count: > 0 } guides
+                        || guides.Any(g => g?["page"]?.GetValue<long>() is not > 0 || g["rev"]?.GetValue<long>() is not > 0))
+                        throw Bad("guides are pages and revisions");
+                    if (!seen.Add(chapterId))
+                        throw Bad("the chapter is given twice");
+                    chapter["guides"] = guides.DeepClone();
+                    changed[chapterId] = chapter;
+                    continue;
+                }
                 var id = Text(review, "objective");
                 if (id is null || !objectives.TryGetValue(id, out var x))
                     throw Bad("no such story objective");
@@ -99,15 +127,23 @@ internal static class QuestRunStoryReview
                 {
                     if (items.GetValue<string>() != "game" || x.Objective["other"] is not JsonObject other || other["items"] is not JsonArray game)
                         throw Bad("the file keeps no other items of the game's for it");
-                    x.Objective["items"] = game.DeepClone();
-                    Drop(x.Objective, "items");
+                    Game(x.Objective, "items");
+                }
+                if (review["count"] is { } count)
+                {
+                    if (count.GetValue<string>() != "game" || (x.Objective["other"] as JsonObject)?["count"] is null)
+                        throw Bad("the file keeps no other count of the game's for it");
+                    Game(x.Objective, "count");
                 }
                 var maps = Ids(review["maps"]);
                 var reason = Text(review, "reason");
-                if (maps.Count > 0 || reason is not null)
+                var onlySpokenOf = review["maps"] is JsonArray { Count: 0 };
+                if (maps.Count > 0 || reason is not null || onlySpokenOf)
                 {
-                    if (maps.Count > 0 == reason is not null)
+                    if (review["maps"] is not null == reason is not null)
                         throw Bad("give maps or a reason, not both");
+                    if (onlySpokenOf && !(HasMaps(x.Objective) && (Text(x.Objective, "type") == "giveItem" || Text(x.Objective, "kind") == "GlobalVariableValue")))
+                        throw Bad("only a hand-over's or an out-of-sight condition's map can be taken away");
                     if (maps.FirstOrDefault(m => !known.Contains(m)) is { } map)
                         throw Bad($"no story objective is on map {map}; is the id right?");
                     if (reason is not null && !Reasons.Contains(reason))
@@ -124,7 +160,7 @@ internal static class QuestRunStoryReview
                         kept["reason"] = reason;
                     x.Objective["review"] = kept;
                 }
-                else if (review["items"] is null)
+                else if (review["items"] is null && review["count"] is null)
                     throw Bad("nothing to change");
                 changed[Text(x.Quest, "id")!] = x.Quest;
             }
@@ -162,13 +198,14 @@ internal static class QuestRunStoryReview
             : corrections[..at] + $"\"run\":{run.ToString(CultureInfo.InvariantCulture)}," + corrections[(at + head.Length)..];
     }
 
-    /// <summary>The wiki pages the story facts were read from (each chapter's, and the pages and guide templates its
+    /// <summary>The wiki pages the story facts were read from (each chapter's, its guide templates, and the pages its
     /// reviews name) whose current revision is another than the one read, or which are gone. One revision of a page read
     /// earlier than another counts as moved.</summary>
     public static async Task<List<Moved>> MovedAsync(IReadOnlyList<JsonObject> quests, WikiApi wiki, CancellationToken ct = default)
     {
         var read = quests.Where(q => q["wiki"] is JsonObject).Select(q => (Name: Name(quests, q), From: (JsonObject)q["wiki"]!))
             .Concat(Objectives(quests).Where(x => x.Objective["review"] is JsonObject).Select(x => (Name: Name(quests, x.Quest), From: (JsonObject)x.Objective["review"]!)))
+            .Concat(quests.SelectMany(q => (q["guides"] as JsonArray ?? []).OfType<JsonObject>().Select(g => (Name: Name(quests, q), From: g))))
             .GroupBy(x => x.From["page"]!.GetValue<long>()).OrderBy(g => g.Key)
             .Select(g => (Page: g.Key, Rev: g.Min(x => x.From["rev"]!.GetValue<long>()), Names: g.Select(x => x.Name).Distinct().ToList())).ToList();
         var now = await wiki.PageRevisionsAsync(read.Select(r => r.Page).ToList(), ct);
@@ -228,6 +265,13 @@ internal static class QuestRunStoryReview
         if (o["other"] is not JsonObject other)
             o["other"] = other = new JsonObject();
         return other;
+    }
+
+    // The game's value back from under "other", where the wiki's line had taken its place.
+    private static void Game(JsonObject o, string field)
+    {
+        o[field] = o["other"]![field]!.DeepClone();
+        Drop(o, field);
     }
 
     private static void Drop(JsonObject o, string field)

@@ -184,7 +184,9 @@ public sealed class QuestCorrectionsTests
         foreach (var o in quests.SelectMany(q => q["objectives"]!.AsArray()).Select(o => o!.AsObject()).Where(o => o["review"] is not null))
         {
             var reason = o["review"]!["reason"]?.GetValue<string>();
-            Assert.Equal(reason is null, o["maps"] is JsonArray { Count: > 0 });
+            // A hand-over's or an out-of-sight condition's review only takes away a map its line spoke of.
+            if (o["type"]!.GetValue<string>() != "giveItem" && o["kind"]?.GetValue<string>() != "GlobalVariableValue")
+                Assert.Equal(reason is null, o["maps"] is JsonArray { Count: > 0 });
             if (reason is not null)
                 Assert.Contains(reason, Shturmap.Cli.QuestRun.QuestRunStoryReview.Reasons);
         }
