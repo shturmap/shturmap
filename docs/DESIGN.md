@@ -5062,7 +5062,10 @@ spawns below).
   that part as the view zooms in, where these stay one spot. The name stands after the tab; the floor arrow moves
   above it; the tab is the marker for the pointer, and pointing at any of its objectives (a row in the
   pane) points at the spot. A ticked objective leaves the count: with one left open the marker is a plain disc,
-  with none a done one. "Maybe here" places don't join: a "?" couldn't say which objective is only maybe there.
+  with none a done one. A "maybe here" place doesn't join a certain one: a "?" couldn't say which objective is only
+  maybe there. "Maybe here" places of several objectives on one spot join each other, the "?" holding for all of them
+  (build ruling, 2026-12-22: a note to find and to read at each of its places had two marks at each); zoomed out,
+  where such places merge, the cluster has its count of places and no tab.
   Also drawn and rejected (the panel, `shturmap-cli join-panel`, removed with the choice): each objective on its own
   disc set apart on leaders to the one spot (as before); a pile of discs; the glyphs side by side in one wider shape;
   the pile with the things' names in the label.

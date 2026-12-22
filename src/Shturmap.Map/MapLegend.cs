@@ -90,7 +90,7 @@ public static class MapLegend
         // Marker ids are "objective:<id>:<n>": two places of one objective can merge into a cluster.
         If(places.GroupBy(m => m.Id[..Math.Max(0, m.Id.LastIndexOf(':'))]).Any(g => g.Count() > 1), LegendSymbol.Cluster);
         // Two objectives of one quest on one spot (MapRenderer.OneSpot).
-        If(places.Where(m => m.Kind == MarkerKind.Objective).GroupBy(m => m.Group).Any(g => g.Any(a => g.Any(b => b.Id != a.Id
+        If(places.Where(m => m.Kind is MarkerKind.Objective or MarkerKind.PossibleLocation).GroupBy(m => (m.Group, m.Kind)).Any(g => g.Any(a => g.Any(b => b.Id != a.Id
             && MapRenderer.ObjectiveOf(a) != MapRenderer.ObjectiveOf(b) && MapRenderer.OneSpot(a.Position, b.Position)))), LegendSymbol.Joined);
         // Any two symbols that are set apart can crowd one spot at some zoom (MapRenderer.Repel).
         If(scene.Markers.Count(m => MapRenderer.Repels(m.Kind)) > 1, LegendSymbol.Leader);
