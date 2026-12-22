@@ -119,6 +119,18 @@ public sealed class QuestRunWikiLeftOutTests
     }
 
     [Fact]
+    public void A_picture_its_section_gives_no_map_takes_its_names_or_the_one_before_its()
+    {
+        var quest = TraderQuest("== Guide ==\nTwo ways lead out.\n<gallery>\nFile:Overview.png|\nFile:QuarryWayOut2.png|\nFile:The ladder.png|\nFile:DuneWay.png|\n</gallery>\n=== Location ===\n<gallery>\nFile:Hut.png|\n</gallery>\n=== The cellar ===\n<gallery>\nFile:Cellar.png|\n</gallery>");
+        quest.Objectives[0]["maps"] = new JsonArray(Harbour, Quarry);
+        var where = QuestRunPictures.Where(quest, Maps);
+        Assert.Equal([(null, null), (Quarry, null), (Quarry, null), (Quarry, null), (null, null), (null, "The cellar")], where.Values);
+        // A map no objective of the quest is on is only a word in the file's name.
+        quest.Objectives[0]["maps"] = new JsonArray(Harbour);
+        Assert.Null(QuestRunPictures.Where(quest, Maps)["File:QuarryWayOut2.png"].Map);
+    }
+
+    [Fact]
     public void Everything_without_a_use_or_a_reason_is_open()
     {
         var units = Check(Data());

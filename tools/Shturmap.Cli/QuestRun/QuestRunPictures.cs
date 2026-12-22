@@ -196,20 +196,30 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         }).ToList();
 
     /// <summary>
-    /// Where each of a quest's pictures was taken, by file: the map's id (<see cref="WikiSections.Pictures"/>, else the only
-    /// map of its objective, which the caller knows) and the place: the heading over it where that names one, neither a map
-    /// nor the objective itself ("RB-BK", "Second spawn"). A file shown for places on several maps has none.
+    /// Where each of a quest's pictures was taken, by file: the map's id (<see cref="WikiSections.Pictures"/>, else the one of
+    /// its quest's maps its file name names, else the one of the picture before it in the section; the app knows an
+    /// objective's only map) and the place: the heading over it where that names one, neither a map nor the objective itself
+    /// ("RB-BK", "Second spawn"). A file shown for places on several maps has none.
     /// </summary>
     internal static Dictionary<string, (string? Map, string? Place)> Where(WikiQuest quest, WikiMapNames maps)
     {
         var lines = quest.Steps.Concat(quest.Objectives.Select(o => o["text"]?.GetValue<string>() ?? "")).ToList();
+        var mine = quest.Objectives.SelectMany(o => (o["maps"] as JsonArray ?? []).Select(m => m!.GetValue<string>())).ToHashSet(StringComparer.Ordinal);
         return (quest.Scope ?? WikiSections.Parse(quest.Content).Where(s => s.LeftOut is null).ToList())
-            .SelectMany(s => WikiSections.Pictures(s, maps).Select(p => (p.File, Map: p.Map is { } m ? maps.IdOf(m) : null, Place: PlaceOf(s))))
+            .SelectMany(s =>
+            {
+                string? before = null;
+                return WikiSections.Pictures(s, maps).Select(p => (p.File, Map: before = p.Map is { } m ? maps.IdOf(m) : InName(p.File) ?? before, Place: PlaceOf(s))).ToList();
+            })
             .GroupBy(p => "File:" + p.File, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => (g.Select(p => p.Map).Distinct().Count() == 1 ? g.First().Map : null,
                 g.Select(p => p.Place).Distinct().Count() == 1 ? g.First().Place : null), StringComparer.Ordinal);
 
-        string? PlaceOf(WikiSection s) => s.Level < 3 || s.Heading.Length > 40 || maps.In(s.Heading).Count > 0
+        // "ShorelineTransitToIcebreaker.png", "Batya_Woods_1.png": words, where the name runs them together.
+        string? InName(string file) => maps.In(Regex.Replace(file, @"(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Za-z])(?=\d)|_", " ")).Select(maps.IdOf).Where(mine.Contains).ToList() is [var only]
+            ? only : null;
+
+        string? PlaceOf(WikiSection s) => s.Level < 3 || Regex.IsMatch(s.Heading, "^locations?$", RegexOptions.IgnoreCase) || s.Heading.Length > 40 || maps.In(s.Heading).Count > 0
             || s.Heading.Split('/').Any(part => lines.Any(l => QuestRunStoryBriefs.Covers(part, l))) ? null : s.Heading;
     }
 

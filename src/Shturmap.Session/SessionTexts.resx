@@ -1404,6 +1404,10 @@
     <value>{objective} · {map}</value>
     <comment>Quest view, as QuestViewPictureContext for a picture whose place has no name. {objective}: the objective's text. {map}: the map's name.</comment>
   </data>
+  <data name="QuestViewPicturesAt" xml:space="preserve">
+    <value>{map} · {place}</value>
+    <comment>Quest view, over the small pictures of one of an objective's places where it can be done at several, and under such a picture shown large: where it was taken. {map}: the map's name. {place}: the place there, from the wiki's page, 'RB-BK', 'Second spawn'.</comment>
+  </data>
   <data name="SourcesDifferMark" xml:space="preserve">
     <value>Sources differ · The wiki says {value}</value>
     <comment>Quest view, the details: the mark under a fact the wiki and tarkov.dev give different values for (shown in capitals). {value}: the wiki's value, "8", a map's or quest's name.</comment>

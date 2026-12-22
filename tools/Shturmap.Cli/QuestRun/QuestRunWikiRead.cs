@@ -14,8 +14,9 @@ namespace Shturmap.Cli.QuestRun;
 /// changed section is read again), and says one of these:
 /// <c>quests</c>, the story parts the section tells of; <c>reason</c> with <c>unit</c> (<c>text</c>, a picture's
 /// "File:…", an items table's "item:…" a needed "key:…" or a named "map:…"), why that is not in the data (<see cref="WikiLeftOut"/>); <c>objective</c> with a <c>reason</c> of
-/// <see cref="ObjectiveReasons"/>, why an objective has no brief, picture or place, or with the <c>keys</c> it needs, the
-/// section then the page's whole guide.
+/// <see cref="ObjectiveReasons"/>, why an objective has no brief, picture or place, or with the <c>keys</c> it needs, or
+/// with <c>spotsOf</c>, the objectives at the same place, whose known spots are its own too (<see cref="QuestRunSpots"/>); the
+/// section is then the page's whole guide.
 /// </summary>
 internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
 {
@@ -68,6 +69,10 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
     public List<List<string>>? KeysOf(string objective, string guide) => Records.Where(r => r["keys"] is not null && r["objective"]?.GetValue<string>() == objective && r["hash"]!.GetValue<string>() == guide)
         .Select(r => r["keys"]!.AsArray().Select(set => set!.AsArray().Select(k => k!.GetValue<string>()).ToList()).ToList()).FirstOrDefault();
 
+    /// <summary>The objectives a review read are at the same place as this one; of the records given, so of those that hold.</summary>
+    public IReadOnlyList<string> SpotsOf(string objective) => Records.Where(r => r["spotsOf"] is not null && r["objective"]?.GetValue<string>() == objective)
+        .SelectMany(r => r["spotsOf"]!.AsArray().Select(s => s!.GetValue<string>())).ToList();
+
     /// <summary>The fingerprint of all a page's sections that are read.</summary>
     public static string GuideHash(IEnumerable<WikiSection> sections) => QuestRunReader.Hash(string.Concat(sections
         .Where(s => s.LeftOut is null && !WikiSections.IsObjectives(s.Root)).Select(s => s.Hash)))[..12];
@@ -93,7 +98,8 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
     /// Applies a file of reviews, one JSON object a line, to a corrections file and gives it the next run number. A line has
     /// <c>page</c>; <c>section</c> with <c>quests</c>, or with <c>reason</c> and, for a picture, <c>file</c> (several:
     /// <c>files</c>), for a row of an items table <c>item</c>, for a key its words require <c>key</c>, or for a map it names <c>map</c>; or <c>objective</c>
-    /// with <c>reason</c>, or a trader quest's with the <c>keys</c> it needs (sets, one key of each). The revision and the fingerprint come from the page as the run
+    /// with <c>reason</c>, with the <c>keys</c> it needs (sets, one key of each), or with <c>spotsOf</c>, the objectives at the
+    /// same place. The revision and the fingerprint come from the page as the run
     /// read it. The same target again replaces its record; a line with <c>"reason": null</c> takes it away. Any bad line
     /// refuses the whole file.
     /// </summary>
@@ -112,7 +118,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
             try
             {
                 var review = JsonNode.Parse(line) as JsonObject ?? throw Bad("not an object");
-                if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("page" or "section" or "quests" or "reason" or "file" or "files" or "item" or "key" or "map" or "keys" or "objective")) is { } odd)
+                if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("page" or "section" or "quests" or "reason" or "file" or "files" or "item" or "key" or "map" or "keys" or "spotsOf" or "objective")) is { } odd)
                     throw Bad($"unknown field {odd}");
                 if (review["page"]?.GetValue<long>() is not { } id || !pages.TryGetValue(id, out var page))
                     throw Bad("no such page in the newest run");
@@ -130,6 +136,12 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
                         if (reason is not null || keys.Any(set => set is not JsonArray { Count: > 0 } any || any.Any(k => !Regex.IsMatch(k!.GetValue<string>(), "^[0-9a-f]{24}$"))))
                             throw Bad("keys are lists of item ids, without a reason");
                         record["keys"] = keys.DeepClone();
+                    }
+                    if (review["spotsOf"] is JsonArray same)
+                    {
+                        if (reason is not null || record["keys"] is not null || same.Count == 0 || same.Any(s => !Regex.IsMatch(s!.GetValue<string>(), "^[0-9a-f]{24}$") || s!.GetValue<string>() == objective))
+                            throw Bad("spotsOf are ids of other objectives, without a reason");
+                        record["spotsOf"] = same.DeepClone();
                     }
                     made.Add(record);
                 }
@@ -171,7 +183,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
                 {
                     if (reason is not null)
                         record["reason"] = reason;
-                    if (reason is null && record["quests"] is null && record["keys"] is null)
+                    if (reason is null && record["quests"] is null && record["keys"] is null && record["spotsOf"] is null)
                         records.Remove(Key(record));
                     else
                         records[Key(record)] = record;
@@ -191,7 +203,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
     }
 
     private static string Key(JsonObject r) => string.Join('|', r["page"]!.ToJsonString(), r["section"]!.GetValue<string>(),
-        r["quests"] is not null ? "quests" : r["objective"]?.GetValue<string>() is { } o ? o + (r["keys"] is null ? "" : ":keys") : r["unit"]!.GetValue<string>());
+        r["quests"] is not null ? "quests" : r["objective"]?.GetValue<string>() is { } o ? o + (r["keys"] is not null ? ":keys" : r["spotsOf"] is not null ? ":spots" : "") : r["unit"]!.GetValue<string>());
 
     /// <summary>The records in the order the file keeps them.</summary>
     public static IEnumerable<JsonObject> Sorted(IEnumerable<JsonObject> records) => records.OrderBy(r => r["page"]!.GetValue<long>()).ThenBy(Key, StringComparer.Ordinal);

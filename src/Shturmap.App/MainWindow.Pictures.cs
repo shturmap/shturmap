@@ -98,8 +98,9 @@ public sealed partial class MainWindow
         var sets = _session.QuestPictureSets(data, quest);
         var shelf = _session.QuestPictureShelfOf(sets, inRaid: open.Place == PicturesPlace.Raid);
         var frames = QuestPictureShelf.Board(shelf, order);
-        // The line under a caption: its objective's maps, as the objective's row says them.
-        string Maps(PictureFrame frame) => objectives.GetValueOrDefault(frame.Picture.Objective)?.Where ?? "";
+        // The line under a caption: where it was taken, else its objective's maps as the objective's row says them (§20).
+        string Maps(PictureFrame frame) => QuestWikiPlaces.Where(data, sets.FirstOrDefault(set => set.Pictures.Contains(frame.Picture)),
+            objectives.GetValueOrDefault(frame.Picture.Objective)?.Where ?? "");
         // Opened, they start in all pictures, one large's start the thumbnail clicked.
         var k = start is null ? (int?)null : frames.Frames.FirstOrDefault(f => f.Picture.File == start.File)?.Number ?? 1;
         var board = PicturesBoard(open.Place);
