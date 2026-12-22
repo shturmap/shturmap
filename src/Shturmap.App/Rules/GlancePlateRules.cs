@@ -25,6 +25,10 @@ public static class GlancePlateRules
     /// replaces it at once and the clock starts again.</summary>
     public static readonly TimeSpan Stands = TimeSpan.FromSeconds(6);
 
+    /// <summary>How long the plate says READING YOUR SCREENSHOT at the most (owner, 2026-12-22), should a reading never end;
+    /// one takes 1.5 to 4 s. The glance shows all the same if it comes later.</summary>
+    public static readonly TimeSpan ReadingAtMost = TimeSpan.FromSeconds(15);
+
     /// <summary>How long it fades out, as the panel drew it (0.4 s); at once with the animation effects off.</summary>
     public static readonly TimeSpan FadesOut = TimeSpan.FromSeconds(0.4);
 

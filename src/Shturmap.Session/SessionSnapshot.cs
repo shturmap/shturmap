@@ -460,6 +460,11 @@ public sealed record SessionSnapshot
     /// </summary>
     public Shturmap.Core.Desk.RaidGlance? Glance { get; init; }
 
+    /// <summary>A raid screenshot of an inventory screen is being read for the glance (owner, 2026-12-22), from the moment it
+    /// is told as one until its glance is there or its reading ended without one; null otherwise, and never for a picture of
+    /// the world or of the extract list.</summary>
+    public Shturmap.Core.Desk.GlanceUnderway? GlanceUnderway { get; init; }
+
     /// <summary>
     /// The last code of screenshot taps this raid (two taps or three; owner, 2026-11-04, decision page: D2 A, "Screenshot
     /// taps"; docs/DESIGN.md §4, "Screen anatomy", *Screenshot taps*), for the map's view and its plate: a new one each

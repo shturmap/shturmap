@@ -348,7 +348,7 @@ day, for the in-raid glance: "Which pictures", below):
   built the same day, the reader round, and its plate; until then a raid screenshot kept its one corner; the coordinator's scoping of
   the same day had left the glance a later step with a boundary for the owner to decide): every in-raid screenshot that
   shows an inventory screen (the player's own loadout, or a looted container or body) is read as it arrives, as the
-  extract list is and after its corner, for its grids, as the desk reads them (below; the nested windows open there too
+  extract list is and beside its corner (after it until 2026-12-22), for its grids, as the desk reads them (below; the nested windows open there too
   when looting, owner, 2026-10-19: "This will also happen in-game btw"); nothing of it is kept, and the menu
   screenshots' tick, its words widened by "and in a raid" (with the plate, 2026-10-19: "Read your stash, gear and tasks
   from menu screenshots, and loot in a raid"; its note, help, the README and PRIVACY.md say it), says yes or no (§4,
@@ -381,7 +381,13 @@ day, for the in-raid glance: "Which pictures", below):
   picture, 30 ms one of the world. The owner's two of a weapon box
   (2026-10-26, beside them a truth of their items and regions): told the raid's inventory, their regions 10 of 10, their
   54 items 48 named right and 6 "one of N" (the dogtag, the PS rounds), none wrong, the box's 12 of 12; the 22 and the
-  menu sets read as before. A raid screenshot the glance doesn't take says so in the app log, one INFO line with why
+  menu sets read as before. *Known at once* (owner, 2026-12-22, for the word that it is being read, §4, *While it is
+  read*; how, build rulings of the same day): the strip of tabs that tells a picture of the world tells the inventory too,
+  by its GEAR tab lit (a ground of 150 of 255 or more beside its word, the other tabs' darker, no CUSTOMIZATION, which only
+  the menus' row has), on all 11 of the raid's 11 inventory pictures on this PC and on none of the other 13; HEALTH, MAP
+  or another tab lit isn't it. Where the strip isn't sure the layout pass tells it, over half a second later. Nothing more
+  of the picture is read for it. A picture the game is still writing is looked at again every 0.1 s (0.4 s until then),
+  about 3 s in all as before. A raid screenshot the glance doesn't take says so in the app log, one INFO line with why
   (not an inventory screen; told as the menus' GEAR tab, stash or trading screen; read nothing; the raid changed
   meanwhile; the setting off; no raid running, which since 2026-11-01 is said only while a raid loads, of a screenshot
   taken just before a raid's end line, or with no game logs, the menus' own going to the menus' reading, above; the
@@ -3940,8 +3946,8 @@ through the same timer and player, at its real volume.
   screenshot taken in a raid that shows an inventory screen, the player's
   own loadout or a looted container or body, is read as it arrives, as the extract list is, and a plate over the map
   says what its items are worth, at a glance: the answer from a loot screenshot the owner described with the desk (§1).
-  - **When:** as the screenshot arrives, the extract list's reading first (§2), then its grids, read as the desk's are
-    (§2, "For the stash desk"). The menu screenshots' tick gains the words "and in a raid" (worded with the plate: "Read
+  - **When:** as the screenshot arrives, beside the extract list's reading (§2; after it until 2026-12-22), its grids, read
+    as the desk's are (§2, "For the stash desk"). The menu screenshots' tick gains the words "and in a raid" (worded with the plate: "Read
     your stash, gear and tasks from menu screenshots, and loot in a raid"); unticked, no inventory in a raid is read.
   - **What:** a plate over the map in the cue pattern (principle 11): FROM YOUR SCREENSHOT, the total, the top five by
     value per slot with their keep marks, and "n unsure" (the "?" cells), for about 6 seconds. No click; the map stays
@@ -4018,8 +4024,24 @@ through the same timer and player, at its real volume.
       The raid's end takes it, and a reading waiting with it. A snapshot run keeps it up for its picture; a reading there
       waits for a cue as a live one does, and a run with `--glance` lets its cues go in their time, so its still shows the
       plate after them, never the two together (UI QA pass of 2026-10-19, F6).
+    - *While it is read* (owner, 2026-12-22: feedback as soon as Shturmap knows that it is reading an inventory screen,
+      since 1.5 to 2 s passed with the map moved and nothing said; small; the rest of this point build rulings, 2026-12-22):
+      the plate stands at once in the glance's own place, the same band, with one line in its eyebrow's type, in ink,
+      READING YOUR SCREENSHOT (the desk's words); the glance has FROM YOUR SCREENSHOT there. One text whatever the screen
+      shows: whether there is a LOOT pane is known half a second later, and the words never change. It takes the place of a
+      plate still up from the screenshot before, whose loot is another container's. The reading replaces it in the same
+      frame, and its 6 s start then. A reading that ends with nothing to show, or fails, takes it at once with no word of
+      its own (the app log has the line it had); so do the raid's end, the tick taken off, any cue, and 15 s, should a
+      reading never end. A second inventory screenshot meanwhile takes the word over; a reading that is done shows, as ever,
+      and an older screenshot's never replaces a newer's. It waits for a cue as the glance does. Never for a picture of the
+      world or of the extract list. Still: no entrance, no sweep, no fade. A screen reader hears "Reading your screenshot…"
+      once. In the session, `SessionSnapshot.GlanceUnderway`. Measured from the file being seen (five inventory screenshots of 2560×1440 through a developer build's fake raid, Release, 1600×900: the word after 141 to
+      259 ms, 3 to 8 ms of it the window's, the glance after 0.84 to 2.08 s; with the extract list's reading before it, not
+      beside it, 271 to 382 ms, Debug); the app log
+      says both times of every reading.
     - *Nothing kept*: it draws from the snapshot's `Glance` alone; no file, no page in hand, gone with the raid.
-    - *Developer aids*: the developer script's `glance [<n>]` and `tools\fake-raid.ps1 -Glance <n>` (the app's
+    - *Developer aids*: the developer script's `glance [<n>]` (and `glance reading`, a screenshot being read, held, and `glance nothing`, its
+      reading over with nothing to show; 2026-12-22) and `tools\fake-raid.ps1 -Glance <n>` (the app's
       `--glance <n>`, with a fake game) put up the made-up readings (`Rules.GlanceExample`: 1, a drawer with three items;
       2, a body with its slots, an UNSEARCHED rig, pockets being searched and a searched backpack); the replay
       `tools\qa\glance.devscript` with its stills and their checks in `glance.md` (drawer, body, gone, a reading waiting

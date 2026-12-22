@@ -17,12 +17,28 @@ wait 3
 pos -220.21 1.07 -141.94 90
 wait 6.5
 
+# An inventory screenshot being read (owner, 2026-12-22): the plate's one line, held until the reading; then a reading with
+# nothing to show, and the line gone at once.
+glance reading
+wait 1
+snapshot %TEMP%\shturmap-qa\glance\glance-reading
+glance nothing
+wait 0.3
+snapshot %TEMP%\shturmap-qa\glance\glance-nothing
+glance reading
+wait 0.3
+
 # A drawer looted: its grid of three items under DRAWER, the totals over it.
 glance 1
 wait 1
 snapshot %TEMP%\shturmap-qa\glance\glance-drawer
 
-# A body, a moment later: it replaces the drawer at once, its clock anew.
+# The next container's screenshot being read: its line in the drawer's place.
+glance reading
+wait 0.5
+snapshot %TEMP%\shturmap-qa\glance\glance-reading-again
+
+# A body, a moment later: it replaces the line at once, its clock anew.
 glance 2
 wait 1
 snapshot %TEMP%\shturmap-qa\glance\glance-body
@@ -34,6 +50,9 @@ snapshot %TEMP%\shturmap-qa\glance\glance-gone
 # The extract list read, and a reading right after it: the roll call plays, the plate waits for it to go, then stands.
 exits Crossroads "Trailer Park" "ZB-1013?" "Railroad Passage (Flare)"
 wait 0.3
+glance reading
+wait 0.5
+snapshot %TEMP%\shturmap-qa\glance\glance-reading-waits
 glance 1
 wait 1
 snapshot %TEMP%\shturmap-qa\glance\glance-waits

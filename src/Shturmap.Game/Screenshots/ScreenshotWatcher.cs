@@ -4,7 +4,11 @@ using Shturmap.Core.Screenshots;
 namespace Shturmap.Game.Screenshots;
 
 /// <param name="CreatedAt">Local time the file appeared, to the second (the name only has minutes).</param>
-public sealed record ScreenshotSeen(string Path, ScreenshotInfo Info, DateTime CreatedAt);
+public sealed record ScreenshotSeen(string Path, ScreenshotInfo Info, DateTime CreatedAt)
+{
+    /// <summary>When Shturmap saw the file (<see cref="System.Diagnostics.Stopwatch.GetTimestamp"/>), for the app log's times.</summary>
+    public long Seen { get; init; } = System.Diagnostics.Stopwatch.GetTimestamp();
+}
 
 /// <summary>
 /// Reports new screenshots the game writes. Only the file name is needed for a position, so a fix is reported

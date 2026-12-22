@@ -96,7 +96,7 @@ public class HideoutScreenshotTests
                 asked.Menus();
                 return Task.FromResult(desk());
             },
-            RaidInventoryReader = (_, _, _, _) =>
+            RaidInventoryReader = (_, _, _, _, _) =>
             {
                 asked.Glance();
                 return Task.FromResult<DeskReading?>(new DeskReading(DeskScreen.None, null, 5));

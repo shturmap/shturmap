@@ -16,6 +16,10 @@ public abstract record DeskStep;
 /// frame as a cell of no item (<see cref="DeskReader"/>'s outline, read from the lines alone, before any label).</summary>
 public sealed record DeskOutlined(DeskScreen Screen, DeskPage Outline) : DeskStep;
 
+/// <summary>The layout pass is done and the picture is the raid's inventory screen, for the in-raid glance (owner,
+/// 2026-12-22): handed over only where a raid's screenshot is read, before any label.</summary>
+public sealed record DeskRaidTold : DeskStep;
+
 /// <summary>A region read, as the page will hold it (the reading's own, before the page in hand merges it).</summary>
 public sealed record DeskRegionRead(DeskRegion Region) : DeskStep;
 

@@ -42,6 +42,12 @@ public sealed partial class GameSession
     /// </summary>
     public Func<string, CancellationToken, Task<ExitListReading?>>? ExitReader { get; init; }
 
+    // A raid screenshot the game is still writing when its file is seen is looked at again every 0.1 s, for as long as the
+    // readers' own 8 tries 0.4 s apart take: those put up to 0.4 s between the picture and the word that it is being read
+    // (2026-12-22).
+    private const int RaidPictureTries = 29;
+    private static readonly TimeSpan RaidPictureWait = TimeSpan.FromSeconds(0.1);
+
     private Func<string, CancellationToken, Task<ExitListReading?>>? _exitReader;
     private bool _exitReaderLooked;
 
@@ -93,7 +99,7 @@ public sealed partial class GameSession
         if (ExitListReader.Create(_settings.Language) is { } reader)
         {
             _exitReaderLanguage = reader.LanguageTag;
-            _exitReader = (path, ct) => reader.ReadAsync(path, ct: ct);
+            _exitReader = (path, ct) => reader.ReadAsync(path, RaidPictureTries, RaidPictureWait, ct);
             AppLog.Info($"Extract list: read with Windows' text recognition for {reader.LanguageTag}");
         }
         else

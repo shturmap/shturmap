@@ -64,7 +64,7 @@ public class GlanceSessionTests
         {
             GivenData = Data,
             GivenSources = Sources,
-            RaidInventoryReader = (path, _, _, _) =>
+            RaidInventoryReader = (path, _, _, _, _) =>
             {
                 lock (asked)
                     asked.Add(path);
@@ -172,5 +172,165 @@ public class GlanceSessionTests
         lock (asked)
             Assert.Empty(asked);
         Assert.Null(rig.Snapshot.Glance);
+    }
+
+    // ---- while it is read (owner, 2026-12-22): told as an inventory screen, the reading is published at once ----
+
+    // One screenshot's reading, as the test steers it: whether and when the picture is told as an inventory screen, and
+    // what the reading comes to.
+    private sealed class Read
+    {
+        public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public required Func<Task> Told { get; init; }
+        public TaskCompletionSource<DeskReading?> Ends { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+    }
+
+    private sealed class Steered : IAsyncDisposable
+    {
+        private readonly System.Threading.Channels.Channel<Read> _reads = System.Threading.Channels.Channel.CreateUnbounded<Read>();
+        private readonly List<(int? Underway, int? Glance)> _states = [];
+
+        public Steered()
+        {
+            Rig = new SessionRig(configure: (paths, locations) => new GameSession(paths, locations)
+            {
+                GivenData = Data,
+                GivenSources = Sources,
+                RaidInventoryReader = async (_, _, _, told, _) =>
+                {
+                    var read = new Read { Told = told };
+                    _reads.Writer.TryWrite(read);
+                    return await read.Ends.Task;
+                },
+            });
+            Rig.Session.Changed += s =>
+            {
+                lock (_states)
+                {
+                    var state = (s.GlanceUnderway?.Run, s.Glance?.Reading);
+                    if (_states.Count == 0 || _states[^1] != state)
+                        _states.Add(state);
+                }
+            };
+        }
+
+        public SessionRig Rig { get; }
+
+        // What was published of the glance, each state once: the screenshot being read, the reading that is there.
+        public List<(int? Underway, int? Glance)> States
+        {
+            get
+            {
+                lock (_states)
+                    return _states.ToList();
+            }
+        }
+
+        public async Task InRaidAsync()
+        {
+            Rig.RaidUpToItsStart("maps/customs_preset.bundle", "bigmap", DateTime.Now.AddMinutes(-5));
+            await Rig.StartAsync();
+            await Rig.Until(s => s.Raid.Phase == RaidPhase.InRaid && s.Sources is not null, "the raid running");
+        }
+
+        public async Task<Read> ShotAsync(double x)
+        {
+            Rig.Screenshot(x, 1, 34);
+            return await _reads.Reader.ReadAsync(TestContext.Current.CancellationToken).AsTask().WaitAsync(TimeSpan.FromSeconds(20), TestContext.Current.CancellationToken);
+        }
+
+        public ValueTask DisposeAsync() => Rig.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task An_inventory_screenshot_is_said_to_be_read_and_then_its_glance_is_there()
+    {
+        await using var steered = new Steered();
+        await steered.InRaidAsync();
+        var read = await steered.ShotAsync(12);
+        Assert.Null(steered.Rig.Snapshot.GlanceUnderway);
+        await read.Told();
+        Assert.Equal(1, steered.Rig.Snapshot.GlanceUnderway?.Run);
+        Assert.True(steered.Rig.Snapshot.GlanceUnderway!.Seen > 0);
+        read.Ends.SetResult(Body());
+        await steered.Rig.Until(s => s.Glance is not null, "the glance");
+        // The glance and the end of its reading come in one: no moment with neither.
+        Assert.Equal([(null, null), (1, null), (null, 1)], steered.States);
+    }
+
+    [Fact]
+    public async Task A_position_screenshot_is_never_said_to_be_read()
+    {
+        await using var steered = new Steered();
+        await steered.InRaidAsync();
+        var read = await steered.ShotAsync(12);
+        read.Ends.SetResult(new DeskReading(DeskScreen.None, null, 0));
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.Equal([(null, null)], steered.States);
+    }
+
+    [Fact]
+    public async Task A_reading_that_comes_to_nothing_or_fails_ends_without_a_glance_or_a_word()
+    {
+        await using var steered = new Steered();
+        await steered.InRaidAsync();
+        var nothing = await steered.ShotAsync(12);
+        await nothing.Told();
+        nothing.Ends.SetResult(new DeskReading(DeskScreen.None, null, 0));
+        await steered.Rig.Until(s => s.GlanceUnderway is null, "the reading's end");
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+        var notices = steered.Rig.Notices.Count;
+        var fails = await steered.ShotAsync(30);
+        await fails.Told();
+        Assert.Equal(2, steered.Rig.Snapshot.GlanceUnderway?.Run);
+        fails.Ends.SetException(new InvalidOperationException("made up"));
+        await steered.Rig.Until(s => s.GlanceUnderway is null, "the failed reading's end");
+        Assert.Equal([(null, null), (1, null), (null, null), (2, null), (null, null)], steered.States);
+        Assert.True(steered.Rig.Notices.Count <= notices + 1); // a failure says what it said before, nothing of its own
+    }
+
+    [Fact]
+    public async Task A_second_screenshot_meanwhile_takes_the_word_over_and_an_older_reading_never_replaces_a_newer()
+    {
+        await using var steered = new Steered();
+        await steered.InRaidAsync();
+        var first = await steered.ShotAsync(12);
+        await first.Told();
+        await Task.Delay(1000, TestContext.Current.CancellationToken);
+        var second = await steered.ShotAsync(30);
+        await second.Told();
+        Assert.Equal(2, steered.Rig.Snapshot.GlanceUnderway?.Run);
+        second.Ends.SetResult(Body());
+        await steered.Rig.Until(s => s.Glance is not null, "the second's glance");
+        Assert.Null(steered.Rig.Snapshot.GlanceUnderway);
+        var glance = steered.Rig.Snapshot.Glance;
+        first.Ends.SetResult(Body());
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.Same(glance, steered.Rig.Snapshot.Glance);
+        Assert.Equal([(null, null), (1, null), (2, null), (null, 1)], steered.States);
+    }
+
+    [Fact]
+    public async Task The_raids_end_and_the_tick_taken_off_end_the_word_at_once()
+    {
+        await using var steered = new Steered();
+        await steered.InRaidAsync();
+        var read = await steered.ShotAsync(12);
+        await read.Told();
+        await steered.Rig.Session.SetReadStashAsync(false);
+        Assert.Null(steered.Rig.Snapshot.GlanceUnderway);
+        // The tick off, a picture told late says nothing either.
+        await read.Told();
+        Assert.Null(steered.Rig.Snapshot.GlanceUnderway);
+        await steered.Rig.Session.SetReadStashAsync(true);
+        await read.Told();
+        Assert.NotNull(steered.Rig.Snapshot.GlanceUnderway);
+        steered.Rig.Log("PrepareSelectedProfileLocally ProfileId:000000000000000000000003 AccountId:0");
+        var over = await steered.Rig.Until(s => s.Raid.Phase == RaidPhase.Menu, "the raid's end");
+        Assert.Null(over.GlanceUnderway);
+        read.Ends.SetResult(Body());
+        await Task.Delay(300, TestContext.Current.CancellationToken);
+        Assert.Null(steered.Rig.Snapshot.GlanceUnderway);
+        Assert.Null(steered.Rig.Snapshot.Glance);
     }
 }

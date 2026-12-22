@@ -87,33 +87,72 @@ public sealed partial class DeskReader
     /// None, no page) for any other picture: the world, a map. Nothing of it is kept: the caller publishes it for the glance
     /// and lets it go.
     /// </summary>
-    public async Task<DeskReading> ReadRaidAsync(SKBitmap picture, DeskCatalogue catalogue, DateTimeOffset at, CancellationToken ct = default)
+    /// <param name="told">Called once, and waited for, as soon as the picture is known for an inventory screen (owner,
+    /// 2026-12-22): by its GEAR tab lit in the strip of tabs, or, where that isn't sure, by the layout pass; never for a
+    /// picture of the world or of another tab.</param>
+    public async Task<DeskReading> ReadRaidAsync(SKBitmap picture, DeskCatalogue catalogue, DateTimeOffset at, CancellationToken ct = default, Func<Task>? told = null)
     {
-        if (!await ShowsTabsAsync(picture, ct))
+        var (shown, gear) = await TabsAsync(picture, ct);
+        if (!shown)
             return new DeskReading(DeskScreen.None, null, 0);
-        var look = await LookAsync(picture, catalogue, at, ct, raid: true);
+        if (told is not null && gear)
+        {
+            await told();
+            told = null;
+        }
+        var look = await LookAsync(picture, catalogue, at, ct, raid: true, told is null ? null : step => step is DeskRaidTold ? told() : Task.CompletedTask);
         return new DeskReading(look.Layout.Screen, look.Page, look.TotalMs);
     }
 
     /// <summary>Whether the picture shows the character screen's tabs at its top (OVERALL, GEAR, HEALTH, SKILLS): a raid's
     /// screenshots are mostly the world, read here in a strip of the picture's top (about 30 ms) before the whole picture
     /// is (about a second).</summary>
-    internal async Task<bool> ShowsTabsAsync(SKBitmap picture, CancellationToken ct)
+    internal async Task<bool> ShowsTabsAsync(SKBitmap picture, CancellationToken ct) => (await TabsAsync(picture, ct)).Shown;
+
+    /// <summary>The character screen's tabs in the picture's top strip: whether they show, and whether GEAR is the lit one
+    /// in a raid's row of tabs (the menus' has CUSTOMIZATION too): the inventory screen, known before the layout pass, which
+    /// takes over half a second more. False where the strip doesn't say so surely; the layout pass tells it then.</summary>
+    internal async Task<(bool Shown, bool RaidGear)> TabsAsync(SKBitmap picture, CancellationToken ct)
     {
         var strip = SKRectI.Create(0, 0, (int)(picture.Width * 0.75), Math.Max(1, (int)(picture.Height * 0.04)));
         using var part = new SKBitmap(strip.Width, strip.Height, picture.ColorType, picture.AlphaType);
         if (!picture.ExtractSubset(part, strip))
-            return false;
+            return (false, false);
         using var copy = part.Copy();
         var words = await DeskWords.ReadAsync(_labels.Pool, copy, ct);
         var tabs = new[] { "OVERALL", "GEAR", "HEALTH", "SKILLS" }.Select(Core.Screenshots.ExitList.Fold).ToHashSet(StringComparer.Ordinal);
-        return words.Count(x => tabs.Contains(Core.Screenshots.ExitList.Fold(x.Text))) >= 2;
+        var read = words.Where(x => tabs.Contains(Core.Screenshots.ExitList.Fold(x.Text))).ToList();
+        if (read.Count < 2)
+            return (false, false);
+        bool Is(DeskWord word, string tab) => Core.Screenshots.ExitList.Fold(word.Text) == Core.Screenshots.ExitList.Fold(tab);
+        var gear = read.Where(x => Is(x, "GEAR") && LightBeside(copy, x) >= LitTab).ToList();
+        return (true, gear.Count == 1 && read.Where(x => !Is(x, "GEAR")).All(x => LightBeside(copy, x) < LitTab) && !words.Any(x => Is(x, "CUSTOMIZATION")));
+    }
+
+    // The lit tab's ground is near white (about 200 of 255 and more), the others' near black or a dark blue (under 90).
+    private const double LitTab = 150;
+
+    // How light a tab is beside its word: the mean of the ground right of it, as high as the word and as wide as it is high.
+    private static double LightBeside(SKBitmap strip, DeskWord word)
+    {
+        var at = SKRectI.Intersect(SKRectI.Create(word.Right + word.H / 2, word.Y, Math.Max(1, word.H), Math.Max(1, word.H)), SKRectI.Create(0, 0, strip.Width, strip.Height));
+        long sum = 0;
+        for (var y = at.Top; y < at.Bottom; y++)
+        {
+            for (var x = at.Left; x < at.Right; x++)
+            {
+                var c = strip.GetPixel(x, y);
+                sum += c.Red + c.Green + c.Blue;
+            }
+        }
+        return at.Width > 0 && at.Height > 0 ? sum / (3.0 * at.Width * at.Height) : 0;
     }
 
     /// <param name="raid">True: the raid's inventory screen only (the in-raid glance); false: the menus' screens only (the
     /// desk); null: whichever the picture shows (the CLI).</param>
     /// <param name="step">What the reading hands over as it goes (owner, 2026-11-04, D1 C + D; <see cref="DeskStep"/>): the
-    /// outline once the layout pass is done, then each region as it is read; only for the menus' GEAR tab and stash.</param>
+    /// outline once the layout pass is done, then each region as it is read; only for the menus' GEAR tab and stash. Of the
+    /// raid's inventory only that it is one (<see cref="DeskRaidTold"/>).</param>
     internal async Task<DeskLook> LookAsync(SKBitmap bitmap, DeskCatalogue catalogue, DateTimeOffset at, CancellationToken ct, bool? raid = null,
         Func<DeskStep, Task>? step = null)
     {
@@ -142,6 +181,8 @@ public sealed partial class DeskReader
             return new DeskLook(w, h, pitch, raid is false && layout.Screen == DeskScreen.Raid ? layout with { Screen = DeskScreen.None } : layout, [], null, 0,
                 layoutMs, sw.ElapsedMilliseconds);
 
+        if (step is not null && layout.Screen == DeskScreen.Raid)
+            await step(new DeskRaidTold());
         var highPassed = await highPassing;
         var looks = new List<DeskCellLook>();
         var regions = new List<DeskRegion>();

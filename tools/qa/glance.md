@@ -33,7 +33,8 @@ $app = Start-Process -FilePath $exe -PassThru -ArgumentList "--dev-view --no-fol
 $app.WaitForExit()
 ```
 
-- The stills go to `%TEMP%\shturmap-qa\glance\glance-drawer`, `glance-body`, `glance-gone`, `glance-waits`,
+- The stills go to `%TEMP%\shturmap-qa\glance\glance-reading`, `glance-nothing`, `glance-reading-again`,
+  `glance-reading-waits`, `glance-drawer`, `glance-body`, `glance-gone`, `glance-waits`,
   `glance-after-cue` and `glance-raid-over`; then `--culture de-DE`, `--window 900x560` and `--window 1600x900` for the
   other runs (docs/QA.md, "Replay scripts").
 - `--no-follow`: Follow my position off (on by default since 2026-10-28), so the raid's position doesn't move the
@@ -55,6 +56,11 @@ $app.WaitForExit()
 
 ## What each still must show
 
+- **glance-reading** (owner, 2026-12-22): where the glance's plate stands, the same band with one line, READING YOUR
+  SCREENSHOT, in ink in the eyebrow's type; nothing else on it, nothing moving. The floor picker gone.
+- **glance-nothing** (the reading over with nothing to show): no plate, no notice; the floor picker back.
+- **glance-reading-again**: that line alone, the drawer's plate gone: the next screenshot is being read.
+- **glance-reading-waits**: the roll call, and no line over or beside it.
 - **glance-drawer**: at the top of the map's column, centred, 16 DIP under its top (8 under a notice where one
   stands), the plate: the ground at 90 % between two amber hairlines, no frame at its sides; FROM YOUR SCREENSHOT in
   muted capitals; "LOOT" in ink and "734k+ ₽" in amber at the title's 48 px, one line; "ON YOU 4.63 M+ ₽" in ink and

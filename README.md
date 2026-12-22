@@ -91,7 +91,7 @@ Shturmap works only from files the game writes for you and from public community
   stay on your PC. Untick **Read your stash, gear and tasks from menu screenshots, and loot in a raid** in settings and
   no menu screenshot is opened;
 - of a screenshot you take in a raid with your inventory open, alone or beside a container or body you loot, **the
-  item cells of its grids**, read as the desk reads them, after the extract list's corner (a strip at the picture's
+  item cells of its grids**, read as the desk reads them, beside the extract list's corner (a strip at the picture's
   top tells an inventory screen from the world; a picture of the world goes no further): a plate over the map, for
   about six seconds, mirrors the container's or body's layout with what each item is worth. Nothing of it is kept,
   not even an item id, and it goes when the raid ends. The same setting covers it: unticked, no raid screenshot is

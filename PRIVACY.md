@@ -13,7 +13,7 @@ it) against every item tarkov.dev lists, for the stash desk: the item grids' pri
 item ids with where each lay, the counts, those marks and the screenshot's time (the "desk.json" file), no pixels,
 until a newer screenshot changes it; a screenshot taken in a raid is never read for the desk. Of a screenshot you take
 in a raid with your inventory open, alone or beside a container or body you loot, it reads the item grids the same way,
-after the extract list's corner (a strip at the picture's top tells an inventory screen from a picture of the world,
+beside the extract list's corner (a strip at the picture's top tells an inventory screen from a picture of the world,
 which goes no further), for a plate over the map that says for a few seconds what the loot is worth: nothing of that
 reading is kept, not even an item id, and it goes when the raid ends. Of a screenshot of the
 game's Tasks screen, on its OPERATIONAL tab, it reads the table of your daily and weekly tasks in the picture's left
