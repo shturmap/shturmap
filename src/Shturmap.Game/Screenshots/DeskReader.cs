@@ -560,8 +560,9 @@ public sealed partial class DeskReader
                 covered.Add(new DeskRect(i0 + k % grid.Cols, j0 + k / grid.Cols, 1, 1));
         }
         SKRectI Pixels(int i, int j, int w, int h) => SKRectI.Create(grid.X0 + i * pitch, grid.Y0 + j * pitch, w * pitch, h * pitch);
-        // A cell's label band, the line right of it with it.
-        SKRectI Band(int i, int j) => SKRectI.Create(grid.X0 + i * pitch, grid.Y0 + j * pitch, pitch + 2, (int)Math.Round(0.2 * pitch));
+        // A cell's label band, the line right of it with it, from where its letters begin under the line (a tooltip ending on
+        // the line covers none of them).
+        SKRectI Band(int i, int j) => SKRectI.Create(grid.X0 + i * pitch, grid.Y0 + j * pitch + 3, pitch + 2, (int)Math.Round(0.2 * pitch) - 3);
 
         // A special slot holds its item in one cell whatever its footprint (the Surv12, three by one): no footprint there.
         var footprints = kind != DeskSlotKind.Special;

@@ -532,6 +532,9 @@ day, for the in-raid glance: "Which pictures", below):
     taken from these two readings: the found-in-raid mark's circle reads as one. A stack's count is digits
     and their lookalikes alone, never a "1", never a number that begins with a zero (`DeskReader.CountOf`). Near a name and
     not on it, a label is read as its print alone too.
+  - **The item under the pointer** may show its lit ground at two ends only, its art over the rows between: across the same
+    columns or rows, they are one item (build ruling, 2026-12-22). A tooltip may be as narrow as a cell (until then two),
+    and one that ends on a cell's line covers none of its label.
   - Compartments whose tops (or lefts) stand within a quarter of a cell are on one row of their region (until now within
     4 px: a pocket's frame found 5 px above the others' made the pockets three rows high).
   - In a raid the glance reads as before (a region the foot cuts left out, a lattice under a heading no region's grid;

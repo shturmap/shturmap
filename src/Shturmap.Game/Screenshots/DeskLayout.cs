@@ -733,7 +733,9 @@ internal static class DeskLayout
     /// bottom right first. Its right side and its bottom are where its top and left lines end; each corner must turn (the
     /// side going on from it) with black inside. Null when there is none.
     /// </summary>
-    internal static SKRectI? Panel(StashLines lines, StashGray gray, SKRectI search, int pitch)
+    /// <param name="narrow">A tooltip's box, as narrow as a short name's word (one cell; build ruling, 2026-12-22: "Item
+    /// case" over the stash, 1.6 cells wide); a window is two cells wide at least.</param>
+    internal static SKRectI? Panel(StashLines lines, StashGray gray, SKRectI search, int pitch, bool narrow = false)
     {
         for (var y = Math.Min(search.Bottom, gray.H - 6); y >= Math.Max(0, search.Top); y--)
         {
@@ -748,7 +750,7 @@ internal static class DeskLayout
                     right--;
                 while (bottom > y + pitch / 2 && !Corner(gray, x, bottom, 1, -1))
                     bottom--;
-                if (right - x < 2 * pitch || bottom - y < pitch / 2)
+                if (right - x < (narrow ? 1 : 2) * pitch || bottom - y < pitch / 2)
                     continue;
                 // The far sides by their corners (half a cell of each: another window may lie over the rest, picture 15's CR
                 // MK2 (R) window over the Beta 2 window's right side).
@@ -820,7 +822,7 @@ internal static class DeskLayout
             var first = line.OrderBy(x => x.X).First();
             if (found.Any(f => f.Contains(first.MidX, first.MidY)) || Black(gray, first.X - 3, first.MidY) is false)
                 continue;
-            if (Panel(lines, gray, new SKRectI(first.X - (int)(0.6 * pitch), first.Y - (int)(0.4 * pitch), first.X - 2, first.Y - 2), pitch) is { } box &&
+            if (Panel(lines, gray, new SKRectI(first.X - (int)(0.6 * pitch), first.Y - (int)(0.4 * pitch), first.X - 2, first.Y - 2), pitch, narrow: true) is { } box &&
                 !Bar(gray, box, pitch) && Black(gray, box.Left + 4, box.Top + 4) == true && box.Contains(first.MidX, first.MidY))
                 found.Add(box);
         }

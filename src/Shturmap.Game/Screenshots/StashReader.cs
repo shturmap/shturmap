@@ -402,7 +402,27 @@ public sealed class StashReader
                 confirming = true;
             }
         }
+        // Near a name and not there: the letters alone, white on black (build ruling, 2026-12-22: the special slots' bright
+        // labels, "MS2000" read "MS2ØÜi", "Green" read "Greer").
+        for (var half = 1; half >= 0 && fit < enough && fit >= AnotherName; half--)
+        {
+            var reading = await ReadLabelPrintAsync(bitmap, pixels, pitch, Math.Max(1, ZoomFor(pitch) >> half), ct);
+            if (reading.Length > 0 && match(reading) is var (top, what) && top > fit)
+                (label, fit, best) = (reading, top, what);
+        }
         return (label, fit, best);
+    }
+
+    private async Task<string> ReadLabelPrintAsync(SKBitmap bitmap, SKRectI rect, int pitch, int zoom, CancellationToken ct)
+    {
+        var band = SKRectI.Create(rect.Left + 2, rect.Top + LineGap, rect.Width - 4, (int)Math.Round(pitch * 0.2));
+        return Joined(await _pool.RecognizeAsync(() =>
+        {
+            using var block = StashPicture.Block(bitmap, band, band.Width * zoom, band.Height * zoom, StashPicture.Sampling);
+            using var print = StashPicture.Print(block);
+            using var framed = StashPicture.Framed(print, Margin, SKColors.Black);
+            return StashPicture.ToSoftwareBitmap(framed);
+        }, ct));
     }
 
     // The ways a label is read, in order, until one fits a name: the cell's upper part below the line, enlarged,
