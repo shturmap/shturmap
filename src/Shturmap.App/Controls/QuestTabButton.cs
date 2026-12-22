@@ -12,7 +12,7 @@ namespace Shturmap.App.Controls;
 
 /// <summary>
 /// One tab of the quest pane (docs/QUESTVIEW.md §15, *The tabs*): a bar in its mark's colour, hollow amber without a mark,
-/// and the quest's name on up to two lines, under it Not marked or Done. The tab shown stands on <c>Raised</c> with a line
+/// and the quest's name, on up to two lines where the tabs don't all fit beside each other, under it Not marked or Done. The tab shown stands on <c>Raised</c> with a line
 /// of ink at its foot. In a raid the first tab is <c>Next</c> (§8): its glyph and word, under them the quest it leads to now,
 /// whose mark its bar wears. Pointing at it lights the quest's rows and places; it opens no card. The tabs are one Tab stop,
 /// the shown one; Left and Right go between them, Enter or Space shows one (§15, *Keyboard and focus*).
@@ -20,7 +20,7 @@ namespace Shturmap.App.Controls;
 internal sealed partial class QuestTabButton : Button
 {
     // The tab's own ground, under the fill the linked highlight owns.
-    private readonly Border _shown = new() { MinHeight = 42, MaxWidth = 190 };
+    private readonly Border _shown = new() { MinHeight = 42 };
     private readonly Grid _ground = new();
     private readonly Rectangle _bar = new() { Width = 3, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 0, 0, 0) };
     private readonly Rectangle _foot = new() { Height = 3, Fill = Res("InkBrush"), VerticalAlignment = VerticalAlignment.Bottom };
@@ -43,7 +43,6 @@ internal sealed partial class QuestTabButton : Button
             head.Children.Add(_glyph);
             head.Children.Add(_name);
             words.Children.Add(head);
-            _shown.MaxWidth = 150;
             _word.TextWrapping = TextWrapping.NoWrap;
             _word.TextTrimming = TextTrimming.CharacterEllipsis;
             Fit.SetMayTrim(_word, true);
@@ -119,7 +118,7 @@ internal sealed partial class QuestTabButton : Button
             Over(_over);
             return;
         }
-        _name.Text = name;
+        _name.Text = Rules.WordBreaks.NumberWithItsWord(name);
         ToolTipService.SetToolTip(_name, name);
         _word.Text = tab.Word switch { QuestTabWord.Done => ViewTexts.PaneTabDone, QuestTabWord.NotMarked => ViewTexts.PaneTabNotMarked, _ => "" };
         _word.Visibility = tab.Word == QuestTabWord.None ? Visibility.Collapsed : Visibility.Visible;
