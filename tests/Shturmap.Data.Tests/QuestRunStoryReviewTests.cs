@@ -114,6 +114,8 @@ public sealed class QuestRunStoryReviewTests
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1002","reason":"made","page":1,"rev":1,"by":["wiki"]}""", "it has a map")]
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1002","items":"game"}""", "no other items")]
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1002","maps":[],"page":1,"rev":1,"by":["wiki"]}""", "only a hand-over's")]
+    [InlineData("""{"item":"aaaaaaaaaaaaaaaaaaaa0202","name":""}""", "a name, a page")]
+    [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1001","maps":["aaaaaaaaaaaaaaaaaaaa0101"],"keys":["x"],"page":1,"rev":1,"by":["wiki"]}""", "wrong shape")]
     [InlineData("""{"objective":"aaaaaaaaaaaaaaaaaaaa1001","count":"game"}""", "no other count")]
     [InlineData("""{"chapter":"aaaaaaaaaaaaaaaaaaaa0002","guides":[{"page":1,"rev":1}]}""", "no such chapter")]
     [InlineData("""{"chapter":"aaaaaaaaaaaaaaaaaaaa0001","guides":[{"page":1}]}""", "pages and revisions")]
@@ -163,6 +165,36 @@ public sealed class QuestRunStoryReviewTests
         }
     }
 
+    // An item tarkov.dev has no name for, and the key of the room it lies in; both outlive a later run.
+    [Fact]
+    public void An_items_name_and_an_objectives_key_reach_the_app_and_a_later_draft()
+    {
+        const string key = "aaaaaaaaaaaaaaaaaaaa0301";
+        string[] lines =
+        [
+            $$"""{"objective":"{{Find}}","items":"game","maps":["{{Yard}}"],"keys":[["{{key}}"]],"page":7002,"rev":7102,"by":["wiki","game"]}""",
+            $$"""{"item":"{{Nut}}","name":"Made-up Charm","page":7004,"rev":7104}""",
+        ];
+        var json = QuestRunStoryReview.Apply(File(), lines).Json;
+        var result = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), json, GameMode.Pve);
+        Assert.Null(result.Problem);
+        Assert.Equal("Made-up Charm", result.ItemNames[Nut]);
+        Assert.Equal(key, result.Tasks[Part].Objectives![0].RequiredKeys!.Single().Single());
+        // Named again, the item keeps one line.
+        var again = QuestRunStoryReview.Apply(json, [lines[1].Replace("7104", "7105", StringComparison.Ordinal)]).Json;
+        Assert.Equal(7105, Assert.Single(QuestCorrections.Parse(again).ItemNames)["rev"]!.GetValue<long>());
+
+        var quests = Quests(File());
+        Objective(quests, Find)["items"] = new JsonArray(Nut);
+        Assert.Empty(QuestRunStoryReview.Carry(quests, Quests(json)));
+        var draft = QuestCorrections.Parse(QuestRunCorrections.Build(9, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), json, quests).Json);
+        Assert.Equal("Made-up Charm", Assert.Single(draft.ItemNames)["name"]!.GetValue<string>());
+        Assert.Equal($"[[\"{key}\"]]", Objective(draft.Quests, Find)["keys"]!.ToJsonString());
+
+        Assert.Equal([("Long Road \u00b7 part 1", Find, Nut)], QuestRunStoryReview.Unnamed(quests, new HashSet<string> { Bolt }));
+        Assert.Empty(QuestRunStoryReview.Unnamed(quests, new HashSet<string> { Bolt, Nut }));
+    }
+
     [Fact]
     public void A_run_finding_another_map_than_the_reviewed_one_is_named()
     {
@@ -195,14 +227,14 @@ public sealed class QuestRunStoryReviewTests
     {
         using var client = WikiApi.CreateClient("Shturmap/0.0.0 (test)", new Pages());
         var api = new WikiApi(client, Path.Combine(Path.GetTempPath(), $"story-check-{Guid.NewGuid():N}"));
-        var quests = Quests(QuestRunStoryReview.Apply(File(), [.. Reviews, $$"""{"chapter":"{{Chapter}}","guides":[{"page":7003,"rev":7103}]}"""]).Json);
-        var all = await QuestRunStoryReview.MovedAsync(quests, api, TestContext.Current.CancellationToken);
+        var document = QuestCorrections.Parse(QuestRunStoryReview.Apply(File(), [.. Reviews, $$"""{"chapter":"{{Chapter}}","guides":[{"page":7003,"rev":7103}]}"""]).Json);
+        var all = await QuestRunStoryReview.MovedAsync(document, api, TestContext.Current.CancellationToken);
         Assert.Equal([7002L, 7003L], all.Select(m => m.Page));
         Assert.Equal(["Long Road"], all[1].Names);
         var moved = all[0];
         Assert.Equal((7002L, 7102L, (long?)7999L), (moved.Page, moved.Read, moved.Now));
         Assert.Equal(["Long Road \u00b7 part 1"], moved.Names);
-        var report = QuestRunStoryReview.Report([], [moved]);
+        var report = QuestRunStoryReview.Report([], [], [moved]);
         Assert.Contains("without a map or a reviewed reason: 0", report);
         Assert.Contains("Template:Long Road guide (7002): read 7102, now 7999", report);
     }

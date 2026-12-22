@@ -71,6 +71,10 @@ public partial class QuestDetailsRealDataTests
                 if (string.IsNullOrWhiteSpace(o.Text) || kindWords.Contains(o.Text.Trim()) || GameId().IsMatch(o.Text.Trim())
                     || o.Text.Contains(SessionTexts.ObjectiveNoDescription, StringComparison.Ordinal))
                     problems.Add($"{name}: objective {o.ObjectiveId} reads \"{o.Text}\"");
+            // tarkov.dev leaves some quest items out; the corrections file names those a source names.
+            foreach (var o in details.Card.Objectives.Concat(details.Parts.SelectMany(p => p.Objectives)))
+                if (o.Text.Contains(data.ItemName(""), StringComparison.Ordinal))
+                    problems.Add($"{name}: objective {o.ObjectiveId} reads \"{o.Text}\"");
             // What goes to the trader reads as a hand-over where the app words it, never as a find.
             foreach (var o in details.Card.Objectives.Concat(details.Parts.SelectMany(p => p.Objectives)))
                 if (data.Tasks[o.QuestId].Objectives?.FirstOrDefault(x => x.Id == o.ObjectiveId) is { } api && string.IsNullOrWhiteSpace(api.Description)

@@ -17,6 +17,10 @@ public static class QuestCorrections
         public IReadOnlyList<RaidBrief> Briefs { get; init; } = [];
 
         public IReadOnlyList<QuestPicture> Pictures { get; init; } = [];
+
+        /// <summary>Quest items tarkov.dev has no name for, named as the wiki does: item, name, and the page and revision
+        /// read.</summary>
+        public IReadOnlyList<JsonObject> ItemNames { get; init; } = [];
     }
     public sealed record Done(JsonObject Entry, string Status, bool SourcesDiffer = false, JsonNode? Other = null);
     public sealed record Result(IReadOnlyDictionary<string, ApiTask> Tasks, IReadOnlyList<Done> Done, int? Run = null, LoadProblem? Problem = null)
@@ -24,6 +28,9 @@ public static class QuestCorrections
         public IReadOnlyList<RaidBrief> Briefs { get; init; } = [];
 
         public IReadOnlyList<QuestPicture> Pictures { get; init; } = [];
+
+        /// <summary>Item names by id, for items tarkov.dev has none for.</summary>
+        public IReadOnlyDictionary<string, string> ItemNames { get; init; } = new Dictionary<string, string>();
 
         /// <summary>Where the file came from: "downloaded" (the repository's, at runtime) or "build" (the copy the build
         /// carries).</summary>
@@ -70,6 +77,7 @@ public static class QuestCorrections
                 Quests = quests.Select(ValidateQuest).ToList(),
                 Briefs = QuestWiki.ReadBriefs(root["briefs"]),
                 Pictures = QuestWiki.ReadPictures(root["pictures"]),
+                ItemNames = (root["itemNames"] as JsonArray ?? []).Select(ValidateItemName).ToList(),
             };
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException)
@@ -77,6 +85,10 @@ public static class QuestCorrections
             throw new JsonException("Invalid quest corrections.", e);
         }
     }
+
+    private static JsonObject ValidateItemName(JsonNode? node) =>
+        node is JsonObject item && !string.IsNullOrEmpty(item["item"]?.GetValue<string>()) && item["name"]?.GetValue<string>() is { Length: > 0 and <= 80 }
+            && item["page"]?.GetValue<long>() is > 0 && item["rev"]?.GetValue<long>() is > 0 ? item : throw new JsonException("Invalid item name.");
 
     // A story chapter or step: ids, numbers, yes or no, and a short name; the app words its objectives itself.
     private static JsonObject ValidateQuest(JsonNode? node)
@@ -113,6 +125,8 @@ public static class QuestCorrections
             Ids(objective["maps"]);
             Ids(objective["zones"]);
             Ids(objective["wordHashes"]);
+            foreach (var set in objective["keys"] as JsonArray ?? [])
+                Ids(set as JsonArray ?? throw new JsonException("Expected a list of keys."));
             // Read in a review of the wiki's guide: the page and revision, and why there is no map. A reason this build
             // doesn't know is no error: a newer file must still load.
             if (objective["review"] is { } reviewed)
@@ -269,7 +283,11 @@ public static class QuestCorrections
                 ?? document.Quests.FirstOrDefault(q => q["id"]?.GetValue<string>() == quest["chapter"]?.GetValue<string>())?["wiki"] as JsonObject);
             done.Add(new(quest, "added"));
         }
-        return new(result, done, document.Run) { Briefs = document.Briefs, Pictures = document.Pictures };
+        return new(result, done, document.Run) 
+        {
+            Briefs = document.Briefs, Pictures = document.Pictures,
+            ItemNames = document.ItemNames.GroupBy(i => i["item"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.First()["name"]!.GetValue<string>(), StringComparer.Ordinal),
+        };
     }
 
     private static ApiTask Task(JsonObject quest, JsonObject? wiki) => new(
@@ -300,7 +318,8 @@ public static class QuestCorrections
             (o["possibleLocations"] as JsonArray)?.OfType<JsonObject>().Select(l => new ApiPossibleLocation(l["map"]!.GetValue<string>(),
                 l["positions"]!.AsArray().OfType<JsonObject>().Select(p => new ApiPosition(p["x"]!.GetValue<double>(), p["y"]!.GetValue<double>(), p["z"]!.GetValue<double>())).ToList())).ToList(),
             o["count"]?.GetValue<int>(), null,
-            o["items"] is JsonArray items ? Strings(items) : null, null, null, null, o["foundInRaid"]?.GetValue<bool>() == true,
+            o["items"] is JsonArray items ? Strings(items) : null, null, null,
+            (o["keys"] as JsonArray)?.OfType<JsonArray>().Select(set => Strings(set)).ToList(), o["foundInRaid"]?.GetValue<bool>() == true,
             Condition: o["kind"]?.GetValue<string>(),
             ConditionFacts: o["target"] is null && o["value"] is null ? null : new ApiConditionFacts(o["target"]?.GetValue<string>(),
                 o["value"]?.GetValue<double>(), o["above"]?.GetValue<bool>() == true, o["states"] is JsonArray states ? Strings(states) : []),

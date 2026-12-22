@@ -263,6 +263,14 @@ internal static class QuestRunCorrections
         output.AppendLine("],\"pictures\":[");
         for (var i = 0; i < (pictures?.Count ?? 0); i++)
             output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
+        // Names for quest items tarkov.dev has none for are read by hand (story-review); the app uses one only while that holds.
+        var names = published is null ? [] : QuestCorrections.Parse(published).ItemNames;
+        if (names.Count > 0)
+        {
+            output.AppendLine("],\"itemNames\":[");
+            for (var i = 0; i < names.Count; i++)
+                output.AppendLine("  " + names[i].ToJsonString() + (i + 1 == names.Count ? "" : ","));
+        }
         output.AppendLine("]}");
         // Validate the complete draft before writing it. A bad value must never become a partial overlay.
         QuestCorrections.Parse(output.ToString());

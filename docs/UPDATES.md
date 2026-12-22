@@ -87,19 +87,23 @@ those facts came from (each chapter's, and the item pages and guide templates it
 
 - the pages changed or gone since they were read, with the chapters and parts they serve. Read what changed (the page's
   history on the wiki), then run `quest-run` and `quest-run publish`; for a changed guide, review its parts again;
+- the objectives naming an item neither tarkov.dev nor the file has a name for: the app would say "Unknown item";
 - the objectives done at a place (find, visit, shoot, extract, plant, use, and the notes and tapes to read) with neither a map nor a reviewed reason.
   `QuestCorrectionsTests` fails on these too, so a chapter a patch adds can't bring one in unseen.
 
 A run reads maps from the wiki's objective list only, never from its guide. For an objective it leaves open, read the
 guide, compare with the game's own words and zones, and write one JSON object a line into a file outside the
 repository: `{"objective":"<id>","maps":["<map id>"],"page":<page id>,"rev":<revision>,"by":["wiki","game"]}`, or
-`"reason"` in place of `"maps"`: `anywhere` (any map), `made` (crafted in the hideout), `given` (from a trader: a reward,
-bought or sent), `story` (from someone else in the story), `unpacked` (from another item), `unknown` (no source says). `"items":"game"` puts the game's own item back where the wiki's line named
-another, `"count":"game"` its own count, and `"maps":[]` takes away a map a hand-over's line only speaks of. A guide
-template a chapter's page takes in is watched once named: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
-`quest-run story-review <file>` checks every line and writes them; later runs keep them and name in their summary those
-whose objective changed or for which the run found another map, and each line that links another item than the game's
-beside one tarkov.dev doesn't know. Where the wiki and the game disagree, leave the map out and say `unknown`.
+`"reason"` in place of `"maps"`: `anywhere` (any map), `made` (crafted in the hideout), `given` (from a trader: a
+reward, bought or sent), `story` (from someone else in the story), `unpacked` (from another item), `unknown` (no
+source says). `"items":"game"` puts the game's own item back where the wiki's line named another, `"count":"game"` its
+own count, and `"maps":[]` takes away a map a hand-over's line only speaks of. A guide template a chapter's page takes
+in is watched once named. `"keys":[["<item id>"]]` beside the maps are the keys needed. A quest item's name from its
+wiki page (the page's `node` is the item's id) is `{"item":"<id>","name":"<name>","page":<id>,"rev":<revision>}`; the
+app uses it while tarkov.dev has none. A guide: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
+`quest-run story-review <file>` checks every line and writes them; later runs keep them and name in their summary
+those whose objective changed or for which the run found another map, and each line that links another item than the
+game's beside one tarkov.dev doesn't know. Where the wiki and the game disagree, leave the map out and say `unknown`.
 
 ## 2. The audits, both modes (5 min)
 

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Shturmap.Cli.Wiki;
 using Shturmap.Data.TarkovDev;
 
@@ -35,6 +36,15 @@ internal static class QuestRunStoryReview
         return Objectives(list).Where(x => AtPlace(x.Objective) && !HasMaps(x.Objective)
                 && (x.Objective["review"] as JsonObject)?["reason"] is null)
             .Select(x => (Name(list, x.Quest), Text(x.Objective, "id")!, Text(x.Objective, "type")!)).ToList();
+    }
+
+    /// <summary>The objectives that would name an item "Unknown item": one of up to three items named in their words, which
+    /// neither tarkov.dev nor the corrections file has a name for. Longer lists stand behind Show the items.</summary>
+    public static List<(string Name, string Objective, string Item)> Unnamed(IEnumerable<JsonObject> quests, IReadOnlySet<string> named)
+    {
+        var list = quests as IReadOnlyList<JsonObject> ?? quests.ToList();
+        return Objectives(list).Select(x => (x.Quest, x.Objective, Items: Ids(x.Objective["items"]).Distinct().ToList())).Where(x => x.Items.Count <= 3)
+            .SelectMany(x => x.Items.Where(i => !named.Contains(i)).Select(i => (Name(list, x.Quest), Text(x.Objective, "id")!, i))).ToList();
     }
 
     private static bool AtPlace(JsonObject o) => PlaceTypes.Contains(Text(o, "type")) || Text(o, "kind") == PlaceKind;
@@ -73,6 +83,8 @@ internal static class QuestRunStoryReview
             SetMaps(o, Ids(old["maps"]));
             if (old["count"] is { } count && (o["other"] as JsonObject)?["count"] is { } game && QuestCorrections.Same(game, count))
                 Game(o, "count");
+            if (old["keys"] is { } keys)
+                o["keys"] = keys.DeepClone();
             o["review"] = old["review"]!.DeepClone();
         }
         // The guide templates the chapters' pages take in, watched for changes.
@@ -87,8 +99,9 @@ internal static class QuestRunStoryReview
     /// <c>maps</c> or <c>reason</c>, with <c>page</c>, <c>rev</c> and <c>by</c>; and, where the wiki's line named another
     /// item than the game does, <c>"items": "game"</c>, or another count, <c>"count": "game"</c>. Empty <c>maps</c> take
     /// away a map a hand-over's or an out-of-sight condition's line only speaks of. A line with <c>chapter</c> and
-    /// <c>guides</c> names the guide templates of a chapter's page, with the revisions read. Any bad line refuses the
-    /// whole file.</summary>
+    /// <c>guides</c> names the guide templates of a chapter's page, with the revisions read. <c>keys</c> beside maps are
+    /// the keys needed, each inner list alternatives. A line with <c>item</c>, <c>name</c>, <c>page</c> and <c>rev</c>
+    /// names a quest item tarkov.dev has no name for. Any bad line refuses the whole file.</summary>
     public static (string Json, int Changed) Apply(string corrections, IEnumerable<string> reviews)
     {
         var document = QuestCorrections.Parse(corrections);
@@ -96,6 +109,7 @@ internal static class QuestRunStoryReview
         var known = objectives.Values.SelectMany(x => Ids(x.Objective["maps"])).ToHashSet(StringComparer.Ordinal);
         var changed = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        var names = document.ItemNames.ToDictionary(i => Text(i, "item")!, StringComparer.Ordinal);
         var number = 0;
         foreach (var line in reviews)
         {
@@ -107,8 +121,18 @@ internal static class QuestRunStoryReview
             {
                 var review = JsonNode.Parse(line) as JsonObject ?? throw Bad("not an object");
                 if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("objective" or "maps" or "reason" or "items" or "count" or "page" or "rev" or "by"
-                    or "chapter" or "guides")) is { } odd)
+                    or "keys" or "chapter" or "guides" or "item" or "name")) is { } odd)
                     throw Bad($"unknown field {odd}");
+                if (Text(review, "item") is { } item)
+                {
+                    if (review.Count != 4 || !Regex.IsMatch(item, "^[0-9a-f]{24}$") || Text(review, "name") is not { Length: > 0 and <= 80 }
+                        || review["page"]?.GetValue<long>() is not > 0 || review["rev"]?.GetValue<long>() is not > 0)
+                        throw Bad("an item has a name, a page and a revision");
+                    if (!seen.Add(item))
+                        throw Bad("the item is given twice");
+                    names[item] = review;
+                    continue;
+                }
                 if (Text(review, "chapter") is { } chapterId)
                 {
                     if (document.Quests.FirstOrDefault(q => Text(q, "id") == chapterId && q["steps"] is not null) is not { } chapter)
@@ -163,8 +187,14 @@ internal static class QuestRunStoryReview
                     if (reason is not null)
                         kept["reason"] = reason;
                     x.Objective["review"] = kept;
+                    if (review["keys"] is { } keys)
+                    {
+                        if (keys is not JsonArray { Count: > 0 } sets || sets.Any(set => Ids(set) is not { Count: > 0 } any || any.Any(k => !Regex.IsMatch(k, "^[0-9a-f]{24}$"))))
+                            throw Bad("keys are lists of item ids");
+                        x.Objective["keys"] = keys.DeepClone();
+                    }
                 }
-                else if (review["items"] is null && review["count"] is null)
+                else if (review["keys"] is not null || review["items"] is null && review["count"] is null)
                     throw Bad("nothing to change");
                 changed[Text(x.Quest, "id")!] = x.Quest;
             }
@@ -188,9 +218,20 @@ internal static class QuestRunStoryReview
         }
         if (written != changed.Count)
             throw new JsonException("The corrections file isn't one quest a line.");
-        var text = WithRun(string.Join('\n', lines), document.Run + 1);
+        var text = WithRun(WithNames(string.Join('\n', lines), names.Values), document.Run + 1);
         QuestCorrections.Parse(text);
         return (text, seen.Count);
+    }
+
+    // The names are the file's last section, one a line.
+    private static string WithNames(string corrections, IReadOnlyCollection<JsonObject> names)
+    {
+        if (names.Count == 0)
+            return corrections;
+        var line = corrections.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
+        var end = corrections.IndexOf("],\"itemNames\":[", StringComparison.Ordinal) is var at and >= 0 ? at : corrections.LastIndexOf("]}", StringComparison.Ordinal);
+        return corrections[..end] + "],\"itemNames\":[" + line + string.Join("," + line, names.OrderBy(n => Text(n, "item"), StringComparer.Ordinal).Select(n => "  " + n.ToJsonString()))
+            + line + "]}" + line;
     }
 
     /// <summary>The file with another run number in its first line.</summary>
@@ -203,13 +244,15 @@ internal static class QuestRunStoryReview
     }
 
     /// <summary>The wiki pages the story facts were read from (each chapter's, its guide templates, and the pages its
-    /// reviews name) whose current revision is another than the one read, or which are gone. One revision of a page read
+    /// reviews and item names name) whose current revision is another than the one read, or which are gone. One revision of a page read
     /// earlier than another counts as moved.</summary>
-    public static async Task<List<Moved>> MovedAsync(IReadOnlyList<JsonObject> quests, WikiApi wiki, CancellationToken ct = default)
+    public static async Task<List<Moved>> MovedAsync(QuestCorrections.Document document, WikiApi wiki, CancellationToken ct = default)
     {
+        var quests = document.Quests;
         var read = quests.Where(q => q["wiki"] is JsonObject).Select(q => (Name: Name(quests, q), From: (JsonObject)q["wiki"]!))
             .Concat(Objectives(quests).Where(x => x.Objective["review"] is JsonObject).Select(x => (Name: Name(quests, x.Quest), From: (JsonObject)x.Objective["review"]!)))
             .Concat(quests.SelectMany(q => (q["guides"] as JsonArray ?? []).OfType<JsonObject>().Select(g => (Name: Name(quests, q), From: g))))
+            .Concat(document.ItemNames.Select(i => (Name: Text(i, "name")!, From: i)))
             .GroupBy(x => x.From["page"]!.GetValue<long>()).OrderBy(g => g.Key)
             .Select(g => (Page: g.Key, Rev: g.Min(x => x.From["rev"]!.GetValue<long>()), Names: g.Select(x => x.Name).Distinct().ToList())).ToList();
         var now = await wiki.PageRevisionsAsync(read.Select(r => r.Page).ToList(), ct);
@@ -218,12 +261,16 @@ internal static class QuestRunStoryReview
     }
 
     /// <summary>What story-check prints.</summary>
-    public static string Report(IReadOnlyList<(string Name, string Objective, string Type)> open, IReadOnlyList<Moved> moved)
+    public static string Report(IReadOnlyList<(string Name, string Objective, string Type)> open, IReadOnlyList<(string Name, string Objective, string Item)> unnamed,
+        IReadOnlyList<Moved> moved)
     {
         var text = new StringBuilder();
         text.AppendLine($"Story objectives without a map or a reviewed reason: {open.Count.ToString(CultureInfo.InvariantCulture)}");
         foreach (var (name, objective, type) in open)
             text.AppendLine($"  {name}: {type} {objective}");
+        text.AppendLine($"Story objectives with an item no source here names: {unnamed.Count.ToString(CultureInfo.InvariantCulture)}");
+        foreach (var (name, objective, item) in unnamed)
+            text.AppendLine($"  {name}: {objective}, item {item}");
         text.AppendLine($"Story wiki pages changed since they were read: {moved.Count.ToString(CultureInfo.InvariantCulture)}");
         foreach (var m in moved)
             text.AppendLine($"  {m.Title ?? "page"} ({m.Page.ToString(CultureInfo.InvariantCulture)}): read {m.Read.ToString(CultureInfo.InvariantCulture)}, "

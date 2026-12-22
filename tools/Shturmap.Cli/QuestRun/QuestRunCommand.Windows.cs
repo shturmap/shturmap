@@ -70,7 +70,7 @@ internal static class QuestRunCommand
             Console.WriteLine("       quest-run answer <fact> <tarkovDev|wiki|skip|literal value> [--data <folder>]");
             Console.WriteLine("Appends a review-window answer; any other nonempty value is a fixed literal (except undo and do-not-ship).");
             Console.WriteLine(StoryUsage);
-            Console.WriteLine("Writes maps read in the wiki's guides into data/quest-corrections.json; or lists the story objectives without a map");
+            Console.WriteLine("Writes maps read in the wiki's guides into data/quest-corrections.json; or lists the story objectives without a map or an item's name");
             Console.WriteLine("and the chapter pages changed since they were read (one request a 50 pages; exit 2 when there are any).");
             Console.WriteLine(JudgeUsage);
             Console.WriteLine("Writes prompt files for the pending judgements, imports a model's answers, or scores a model on the known answers.");
@@ -153,12 +153,15 @@ internal static class QuestRunCommand
             }
             else if (args[0] == "story-check" && args.Count == 1)
             {
-                var quests = QuestCorrections.Parse(File.ReadAllText(path)).Quests;
+                var document = QuestCorrections.Parse(File.ReadAllText(path));
+                using var dataClient = CachedHttp.CreateClient();
+                var data = await new GameDataLoader(new CachedHttp(dataClient, AppPaths.Default.DataCache), path).LoadAsync(GameMode.Pve, "en");
                 using var client = WikiApi.CreateClient(CachedHttp.UserAgent);
-                var open = QuestRunStoryReview.Open(quests);
-                var moved = await QuestRunStoryReview.MovedAsync(quests, new WikiApi(client, Path.Combine(AppPaths.Default.CacheRoot, "wiki")));
-                Console.Write(QuestRunStoryReview.Report(open, moved));
-                if (open.Count + moved.Count > 0)
+                var open = QuestRunStoryReview.Open(document.Quests);
+                var unnamed = QuestRunStoryReview.Unnamed(document.Quests, data.ItemNames.Keys.Concat(document.ItemNames.Select(i => i["item"]!.GetValue<string>())).ToHashSet());
+                var moved = await QuestRunStoryReview.MovedAsync(document, new WikiApi(client, Path.Combine(AppPaths.Default.CacheRoot, "wiki")));
+                Console.Write(QuestRunStoryReview.Report(open, unnamed, moved));
+                if (open.Count + unnamed.Count + moved.Count > 0)
                     Environment.ExitCode = 2;
             }
             else
