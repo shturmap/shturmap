@@ -1530,7 +1530,7 @@
                           </Grid.ColumnDefinitions>
                           <StackPanel Orientation="Horizontal" Spacing="3">
                             <!-- The picks first, each in its pick's colour, then a hairline (owner, 2026-10-03 and 2026-10-04). -->
-                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Picked}" Visibility="{x:Bind FoldedPicksVisibility}">
+                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind PickGlyphs}" Visibility="{x:Bind FoldedPicksVisibility}">
                               <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
                               </ItemsControl.ItemsPanel>
@@ -1558,7 +1558,7 @@
                                  2026-10-03). -->
                             <Rectangle Width="1" Height="12" Margin="3,0" VerticalAlignment="Center" Fill="{StaticResource LineStrongBrush}"
                                        Visibility="{x:Bind GlyphDividerVisibility}" />
-                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Progress}">
+                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ProgressGlyphs}">
                               <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
                               </ItemsControl.ItemsPanel>

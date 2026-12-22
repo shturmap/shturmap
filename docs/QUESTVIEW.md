@@ -1649,7 +1649,7 @@ the game wrote and updates that chapter. It never shows a story state as certain
     whenever the states are resolved and is stored nowhere, so older readings gain it. Once the other part is done or
     failed, or the logs show this one started, it goes on as any other part.
   - *No work yet* *(build ruling, 2026-12-22)*: it is never NEXT, has no guide line, counts in no `Complete` or
-    `Progress`, suggests no map and brings nothing into `Bring`. Plan and a raid list it last under `Progress`, or
+    `Progress`, suggests no map, has no glyph on a map's row and brings nothing into `Bring`. Plan and a raid list it last under `Progress`, or
     in its place among the marked quests or under `Any map`, with the words where a row says what to do; on a map with
     nothing else of yours the card's summary says them. Its places are drawn on the map only while its details are open.
 - **Local words** (owner, 2026-12-20): successful current-part matches retain the screenshot's objective lines by
