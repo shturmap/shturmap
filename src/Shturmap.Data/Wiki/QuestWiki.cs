@@ -19,6 +19,9 @@ public sealed record RaidBriefLine(string Text, string Section, string Anchor)
 public sealed record RaidBrief(string Quest, string Language, long Page, long Revision, string Title, string Licence,
     IReadOnlyList<RaidBriefLine> Lines)
 {
+    /// <summary>How many lines at the end tell of other maps than the raid's: behind the details' fold (§23); 0 out of a raid.</summary>
+    public int Elsewhere { get; init; }
+
     /// <summary>The quest's wiki page, where the brief came from.</summary>
     public Uri PageUrl => QuestWiki.PageUrl(Title);
 
@@ -72,6 +75,9 @@ public sealed record QuestPictureSet(string Quest, string Objective, string? Pla
 
     /// <summary>The words over the pictures where the objective's are of several places: the map, the place or both.</summary>
     public string? Head { get; init; }
+
+    /// <summary>In a raid, on another map than it while the objective has pictures of its map: behind the details' fold (§23).</summary>
+    public bool Elsewhere { get; init; }
 }
 
 /// <summary>

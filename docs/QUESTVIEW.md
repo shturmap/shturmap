@@ -1183,7 +1183,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | the pane's button and × | ‹ Quest details · Close the quest details |
 | marking | Mark for raid · Marked · tooltips: Gives it a colour, a tab here and the top of the list · Click to take the mark off · on a row: Mark for raid · Marked for the raid. Click to take the mark off. · accessible names: Mark for raid: {quest} · Marked for raid: {quest} · item statuses: Shown · Marked |
 | the marked quests' group | Marked · Unmark all · tooltip: Takes the mark off every quest on this map · Nothing marked. The marker on a quest's row marks it for the raid. |
-| the quest in a raid | Open objectives · Position {age} ago · Anywhere · On this map · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
+| the quest in a raid | Open objectives · Position {age} ago · Anywhere · On this map · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Other maps · {here} (other maps: {others}) · Waiting for your position |
 | the short card | and {count} more · {count, plural, one {# picture} other {# pictures}} |
 
 `{date}` as today's texts write it ("1 Jan"); `{age}` as the status bar's last fix says it.
@@ -2111,6 +2111,17 @@ that may be missing here without a reason *(build ruling, 2026-12-22)*.
   objective with one place has no such line.
 - *In a raid* the raid's map comes first, in the brief and among the pictures; the variants of a map (Factory by
   night, Ground Zero from level 21) count as that map.
+- *Other maps folded in a raid* *(build ruling, 2026-12-22)*: the brief's lines that name only other maps stand behind
+  one row at its end, `Other maps`, and so do an objective's pictures of other maps, under its own of this one. The row
+  works as `Done objectives` (§8): closed at first, a click or Enter opens it, and it stays as set while the quest shows.
+  A line or picture without a map is general and never folded. Where the brief has no line of this map, or the objective
+  no picture of it, nothing is folded. The brief's source marks count on through the fold, and the pictures' credit names
+  only those that show. Out of a raid there is no fold.
+- *Keys in a raid* *(build ruling, 2026-12-22)*: of keys any of which will do, an objective's line and `Keep for this
+  quest` name those of this map first and count only them (`{key} or {n} others`), then, quieter, those that would do on
+  other maps. In `Keep for this quest` a key needed on other maps only stands last. A key is of the map whose locks it opens, by
+  tarkov.dev's lock list; one that no lock there names may be needed here and stays with this map's. Out of a raid keys
+  read as the quest lists them.
 - *The large view* (§16) says under the caption where the picture was taken; where the page doesn't say, the objective's maps.
 - *Spots*: a place gets a spot on the map only from a known coordinate: the objective's own box in the game, the lock
   of the key it needs, or another objective's one known place that the same picture shows, at most 15 m apart. Only on

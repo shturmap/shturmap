@@ -75,9 +75,12 @@ public sealed record CardNeed(string QuestId, RequirementKind Kind, string ItemI
     /// </summary>
     public IReadOnlyList<string> Alternatives { get; init; } = [ItemId];
 
+    /// <summary>The maps it is needed on, by id, as <see cref="Where"/> names them; empty where the quest says none.</summary>
+    public IReadOnlyList<string> Maps { get; init; } = [];
+
     /// <summary>Whether two rows say the same, their items too: then the one on screen stays (the app's RowLists).</summary>
     public static bool Same(CardNeed a, CardNeed b) =>
-        a == b with { Alternatives = a.Alternatives } && a.Alternatives.SequenceEqual(b.Alternatives);
+        a == b with { Alternatives = a.Alternatives, Maps = a.Maps } && a.Alternatives.SequenceEqual(b.Alternatives);
 }
 
 /// <summary>A quest named on a card (e.g. one this quest unlocks), to point at for its own card.</summary>
@@ -552,6 +555,7 @@ public static partial class QuestCards
                 {
                     Alternatives = need.Alternatives.Distinct(StringComparer.Ordinal).ToList(),
                     Count = Math.Max(1, need.Count),
+                    Maps = need.Maps,
                     PictureId = ItemSources.PictureOf(sources, need.Alternatives[0]),
                 });
             }

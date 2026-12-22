@@ -181,6 +181,10 @@ public sealed partial class MainWindow
             PositionAge(age));
     }
 
+    // The raid's map with its variants (Factory by day and by night); empty where the data doesn't know it.
+    private static IReadOnlySet<string> RaidMapIds(SessionSnapshot s, GameData data) =>
+        s.RaidMap is { } map ? data.MapIdsSharing(map.NormalizedName) : new HashSet<string>();
+
     private static string PositionAge(TimeSpan? age) => age is { } old ? ViewTexts.RaidDetailsFixAge(age: FixAge.Text(old)) : "";
 
     // A direction with how much higher or lower its place is.
@@ -274,6 +278,9 @@ public sealed partial class MainWindow
                 break;
             case "more":
                 _questDetails?.ToggleMore();
+                break;
+            case "maps":
+                _questDetails?.ToggleOtherMaps();
                 break;
             case "picture":
                 if (arg == "close")

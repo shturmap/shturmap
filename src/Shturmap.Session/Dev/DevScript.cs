@@ -242,7 +242,7 @@ public static class DevScript
     public static bool RaidReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
     {
         "show" => step.Args.Count >= 2,
-        "next" or "close" or "open" or "done" or "more" => step.Args.Count == 1,
+        "next" or "close" or "open" or "done" or "more" or "maps" => step.Args.Count == 1,
         "rail" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "top" or "end",
         "left" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out _),
         "picture" => step.Args.Count == 2 && (step.Arg(1).Equals("close", StringComparison.OrdinalIgnoreCase)

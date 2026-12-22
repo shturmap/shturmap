@@ -676,12 +676,14 @@ public static class Planning
     /// <param name="hasPlace">Keys only the quest lists (<see cref="QuestOnlyKeys"/>) are shown on its objectives with
     /// a place, where a key is used; a key an objective names is shown on that objective alone.</param>
     /// <param name="sources">The item categories, to name a weapon class and forbidden gear; may be null.</param>
+    /// <param name="inRaid">In a raid on that map: its own keys first (<see cref="RaidKeys"/>).</param>
     public static string? Needs(GameData data, ApiTask task, ApiObjective objective, IReadOnlySet<string> mapIds, bool hasPlace,
-        ItemSources? sources = null)
+        ItemSources? sources = null, bool inRaid = false)
     {
         var plan = ToPlan(objective, data.ObjectiveFacts.GetValueOrDefault(objective.Id), data);
         var parts = new List<string>();
-        var keys = plan.Keys.Select(k => Or(k.Select(data.ItemName))).ToList();
+        var keys = inRaid ? plan.Keys.OrderBy(k => RaidKeys.AllElsewhere(data, k, mapIds)).Select(k => RaidKeys.Words(data, k, mapIds)).ToList()
+            : plan.Keys.Select(k => Or(k.Select(data.ItemName))).ToList();
         if (hasPlace)
             keys.AddRange(QuestOnlyKeys(task, mapIds, objective).Select(data.ItemName));
         if (keys.Count > 0)

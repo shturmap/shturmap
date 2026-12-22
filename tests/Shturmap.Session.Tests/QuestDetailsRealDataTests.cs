@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Shturmap.Core;
 using Shturmap.Core.Logs;
+using Shturmap.Core.Planning;
 using Shturmap.Core.Quests;
 using Shturmap.Data.Http;
 using Shturmap.Data.TarkovDev;
@@ -128,8 +129,21 @@ public partial class QuestDetailsRealDataTests
                 if (brief is not null && brief.Lines.Any(l => string.IsNullOrWhiteSpace(l.Text)))
                     problems.Add($"{quest}: an empty line in its brief");
                 var sets = data.PictureSets(quest);
+                var details = QuestList.Details(data, null, new Dictionary<string, QuestStatus>(), quest);
                 foreach (var map in maps)
                 {
+                    // In a raid no key is lost from what to keep, and a row never leads with another map's while one is for this.
+                    if (map is not null && details is not null)
+                    {
+                        var ids = data.MapIdsSharing(data.Maps[map].NormalizedName);
+                        var keep = RaidDetails.Keep(details, data, ids);
+                        if (keep.Count != details.Card.Needs.Count
+                            || !keep.SelectMany(n => n.Alternatives).ToHashSet().SetEquals(details.Card.Needs.SelectMany(n => n.Alternatives)))
+                            problems.Add($"{quest}: what to keep loses items on {map}");
+                        foreach (var need in keep.Where(n => n.Kind == RequirementKind.Key && n.Maps.Any(ids.Contains)))
+                            if (need.Alternatives.Any(k => Opens(k, ids)) && !Opens(need.ItemId, ids))
+                                problems.Add($"{quest}: {need.Text} leads with another map's key on {map}");
+                    }
                     if (brief is not null && QuestWikiPlaces.Ordered(data, brief, map).Lines.Count != brief.Lines.Count)
                         problems.Add($"{quest}: its brief loses lines on {map}");
                     if (QuestWikiPlaces.Ordered(data, quest, sets, map).Sum(s => s.Pictures.Count) != sets.Sum(s => s.Pictures.Count))
@@ -142,5 +156,7 @@ public partial class QuestDetailsRealDataTests
             }
         }
         Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
+
+        bool Opens(string key, IReadOnlySet<string> ids) => ids.Any(id => (data.Maps[id].Locks ?? []).Any(l => l.Key == key));
     }
 }

@@ -133,6 +133,26 @@ public sealed partial class QuestDetailsPane : UserControl
     private RaidBrief? _brief;
     private PictureShelf _shelf = PictureShelf.None;
 
+    // The folds of other maps the player opened (§23), kept as the brief and the slots are made again: the brief's by "",
+    // an objective's by its id.
+    private readonly HashSet<string> _otherMaps = new(StringComparer.Ordinal);
+
+    private void OtherMapsChanged(string of, bool open)
+    {
+        if (open)
+            _otherMaps.Add(of);
+        else
+            _otherMaps.Remove(of);
+        ShowCredits();
+    }
+
+    /// <summary>The developer script's "raid maps": every fold of other maps opened or closed.</summary>
+    internal void ToggleOtherMaps()
+    {
+        foreach (var fold in Descendants<OtherMapsFold>(this).ToList())
+            fold.Toggle();
+    }
+
     // The objectives' picture slots as their rows are made; filled again when the shelf changes.
     private readonly List<StackPanel> _slots = [];
 
@@ -163,7 +183,7 @@ public sealed partial class QuestDetailsPane : UserControl
             Scroller.Focus(FocusState.Programmatic);
         _brief = brief;
         _shelf = shelf;
-        BriefHost.Child = brief is null ? null : new BriefView(brief);
+        BriefHost.Child = brief is null ? null : new BriefView(brief, _otherMaps.Contains(""), open => OtherMapsChanged("", open));
         BriefHost.Visibility = brief is null ? Visibility.Collapsed : Visibility.Visible;
         PicturesOffline.Text = shelf.OfflineLine ?? "";
         PicturesOffline.Visibility = shelf.OfflineLine is null ? Visibility.Collapsed : Visibility.Visible;
@@ -217,11 +237,13 @@ public sealed partial class QuestDetailsPane : UserControl
     {
         if (OpenCredits is null)
             return;
-        bool Pictured(string objective) => _shelf.Sets.Any(s => s.Set.Objective == objective);
+        // Those behind a closed fold of other maps don't show either (§23).
+        var shelf = _shelf with { Sets = _shelf.Sets.Where(s => !s.Set.Elsewhere || _otherMaps.Contains(s.Set.Objective)).ToList() };
+        bool Pictured(string objective) => shelf.Sets.Any(s => s.Set.Objective == objective);
         var open = OpenObjectives.Concat(Parts.SelectMany(p => p.Objectives)).Select(o => o.Card.ObjectiveId).Where(Pictured).ToList();
         var done = DoneRows.Visibility == Visibility.Visible ? DoneObjectives.Select(o => o.Card.ObjectiveId).Where(Pictured).ToList() : [];
         IReadOnlyList<string> shown = [.. open, .. done];
-        _credits = QuestPictureShelf.Credits(_shelf, shown);
+        _credits = QuestPictureShelf.Credits(shelf, shown);
         _creditUnder = InRaid && open.Count > 0 ? null : shown.LastOrDefault();
         PlaceCredits(_creditUnder is null ? OpenCredits : _slots.LastOrDefault(s => s.IsLoaded && s.Tag as string == _creditUnder));
     }
@@ -260,6 +282,7 @@ public sealed partial class QuestDetailsPane : UserControl
         // Its facts' Sources differ close its block, before its pictures (§7.4).
         foreach (var d in _differences.Where(d => d.Objective == objective))
             slot.Children.Add(new SourcesDifferView(d));
+        var elsewhere = new List<UIElement>();
         foreach (var set in _shelf.Sets.Where(set => set.Set.Objective == objective))
         {
             var frames = set.Frames.Select(f =>
@@ -268,11 +291,21 @@ public sealed partial class QuestDetailsPane : UserControl
                 view.Opened += v => PicturesAsked?.Invoke(Details.Card.QuestId, v.Frame.Picture, v.Thumb!);
                 return view;
             });
-            // Of several places each stands under its name (§23).
+            // Of several places each stands under its name; in a raid other maps' behind one fold (§23).
+            var rows = set.Set.Elsewhere ? elsewhere : null;
+            void Put(UIElement part)
+            {
+                if (rows is null)
+                    slot.Children.Add(part);
+                else
+                    rows.Add(part);
+            }
             if (set.Set.Head is { } head)
-                slot.Children.Add(PlaceHead(head, first: slot.Children.Count == 0));
-            slot.Children.Add(new PictureRows(frames, _widened ? 3 : int.MaxValue));
+                Put(PlaceHead(head, first: (rows?.Count ?? slot.Children.Count) == 0));
+            Put(new PictureRows(frames, _widened ? 3 : int.MaxValue));
         }
+        if (elsewhere.Count > 0)
+            slot.Children.Add(new OtherMapsFold(elsewhere, 8, _otherMaps.Contains(objective), open => OtherMapsChanged(objective, open)));
         if (objective == _creditUnder)
             PlaceCredits(slot);
         slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
@@ -367,7 +400,7 @@ public sealed partial class QuestDetailsPane : UserControl
 
     private void Take(QuestDetails details, bool inAnswer, IReadOnlySet<string>? chain)
     {
-        Details = InRaid ? details with { Card = details.Card with { Needs = RaidDetails.Keep(details) } } : details;
+        Details = details;
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();

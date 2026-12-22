@@ -1156,6 +1156,10 @@
     <value>Done objectives · {n}</value>
     <comment>Quest view in a raid, the folded row of the shown quest's objectives already done; a click unfolds it. {n}: how many.</comment>
   </data>
+  <data name="RaidDetailsOtherMaps" xml:space="preserve">
+    <value>Other maps</value>
+    <comment>Quest details pane in a raid, a folded row under the raid brief's lines and under an objective's pictures: what they say of maps other than the raid's; a click unfolds it.</comment>
+  </data>
   <data name="RaidDetailsWaiting" xml:space="preserve">
     <value>Waiting for your position</value>
     <comment>Quest details pane in a raid, the line under its tabs before the raid's first position: distances come with it (shown in capitals).</comment>
