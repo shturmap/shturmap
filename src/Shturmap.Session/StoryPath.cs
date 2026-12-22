@@ -372,8 +372,8 @@ public sealed class StoryPath
 
     private bool Begun(string part) => _states[part] is StoryStepState.Active or StoryStepState.Done;
 
-    // The parts that lie before one the player has reached: by what each needs, and all of an ending's before its last raid.
-    // Of a decision not known that is both answers' parts.
+    // The parts that lie before one the player has reached: by what each needs, by the order of play, and all of an ending's
+    // before its last raid. Of a decision not known that is both answers' parts.
     private HashSet<string> Behind()
     {
         var own = Endings.Parts.ToDictionary(p => p.Part, StringComparer.Ordinal);
@@ -394,6 +394,14 @@ public sealed class StoryPath
                 from.Push(need);
             }
         }
+        // A part nothing waits for (a time to wait out) lies before what comes later in play order all the same. Not one done
+        // beside others or at any time, nor one of the other answer.
+        var order = Endings.Parts.Select(p => p.Part).ToList();
+        bool Beside(string part) => Words.FirstTitles.ContainsKey(part) || Words.Forks.Values.Any(f => f.AnyTime && f.Part == part)
+            || _data.Tasks.TryGetValue(part, out var task) && (task.TaskRequirements ?? []).Any(r => r.Status?.Contains("active") == true);
+        var passed = reached.Concat(behind).ToList();
+        behind.UnionWith(own.Values.Where(p => !p.Aside && OnEveryWay(p.Part) && !Beside(p.Part)
+            && passed.Any(q => order.IndexOf(q) > order.IndexOf(p.Part) && Together(p.Part, q))).Select(p => p.Part));
         foreach (var ending in Endings.Endings.Where(e => reached.Contains(e.Last)))
             behind.UnionWith(own.Values.Where(p => !p.Aside && p.Part != ending.Last && p.Endings.Contains(ending.Id)).Select(p => p.Part));
         return behind;

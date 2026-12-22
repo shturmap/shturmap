@@ -1894,8 +1894,9 @@ corrections file adds*) gets this view.
   before the furthest part read on every way still possible. A part of another chapter is no exception: while its fork is
   undecided, neither side is ticked, counted or folded, even with this chapter far along. What a reading only worked out
   from a later part counts where every ending still open needs it.
-- **What lies before the furthest part read is behind the player**: by what each part needs, and before an ending's last
-  raid all of its way. It isn't the next step, not under `After that` and in no count of what is ahead. Of an undecided
+- **What lies before the furthest part read is behind the player**: by what each part needs, by the order of play where
+  nothing waits for a part (but not one done beside others or at any time), and before an ending's last raid all of its
+  way. It isn't the next step, not under `After that` and in no count of what is ahead. Of an undecided
   fork that holds for both sides' parts: neither done nor ahead, they say nothing.
 - **A fork behind the player whose answer isn't known** stays in the graph as undecided, both sides under it, with one
   `Muted` line: `A screenshot of {chapter} settles it.` (none for a time limit). Its state is `Not known yet`; it is no

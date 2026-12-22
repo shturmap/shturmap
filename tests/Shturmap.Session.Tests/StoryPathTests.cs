@@ -178,8 +178,8 @@ public class StoryPathTests
                 Assert.Equal(at < steps.Length ? rest[0] : null, path.Next(ending) is { } next ? Number(next.Part) : null);
                 // The graph names the undecided one in its place, and never among what is done.
                 var graph = EndingsGraph.Build(path, null, false, new HashSet<string>());
-                Assert.Equal(!settled, graph.Boxes.Any(b => b.Key == "fork:armoredCase"
-                    && ((EndingsForkBox)b).Settles == (past ? "A screenshot of Falling Skies settles it." : null)));
+                Assert.Equal(!settled, graph.Boxes.Any(b => b is EndingsForkBox { Fork: "armoredCase" } fork
+                    && fork.Settles == (past ? "A screenshot of Falling Skies settles it." : null)));
                 Assert.True(settled || graph.Boxes.OfType<EndingsPastBox>().All(b => b.Made.All(m => m.Fork != "armoredCase")));
             }
     }
@@ -225,7 +225,7 @@ public class StoryPathTests
     {
         foreach (var (kind, parts) in new[]
         {
-            (ObjectiveKind.Exploration, "10 15 26 35"), (ObjectiveKind.FindInRaid, "6 2 3 9 13 14 8 17 44 50 54 55 57 58 38"), (ObjectiveKind.Elimination, "22 23 39 45"),
+            (ObjectiveKind.Exploration, "10 15 26"), (ObjectiveKind.Pickup, "35"), (ObjectiveKind.FindInRaid, "6 2 3 9 13 14 8 17 44 50 54 55 57 58 38"), (ObjectiveKind.Elimination, "22 23 39 45"),
             (ObjectiveKind.Place, "46"), (ObjectiveKind.Survive, "25 28 47 59 60 61"), (ObjectiveKind.Trader, "1 31 32 33 5 7 11 12 16 42 18 19 20 27 49 51 52 53 56"),
         })
             foreach (var part in parts.Split(' '))

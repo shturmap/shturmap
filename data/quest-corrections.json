@@ -1,4 +1,4 @@
-{"format":1,"run":122,"facts":[
+{"format":1,"run":123,"facts":[
   {"quest":"69ce1cfb298a6529b30d712b","objective":"6a033442e041f8512e182c8e","kind":"foundInRaid","value":false,"was":true,"by":"wiki","wiki":370508,"modes":["pve","regular"]},
   {"quest":"5a68665c86f774255929b4c7","line":"wiki:437661d51fe67e48","kind":"handOverItem","mark":true,"other":{"items":["6acc4988059559342f0830d8"],"count":1,"foundInRaid":true},"was":null,"by":"wiki","wiki":365507,"modes":["pve","regular"]},
   {"quest":"5ae4496986f774459e77beb6","line":"wiki:b49a293aeef8ec40","kind":"handOverItem","mark":true,"other":{"items":["644120aa86ffbe10ee032b6f"],"count":10,"foundInRaid":true},"was":null,"by":"wiki","wiki":368474,"modes":["pve","regular"]},
