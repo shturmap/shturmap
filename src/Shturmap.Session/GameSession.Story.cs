@@ -24,6 +24,7 @@ public sealed partial class GameSession
             var needs = (task.TaskRequirements ?? []).Where(r => r.Status is ["complete"]).Select(r => r.Task).ToList();
             return new StoryPartCandidate(id, objectives, needs)
             {
+                FromWiki = task.Story?.WikiLicence is not null,
                 Needs = (task.TaskRequirements ?? []).Select(r => r.Task).ToList(),
                 Requirements = (task.TaskRequirements ?? []).Select(r => new QuestRequirement(r.Task, r.Status ?? [])).ToList(),
             };

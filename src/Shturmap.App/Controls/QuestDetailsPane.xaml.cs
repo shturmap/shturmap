@@ -18,7 +18,8 @@ public sealed record QuestChipItem(QuestLink Link, bool OnChain, string State = 
 
 /// <summary>A story chapter's part in its details: the step's chip over its objectives' rows, or the line that the game
 /// keeps its conditions to itself.</summary>
-public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<PaneObjective> Objectives, string Unseen, string State = "", string MapNote = "");
+public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<PaneObjective> Objectives, string Unseen, string State = "", string MapNote = "",
+    string FromWiki = "");
 
 /// <summary>
 /// The shown quest's details (docs/QUESTVIEW.md §7, §15): its head with the state, where it came from and Mark for raid,
@@ -325,7 +326,7 @@ public sealed partial class QuestDetailsPane : UserControl
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         FillObjectives();
-        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true, p.State), p.Objectives.Select(o => new PaneObjective(o, InRaid)).ToList(), p.Unseen, p.State, p.MapNote)).ToList();
+        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true, p.State), p.Objectives.Select(o => new PaneObjective(o, InRaid)).ToList(), p.Unseen, p.State, p.MapNote, p.FromWiki)).ToList();
     }
 
     /// <summary>The details' scroller: a new quest starts at its top, the same one keeps where it stood.</summary>

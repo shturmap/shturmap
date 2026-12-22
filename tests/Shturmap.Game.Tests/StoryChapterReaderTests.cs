@@ -451,6 +451,44 @@ public sealed class StoryChapterReaderTests
         Assert.All(parts.Select(p => p.Id).Except(finished.Append(newest)), id => Assert.NotEqual(StoryPartState.Done, read.PartStates[id]));
     }
 
+    // A part only the wiki tells of: a line the game's own part fits as well is the game's part's, one of its own is its.
+    [Fact]
+    public void A_part_from_the_wiki_takes_no_line_of_the_games_and_starts_by_none_but_its_own()
+    {
+        StoryPartCandidate Wiki(string id, string text, params string[] needs) => Part(id, text, needs) with { FromWiki = true };
+        var one = Part("one", "Locate the copper antenna on Test Coast");
+        var read = Read(Lines(), one, Wiki("wiki:a", "Locate the copper antenna on Test Coast"));
+        Assert.Equal([StoryPartState.Active, StoryPartState.NotStarted], read.Parts);
+
+        // Its need met, the game's part has probably started; the wiki's hasn't.
+        var done = StoryChapterReader.Read(new PictureOcr(2560, 1440, Lines()), [Chapter(one, Part("two", "Locate the silver dish", "one"),
+            Wiki("wiki:a", "Hoist the paper lantern", "one"))], _ => true, At)!;
+        Assert.Equal([StoryPartState.Done, StoryPartState.ProbablyStarted, StoryPartState.NotStarted], done.Parts);
+
+        var lines = Lines();
+        lines[^1] = Line("Hoist the paper lantern", 297, 535);
+        var own = Read(lines, one, Part("two", "Locate the silver dish", "one"), Wiki("wiki:a", "Hoist the paper lantern", "one"));
+        Assert.Null(own.Failure);
+        Assert.Equal(StoryPartState.Active, own.PartStates["wiki:a"]);
+        Assert.Equal(StoryPartState.Done, own.PartStates["one"]);
+        // Words no part has: the reading fails as before.
+        lines[^1] = Line("Lower the paper boat", 297, 535);
+        Assert.Equal(StoryChapterReader.CurrentPartNotIdentified, Read(lines, one, Wiki("wiki:a", "Hoist the wooden lantern", "one")).Failure);
+    }
+
+    // The way not taken: the part on the screen needs another failed, so that one is no way on for the parts that need it done.
+    [Fact]
+    public void A_part_needed_failed_is_failed_and_opens_no_part_of_the_other_way()
+    {
+        var offer = Part("offer", "Accept the harbour master's offer", "one");
+        var refused = Part("refused", "Locate the copper antenna on Test Coast") with { Needs = ["offer"], Requirements = [new("offer", ["failed"])] };
+        var read = Read(Lines(), Part("one", "Locate the silver dish"), offer, Part("taken", "Locate the iron mast", "offer"), refused);
+        Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
+        Assert.Equal(StoryPartState.Failed, read.PartStates["offer"]);
+        Assert.Equal(StoryPartState.NotStarted, read.PartStates["taken"]);
+        Assert.Equal(StoryPartState.Active, read.PartStates["refused"]);
+    }
+
     [Theory]
     [InlineData(18, true)]
     [InlineData(26, true)]

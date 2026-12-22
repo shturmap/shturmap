@@ -144,7 +144,9 @@ public static class DeskData
     {
         var active = quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToHashSet(StringComparer.Ordinal);
         var done = quests.Values.Where(q => q.State is QuestState.Completed or QuestState.Failed).Select(q => q.QuestId).ToHashSet(StringComparer.Ordinal);
-        var needs = data.Tasks.Values.Select(QuestNeeds).ToList();
+        // A story part only the wiki tells of belongs to one ending: it keeps nothing before the player's screenshot shows it
+        // (build ruling, 2026-12-22).
+        var needs = data.Tasks.Values.Where(t => t.Story?.WikiLicence is null || active.Contains(t.Id)).Select(QuestNeeds).ToList();
         var hideout = (sources?.HideoutNeeds ?? []).Select(n => new DeskHideoutNeed(n.StationId, n.Level, n.ItemId, n.Count, n.FoundInRaid));
         return DeskKeep.Of(needs, active, done, hideout);
     }

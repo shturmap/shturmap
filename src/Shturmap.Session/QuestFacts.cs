@@ -29,8 +29,8 @@ internal sealed class QuestFacts
             .ToLookup(x => x.need, x => x.Id, StringComparer.Ordinal);
         Chapters = data.Tasks.Values.Where(t => t.Story is { Chapter: null })
             .ToDictionary(c => c.Id, c => StoryPartOrder.Order(c.Id,
-                (c.Story!.Steps ?? []).Where(s => data.Tasks.GetValueOrDefault(s)?.Story?.Chapter == c.Id),
-                id => (data.Tasks[id].TaskRequirements ?? []).Select(r => r.Task)), StringComparer.Ordinal);
+                (c.Story!.Steps ?? []).Where(s => data.Tasks.GetValueOrDefault(s)?.Story?.Chapter == c.Id).ToList(),
+                id => (data.Tasks[id].TaskRequirements ?? []).Select(r => r.Task), id => data.Tasks[id].Story!.WikiLicence is not null), StringComparer.Ordinal);
         ChapterOf = Chapters.SelectMany(c => c.Value.Select(step => (step, c.Key))).DistinctBy(x => x.step)
             .ToDictionary(x => x.step, x => x.Key, StringComparer.Ordinal);
         StoryWaits = Waits(data, Chapters);

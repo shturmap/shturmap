@@ -85,6 +85,39 @@ public class QuestStoryTests
         Assert.Equal("Map: not in the data · see the wiki", Assert.Single(QuestList.Details(data, null, States(), "ch")!.Parts, p => p.Link.QuestId == "s1").MapNote);
     }
 
+    // A part only the wiki tells of says so, in its details, its card and its chapter; it is nobody's need until the player's
+    // screenshot shows it.
+    [Fact]
+    public void A_part_from_the_wiki_says_so_and_keeps_nothing_until_it_is_read()
+    {
+        var first = Data().Tasks["s1"].Objectives![0];
+        var part = Data().Tasks["s2"] with
+        {
+            Story = new ApiStory("ch", null, "Test licence"),
+            Objectives =
+            [
+                first with { Id = "talk", Type = "condition", Condition = "Talk", Description = null, ConditionFacts = new ApiConditionFacts(Bosun, null, false, []) },
+                first with { Id = "all", Type = "condition", Condition = "Told", Description = null },
+                first with { Id = "give", Type = "giveItem", Description = null, Items = ["i-tape"] },
+            ],
+        };
+        var data = Data(true, part);
+        var details = QuestList.Details(data, null, States(), "s2")!;
+        Assert.Equal("From the wiki \u00b7 Test licence", details.Card.FromWiki);
+        Assert.Equal([("Talk to Bosun", ""), ("Hand over Duct tape", "")], details.Card.Objectives.Select(o => (o.Text, o.Where)));
+        Assert.Equal("", QuestList.Details(data, null, States(), "s1")!.Card.FromWiki);
+        Assert.Equal([("s1", ""), ("s2", "From the wiki \u00b7 Test licence")], QuestList.Details(data, null, States(), "ch")!.Parts.Select(p => (p.Link.QuestId, p.FromWiki)));
+
+        // Its one need is done, so a part of the game's own would keep the tape as next.
+        var states = States();
+        states["s1"] = new("s1", QuestState.Completed, ObservationSource.Log, Day);
+        Assert.Equal(QuestMark.Story, details.Mark);
+        Assert.Empty(DeskData.Keep(data, states, null).NeedsOf("i-tape"));
+        Assert.NotEmpty(DeskData.Keep(Data(true, part with { Story = new ApiStory("ch", null) }), states, null).NeedsOf("i-tape"));
+        states["s2"] = new("s2", QuestState.Active, ObservationSource.StoryScreenshot, Day);
+        Assert.Equal(Shturmap.Core.Desk.DeskKeepLevel.Now, Assert.Single(DeskData.Keep(data, states, null).NeedsOf("i-tape")).Level);
+    }
+
     // A thing not found on a map says how it is got; what is done nowhere on a map says nothing; a gap stays a gap.
     [Theory]
     [InlineData("findItem", null, "made", "Made in the hideout")]

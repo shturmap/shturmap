@@ -40,6 +40,8 @@
             </Grid>
             <TextBlock Text="{x:Bind View.OwnWords}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
                        Visibility="{x:Bind controls:QuestCard.ShownIf(View.OwnWords)}" />
+            <TextBlock Text="{x:Bind View.FromWiki}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
+                       Visibility="{x:Bind controls:QuestCard.ShownIf(View.FromWiki)}" />
             <TextBlock Text="{x:Bind View.Facts}" Style="{StaticResource NoteText}" />
             <!-- The accent while the quest is active ("on"), muted for every other state. Not green: green is a PMC
                  extract, on the map and in the rail (one colour, one meaning; the review of 2026-10-04, B2). -->

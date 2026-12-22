@@ -250,6 +250,11 @@ internal static class QuestRunCorrections
         foreach (var note in notes)
             diff.AppendLine(note);
         diff.AppendLine($"raid briefs: {briefs?.Count ?? 0}; wiki pictures: {pictures?.Count ?? 0}");
+        // The story parts the wiki alone told of, until the run finds the game's own.
+        var last = published is null ? null : QuestCorrections.Parse(published);
+        var wikiParts = QuestRunWikiParts.Carry(last?.WikiParts ?? [], quests, last?.Quests ?? [], out var replaced);
+        foreach (var line in replaced)
+            diff.AppendLine(line);
         var output = new StringBuilder();
         output.AppendLine($"{{\"format\":1,\"run\":{run.ToString(CultureInfo.InvariantCulture)},\"facts\":[");
         for (var i = 0; i < merged.Count; i++)
@@ -264,12 +269,13 @@ internal static class QuestRunCorrections
         for (var i = 0; i < (pictures?.Count ?? 0); i++)
             output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
         // Names for quest items tarkov.dev has none for are read by hand (story-review); the app uses one only while that holds.
-        var names = published is null ? [] : QuestCorrections.Parse(published).ItemNames;
-        if (names.Count > 0)
+        foreach (var (section, records) in new[] { ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts) })
         {
-            output.AppendLine("],\"itemNames\":[");
-            for (var i = 0; i < names.Count; i++)
-                output.AppendLine("  " + names[i].ToJsonString() + (i + 1 == names.Count ? "" : ","));
+            if (records.Count == 0)
+                continue;
+            output.AppendLine($"],\"{section}\":[");
+            for (var i = 0; i < records.Count; i++)
+                output.AppendLine("  " + records[i].ToJsonString() + (i + 1 == records.Count ? "" : ","));
         }
         output.AppendLine("]}");
         // Validate the complete draft before writing it. A bad value must never become a partial overlay.
