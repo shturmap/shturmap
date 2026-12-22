@@ -38,6 +38,9 @@
       <SolidColorBrush x:Key="RailBrush" Color="{StaticResource RailColor}" />
       <SolidColorBrush x:Key="CardBrush" Color="{StaticResource PanelColor}" />
       <SolidColorBrush x:Key="RaisedBrush" Color="{StaticResource RaisedColor}" />
+      <!-- The rest of a button without a ground that is Raised under the pointer. Windows fades a button's ground (83 ms):
+           to plain Transparent, a see-through white, it passed through a light grey and the button left lit up. -->
+      <SolidColorBrush x:Key="RaisedClearBrush" Color="#001E1F1B" />
       <SolidColorBrush x:Key="LineBrush" Color="{StaticResource LineColor}" />
       <SolidColorBrush x:Key="LineStrongBrush" Color="{StaticResource LineStrongColor}" />
       <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />

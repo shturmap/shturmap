@@ -2138,7 +2138,8 @@ same day, by rendering them side by side:
   Follow my position (2026-10-03) is another action, so it has its own symbol, `E759` (a dot in a ring between four
   arrows), used nowhere else.
 - **One meaning, two symbols:** the Trader quest type is `E716` (two people); a trader portrait that hasn't loaded
-  falls back to `E77B` (one person).
+  falls back to `E77B` (one person). A story part has no trader: the Story book `E736` stands there, in Plan as in Quests
+  and the details (owner, 2026-12-22).
 
 Quest **types are shown by glyph, never by colour**; colour stays free for state (open, done, selected).
 The type glyph is always the first thing on a quest's row and the only thing inside its map marker. **Trader

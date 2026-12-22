@@ -105,6 +105,13 @@ public sealed record QuestLine(string QuestId, ObjectiveKind Kind, string Name, 
     /// <summary>A story part that waits for another (docs/QUESTVIEW.md §19).</summary>
     public bool Waiting { get; init; }
 
+    /// <summary>A story part: it has no trader, and the Story book stands in the portrait's place, as in Quests.</summary>
+    public bool Story { get; init; }
+
+    public string? PortraitTrader => Story ? null : TraderId;
+
+    public string? PortraitGlyph => Story ? "\uE736" : null;
+
     /// <summary>Which of the picks' colours the quest has on the map of its row (picks are kept per map), or -1.</summary>
     public int PickSlot { get; init; } = -1;
 
@@ -358,7 +365,7 @@ public sealed record PlanCard(
     public Visibility StashNoteVisibility => StashNote && Expanded && Requirements.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Microsoft.UI.Xaml.Media.Brush CardBackground =>
-        Expanded ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["RaisedBrush"] : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Expanded ? "RaisedBrush" : "RaisedClearBrush"];
 
     /// <summary>
     /// A card without a row in the list: the card of a map on screen that none of your quests is on (owner, 2026-10-08:
