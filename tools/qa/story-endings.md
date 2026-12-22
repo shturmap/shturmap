@@ -42,6 +42,12 @@ sideways; no text is cut; the app log has no WARN or ERROR line.
   armored case?`.
 - `nothing-read-survivor`: Survivor's card and its way lit, the rest stepped back; the list answers `The way to Survivor`
   with all its parts under `In order`.
+- `alone`: Falling Skies isn't read, so no part of either side of `Who gets the armored case?` has a check, there or in
+  the list; the decision stands open in its place with `A screenshot of Falling Skies settles it.`; the next step is part
+  6, the next decision Kerman's offer.
+- `alone-case`: the decision's state is `NOT KNOWN YET`, the same line over its note; `After that` begins with part 2 and
+  names neither the case nor parts 14, 31 to 40; the count has two numbers and no condition. Off Survivor's way the boxes
+  stand back, their words still readable.
 - `early`: the cards say Open; the next step is part 6, the next decision Kerman's offer; one line under them names Skier's
   quest. In the graph `Done so far` and the stretch with part 6 in it, its amber square; the list shows the chapter's parts
   with the decisions between them.

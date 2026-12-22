@@ -143,6 +143,96 @@ public class StoryPathTests
         }
     }
 
+    // The chapter before it read not at all, in part, or with the answer: no side of a decision not known is done, and
+    // nothing before the furthest part read is ahead (§21, "What is known of the player's way").
+    [Theory]
+    [MemberData(nameof(Ways))]
+    public void What_was_not_read_is_neither_done_nor_ahead(GameMode mode, string ending, string way, string answers)
+    {
+        var data = mode == GameMode.Pve ? Pve : Pvp;
+        var kept = answers.Contains("armoredCase=kept", StringComparison.Ordinal);
+        var steps = way.Split(' ').Where(s => !s.StartsWith("FS", StringComparison.Ordinal)).ToArray();
+        foreach (var before in new[] { "", "FS13A ", kept ? "FS13F " : "FS13 ", kept ? "FS13F FS14 " : "FS13 " })
+            for (var at = 0; at <= steps.Length; at++)
+            {
+                var path = Path(data, before + string.Join(' ', steps.Take(at)) + (at < steps.Length ? " " + steps[at].TrimEnd('F', 'A') + "A" : ""));
+                Assert.True(path.IsOpen(ending));
+                var settled = path.Known.Answers.ContainsKey("armoredCase");
+                Assert.True(settled || before is "" or "FS13A ");
+                var sides = path.Endings.Parts.Where(p => p.On.ContainsKey("armoredCase")).Select(p => p.Part).Append(KeptIt).ToHashSet();
+                foreach (var place in path.Words.Order.SelectMany(path.Way))
+                    if (!settled && (sides.Contains(place.Part) || place is StoryChoice { Id: "armoredCase" }))
+                        Assert.False(StoryPath.IsDone(place), $"{Number(place.Part)} done at {at} of {way}");
+                var past = steps.Take(at + 1).Any(s => s.TrimEnd('F', 'A') != "1");
+                var choice = path.Choice("armoredCase");
+                Assert.Equal(!settled && past, choice.Passed);
+                Assert.False(choice.Passed && (choice.Now || path.DecideNow(null)?.Id == "armoredCase" || path.NextChoice(ending)?.Choice.Id == "armoredCase"));
+                var ahead = path.Way(ending).Where(p => !StoryPath.IsBehind(p)).Select(p => Number(p.Part)).ToList();
+                var rest = steps.Skip(at).Select(s => s.TrimEnd('F', 'A')).ToList();
+                Assert.Empty(steps.Take(at).Select(s => s.TrimEnd('F', 'A')).Except(rest).Intersect(ahead));
+                Assert.Equal(rest, ahead.Where(rest.Contains));
+                if (past)
+                    Assert.DoesNotContain("FS14", ahead);
+                var count = path.Ahead(ending);
+                Assert.InRange(rest.Distinct().Count(), count.Parts, count.Most + (way.Contains("51", StringComparison.Ordinal) ? 1 : 0));
+                Assert.Equal(at < steps.Length ? rest[0] : null, path.Next(ending) is { } next ? Number(next.Part) : null);
+                // The graph names the undecided one in its place, and never among what is done.
+                var graph = EndingsGraph.Build(path, null, false, new HashSet<string>());
+                Assert.Equal(!settled, graph.Boxes.Any(b => b is EndingsForkBox { Fork: "armoredCase" } fork
+                    && fork.Settles == (past ? "A screenshot of Falling Skies settles it." : null)));
+                Assert.True(settled || graph.Boxes.OfType<EndingsPastBox>().All(b => b.Made.All(m => m.Fork != "armoredCase")));
+            }
+    }
+
+    // The reader works out what lies before a part it reads; on a way that parts, that proves neither side.
+    [Fact]
+    public void What_was_only_worked_out_is_done_where_every_way_needs_it()
+    {
+        StoryPath Seen(string steps, string read)
+        {
+            var view = Reading(Pve, steps);
+            var state = view.Of(Ticket);
+            var lines = read.Split(' ').SelectMany(n => StoryWaysTests.Lines(Pve, Id(n))).Select(o => o.Id).ToHashSet();
+            var record = state.Record! with { ObjectiveWords = state.Record!.ObjectiveWords.Where(w => lines.Contains(w.Key)).ToDictionary(w => w.Key, w => w.Value) };
+            return StoryPath.Of(Pve, new StoryView(new Dictionary<string, StoryChapterState> { [Ticket] = state with { Record = record } }), new Dictionary<string, QuestStatus>(), Ticket)!;
+        }
+        Dictionary<string, StoryStepState> States(StoryPath path, string ending) =>
+            path.Way(ending).OfType<StoryStep>().Where(s => !s.Continued && !s.Optional).ToDictionary(s => Number(s.Part), s => s.State);
+
+        var last = Seen("1 5 6 2 3 4 7F 26 27 49 50 51 52 28A", "28");
+        var states = States(last, "survivor");
+        Assert.All(["1", "5", "4", "26", "52"], n => Assert.Equal(StoryStepState.Done, states[n]));
+        Assert.All(["FS14", "31", "32", "40", "27", "49", "51"], n => Assert.Equal(StoryStepState.Behind, states[n]));
+        Assert.Equal((1, 1, 0), (last.Ahead("survivor").Parts, last.Ahead("survivor").Most, last.Ahead("survivor").Decisions));
+        // Part 43 can be offered on another way too, so it proves nothing of the ways before it.
+        var unsure = Seen("1 5 6 2 3 4 7 9 10F 11 12 13 14 8 15 16 43A", "43");
+        Assert.Equal(4, unsure.Known.Open.Count);
+        Assert.Equal(StoryStepState.NotStarted, States(unsure, "savior")["9"]);
+        Assert.Equal(StoryStepState.Done, States(unsure, "savior")["5"]);
+    }
+
+    // The last raid lies behind the part that waits for one of the two trader quests.
+    [Fact]
+    public void Saviors_last_raid_shows_the_BTR_Drivers_quest_done()
+    {
+        Assert.Equal("btr", Path(Pve, "25A").Known.Answers["btrOrSkier"]);
+        Assert.False(Path(Pve, "47A").Known.Answers.ContainsKey("btrOrSkier"));
+        Assert.False(Path(Pve, "20A").Known.Answers.ContainsKey("btrOrSkier"));
+    }
+
+    [Fact]
+    public void A_part_has_the_sign_of_what_the_player_goes_out_to_do()
+    {
+        foreach (var (kind, parts) in new[]
+        {
+            (ObjectiveKind.Exploration, "10 15 26"), (ObjectiveKind.Pickup, "35"), (ObjectiveKind.FindInRaid, "6 2 3 9 13 14 8 17 44 50 54 55 57 58 38"), (ObjectiveKind.Elimination, "22 23 39 45"),
+            (ObjectiveKind.Place, "46"), (ObjectiveKind.Survive, "25 28 47 59 60 61"), (ObjectiveKind.Trader, "1 31 32 33 5 7 11 12 16 42 18 19 20 27 49 51 52 53 56"),
+        })
+            foreach (var part in parts.Split(' '))
+                Assert.Equal((part, kind), (part, Path(Pvp).Kind(Id(part))));
+        Assert.Equal(ObjectiveKind.FindInRaid, Path(Pve).Way("savior").OfType<StoryStep>().First(s => Number(s.Part) == "17").Kind);
+    }
+
     [Fact]
     public void What_is_ahead_counts_the_shorter_and_the_longer_way()
     {

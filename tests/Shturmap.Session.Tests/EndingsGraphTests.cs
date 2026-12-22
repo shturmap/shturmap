@@ -33,6 +33,9 @@ public class EndingsGraphTests
         { Kept + "5 6A", "savior", false, "codes open activate" },
         { Kept + "5 6A", "savior", true, "" },
         { Kept + Card + "7A", "debtor", false, "" },
+        { "1 " + Card + "7A", null, false, "" },
+        { "1 " + Card + "7A", "survivor", true, "keep give" },
+        { "1 " + Card + "7F 26 52 28A", null, false, "" },
         { Kept + Card + Helped + "16 17 42 18 19 20A", null, false, "" },
         { Kept + Card + Helped + "16 17 42 18 19 20A", "debtor", false, "" },
         { Kept + Card + "7F 26 49 50A", null, false, "" },
@@ -136,6 +139,13 @@ public class EndingsGraphTests
         // Shown in place, the box over them folds them again; a single part done doesn't fold at all.
         Assert.IsType<EndingsUnfoldedBox>(Graph(Path(Pve, Kept + "5 6A"), done: true).Boxes.First());
         Assert.IsType<EndingsPartBox>(Graph(Path(Pve, "1 32A")).Boxes.First());
+        // A decision whose answer isn't known stays open in its place, both sides with it, and folding goes on behind it.
+        var unknown = Graph(Path(Pve, "1 " + Card + "7A"));
+        Assert.Equal(["part:" + StoryPathTests.Id("1"), "fork:armoredCase", "answer:armoredCase.kept", "stretch:keep", "answer:armoredCase.given", "stretch:give", "past", "fork:kermanOffer"],
+            unknown.Boxes.Take(8).Select(b => b.Key));
+        Assert.Equal(("5 parts", "2 parts", "9 parts"), (((EndingsPastBox)unknown.Boxes.ElementAt(6)).Count, ((EndingsStretchBox)unknown.Boxes.ElementAt(3)).Count, ((EndingsStretchBox)unknown.Boxes.ElementAt(5)).Count));
+        Assert.Equal(("A screenshot of Falling Skies settles it.", null), (Fork(unknown, "armoredCase").Settles, Fork(unknown, "armoredCase").Word));
+        Assert.Null(Fork(unknown, "kermanOffer").Settles);
         // Finished: the last part stays with its ending.
         var over = Graph(Path(Pve, Kept + Card + "7F 26 49 50 52 28"));
         Assert.Equal(["past", "end:survivor"], over.Boxes.Select(b => b.Key));

@@ -55,6 +55,23 @@ public class StoryWaysTests
     private static Dictionary<string, QuestStatus> Log((string Quest, QuestState State)[] log) =>
         log.ToDictionary(l => l.Quest, l => new QuestStatus(l.Quest, l.State, ObservationSource.Log, new DateTime(2026, 1, 1)));
 
+    // The desk's question (§19): a chapter not read closes nothing and answers nothing, whatever the other one says.
+    [Fact]
+    public void What_is_closed_never_comes_from_a_chapter_not_read()
+    {
+        Dictionary<string, StoryRecord> Records(string steps) => StoryPathTests.Reading(Pve, steps).Chapters.ToDictionary(c => c.Key, c => c.Value.Record!);
+        var none = new Dictionary<string, QuestStatus>();
+        foreach (var falling in new[] { "FS13A", "FS13F FS14", "FS13" })
+            Assert.Empty(StoryWays.Closed(Pve, Records(falling), none));
+        foreach (var ticket in new[] { "1A", "1 31A", "1 32A", "1 5 6A", "1 5 6 2 3 4 7A", "1 5 6 2 3 4 7 9A", "1 5 6 2 3 4 7F 26A", "7 16A", "7 16F 53A", "17 42 18A" })
+        {
+            Assert.False(Known(Pve, Records(ticket)).Answers.ContainsKey("armoredCase"), ticket);
+            var alone = StoryWays.Closed(Pve, Records(ticket), none).Keys.Order();
+            foreach (var falling in new[] { "FS13A ", "FS13F FS14 ", "FS13 " })
+                Assert.Equal(alone, StoryWays.Closed(Pve, Records(falling + ticket), none).Keys.Order());
+        }
+    }
+
     internal const string Btr = "6744af0969a58fceba101fed", Skier = "67460662d0fbbc74ca0f7229";
 
     // Of the fork between the two trader quests the log is certain (owner, 2026-12-22).

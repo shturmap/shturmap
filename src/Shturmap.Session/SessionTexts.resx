@@ -1991,4 +1991,16 @@
     <value>Endings and decisions from the Escape from Tarkov Wiki · {licence}</value>
     <comment>Quests, a story chapter with several endings, the details: the credit at the end. {licence}: the licence's name ("CC BY-NC-SA").</comment>
   </data>
+  <data name="EndingsAheadEither" xml:space="preserve">
+    <value>{least} or {most} parts to go, {decisions, plural, =0 {no decisions left} one {# decision ahead} other {# decisions ahead}}</value>
+    <comment>Under The way to Survivor, where the player has already decided who gets the armored case but no screenshot shows how: the smaller and the larger number of parts still ahead.</comment>
+  </data>
+  <data name="EndingsNotKnown" xml:space="preserve">
+    <value>Not known yet</value>
+    <comment>Quests, a story chapter with several endings: the player has made this decision, but the app doesn't know which answer he gave. In the details drawn in capitals.</comment>
+  </data>
+  <data name="EndingsSettles" xml:space="preserve">
+    <value>A screenshot of {chapter} settles it.</value>
+    <comment>Quests, a story chapter with several endings: under a decision the player has already made without the app knowing which answer he gave. {chapter}: the story chapter whose screen in the game shows it, Falling Skies.</comment>
+  </data>
 </root>

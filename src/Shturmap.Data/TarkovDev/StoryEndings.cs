@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Shturmap.Core.Quests;
 
 namespace Shturmap.Data.TarkovDev;
 
@@ -12,6 +13,9 @@ public sealed record StoryEndings(string Chapter, IReadOnlyList<StoryEnding> End
     /// <summary>What the endings, decisions and parts say; null for a record without words, or with words this build can't
     /// use: the rest of it still tells the desk which endings are closed (§21, <i>Missing data</i>).</summary>
     public StoryWords? Words { get; init; }
+
+    /// <summary>What the player goes out to do in a part, where its objectives would say what closes it instead (a hand-over).</summary>
+    public IReadOnlyDictionary<string, ObjectiveKind> Kinds { get; init; } = new Dictionary<string, ObjectiveKind>();
 
     /// <summary>One record of the file for a mode ("pve" or "regular"), or a <see cref="JsonException"/> for one of the wrong shape.</summary>
     public static StoryEndings Read(JsonNode? node, string? mode)
@@ -41,7 +45,11 @@ public sealed record StoryEndings(string Chapter, IReadOnlyList<StoryEnding> End
         })).ToList();
         if (parts.Any(p => p.Modes is { } modes && (modes.Count == 0 || modes.Any(m => m is not ("pve" or "regular")))))
             throw new JsonException("Unsupported quest correction mode.");
-        var whole = new StoryEndings(Text(o, "chapter"), endings, forks, parts.Select(p => p.Part).ToList());
+        var whole = new StoryEndings(Text(o, "chapter"), endings, forks, parts.Select(p => p.Part).ToList())
+        {
+            Kinds = o["kinds"] is { } kinds ? List(kinds).ToDictionary(k => parts.Any(p => p.Part.Part == Text(k, "part")) ? Text(k, "part") : throw new JsonException("A kind names an unknown part."),
+                k => Kind(Text(k, "kind")), StringComparer.Ordinal) : new Dictionary<string, ObjectiveKind>(),
+        };
         var story = whole with { Parts = parts.Where(p => mode is null || p.Modes?.Contains(mode) != false).Select(p => p.Part).ToList() };
         try
         {
@@ -54,6 +62,8 @@ public sealed record StoryEndings(string Chapter, IReadOnlyList<StoryEnding> End
 
         static List<JsonNode> List(JsonNode? list) => list is JsonArray { Count: > 0 } array && array.All(n => n is not null)
             ? array.Select(n => n!).ToList() : throw new JsonException("Expected a list of story endings' facts.");
+        static ObjectiveKind Kind(string name) => Enum.GetValues<ObjectiveKind>().Where(k => k.ToString().Equals(name, StringComparison.OrdinalIgnoreCase)).ToList() is [var kind]
+            ? kind : throw new JsonException($"Unknown kind of a story part: {name}.");
         static string Text(JsonNode of, string field) => of[field]?.GetValue<string>() is { Length: > 0 } text ? text : throw new JsonException($"Story endings: {field} is missing.");
         static List<string> Texts(JsonNode? list) => List(list).Select(n => n.GetValue<string>()).ToList();
     }

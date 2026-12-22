@@ -71,12 +71,14 @@ public static class StoryWays
                     taken[fork].Add(side);
         var conflict = open.Count == 0 ? StoryConflict.Screenshots : StoryConflict.None;
         // A decision every ending left goes through one way: a later part was read then. Two trader quests can come at any
-        // time, so there only the part that waits for one of them shows it.
+        // time, so there only the part that waits for one of them shows it, or the last raid behind that part.
         foreach (var fork in story.Forks.Where(f => conflict == StoryConflict.None && !IsPrice(f)))
         {
             var needed = open.ToList();
             if (story.Words?.Forks.GetValueOrDefault(fork.Id) is { AnyTime: true } any)
-                needed = Read(any.Part, StoryPartState.Done).Any() ? story.Parts.Where(p => p.Part == any.Part).SelectMany(p => p.Endings).ToList() : [];
+                needed = Read(any.Part, StoryPartState.Done).Any()
+                    || story.Endings.Any(e => open.SetEquals([e.Id]) && story.Parts.Any(p => p.Part == any.Part && p.Endings.Contains(e.Id)) && Read(e.Last, StoryPartState.Active, StoryPartState.Done).Any())
+                    ? story.Parts.Where(p => p.Part == any.Part).SelectMany(p => p.Endings).ToList() : [];
             if (needed.Count > 0 && fork.Sides.Where(s => needed.All(s.Endings.Contains)).ToList() is [var only])
                 taken[fork.Id].Add(only.Id);
         }

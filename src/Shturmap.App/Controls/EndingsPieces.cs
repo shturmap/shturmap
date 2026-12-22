@@ -17,8 +17,8 @@ namespace Shturmap.App.Controls;
 /// <summary>What the endings graph, what stands above it, its list and its details are drawn with (docs/QUESTVIEW.md §21).</summary>
 internal static class EndingsPieces
 {
-    /// <summary>Off the chosen way.</summary>
-    public const double DimBox = 0.42, DimAcross = 0.38, DimAnswer = 0.45;
+    /// <summary>Off the chosen way: a box, whose words stay readable (Ink 6:1, Muted 3:1 on its ground), and the lines.</summary>
+    public const double DimBox = 0.72, DimLine = 0.42, DimAcross = 0.38;
 
     public static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 

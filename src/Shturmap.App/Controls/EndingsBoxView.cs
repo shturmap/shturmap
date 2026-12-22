@@ -110,7 +110,7 @@ internal sealed partial class EndingsBoxView : Grid, ILiftable
         if (Box is null)
             return;
         var focused = _buttons.Any(b => b.FocusState == FocusState.Keyboard);
-        var to = Box.Light != EndingsLight.Dim || _over || focused ? 1 : Box is EndingsAnswerBox ? DimAnswer : DimBox;
+        var to = Box.Light != EndingsLight.Dim || _over || focused ? 1 : DimBox;
         if (Math.Abs(_frame.Opacity - to) < 0.01)
             return;
         if (motion)
@@ -232,7 +232,7 @@ internal sealed partial class EndingsBoxView : Grid, ILiftable
             line.Inlines.Add(Run(" · "));
             line.Inlines.Add(Run(word, "AmberBrush", strong: true));
         }
-        var words = Stack(Text(fork.Question, fork.Decides ? 15 : 13.5, strong: true, condensed: true), line);
+        var words = Stack(Text(fork.Question, fork.Decides ? 15 : 13.5, strong: true, condensed: true), line, fork.Settles is { } settles ? Text(settles, 11.5, "MutedBrush") : null);
         words.VerticalAlignment = VerticalAlignment.Center;
         var glyph = ForkMark(fork.Decides, 24);
         glyph.VerticalAlignment = VerticalAlignment.Center;
