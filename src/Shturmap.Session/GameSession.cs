@@ -404,9 +404,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     }
 
     // A raid's: its name's position; then the picture's top right corner, the game's extract list, if it shows there
-    // (settings, on unless unticked; after the position, which never waits for it); then an inventory screen in the
-    // picture, for the in-raid glance (the menu screenshots' tick; after the extract list, which never waits for it).
-    // Nothing of the glance's is kept.
+    // (settings, on unless unticked; after the position, which never waits for it); and beside it an inventory screen in the
+    // picture, for the in-raid glance (the menu screenshots' tick), so that the window can say at once that it reads one
+    // (owner, 2026-12-22; after the extract list until then, which took over 0.1 s of it). Nothing of the glance's is kept.
     private async Task ReadRaidScreenshotAsync(ScreenshotSeen s)
     {
         try
@@ -417,6 +417,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         {
             Failed("Placing a position", e);
         }
+        var inventory = Task.Run(() => ReadRaidInventoryOrSayAsync(s));
         try
         {
             await ReadExitsAsync(s);
@@ -425,6 +426,14 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         {
             Failed("Reading the extract list from a screenshot", e);
         }
+        finally
+        {
+            await inventory;
+        }
+    }
+
+    private async Task ReadRaidInventoryOrSayAsync(ScreenshotSeen s)
+    {
         try
         {
             await ReadRaidInventoryAsync(s);
@@ -2397,6 +2406,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             Desk = DeskViewNow(),
             ScreenshotReading = _screenshotReading,
             Glance = _glance,
+            GlanceUnderway = _glanceUnderway,
             TapCode = _tapCode,
             Locations = _locations,
             CanChooseGameFolder = _locate is not null,

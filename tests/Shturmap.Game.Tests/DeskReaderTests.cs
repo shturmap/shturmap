@@ -1460,6 +1460,69 @@ public sealed partial class DeskReaderTests : IDisposable
         }
     }
 
+    // While a raid's inventory is read (owner, 2026-12-22): the reader says once that the picture is an inventory screen,
+    // before any item is read; by the lit GEAR tab before the layout pass, or by that pass where no tab is seen lit; never
+    // for the world, and not for another tab lit (HEALTH), whose screen shows the tabs and no items.
+    [Theory]
+    [InlineData("GEAR", true)]
+    [InlineData(null, true)]
+    [InlineData("HEALTH", false)]
+    public async Task An_inventory_screen_is_told_once_before_its_items(string? lit, bool gear)
+    {
+        var raid = gear ? Raid("DRAWER") : new StashReaderTests.Page(2560, 1440).Start();
+        using (var canvas = new SKCanvas(raid.Bitmap))
+        using (var dark = new SKPaint { Color = new SKColor(20, 22, 26) })
+        using (var light = new SKPaint { Color = new SKColor(225, 228, 235) })
+        using (var black = new SKPaint { Color = new SKColor(20, 22, 26), IsAntialias = true })
+        using (var white = new SKPaint { Color = new SKColor(200, 205, 210), IsAntialias = true })
+        using (var font = new SKFont(SKTypeface.FromFamilyName("Bahnschrift") ?? SKTypeface.Default, 24))
+        {
+            canvas.DrawRect(0, 0, 2560, 56, dark);
+            foreach (var (tab, x) in new[] { ("OVERALL", 80), ("GEAR", 330), ("HEALTH", 530), ("SKILLS", 760) })
+            {
+                if (tab == lit)
+                    canvas.DrawRect(x - 20, 10, 190, 38, light);
+                canvas.DrawText(tab, x, 38, SKTextAlign.Left, font, tab == lit ? black : white);
+            }
+        }
+        using var picture = raid.Bitmap.Copy();
+        var reader = Reader();
+        Assert.Equal((true, lit == "GEAR"), await reader.TabsAsync(picture, Ct));
+        var told = 0;
+        var reading = await reader.ReadRaidAsync(picture, new DeskCatalogue(Catalogue), DateTimeOffset.MinValue, Ct, () =>
+        {
+            told++;
+            return Task.CompletedTask;
+        });
+        Assert.Equal(gear ? DeskScreen.Raid : DeskScreen.None, reading.Screen);
+        Assert.Equal(gear ? 1 : 0, told);
+    }
+
+    // The raid's own screenshots on this PC (tests\fixtures\ocr\raid-loot, never in the repository): the lit GEAR tab tells
+    // each inventory screen, and none of the others.
+    [Fact]
+    public async Task A_real_raids_inventory_screens_are_told_by_their_lit_tab()
+    {
+        // Read where they lie, up from the build's folder: 150 MB, not copied beside each build.
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "Shturmap.slnx")))
+            root = root.Parent;
+        var folder = Path.Combine(root?.FullName ?? "", "tests", "fixtures", "ocr", "raid-loot");
+        if (!Directory.Exists(folder))
+            Assert.Skip(@"Real screenshots stay out of the repository: none on this PC (tests\fixtures\ocr\raid-loot).");
+        var reader = Reader();
+        int shown = 0, gear = 0;
+        foreach (var file in Directory.EnumerateFiles(folder, "*.png"))
+        {
+            using var picture = StashPicture.Decode(await File.ReadAllBytesAsync(file, Ct))!;
+            var tabs = await reader.TabsAsync(picture, Ct);
+            shown += tabs.Shown ? 1 : 0;
+            gear += tabs.RaidGear ? 1 : 0;
+        }
+        // One of those that show the tabs is the menus' GEAR tab.
+        Assert.Equal(shown - 1, gear);
+    }
+
     // The owner's weapon box of 2026-10-26 (build 1.2.5.0.48146): looting, the LOOT pane stands where the menus' stash pane
     // would, and the container's grid there, six by six, showed lines enough to be taken for the stash, ten wide from its
     // lines (seven of its eleven): the screen was told as the GEAR tab and the glance said nothing. Its rifles and rails

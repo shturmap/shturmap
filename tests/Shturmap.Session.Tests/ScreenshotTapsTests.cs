@@ -85,7 +85,7 @@ public class ScreenshotTapsTests
                     exits.Add(path);
                 return Task.FromResult<ExitListReading?>(null);
             },
-            RaidInventoryReader = (path, _, _, _) =>
+            RaidInventoryReader = (path, _, _, _, _) =>
             {
                 lock (glances)
                     glances.Add(path);

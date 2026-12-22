@@ -616,7 +616,7 @@ public sealed partial class MainWindow
         return null;
     }
 
-    /// <summary>The developer script's "glance" (DevScript.GlanceOf): the made-up in-raid glance's reading n, in a raid; what
+    /// <summary>The developer script's "glance" (DevScript.GlanceOf): the made-up in-raid glance's reading n, or its screenshot being read, in a raid; what
     /// was done, or why not.</summary>
     internal string DevGlance(int reading)
     {
@@ -626,6 +626,12 @@ public sealed partial class MainWindow
             return "glance: no data yet";
         if (!ViewModel.InRaid)
             return "glance: not in a raid";
+        if (reading <= DevScript.GlanceReading)
+        {
+            HoldGlanceUnderway(reading == DevScript.GlanceReading, s);
+            return "glance: " + (reading == DevScript.GlanceReading ? "a screenshot being read" : "read, nothing to show")
+                   + (GlanceUp ? " (the plate up)" : _glanceUnderwayWaits ? " (waiting for the cue to go)" : " (no plate)");
+        }
         ShowGlanceExample(reading, s);
         return $"glance: reading {reading}" + (GlanceUp ? "" : _glanceWaiting is not null ? " (waiting for the cue to go)" : " (not shown)");
     }

@@ -730,7 +730,7 @@
   </data>
   <data name="DeskReadingScreenshot" xml:space="preserve">
     <value>READING YOUR SCREENSHOT</value>
-    <comment>The stash desk's head line, in its muted capitals, while the first screenshot of a page is read: the desk stands with the screenshot's item frames as empty outlines, filled in region by region; the totals count up when it is done. Capitals.</comment>
+    <comment>The stash desk's head line, in its muted capitals, while the first screenshot of a page is read: the desk stands with the screenshot's item frames as empty outlines, filled in region by region; the totals count up when it is done. Also in a raid, alone on the plate over the map while a screenshot of the inventory or of loot is read (one to four seconds); FROM YOUR SCREENSHOT (GlanceEyebrow) and what the loot is worth take its place. Capitals.</comment>
   </data>
   <data name="DeskHeadReading" xml:space="preserve">
     <value>READING</value>

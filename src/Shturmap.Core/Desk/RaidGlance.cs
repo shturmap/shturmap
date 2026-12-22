@@ -13,4 +13,18 @@ namespace Shturmap.Core.Desk;
 /// showed the player's inventory alone.</param>
 /// <param name="TakenAt">When the screenshot was taken (the file's creation).</param>
 /// <param name="Reading">How many inventory screenshots this raid were read up to this one: a new one is a higher number.</param>
-public sealed record RaidGlance(DeskSheet Sheet, string? Loot, DateTimeOffset TakenAt, int Reading);
+public sealed record RaidGlance(DeskSheet Sheet, string? Loot, DateTimeOffset TakenAt, int Reading)
+{
+    /// <summary>When Shturmap saw the screenshot's file (<see cref="System.Diagnostics.Stopwatch.GetTimestamp"/>), for the
+    /// app log's times; 0 for a made-up one.</summary>
+    public long Seen { get; init; }
+}
+
+/// <summary>
+/// A raid screenshot told as an inventory screen whose items are being read (owner, 2026-12-22; docs/DESIGN.md §4, *The
+/// in-raid glance*, *While it is read*): the window says so in the plate's place until the glance is there or the reading
+/// ends without one.
+/// </summary>
+/// <param name="Run">Which screenshot: a newer one is a higher number.</param>
+/// <param name="Seen">When Shturmap saw its file (<see cref="System.Diagnostics.Stopwatch.GetTimestamp"/>); 0 for a made-up one.</param>
+public sealed record GlanceUnderway(int Run, long Seen);

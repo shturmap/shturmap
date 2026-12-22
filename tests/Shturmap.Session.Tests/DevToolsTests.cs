@@ -397,9 +397,9 @@ public sealed class DevToolsTests : IDisposable
     [Fact]
     public void The_glance_step_takes_a_reading_one_or_two()
     {
-        var (steps, errors) = DevScript.Parse(string.Join('\n', "glance", "glance 2", "GLANCE 1", "glance 3", "glance body"));
-        Assert.Equal(["line 4: 'glance' takes a reading, 1 or 2", "line 5: 'glance' takes a reading, 1 or 2"], errors);
-        Assert.Equal([1, 2, 1], steps.Select(s => DevScript.GlanceOf(s)!.Value));
+        var (steps, errors) = DevScript.Parse(string.Join('\n', "glance", "glance 2", "GLANCE 1", "glance 3", "glance body", "glance reading", "glance nothing"));
+        Assert.Equal(["line 4: 'glance' takes a reading, 1 or 2, or 'reading' or 'nothing'", "line 5: 'glance' takes a reading, 1 or 2, or 'reading' or 'nothing'"], errors);
+        Assert.Equal([1, 2, 1, DevScript.GlanceReading, DevScript.GlanceNothing], steps.Select(s => DevScript.GlanceOf(s)!.Value));
         Assert.False(DevScript.FollowsAtOnce(steps[0]));
     }
 

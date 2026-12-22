@@ -49,6 +49,36 @@ public sealed partial class GlancePlate : Grid
     /// lays a real screenshot's regions out in it).</summary>
     public Windows.Foundation.Size Room { get; private set; }
 
+    /// <summary>The plate says that a screenshot is being read (owner, 2026-12-22), no reading on it yet.</summary>
+    public bool Reading { get; private set; }
+
+    /// <summary>While the screenshot is read, before anything of it is known but that it shows an inventory (owner, 2026-12-22;
+    /// docs/DESIGN.md §4, *The in-raid glance*, *While it is read*): the same band with one line, READING YOUR SCREENSHOT,
+    /// where the reading's own FROM YOUR SCREENSHOT stands after it.</summary>
+    public void ShowReading(double width)
+    {
+        Glance = null;
+        Arrangement = null;
+        Reading = true;
+        MaxWidth = width;
+        _stack.Children.Clear();
+        // Alone on the plate, with as much room under it as over it.
+        var line = Eyebrow(RuleTexts.DeskReadingScreenshot, "InkBrush");
+        line.Margin = new Thickness(0, 0, 0, GlancePlateRules.PadTop - GlancePlateRules.PadBottom);
+        _stack.Children.Add(line);
+    }
+
+    private static TextBlock Eyebrow(string text, string brush) => new()
+    {
+        Text = text,
+        FontFamily = (FontFamily)Application.Current.Resources["UiFont"],
+        FontSize = GlancePlateRules.EyebrowSize,
+        FontWeight = FontWeights.SemiBold,
+        FontStretch = Windows.UI.Text.FontStretch.SemiCondensed,
+        CharacterSpacing = 140,
+        Foreground = DeskBoard.Brush(brush),
+    };
+
     /// <summary>
     /// Builds the plate for a reading in a room this wide and high, in DIP (the map column's width less its margins, about
     /// half its height): the head, then the regions at the largest cell size that fits the room left under it.
@@ -56,20 +86,12 @@ public sealed partial class GlancePlate : Grid
     public void Show(RaidGlance glance, double width, double height)
     {
         Glance = glance;
+        Reading = false;
         _stack.Children.Clear();
         var inner = Math.Max(1, width - 2 * GlancePlateRules.PadSide);
         MaxWidth = width;
         var head = GlancePlateRules.HeadOf(glance);
-        _stack.Children.Add(new TextBlock
-        {
-            Text = head.Eyebrow,
-            FontFamily = (FontFamily)Application.Current.Resources["UiFont"],
-            FontSize = GlancePlateRules.EyebrowSize,
-            FontWeight = FontWeights.SemiBold,
-            FontStretch = Windows.UI.Text.FontStretch.SemiCondensed,
-            CharacterSpacing = 140,
-            Foreground = DeskBoard.Brush("MutedBrush"),
-        });
+        _stack.Children.Add(Eyebrow(head.Eyebrow, "MutedBrush"));
         // The title in one line: the word in ink, the total in amber; drawn smaller only where the plate is too narrow for it.
         var title = new TextBlock
         {

@@ -1,5 +1,6 @@
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Media.Animation;
 using Shturmap.App.Rules;
 using Shturmap.Core.Desk;
@@ -16,6 +17,9 @@ namespace Shturmap.App;
 // It never covers the rail (it stands in the map's column) nor a cue: while a cue is up (QUEST COMPLETE, the extract list's
 // roll call, any other) a reading waits for it to go, and a cue that comes ends the plate, as any cue ends another. Nothing
 // on it takes a click. It draws from the snapshot alone and keeps nothing: the raid's end takes it.
+// While the screenshot is still read (owner, 2026-12-22; SessionSnapshot.GlanceUnderway) the plate stands there already with
+// one line, READING YOUR SCREENSHOT, in the place of a plate still up from the screenshot before: the reading replaces it,
+// or it goes at once when the reading ends without one. The waiting for a cue is the same.
 public sealed partial class MainWindow
 {
     // The last reading the window took (on the plate, or waiting for a cue to go); the one waiting.
@@ -24,6 +28,11 @@ public sealed partial class MainWindow
     private DispatcherQueueTimer? _glanceHide;
     private DispatcherQueueTimer? _glanceWait;
     private Storyboard? _glanceFade;
+
+    // The screenshot being read that the window took last, and whether its line waits for a cue to go.
+    private GlanceUnderway? _glanceUnderway;
+    private bool _glanceUnderwayWaits;
+    private GlanceUnderway? _glanceExampleUnderway;
 
     // A developer run's made-up reading (GlanceExample), in the snapshot's place while the raid lasts, and its counter.
     private RaidGlance? _glanceExample;
@@ -100,21 +109,95 @@ public sealed partial class MainWindow
             Map.PlateOver = over;
     }
 
-    // Each snapshot: a new reading in a raid puts the plate up, or waits for a cue; out of a raid it goes.
+    // Each snapshot: a new reading in a raid puts the plate up, or waits for a cue; out of a raid it goes. A screenshot being
+    // read says so there until then.
     private void UpdateGlance(SessionSnapshot s)
     {
         if (!ViewModel.InRaid)
-            _glanceExample = null;
-        var glance = ViewModel.InRaid ? _glanceExample ?? s.Glance : null;
-        if (glance is null)
         {
-            if (_glanceTaken is not null || GlanceUp)
-                EndGlance("raid");
+            _glanceExample = null;
+            _glanceExampleUnderway = null;
+        }
+        var glance = ViewModel.InRaid ? _glanceExample ?? s.Glance : null;
+        var underway = ViewModel.InRaid ? _glanceExampleUnderway ?? s.GlanceUnderway : null;
+        if (glance is null && (_glanceTaken is not null || GlanceUp && !RaidGlancePlate.Reading))
+        {
+            EndGlance("raid");
             _glanceTaken = null;
+        }
+        var arrived = glance is not null && !ReferenceEquals(glance, _glanceTaken);
+        if (arrived)
+            TakeGlance(glance!);
+        UpdateGlanceUnderway(underway, arrived);
+    }
+
+    // The screenshot being read: a new one puts its line up (unless a reading arrived with it, which says more), or waits for
+    // a cue; none, and the line goes at once.
+    private void UpdateGlanceUnderway(GlanceUnderway? underway, bool arrived)
+    {
+        if (underway is null)
+        {
+            _glanceUnderway = null;
+            _glanceUnderwayWaits = false;
+            if (GlanceUp && RaidGlancePlate.Reading)
+            {
+                EndGlancePlate();
+                Study.Ui("glance.reading.end");
+            }
             return;
         }
-        if (ReferenceEquals(glance, _glanceTaken))
+        if (underway.Run == _glanceUnderway?.Run)
             return;
+        _glanceUnderway = underway;
+        _glanceUnderwayWaits = false;
+        if (arrived)
+            return;
+        if (GlanceWaits)
+        {
+            _glanceUnderwayWaits = true;
+            WaitForGlanceRoom();
+            return;
+        }
+        ShowGlanceUnderway(underway);
+    }
+
+    // The plate with its one line, at once and still (the glance's own motion call); announced once to a screen reader.
+    private void ShowGlanceUnderway(GlanceUnderway underway)
+    {
+        _glanceUnderwayWaits = false;
+        _glanceHide?.Stop();
+        _glanceFade?.Stop();
+        _glanceFade = null;
+        PlaceGlanceUnderway();
+        RaidGlancePlate.Opacity = 1;
+        RaidGlancePlate.Visibility = Visibility.Visible;
+        (FrameworkElementAutomationPeer.FromElement(RaidGlancePlate) ?? FrameworkElementAutomationPeer.CreatePeerForElement(RaidGlancePlate))
+            ?.RaiseNotificationEvent(AutomationNotificationKind.Other, AutomationNotificationProcessing.MostRecent, AppTexts.NoticeReadingScreenshot, "glance-reading");
+        Study.Ui("glance.reading");
+        AppLog.Info("In-raid glance: says the screenshot is being read" + SinceSeen(underway.Seen));
+        HideGlanceAfter(GlancePlateRules.ReadingAtMost);
+    }
+
+    private static string SinceSeen(long seen) =>
+        seen == 0 ? "" : $" ({System.Diagnostics.Stopwatch.GetElapsedTime(seen).TotalMilliseconds:0} ms after the screenshot was seen)";
+
+    // A snapshot run keeps the plate for its picture.
+    private void HideGlanceAfter(TimeSpan time)
+    {
+        _glanceHide?.Stop();
+        if (SnapshotMode)
+            return;
+        if (_glanceHide is null)
+        {
+            _glanceHide = WindowTimer(FadeGlanceOut);
+            _glanceHide.IsRepeating = false;
+        }
+        _glanceHide.Interval = time;
+        _glanceHide.Start();
+    }
+
+    private void TakeGlance(RaidGlance glance)
+    {
         _glanceTaken = glance;
         if (GlanceWaits)
         {
@@ -127,23 +210,27 @@ public sealed partial class MainWindow
         ShowGlance(glance);
     }
 
-    // The cue gone, the reading waiting shows; it is checked every quarter of a second.
+    // The cue gone, the reading waiting shows, or that a screenshot is still being read; it is checked every quarter of a second.
     private void WaitForGlanceRoom()
     {
         if (_glanceWait is null)
         {
             _glanceWait = WindowTimer(() =>
             {
-                if (_glanceWaiting is not { } waiting || !ViewModel.InRaid)
+                if (_glanceWaiting is null && !_glanceUnderwayWaits || !ViewModel.InRaid)
                 {
                     _glanceWait?.Stop();
                     _glanceWaiting = null;
+                    _glanceUnderwayWaits = false;
                     return;
                 }
                 if (GlanceWaits)
                     return;
                 _glanceWait?.Stop();
-                ShowGlance(waiting);
+                if (_glanceWaiting is { } waiting)
+                    ShowGlance(waiting);
+                else if (_glanceUnderway is { } underway)
+                    ShowGlanceUnderway(underway);
             });
             _glanceWait.Interval = TimeSpan.FromSeconds(0.25);
             _glanceWait.IsRepeating = true;
@@ -155,6 +242,7 @@ public sealed partial class MainWindow
     private void ShowGlance(RaidGlance glance)
     {
         _glanceWaiting = null;
+        _glanceUnderwayWaits = false;
         _glanceWait?.Stop();
         _glanceFade?.Stop();
         _glanceFade = null;
@@ -167,18 +255,15 @@ public sealed partial class MainWindow
         var room = RaidGlancePlate.Room;
         AppLog.Info($"In-raid glance: reading {glance.Reading}, {(glance.Loot is not null ? "a LOOT pane" : "no LOOT pane")}" +
                     (laid is null ? "" : $", room {room.Width:0}x{room.Height:0} DIP: {laid.Shown.Count} regions at {laid.Cell:0} DIP, {laid.CutShortCount} cut short, " +
-                                         $"{laid.Cut.Count} in the ALSO line"));
-        // A snapshot run keeps the plate for its picture.
-        _glanceHide?.Stop();
-        if (SnapshotMode)
-            return;
-        if (_glanceHide is null)
-        {
-            _glanceHide = WindowTimer(FadeGlanceOut);
-            _glanceHide.IsRepeating = false;
-        }
-        _glanceHide.Interval = GlancePlateRules.Stands;
-        _glanceHide.Start();
+                                         $"{laid.Cut.Count} in the ALSO line") + SinceSeen(glance.Seen));
+        HideGlanceAfter(GlancePlateRules.Stands);
+    }
+
+    private void PlaceGlanceUnderway()
+    {
+        RaidGlancePlate.Margin = new Thickness(GlancePlateRules.Margin, GlanceTop(), GlancePlateRules.Margin, 0);
+        RaidGlancePlate.ShowReading(Math.Max(200, Map.ActualWidth - 2 * GlancePlateRules.Margin));
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, PlateOverMap);
     }
 
     // The plate in its room: the map column's width less its margins, about half its height, under the notes at its top.
@@ -199,22 +284,27 @@ public sealed partial class MainWindow
     // The map's size or the notes changed while the plate stands: laid out anew, after the layout pass that brought it.
     private void RefitGlance()
     {
-        if (_stopped || !GlanceUp || RaidGlancePlate.Glance is null)
+        if (_stopped || !GlanceUp)
             return;
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (!_stopped && GlanceUp && RaidGlancePlate.Glance is { } glance)
+            if (_stopped || !GlanceUp)
+                return;
+            if (RaidGlancePlate.Glance is { } glance)
                 PlaceGlance(glance);
+            else if (RaidGlancePlate.Reading)
+                PlaceGlanceUnderway();
         });
     }
 
-    // 6 s gone: the plate fades out over 0.4 s, or goes at once with the animation effects off.
+    // 6 s gone: the plate fades out over 0.4 s, or goes at once with the animation effects off; the line of a reading that
+    // never ended goes at once.
     private void FadeGlanceOut()
     {
         _glanceHide?.Stop();
         if (!GlanceUp)
             return;
-        if (!new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
+        if (RaidGlancePlate.Reading || !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled)
         {
             RaidGlancePlate.Visibility = Visibility.Collapsed;
             return;
@@ -258,6 +348,7 @@ public sealed partial class MainWindow
     {
         var was = GlanceUp || _glanceWaiting is not null;
         _glanceWaiting = null;
+        _glanceUnderwayWaits = false;
         _glanceWait?.Stop();
         EndGlancePlate();
         if (was)
@@ -280,9 +371,21 @@ public sealed partial class MainWindow
     {
         reading = Math.Clamp(reading, 1, GlanceExample.Readings);
         var data = s.Data;
+        _glanceExampleUnderway = null;
         _glanceExample = GlanceExample.Glance(reading, ++_glanceExampleReadings,
             data is null ? null : id => data.TraderName(id) is { Length: > 0 } name ? name : id, DateTimeOffset.Now);
         AppLog.Info($"Example glance: reading {reading} of {GlanceExample.Readings}");
         UpdateGlance(s);
     }
+
+    /// <summary>A made-up screenshot being read for the glance, held until a made-up reading comes, or (false) ended without
+    /// one (the developer script's "glance reading" and "glance nothing").</summary>
+    private void HoldGlanceUnderway(bool reading, SessionSnapshot s)
+    {
+        _glanceExampleUnderway = reading ? new GlanceUnderway(--_glanceExampleRuns, 0) : null;
+        UpdateGlance(s);
+    }
+
+    // Made-up runs count down from -1, so none is a screenshot's.
+    private int _glanceExampleRuns;
 }

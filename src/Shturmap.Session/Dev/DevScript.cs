@@ -137,8 +137,9 @@ public static class DevScript
             + "or unread (numbers from 1, or ranges 1-4), the others not started; a chapter the data doesn't have is told as one that couldn't be read; "
             + "fail, a story chapter screen that couldn't be read at all; age, every story reading of the mode that many days older; "
             + "undo, the standing notice's UNDO clicked, through the code the click calls",
-        ["glance"] = "[<n>]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
-            + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; in a raid only",
+        ["glance"] = "[<n> | reading | nothing]: the made-up in-raid glance's n-th reading (1, a drawer with three items; 2, a body: its slots, an UNSEARCHED rig, "
+            + "pockets being searched and a searched backpack) as a raid screenshot of an inventory screen brings it; reading, such a screenshot being read, held until the next "
+            + "glance; nothing, its reading over with nothing to show; in a raid only",
         ["tasks"] = "[<n>] [ended]: the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, n made-up tasks (3; at most 9: "
             + "a survival on Streets ending in 25 min, a kill on Customs, a weekly's hand-overs on any map, a kill without a countdown on Shoreline, "
             + "a line of no known kind on Woods, a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve, a kill on Ground Zero at 0 % with no single count (the rail's 0%); 7 to 9 bring "
@@ -452,14 +453,23 @@ public static class DevScript
 
     /// <summary>
     /// A "glance" step's reading of the made-up in-raid glance (owner, 2026-10-19; docs/DESIGN.md §4, *The in-raid glance*):
-    /// 1 without a number, 1 or 2; null for anything else.
+    /// 1 without a number, 1 or 2; <see cref="GlanceReading"/> while its screenshot is read, <see cref="GlanceNothing"/> when
+    /// that reading ends with nothing to show (owner, 2026-12-22); null for anything else.
     /// </summary>
     public static int? GlanceOf(DevStep step) => step.Args switch
     {
         [] => 1,
         [var n] when int.TryParse(n, NumberStyles.None, CultureInfo.InvariantCulture, out var reading) && reading is 1 or 2 => reading,
+        [var word] when word.Equals("reading", StringComparison.OrdinalIgnoreCase) => GlanceReading,
+        [var word] when word.Equals("nothing", StringComparison.OrdinalIgnoreCase) => GlanceNothing,
         _ => null,
     };
+
+    /// <summary>"glance reading".</summary>
+    public const int GlanceReading = 0;
+
+    /// <summary>"glance nothing".</summary>
+    public const int GlanceNothing = -1;
 
     /// <summary>The most made-up tasks a "tasks" step takes: the session's table has nine (GameSession.ReadExampleTasksAsync).</summary>
     public const int MostExampleTasks = 9;
@@ -691,7 +701,7 @@ public static class DevScript
             }
             if (verb == "glance" && GlanceOf(step) is null)
             {
-                errors.Add($"line {i + 1}: 'glance' takes a reading, 1 or 2");
+                errors.Add($"line {i + 1}: 'glance' takes a reading, 1 or 2, or 'reading' or 'nothing'");
                 continue;
             }
             if (verb == "textsize" && TextSizeOf(step) is null)
