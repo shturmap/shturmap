@@ -304,6 +304,10 @@
     <value>Got a position, but couldn't tell which map it is on. Pick the map and take another screenshot.</value>
     <comment>Notice: a screenshot's position without the game's logs, off the map shown.</comment>
   </data>
+  <data name="ObjectiveTimes" xml:space="preserve">
+    <value>{objective} ×{count}</value>
+    <comment>Quest details, an objective that is done several times over where the game's sentence doesn't say how often ("Eliminate any target ×15"). {objective}: the objective's text from the game data.</comment>
+  </data>
   <data name="ObjectiveOptional" xml:space="preserve">
     <value>{objective} (optional)</value>
     <comment>Raid card and quest card: an objective tarkov.dev marks optional. {objective}: the objective's text from the game data, or a few words of it.</comment>

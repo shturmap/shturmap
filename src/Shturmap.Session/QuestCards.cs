@@ -238,6 +238,9 @@ public static partial class QuestCards
         var text = string.IsNullOrWhiteSpace(o.Description) ? Words(data, task, o) : o.Description!;
         if (SaysWhere(data, text, where))
             where = "";
+        // How many, where the game's sentence leaves it out ("Eliminate any target"), as the lists' few words say it.
+        if (o is { Count: > 1 and var times, Description.Length: > 0, Type: not "globalVariable" } && !SaysNumber(text, times))
+            text = SessionTexts.ObjectiveTimes(objective: text, count: times.ToString("N0", UiLanguage.Culture));
         // A story objective the wiki was read for and that any map will do for says so, as a trader quest's does.
         if (task.Story is not null && !MapIds(o).Any())
             where = StoryWhere(o, kind);
@@ -269,6 +272,10 @@ public static partial class QuestCards
             Alternatives = alternatives ?? [],
         };
     }
+
+    // Whether a sentence names the number for itself, not as part of a caliber or a name ("5.45x39").
+    private static bool SaysNumber(string text, int number) =>
+        System.Text.RegularExpressions.Regex.IsMatch(System.Text.RegularExpressions.Regex.Replace(text, @"(?<=\d)[ ,.\u00A0](?=\d{3}(?!\d))", ""), $@"(?<![\w.-]){number}(?![\w-]|\.\d)");
 
     // A story objective without a map says how its thing is got where the wiki or the game told it, and nothing where it
     // is done nowhere on a map (owner, 2026-12-22; docs/QUESTVIEW.md, "Story sources").

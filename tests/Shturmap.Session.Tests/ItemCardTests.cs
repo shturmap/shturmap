@@ -210,6 +210,18 @@ public class ItemCardTests
     }
 
     [Fact]
+    public void An_objective_done_several_times_says_how_often_unless_its_text_does()
+    {
+        CardObjective Times(string text, int count, string type = "shoot") => QuestCards.Build(
+            Data(Task("Quest", Objective("o1", type) with { Description = text, Count = count })), States(QuestState.Active, "Quest"), "Quest")!.Objectives.Single();
+        Assert.Equal("Eliminate any target ×15", Times("Eliminate any target", 15).Text);
+        Assert.Equal("Find the item: 5.45x39 rounds ×5", Times("Find the item: 5.45x39 rounds", 5, "findItem").Text);
+        Assert.Equal("Eliminate any target", Times("Eliminate any target", 1).Text);
+        Assert.Equal("Eliminate 5 Scavs", Times("Eliminate 5 Scavs", 5).Text);
+        Assert.Equal("Hand over 50,000 Roubles", Times("Hand over 50,000 Roubles", 50000, "giveItem").Text);
+    }
+
+    [Fact]
     public void The_map_stays_under_a_text_that_does_not_say_where()
     {
         Assert.Equal("Streets of Tarkov", Row("Locate the convoy", ["streets"]).Where);
