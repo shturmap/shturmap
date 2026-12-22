@@ -1,3 +1,6 @@
+using Shturmap.Core.Quests;
+using Shturmap.Data.TarkovDev;
+
 namespace Shturmap.Session;
 
 /// <summary>An open objective with a place on the raid's map, measured from the raid-map fix (docs/QUESTVIEW.md §8).</summary>
@@ -23,6 +26,22 @@ public sealed record RaidPaneFacts(bool Running, bool Located, bool HasPlace, st
 /// <param name="Offered">Whether Quest details stands at the map's top right.</param>
 public sealed record RaidPaneView(bool Up, string? Quest, bool Held, string? Follows, bool Waiting, bool Offered);
 
+/// <summary>What stands in place of the distance of an objective without a place on the raid's map (§8, §11).</summary>
+public enum RaidInstead
+{
+    /// <summary>Done with a trader or in the hideout, once out of the raid.</summary>
+    AfterRaid,
+
+    /// <summary>Anywhere on this map.</summary>
+    Anywhere,
+
+    /// <summary>On other maps: their names.</summary>
+    OtherMaps,
+
+    /// <summary>Nothing: no map is known for it or it isn't got on one; the line under it says so.</summary>
+    Nothing,
+}
+
 /// <summary>
 /// What NEXT names in a raid (docs/QUESTVIEW.md §8, *Which quest*; owner, 2026-12-22), the one decision behind NEXT's
 /// row, the guide line and the pane's <c>Next</c> tab, and which quest the raid's pane shows, for one raid. NEXT is the
@@ -42,6 +61,22 @@ public sealed class RaidDetails
     /// it is done or failed. Without what an item costs or where it lies: that is for planning.</summary>
     public static IReadOnlyList<CardNeed> Keep(QuestDetails details) =>
         details.Mark is QuestMark.Done or QuestMark.Failed ? [] : details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList();
+
+    /// <summary>
+    /// What an open objective without a distance says instead. A story objective without a map is never "Anywhere" unless
+    /// it was read to be, and a note to get is no hand-over for after the raid.
+    /// </summary>
+    /// <param name="here">Whether the raid's map lists it.</param>
+    public static RaidInstead Instead(ApiTask task, ApiObjective? objective, ObjectiveKind kind, bool here, string? raidMap)
+    {
+        var note = objective is { Type: "condition" } && !QuestCards.Placeless(objective);
+        if (kind == ObjectiveKind.Trader && !note)
+            return RaidInstead.AfterRaid;
+        var maps = objective?.Maps ?? [];
+        if (task.Story is not null && objective is not null && maps.Count == 0 && !here)
+            return objective.NoMap == NoMapReason.Anywhere ? RaidInstead.Anywhere : RaidInstead.Nothing;
+        return maps.Count == 0 || here || raidMap is not null && maps.Contains(raidMap) ? RaidInstead.Anywhere : RaidInstead.OtherMaps;
+    }
 
     private (string Quest, string Objective)? _next;
 

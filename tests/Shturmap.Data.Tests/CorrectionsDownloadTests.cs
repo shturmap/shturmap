@@ -14,7 +14,7 @@ public sealed class CorrectionsDownloadTests : IDisposable
 
     public void Dispose() => Directory.Delete(_folder, true);
 
-    private sealed class FakeServers(string? corrections) : HttpMessageHandler
+    private sealed class FakeServers(string? corrections, string? itemTexts = null) : HttpMessageHandler
     {
         public List<Uri> Requests { get; } = [];
 
@@ -28,6 +28,7 @@ public sealed class CorrectionsDownloadTests : IDisposable
                 "maps.json" => "[]",
                 "maps" => """{ "data": { "maps": {}, "mobs": {} } }""",
                 "tasks" => """{ "data": { "tasks": {}, "questItems": {} } }""",
+                "items_en" when itemTexts is not null => itemTexts,
                 "traders" => """{ "data": {} }""",
                 _ => """{ "data": {} }""",
             };
@@ -63,6 +64,17 @@ public sealed class CorrectionsDownloadTests : IDisposable
         Assert.NotNull(data.RaidBrief(QuestCorrectionsTests.Quest, "en"));
         Assert.False(data.Offline);
         Assert.Equal(1, servers.Asked);
+    }
+
+    [Fact]
+    public async Task A_wiki_name_stands_in_only_while_tarkov_dev_has_none()
+    {
+        const string charm = "aaaaaaaaaaaaaaaaaaaa0901", lamp = "aaaaaaaaaaaaaaaaaaaa0902";
+        var file = JsonNode.Parse(File(4))!.AsObject();
+        file["itemNames"] = new JsonArray(new[] { charm, lamp }.Select(i =>
+            (JsonNode)new JsonObject { ["item"] = i, ["name"] = "From the wiki", ["page"] = 7001, ["rev"] = 7101 }).ToArray());
+        var (data, _) = await LoadAsync(file.ToJsonString(), null, new FakeServers(file.ToJsonString(), $$"""{ "data": { "{{lamp}} Name": "Made-up Lamp" } }"""));
+        Assert.Equal(("From the wiki", "Made-up Lamp"), (data.ItemName(charm), data.ItemName(lamp)));
     }
 
     [Fact]

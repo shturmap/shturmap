@@ -205,6 +205,10 @@ switch (command)
             shturmap-cli quest-run judge import <file> --model <name>  append a model's JSON-line answers to
                                             judgements\answers.jsonl; any invalid line rejects the whole file
             shturmap-cli quest-run judge check <file> --model <name>  score a model's answers to known.txt
+            shturmap-cli quest-run story-review <file>  write reviewed maps, or the reasons for none, read in the
+                                            wiki's guides, into data/quest-corrections.json (a JSON object a line)
+            shturmap-cli quest-run story-check  the story objectives without a map or a reviewed reason, and the wiki
+                                            pages changed since the story facts were read from them
             shturmap-cli zones [--verify] [--install <folder>]  the quest zones in the installed game's scene files
                                             (read-only, only while the game is closed) against tarkov.dev's in the
                                             shared cache and the previous run: zones.jsonl, diff.jsonl, manifest.json

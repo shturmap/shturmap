@@ -251,6 +251,64 @@ public sealed class QuestRunStoryTests
         Assert.DoesNotContain(facts, f => f.Target is "cccccccccccccccccccc0009" or "cccccccccccccccccccc0010");
     }
 
+    // The game's objective needs a quest item, which tarkov.dev lists apart from its items. The wiki's line names it and
+    // the key of its room, or a thing tarkov.dev has no item for, or an item the game doesn't ask for.
+    [Theory]
+    [InlineData("* Obtain the [[Test Drive (2)|drive]] behind the [[Test Widget]] on [[Test Map A]]", "agree", true)]
+    [InlineData("* Obtain the [[Test Charm]] behind the [[Test Widget]] on [[Test Map A]]", "only SPT", true)]
+    [InlineData("* Obtain the [[Test Widget]] found [[Found in raid|in raid]] on [[Test Map A]]", "differ", false)]
+    public void A_wiki_line_naming_the_games_quest_item_or_an_unknown_thing_leaves_the_games_item(string line, string relation, bool games)
+    {
+        const string drive = "bbbbbbbbbbbbbbbbbbbb0203";
+        var templates = new JsonObject
+        {
+            [Chapter] = Template(Chapter, true, "Test Chapter", new JsonArray(),
+                new JsonArray(Cond(21, "Quest", new() { ["target"] = Step1, ["status"] = new JsonArray(4) }))),
+            [Step1] = Template(Step1, true, null, new JsonArray(),
+                new JsonArray(Cond(1, "FindItem", new() { ["target"] = new JsonArray(drive), ["value"] = 1 }))),
+        };
+        var manifest = new QuestRunManifest { Run = 1 };
+        // The game's words are the line's, so the two are matched whatever items they name.
+        templates[Step1]!["localization"]!["en"]![C(1)] = Regex.Replace(line[2..], @"\[\[(?:[^|\]]*\|)?([^\]]*)\]\]", "$1");
+        var cat = new Catalogue([], Cat().Items.Values, Cat().MapTitles, questItemNames: new Dictionary<string, string> { [drive] = "Test Drive" });
+        var facts = QuestRunStory.Facts(QuestRunSpt.Parse(templates.ToJsonString(), MapIds), Spt,
+            [new StoryPage(7001, 7101, "Test Chapter", "==Objectives==\n" + line)], cat, Zones(), manifest).Select(QuestRunRules.Decide).ToList();
+        var items = Fact(facts, Step1, QuestRunStory.Items, C(1));
+        Assert.Equal((relation, $"[\"{(games ? drive : Widget)}\"]"), (items.Relation, items.Result.Value!.ToJsonString()));
+        // The line that links another item beside a thing without one is listed: the disagreement may be real.
+        Assert.Equal(relation == "only SPT", manifest.Notes.Any(n => n.Contains(C(1), StringComparison.Ordinal) && n.Contains("Test Charm", StringComparison.Ordinal)));
+    }
+
+    // A hand-over's line speaks of a map it isn't done on; a find's says where it is. A class is no count.
+    [Fact]
+    public void A_hand_overs_line_gives_no_map_and_a_class_or_level_is_no_count()
+    {
+        var templates = new JsonObject
+        {
+            [Chapter] = Template(Chapter, true, "Test Chapter", new JsonArray(),
+                new JsonArray(Cond(21, "Quest", new() { ["target"] = Step1, ["status"] = new JsonArray(4) }))),
+            [Step1] = Template(Step1, true, null, new JsonArray(), new JsonArray(
+                Cond(1, "HandoverItem", new() { ["target"] = new JsonArray(Widget), ["value"] = 3 }),
+                Cond(2, "FindItem", new() { ["target"] = new JsonArray(Gadget), ["value"] = 2 }))),
+        };
+        templates[Step1]!["localization"]!["en"]![C(1)] = "Ask for help with the widgets from Test Map A";
+        templates[Step1]!["localization"]!["en"]![C(2)] = "Obtain class 5+ Test Gadget on Test Map B";
+        var facts = QuestRunStory.Facts(QuestRunSpt.Parse(templates.ToJsonString(), MapIds), Spt,
+            [new StoryPage(7001, 7101, "Test Chapter", "==Objectives==\n* Ask for help with the widgets from [[Test Map A]]\n* Obtain class 5+ [[Test Gadget]] on [[Test Map B]]")],
+            Cat(), Zones(), new QuestRunManifest { Run = 1 }).Select(QuestRunRules.Decide).ToList();
+        Assert.DoesNotContain(facts, f => f.Kind == QuestRunStory.Maps && f.Target == C(1));
+        Assert.Equal($"[\"{MapB}\"]", Fact(facts, Step1, QuestRunStory.Maps, C(2)).Result.Value!.ToJsonString());
+        Assert.Equal("2", Fact(facts, Step1, QuestRunStory.Count, C(2)).Result.Value!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("* Obtain class 5+ ballistic plates for the [[Test Trader]]", null)]
+    [InlineData("* Hand over 2 class 5 or higher ballistic plates to the [[Test Trader]]", 2)]
+    [InlineData("* Reach Loyalty Level 4 with [[Test Trader]]", null)]
+    [InlineData("* Hand over 200 7.62x54mm rounds", 200)]
+    public void A_line_s_count_is_how_many_never_which_class_or_level(string line, int? count) =>
+        Assert.Equal(count, WikiCompare.NumberOutsideLinks(Assert.Single(WikiText.ObjectiveLines(line))));
+
     [Theory]
     [InlineData("Retrieve the made-up drive", "findItem")]
     [InlineData("(Optional) Pass the made-up checkpoint", "visit")]

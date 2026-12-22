@@ -203,6 +203,9 @@ public sealed class GameDataLoader(CachedHttp http, string? bundledCorrections =
 
         var loadedTasks = Section(tasksData, "tasks", ApiJsonContext.Default.DictionaryStringApiTask);
         var corrections = await CorrectionsAsync(loadedTasks, mode, ct);
+        // The wiki's names stand in only while tarkov.dev has none.
+        foreach (var (id, name) in corrections?.ItemNames ?? new Dictionary<string, string>())
+            itemNames.TryAdd(id, name);
 
         return new GameData
         {

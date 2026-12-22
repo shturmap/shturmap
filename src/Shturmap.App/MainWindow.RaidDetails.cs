@@ -163,11 +163,15 @@ public sealed partial class MainWindow
             }
             // With no place on this map: hand-overs after the raid, this map's kills and finds anywhere, another map by its
             // name. One with a place says nothing until there is a position.
-            var maps = data.Tasks.GetValueOrDefault(quest)?.Objectives?.FirstOrDefault(t => t.Id == card.ObjectiveId)?.Maps ?? [];
-            var instead = here is { HasPlace: true } ? ""
-                : card.Kind == ObjectiveKind.Trader ? ViewTexts.RaidDetailsAfterRaid
-                : maps.Count == 0 || here is not null || s.RaidMap is { } raidMap && maps.Contains(raidMap.Id) ? ViewTexts.RaidDetailsAnywhere
-                : string.Join(", ", maps.Select(m => data.Maps.GetValueOrDefault(m)?.Name).OfType<string>().Distinct());
+            var task = data.Tasks.GetValueOrDefault(quest);
+            var objective = task?.Objectives?.FirstOrDefault(t => t.Id == card.ObjectiveId);
+            var instead = task is null || here is { HasPlace: true } ? "" : Shturmap.Session.RaidDetails.Instead(task, objective, card.Kind, here is not null, s.RaidMap?.Id) switch
+            {
+                RaidInstead.AfterRaid => ViewTexts.RaidDetailsAfterRaid,
+                RaidInstead.Anywhere => ViewTexts.RaidDetailsAnywhere,
+                RaidInstead.OtherMaps => string.Join(", ", (objective?.Maps ?? []).Select(m => data.Maps.GetValueOrDefault(m)?.Name).OfType<string>().Distinct()),
+                _ => "",
+            };
             return new PaneReadout("", "", instead, takes, here?.NeedKey);
         }
         return new PaneRaid(

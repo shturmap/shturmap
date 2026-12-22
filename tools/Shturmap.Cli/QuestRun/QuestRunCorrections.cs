@@ -61,6 +61,12 @@ internal static class QuestRunCorrections
             var story = QuestRunSpt.Read(spt.Path, spt.Hash, QuestRunFacts.MapIds(manifest));
             var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
             quests = QuestRunStory.Entries(story, list, zones, QuestRunFacts.TraderIds(manifest), wikiQuests, QuestRunStory.ReadItemPlaces(manifest));
+            // The maps reviews read in the wiki's guides, from the published file (docs/QUESTVIEW.md, "Story sources").
+            if (published is not null && File.Exists(published))
+                manifest.Notes.AddRange(QuestRunStoryReview.Carry(quests, QuestCorrections.Parse(File.ReadAllText(published)).Quests));
+            var open = QuestRunStoryReview.Open(quests);
+            manifest.Counts["story objectives without a map or a reviewed reason"] = open.Count;
+            manifest.Notes.AddRange(open.Select(o => $"story, no map: {o.Name}: {o.Type} {o.Objective}"));
             var parts = quests.Where(q => q["chapter"] is not null).ToList();
             manifest.Counts["story parts without a map"] = parts.Count(q => !q["objectives"]!.AsArray().Any(o => o!["maps"] is JsonArray { Count: > 0 }));
             manifest.Counts["story parts without a place"] = parts.Count(q => !q["objectives"]!.AsArray().Any(o => o!["place"] is JsonObject || o["possibleLocations"] is JsonArray { Count: > 0 }));
@@ -257,6 +263,14 @@ internal static class QuestRunCorrections
         output.AppendLine("],\"pictures\":[");
         for (var i = 0; i < (pictures?.Count ?? 0); i++)
             output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
+        // Names for quest items tarkov.dev has none for are read by hand (story-review); the app uses one only while that holds.
+        var names = published is null ? [] : QuestCorrections.Parse(published).ItemNames;
+        if (names.Count > 0)
+        {
+            output.AppendLine("],\"itemNames\":[");
+            for (var i = 0; i < names.Count; i++)
+                output.AppendLine("  " + names[i].ToJsonString() + (i + 1 == names.Count ? "" : ","));
+        }
         output.AppendLine("]}");
         // Validate the complete draft before writing it. A bad value must never become a partial overlay.
         QuestCorrections.Parse(output.ToString());
@@ -349,7 +363,12 @@ internal static class QuestRunCorrections
         if (QuestCorrections.Parse(text).Run != number)
             throw new InvalidOperationException("The draft is not from the newest run.");
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(destination))!);
-        File.Copy(draftPath, destination, overwrite: true);
+        // A review applied to the published file gave it a run number of its own: the draft after it goes above, or an
+        // app would keep the older of the two.
+        if (File.Exists(destination) && File.ReadAllText(destination) is var before && before != text && QuestCorrections.Parse(before).Run is var last && last >= number)
+            File.WriteAllText(destination, QuestRunStoryReview.WithRun(text, last + 1), new UTF8Encoding(false));
+        else
+            File.Copy(draftPath, destination, overwrite: true);
         return manifest.Corrections;
     }
 }

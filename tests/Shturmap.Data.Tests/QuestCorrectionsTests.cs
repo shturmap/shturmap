@@ -167,6 +167,31 @@ public sealed class QuestCorrectionsTests
         Assert.Equal(LoadFailure.Unreadable, result.Problem!.Kind);
     }
 
+    // An objective done at a place that comes into the file without a map fails here until a source gives the map or a
+    // review read the wiki for it (quest-run story-review; docs/UPDATES.md, step 1).
+    [Fact]
+    public void Every_published_story_objective_done_at_a_place_has_a_map_or_a_reviewed_reason()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !System.IO.File.Exists(Path.Combine(root.FullName, "Shturmap.slnx")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var path = Path.Combine(root.FullName, "data", "quest-corrections.json");
+        if (!System.IO.File.Exists(path))
+            Assert.Skip("No published quest corrections yet.");
+        var quests = QuestCorrections.Parse(System.IO.File.ReadAllText(path)).Quests;
+        Assert.Empty(Shturmap.Cli.QuestRun.QuestRunStoryReview.Open(quests).Select(o => $"{o.Name}: {o.Type} {o.Objective}"));
+        foreach (var o in quests.SelectMany(q => q["objectives"]!.AsArray()).Select(o => o!.AsObject()).Where(o => o["review"] is not null))
+        {
+            var reason = o["review"]!["reason"]?.GetValue<string>();
+            // A hand-over's or an out-of-sight condition's review only takes away a map its line spoke of.
+            if (o["type"]!.GetValue<string>() != "giveItem" && o["kind"]?.GetValue<string>() != "GlobalVariableValue")
+                Assert.Equal(reason is null, o["maps"] is JsonArray { Count: > 0 });
+            if (reason is not null)
+                Assert.Contains(reason, Shturmap.Cli.QuestRun.QuestRunStoryReview.Reasons);
+        }
+    }
+
     [Fact]
     public void Published_file_contains_only_short_facts()
     {

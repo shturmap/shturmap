@@ -301,9 +301,14 @@ internal static partial class WikiCompare
         }
     }
 
-    // The first number of a line outside its links' words: "Find [[3-(b-TG) stimulant injector]]" gives none.
+    // The first number of a line outside its links' words: "Find [[3-(b-TG) stimulant injector]]" gives none, and neither
+    // does a class or level ("Obtain class 5+ ballistic plates"), which says which items, not how many.
     internal static int? NumberOutsideLinks(WikiObjectiveLine l) =>
-        WikiText.FirstNumber(l.Links.Select(k => k.Shown).Where(s => s.Length > 0).Aggregate(l.Plain, (s, shown) => s.Replace(shown, " ")));
+        WikiText.FirstNumber(ClassOrLevel().Replace(
+            l.Links.Select(k => k.Shown).Where(s => s.Length > 0).Aggregate(l.Plain, (s, shown) => s.Replace(shown, " ")), " "));
+
+    [GeneratedRegex(@"\b(?:class|level|LL)\s*\d+\+?|\b\d+\+", RegexOptions.IgnoreCase)]
+    private static partial Regex ClassOrLevel();
 
     internal static bool IsHandOver(WikiItemRow r) => r.Requirement.Contains("hand", StringComparison.OrdinalIgnoreCase);
 
