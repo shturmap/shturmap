@@ -234,7 +234,7 @@ public sealed class QuestRunStoryReviewTests
         var moved = all[0];
         Assert.Equal((7002L, 7102L, (long?)7999L), (moved.Page, moved.Read, moved.Now));
         Assert.Equal(["Long Road \u00b7 part 1"], moved.Names);
-        var report = QuestRunStoryReview.Report([], [], [moved]);
+        var report = QuestRunStoryReview.Report([], [], [moved], []);
         Assert.Contains("without a map or a reviewed reason: 0", report);
         Assert.Contains("Template:Long Road guide (7002): read 7102, now 7999", report);
     }

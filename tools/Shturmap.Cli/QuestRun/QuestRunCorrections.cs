@@ -252,7 +252,9 @@ internal static class QuestRunCorrections
         diff.AppendLine($"raid briefs: {briefs?.Count ?? 0}; wiki pictures: {pictures?.Count ?? 0}");
         // The story parts the wiki alone told of, until the run finds the game's own.
         var last = published is null ? null : QuestCorrections.Parse(published);
-        var wikiParts = QuestRunWikiParts.Carry(last?.WikiParts ?? [], quests, last?.Quests ?? [], out var replaced);
+        var endings = (last?.StoryEndings ?? []).Select(e => e.DeepClone().AsObject()).ToList();
+        var wikiParts = QuestRunWikiParts.Carry(last?.WikiParts ?? [], quests, last?.Quests ?? [], out var replaced, endings);
+        replaced.AddRange(QuestRunStoryEndings.Unplaced(endings, [.. added, .. wikiParts]).Select(p => $"story endings: part {p} is on no way; read the wiki's endings again"));
         foreach (var line in replaced)
             diff.AppendLine(line);
         var output = new StringBuilder();
@@ -269,7 +271,7 @@ internal static class QuestRunCorrections
         for (var i = 0; i < (pictures?.Count ?? 0); i++)
             output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
         // Names for quest items tarkov.dev has none for are read by hand (story-review); the app uses one only while that holds.
-        foreach (var (section, records) in new[] { ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts) })
+        foreach (var (section, records) in new[] { ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts), ("storyEndings", endings) })
         {
             if (records.Count == 0)
                 continue;

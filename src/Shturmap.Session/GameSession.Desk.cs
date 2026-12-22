@@ -587,7 +587,7 @@ public sealed partial class GameSession
             !ReferenceEquals(_deskKeepOf.Quests, _quests))
         {
             var started = Stopwatch.GetTimestamp();
-            _deskKeep = DeskData.Keep(_data, _quests, _sources);
+            _deskKeep = DeskData.Keep(_data, _quests, _sources, _story?.Of(_mode));
             _deskKeepOf = (_data, _sources, _quests);
             AppLog.Debug($"Desk keep levels in {Stopwatch.GetElapsedTime(started).TotalMilliseconds:0} ms");
         }

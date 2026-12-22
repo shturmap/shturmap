@@ -182,10 +182,11 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             var candidates = chapter.Parts.SelectMany((p, i) => p.Objectives.Where(o => o.Optional == isOptional)
                 .Select(o => (Part: i, Objective: o, Score: Score(text, o)))).Where(c => c.Score.Overlap > 0).ToList();
             var best = candidates.Count == 0 ? (Overlap: 0.0, Facts: 0) : candidates.Max(c => c.Score);
-            if (candidates.Any(c => c.Score.Overlap == best.Overlap && !chapter.Parts[c.Part].FromWiki))
+            // The game's data doesn't always call optional what the screen lists there: its line stays its own even so.
+            if (candidates.Count > 0 && chapter.Parts.Where(p => !p.FromWiki).SelectMany(p => p.Objectives).Any(o => Score(text, o).Overlap >= best.Overlap))
             {
                 candidates.RemoveAll(c => chapter.Parts[c.Part].FromWiki);
-                best = candidates.Max(c => c.Score);
+                best = candidates.Count == 0 ? (0.0, 0) : candidates.Max(c => c.Score);
             }
             var winners = candidates.Where(c => c.Score == best).ToList();
             // Objectives of the very same words fit alike: a fact such as a part's trader says nothing about which one it is.

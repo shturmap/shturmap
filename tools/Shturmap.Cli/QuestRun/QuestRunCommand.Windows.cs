@@ -159,9 +159,10 @@ internal static class QuestRunCommand
                 using var client = WikiApi.CreateClient(CachedHttp.UserAgent);
                 var open = QuestRunStoryReview.Open(document.Quests.Concat(document.WikiParts));
                 var unnamed = QuestRunStoryReview.Unnamed(document.Quests.Concat(document.WikiParts), data.ItemNames.Keys.Concat(document.ItemNames.Select(i => i["item"]!.GetValue<string>())).ToHashSet());
+                var unplaced = QuestRunStoryEndings.Unplaced(document.StoryEndings, [.. document.Quests, .. document.WikiParts]);
                 var moved = await QuestRunStoryReview.MovedAsync(document, new WikiApi(client, Path.Combine(AppPaths.Default.CacheRoot, "wiki")));
-                Console.Write(QuestRunStoryReview.Report(open, unnamed, moved));
-                if (open.Count + unnamed.Count + moved.Count > 0)
+                Console.Write(QuestRunStoryReview.Report(open, unnamed, moved, unplaced));
+                if (open.Count + unnamed.Count + moved.Count + unplaced.Count > 0)
                     Environment.ExitCode = 2;
             }
             else

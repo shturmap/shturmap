@@ -476,6 +476,21 @@ public sealed class StoryChapterReaderTests
         Assert.Equal(StoryChapterReader.CurrentPartNotIdentified, Read(lines, one, Wiki("wiki:a", "Hoist the wooden lantern", "one")).Failure);
     }
 
+    // The screen lists as optional what the game's data doesn't call so: the wiki's part, which does, takes no such line.
+    [Fact]
+    public void An_optional_line_of_a_part_from_the_wiki_that_the_games_says_too_is_not_the_wikis()
+    {
+        StoryObjectiveCandidate Step(string id, string text) => new(id, "visit", text, [], [], true);
+        var lines = Lines();
+        lines.Add(Line("Optional objectives", 210, 700));
+        lines.Add(Line("Locate the silver dish", 297, 745));
+        lines.Add(Line("Locate the iron mast", 297, 790));
+        var game = Part("one", "Locate the copper antenna on Test Coast");
+        var read = Read(lines, game with { Objectives = [.. game.Objectives, Step("game:dish", "Locate the silver dish") with { Optional = false }] },
+            new StoryPartCandidate("wiki:a", [Step("wiki:a:dish", "Locate the silver dish"), Step("wiki:a:mast", "Locate the iron mast")], []) { FromWiki = true });
+        Assert.Equal(["test-objective-one", "wiki:a:mast"], read.ObjectiveWords.Keys.Order(StringComparer.Ordinal));
+    }
+
     // The way not taken: the part on the screen needs another failed, so that one is no way on for the parts that need it done.
     [Fact]
     public void A_part_needed_failed_is_failed_and_opens_no_part_of_the_other_way()

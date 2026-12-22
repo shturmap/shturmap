@@ -1756,7 +1756,9 @@ the game wrote and updates that chapter. It never shows a story state as certain
   section shows none of them rather than all of them unmarked. Their ids start with `wiki:`, which no game id can. Each
   carries its `modes` where it is one mode's, the ending's way in as `unlockedBy`, the page, revision and section read, the
   licence, and its raid brief under §9's rules. The mark is the credit's own text, `From the wiki · {licence}`, under the
-  part's name in its details, on its card and under its chip in the chapter. A line that only sums up a part or waits
+  part's name in its details, on its card and under its chip in the chapter. What the wiki calls optional is `optional`; a
+  line the screen lists as optional that a part of the game's says too stays that part's, whatever the game's data calls
+  it. A line that only sums up a part or waits
   (`Told`) stands as no row; one that sends to a trader (`Talk`) reads `Talk to {trader}`. They stand after all of
   the game's parts, which so keep their numbers.
 - *Which ending* *(build ruling, 2026-12-22)*: as for the game's own parts, one not read is `Not read yet`: not active,
@@ -1767,6 +1769,23 @@ the game wrote and updates that chapter. It never shows a story state as certain
 - *Replaced by the game's own* *(build ruling, 2026-12-22)*: a run that finds a part the published file didn't have takes
   the wiki part's objectives away that it says too, by word hashes or by type, items and count, and the part with its last
   one; what needed it then needs the game's. The run's diff names each. One that fits several wiki parts alike replaces none.
+- *The endings* *(build ruling, 2026-12-22)*: a chapter with several endings has one record in the corrections file's section
+  `storyEndings`, read by hand from the wiki; a build that doesn't know the section ignores it. It holds ids, names and
+  states, no sentence of the wiki's; the app words the forks itself.
+  - `endings`: id, name and `last`, the part whose end it is; `mayNeed`, items of parts on no way of its own that it may take
+    all the same, with a `note` where the wiki contradicts itself (The Ticket's Survivor and the activated keycard).
+  - `forks`: where the choice is made (`at`) and its `sides`, each with what shows it taken (`when`: any one of these parts or
+    quests, `completed` or `failed`) and the `endings` it leaves open. A fork that closes none decides only the way or the
+    price. The one between two trader quests names those quests.
+  - `parts`: every part of the chapter in play order with the `endings` it lies on the way to; the `modes` whose way it is on;
+    `on`, the side of a fork it is taken on alone; `after`, the parts it follows by the wiki's order where its needs don't
+    say so; `aside` for one that is no step (it comes up only sometimes, or after the end); and `unsure` for one the game can
+    show on another way too, which therefore proves nothing.
+- *Which endings are closed* *(build ruling, 2026-12-22)*: only the player's own story screenshots tell. A part read as
+  active or done leaves open the endings on whose way it lies; a choice read as done or failed, those its side names. It counts only
+  where a line of the part was read, never a state worked out from other parts or *Probably started*, and only by words
+  no part of another way says too. Readings that contradict each other close nothing. The logs close nothing. The desk then
+  keeps nothing for what only closed endings need (owner, 2026-12-22; docs/DESIGN.md §2, *For the stash desk*).
 - *Freshness*: a story-related log event includes a start, completion or failure of the chapter's own parts and of the
   chapter itself. The raids are those whose end the logs show, live or read back at start, a load cancelled before its
   raid not. With no raid since, the line possibly out of date is `From your screenshot · {age}`. `{age}` is the status

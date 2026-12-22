@@ -83,10 +83,13 @@ the developer view's review window
 
 Then `shturmap-cli quest-run story-check` (build ruling, 2026-12-22), for the story chapters in
 `data/quest-corrections.json`, which `wiki-check` doesn't read. It asks the wiki once for the revisions of the pages
-those facts came from (each chapter's, and the item pages and guide templates its reviews name) and lists
+those facts came from (each chapter's, the item pages and guide templates its reviews name, and those of its endings and
+forks) and lists
 
 - the pages changed or gone since they were read, with the chapters and parts they serve. Read what changed (the page's
-  history on the wiki), then run `quest-run` and `quest-run publish`; for a changed guide, review its parts again;
+  history on the wiki), then run `quest-run` and `quest-run publish`; for a changed guide, review its parts again; for one
+  named `its endings`, compare the endings, the choices and what each closes with the chapter's `storyEndings` line;
+- the parts of a chapter with endings that stand on no ending's way, as one a patch adds does;
 - the objectives naming an item neither tarkov.dev nor the file has a name for: the app would say "Unknown item";
 - the objectives done at a place (find, visit, shoot, extract, plant, use, and the notes and tapes to read) with neither a map nor a reviewed reason.
   `QuestCorrectionsTests` fails on these too, so a chapter a patch adds can't bring one in unseen.
@@ -102,7 +105,8 @@ in is watched once named. `"keys":[["<item id>"]]` beside the maps are the keys 
 wiki page (the page's `node` is the item's id) is `{"item":"<id>","name":"<name>","page":<id>,"rev":<revision>}`; the
 app uses it while tarkov.dev has none. A whole part the game's data lacks and the wiki's objective list states clearly is
 `{"part":{…}}`, in the form of the file's `wikiParts` lines; its id starts with `wiki:`. Look in each chapter's list for
-one after a patch, and read the run's diff for `wiki parts:`, where the game's own replaced one. A guide: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
+one after a patch, and read the run's diff for `wiki parts:`, where the game's own replaced one. The endings of a chapter, whole, in the form of the file's
+`storyEndings` line: `{"endings":{…}}` (docs/QUESTVIEW.md §19, *The endings*). A guide: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
 `quest-run story-review <file>` checks every line and writes them; later runs keep them and name in their summary
 those whose objective changed or for which the run found another map, and each line that links another item than the
 game's beside one tarkov.dev doesn't know. Where the wiki and the game disagree, leave the map out and say `unknown`.
