@@ -1649,7 +1649,9 @@ the game wrote and updates that chapter. It never shows a story state as certain
   section shows none of them rather than all of them unmarked. Their ids start with `wiki:`, which no game id can. Each
   carries its `modes` where it is one mode's, the ending's way in as `unlockedBy`, the page, revision and section read, the
   licence, and its raid brief under §9's rules. The mark is the credit's own text, `From the wiki · {licence}`, under the
-  part's name in its details, on its card and under its chip in the chapter. A line that only sums up a part or waits
+  part's name in its details, on its card and under its chip in the chapter. What the wiki calls optional is `optional`; a
+  line the screen lists as optional that a part of the game's says too stays that part's, whatever the game's data calls
+  it. A line that only sums up a part or waits
   (`Told`) stands as no row; one that sends to a trader (`Talk`) reads `Talk to {trader}`. They stand after all of
   the game's parts, which so keep their numbers.
 - *Which ending* *(build ruling, 2026-12-22)*: as for the game's own parts, one not read is `Not read yet`: not active,
