@@ -64,6 +64,15 @@ public class QuestWikiPlacesTests
     }
 
     [Fact]
+    public void The_places_a_chapter_starts_at_always_say_their_map()
+    {
+        Assert.Equal(["Harbour: car.png"], Shown(QuestWikiPlaces.Ordered(Data(), "q1", [Set(QuestWiki.Start, Harbour, null, "car.png")], null)));
+        QuestPictureSet[] two = [Set(QuestWiki.Start, Quarry, null, "tent.png"), Set(QuestWiki.Start, Mill, null, "bed.png")];
+        Assert.Equal(["Old Mill: bed.png", "Quarry: tent.png"], Shown(QuestWikiPlaces.Ordered(Data(), "q1", two, Mill)));
+        Assert.Equal([false, true], QuestWikiPlaces.Ordered(Data(), "q1", two, Mill).Select(s => s.Elsewhere));
+    }
+
+    [Fact]
     public void A_large_pictures_line_says_its_own_map_before_the_objectives()
     {
         Assert.Equal("Old Mill · Cellar", QuestWikiPlaces.Where(Data(), Many[1], "Harbour, Old Mill, Quarry"));

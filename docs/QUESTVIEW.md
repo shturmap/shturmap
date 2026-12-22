@@ -999,13 +999,28 @@ changes the floor or moves the view. With the grid on, the button stands under i
   developer check offers every objective, including those without a map, with its type, maps and matched wiki text
   where known. Heading, caption or the depicted place, item or route ties a picture to its objective; a map picture
   belongs to each objective whose place it marks. A picture that serves several objectives can be answered with
-  a JSON array of two or more distinct candidate ids. The draft repeats its association under each objective, and
-  the app shows it under each, with one download per file. Picture prompt version 4 keeps unchanged version-3
+  a JSON array of two or more distinct candidate ids. The draft repeats its association under each objective; the app
+  downloads the file once and shows it once (below). Picture prompt version 4 keeps unchanged version-3
   answers; only unsure picture answers are listed in the reask queue for another model. Curated picture checks
   remain in `known.txt` even while their questions are pending; their answers do not resolve the queue.
   A combined story guide heading can supply pictures to every part whose matched objective words it covers,
   in any order; ambiguous repeated lines supply no section. Readable SPT
   objective text stays out of the questions and delivered records.
+- *An objective shows its own place only* *(build ruling, 2026-12-22)*: a picture is under an objective because its
+  section of the page tells of that objective, and an objective whose place the wiki has no free picture of shows none.
+  Where the page's sections and a model's answer part, a review names the picture's objectives (`wikiRead`, a picture
+  with `objectives`) and stands over the answer while the section stays as it was. What is done at a place on one map
+  has its pictures on that map, whatever map their caption or heading names ("transit to Shoreline").
+- *A picture several objectives share stands once* *(build ruling, 2026-12-22)*: under the first open one that has it;
+  as that one is done and folds away, under the next. One behind an objective's `Other maps` (§23) gives way to one
+  that shows it at once.
+- *Where a chapter starts* *(build ruling, 2026-12-22)*: a chapter's Requirements on the wiki say where to go to be given
+  it, which is no objective's place. Their pictures stand under a heading of their own, `To start this chapter`, over the
+  objectives, on the chapter and on its first part, each under its map. Once the part has begun (for the chapter, any
+  part) they fold into a row with the same words, closed at first; in a raid that row stands first in the last fold.
+  Among all pictures (§16) they come last. Requirements that a part's own section sends the reader to, or that show
+  the item its objective wants, are that part's place as any other section. In the file they are the section
+  `startPictures`, records as in `pictures` without an objective, which 0.9.0-beta.1 and beta.1.1 read past.
 
 - *A loading frame* is not a button; a failed frame's own link is the way to the wiki. Only a shown picture opens larger.
 
@@ -1172,6 +1187,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | a source mark | [{n}] · tooltip: Wiki: {section} · accessible name: Source for line {n}: wiki, {section} |
 | a picture's own credit, in the large view | Picture: {uploader}, Escape from Tarkov Wiki · {licence} · without a licence: Picture: {uploader}, Escape from Tarkov Wiki |
 | a quest's picture credit | Pictures: {uploaders}, Escape from Tarkov Wiki · {licence} ↗ · without a licence: Pictures: {uploaders}, Escape from Tarkov Wiki ↗ · tooltip: Open the quest's wiki page |
+| where a chapter starts *(build ruling, 2026-12-22; English only while German is paused)* | To start this chapter (in capitals as a heading; as written on its row once the chapter has begun) |
 | a picture | Loading picture… · Picture didn't load. · Open on the wiki ↗ |
 | pictures offline | Pictures need the internet; everything else here works without them. · in a raid: No pictures: they were fetched before the raid only where there was a connection. |
 

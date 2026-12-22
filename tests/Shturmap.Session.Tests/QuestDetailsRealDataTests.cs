@@ -172,6 +172,16 @@ public partial class QuestDetailsRealDataTests
                 var details = QuestList.Details(data, null, new Dictionary<string, QuestStatus>(), quest);
                 foreach (var map in maps)
                 {
+                    // Each picture once under the rows, and none of a picture's objectives with a row left without all of them.
+                    if (details is not null)
+                    {
+                        var rows = details.Card.Objectives.Select(o => o.ObjectiveId).ToList();
+                        var laid = QuestWikiPlaces.Ordered(data, quest, sets, map).Where(s => rows.Contains(s.Objective)).ToList();
+                        var once = QuestPictureShelf.Once(QuestPictureShelf.Plan(laid, _ => null, offline: false, inRaid: map is not null), rows).Sets.SelectMany(s => s.Frames).Select(f => f.Picture.File).ToList();
+                        if (once.Count != once.Distinct(StringComparer.OrdinalIgnoreCase).Count()
+                            || !once.ToHashSet(StringComparer.OrdinalIgnoreCase).SetEquals(laid.SelectMany(s => s.Pictures).Select(p => p.File)))
+                            problems.Add($"{quest}: its pictures aren't each shown once on {map}");
+                    }
                     // In a raid no key is lost from what to keep, and a row never leads with another map's while one is for this.
                     if (map is not null && details is not null)
                     {

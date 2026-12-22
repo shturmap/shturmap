@@ -37,6 +37,27 @@ public sealed class StoryActiveTests
         ObjectiveWords = new Dictionary<string, string> { ["test-placed"] = "Locate the copper test beacon" },
     };
 
+    // The pictures of where a chapter starts fold away once the part, or for the chapter any part, has begun.
+    [Theory]
+    [InlineData(StoryPartState.NotStarted, false)]
+    [InlineData(StoryPartState.Active, true)]
+    [InlineData(StoryPartState.ProbablyStarted, true)]
+    [InlineData(StoryPartState.Done, true)]
+    public void A_chapters_start_is_behind_the_player_once_its_part_has_begun(StoryPartState state, bool begun)
+    {
+        var data = Data();
+        var none = new Dictionary<string, QuestStatus>();
+        var record = StoryProgress.Take(data, Reading(state), null, At)!.Record;
+        var story = StoryProgress.View(data, new Dictionary<string, StoryRecord> { ["test-chapter"] = record }, none, new Dictionary<string, DateTime>(), [], At);
+        Assert.Equal((begun, begun, false), (Begun("test-part"), Begun("test-chapter"), Begun("test-later")));
+        Assert.False(QuestList.Details(data, null, none, "test-part")!.Begun);
+        // The logs alone show it too.
+        Assert.True(QuestList.Details(data, null, new Dictionary<string, QuestStatus>
+            { ["test-part"] = new("test-part", QuestState.Active, ObservationSource.Log, At) }, "test-chapter")!.Begun);
+
+        bool Begun(string quest) => QuestList.Details(data, null, none, quest, story: story)!.Begun;
+    }
+
     [Theory]
     [InlineData(0, StoryPartState.Active)]
     [InlineData(8, StoryPartState.Active)]
