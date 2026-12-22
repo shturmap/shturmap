@@ -54,7 +54,8 @@ public static class QuestEffort
     private static readonly string[] FightPrefixes = ["boss", "follower", "sectant", "infected"];
 
     // Objective types tarkov.dev uses: in the raid (with a group) and outside it (no group). Anything else is new, and the
-    // audit flags it; QuestTaxonomy.Classify sends unknown types outside the raid.
+    // audit flags it; QuestTaxonomy.Classify sends unknown types outside the raid. A story part's "condition" is ours:
+    // outside, but for a thing to get on a map, which goes by its kind below.
     private static readonly HashSet<string> InRaidTypes = new(StringComparer.Ordinal)
         { "visit", "mark", "plantItem", "plantQuestItem", "useItem", "findQuestItem", "extract", "findItem", "experience", "shoot" };
     private static readonly HashSet<string> OutsideTypes = new(StringComparer.Ordinal)

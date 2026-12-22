@@ -64,6 +64,15 @@ public class QuestWikiPlacesTests
     }
 
     [Fact]
+    public void The_places_a_chapter_starts_at_always_say_their_map()
+    {
+        Assert.Equal(["Harbour: car.png"], Shown(QuestWikiPlaces.Ordered(Data(), "q1", [Set(QuestWiki.Start, Harbour, null, "car.png")], null)));
+        QuestPictureSet[] two = [Set(QuestWiki.Start, Quarry, null, "tent.png"), Set(QuestWiki.Start, Mill, null, "bed.png")];
+        Assert.Equal(["Old Mill: bed.png", "Quarry: tent.png"], Shown(QuestWikiPlaces.Ordered(Data(), "q1", two, Mill)));
+        Assert.Equal([false, true], QuestWikiPlaces.Ordered(Data(), "q1", two, Mill).Select(s => s.Elsewhere));
+    }
+
+    [Fact]
     public void A_large_pictures_line_says_its_own_map_before_the_objectives()
     {
         Assert.Equal("Old Mill · Cellar", QuestWikiPlaces.Where(Data(), Many[1], "Harbour, Old Mill, Quarry"));
@@ -83,6 +92,28 @@ public class QuestWikiPlacesTests
         // Out of a raid, and in one the brief says nothing of, it stays as it is written.
         Assert.Same(brief, QuestWikiPlaces.Ordered(Data(), brief, null));
         Assert.Same(brief, QuestWikiPlaces.Ordered(Data(), brief, HarbourNight));
+        // The lines of other maps end the brief, for the details' fold; one that names no map is never among them.
+        List<string> Folded(string? map) => QuestWikiPlaces.Ordered(Data(), brief, map) is var b ? b.Lines.TakeLast(b.Elsewhere).Select(l => l.Text).ToList() : [];
+        Assert.Equal(["Quarry: the hut.", "Old Mill: the cellar."], Folded(Harbour));
+        Assert.Equal(["Harbour: the shed.", "Old Mill: the cellar."], Folded(Quarry));
+        Assert.Equal(["One place is enough.", "Quarry: the hut.", "Bring its key."], In(Quarry).Take(3));
+        Assert.Empty(Folded(null));
+        Assert.Empty(Folded(HarbourNight));
+        // A line of several maps stays for each of them.
+        var both = brief with { Lines = [Line("Either has it.", Quarry, Harbour), Line("Old Mill: the cellar.", Mill)] };
+        Assert.Equal(1, QuestWikiPlaces.Ordered(Data(), both, Harbour).Elsewhere);
+    }
+
+    [Fact]
+    public void In_a_raid_pictures_of_other_maps_are_marked_only_where_its_map_has_some()
+    {
+        List<string> Folded(string? map, params QuestPictureSet[] sets) =>
+            QuestWikiPlaces.Ordered(Data(), "q1", sets, map).Where(s => s.Elsewhere).Select(s => s.Head!).ToList();
+        Assert.Equal(["Quarry", "Harbour"], Folded(Mill, Many));
+        Assert.Empty(Folded(null, Many));
+        // None of this map: nothing is put away. One that names no map never is.
+        Assert.Empty(Folded(HarbourNight, Many));
+        Assert.Equal(3, QuestWikiPlaces.Ordered(Data(), "q1", [.. Many, Set("many", null, null, "all.png")], Mill).Count(s => !s.Elsewhere));
     }
 
     [Fact]

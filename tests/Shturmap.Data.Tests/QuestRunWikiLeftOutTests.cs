@@ -247,6 +247,21 @@ public sealed class QuestRunWikiLeftOutTests
         Assert.Equal(3, QuestRunWikiRead.Of(QuestRunWikiRead.Apply(json, ["""{"page":701,"section":"First spawn","reason":null}"""], pages).Json).Records.Count);
     }
 
+    [Fact]
+    public void A_review_names_the_objectives_whose_place_a_picture_shows()
+    {
+        var file = JsonNode.Parse(Json())!.AsObject();
+        file["quests"] = new JsonArray(new JsonObject { ["id"] = Quest, ["name"] = "Test errand", ["objectives"] = new JsonArray(new JsonObject { ["id"] = Find, ["type"] = "visit" }) });
+        var pages = new Dictionary<long, (long, List<WikiSection>)> { [701] = (801, Sections()) };
+        string Apply(string line) => QuestRunWikiRead.Apply(file.ToJsonString(), [line], pages).Json;
+        var read = QuestRunWikiRead.Of(Apply($$"""{"page":701,"section":"First spawn","file":"File:Spawn 1.png","objectives":["{{Find}}"]}"""));
+        Assert.Equal([Find], Assert.Single(read.PicturesOf(701, Sections())).Value);
+        Assert.Empty(read.PicturesOf(701, Sections(Page.Replace("under the window", "under the stairs"))));
+        foreach (var bad in new[] { "\"objectives\":[\"" + Find + "\"]", "\"file\":\"File:Spawn 1.png\",\"objectives\":[]", "\"file\":\"File:Spawn 1.png\",\"objectives\":[\"" + Quest + "\"]",
+            "\"file\":\"File:Spawn 1.png\",\"reason\":\"repeats\",\"objectives\":[\"" + Find + "\"]" })
+            Assert.Contains("objectives are", Assert.Throws<JsonException>(() => Apply("{\"page\":701,\"section\":\"First spawn\"," + bad + "}")).Message, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("""{"page":702,"section":"Guide","reason":"nothing"}""", "no such page")]
     [InlineData("""{"page":701,"section":"Gide","reason":"nothing"}""", "no section Gide")]

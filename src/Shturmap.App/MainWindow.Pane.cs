@@ -497,13 +497,15 @@ public sealed partial class MainWindow
             }
             // Of a quest the catalogue dropped the last details stay, without distances (§8).
             var raid = !inRaid ? null : fresh is null ? new PaneRaid(new Dictionary<string, PaneReadout>(), [], "") : RaidOf(s, data, quest, details.Card.Objectives);
+            if (inRaid)
+                details = details with { Card = details.Card with { Needs = Shturmap.Session.RaidDetails.Keep(details, data, RaidMapIds(s, data)) } };
             var inAnswer = quests && _paneSteps.Count == 0 && _questAnswer?.Quests.Contains(quest) == true;
             var chain = quests && _paneSteps.Count == 0 ? _questAnswer?.Chain ?? (IReadOnlySet<string>)new HashSet<string>() : new HashSet<string>();
             // In Quests a chapter with endings, and each of its parts, says what is on the way to them (§21).
             var ways = quests ? _endings : null;
             if (ways is not null)
                 details = EndingsDetails.With(ways, details);
-            var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code, inAnswer, string.Join(' ', chain.Order()), ways);
+            var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code, inAnswer, string.Join(' ', chain.Order()), ways, inRaid ? s.RaidMap?.Id : null);
             // Its raid brief and the wiki's pictures of its places (§9, §10).
             var brief = _session.QuestBrief(data, quest);
             var shelf = _session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), inRaid);

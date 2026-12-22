@@ -23,9 +23,16 @@ public static class QuestTaxonomy
     private static readonly ObjectiveKind[] Priority =
         [ObjectiveKind.Elimination, ObjectiveKind.Pickup, ObjectiveKind.Place, ObjectiveKind.Exploration, ObjectiveKind.Survive, ObjectiveKind.FindInRaid];
 
-    /// <summary>The kind of a tarkov.dev objective <c>type</c>.</summary>
-    public static ObjectiveKind Classify(string? objectiveType) => objectiveType switch
+    /// <summary>
+    /// What an objective asks, from all that tells it: a tarkov.dev objective <c>type</c>; for one of type "condition" (a
+    /// story part's) the game's kind of <paramref name="condition"/>; and whether the data says that it is
+    /// <paramref name="onMap"/>. An item, note or tape to get ("CompletableItem") on a map is picked up there; without one
+    /// it is made, given or sent, which is no raid work. Every other condition waits for something reached elsewhere, on
+    /// whatever map (build ruling, 2026-12-22). The app reads it as <c>ApiObjective.Kind</c>.
+    /// </summary>
+    public static ObjectiveKind Classify(string? objectiveType, string? condition = null, bool onMap = false) => objectiveType switch
     {
+        "condition" when condition == "CompletableItem" && onMap => ObjectiveKind.Pickup,
         "shoot" => ObjectiveKind.Elimination,
         "visit" => ObjectiveKind.Exploration,
         "findQuestItem" => ObjectiveKind.Pickup,

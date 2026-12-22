@@ -165,6 +165,20 @@ public sealed class QuestRunStoryReviewTests
         }
     }
 
+    // A thing sent by message whose line speaks of the map its contents came from: the game gives no map, so how it is got
+    // takes the map's stead, in a later run too.
+    [Fact]
+    public void How_a_thing_is_got_takes_the_stead_of_a_map_only_its_line_speaks_of()
+    {
+        var file = File().Replace($"\"id\":\"{Kills}\",\"type\":\"shoot\",\"items\":[],\"maps\":[]",
+            $"\"id\":\"{Kills}\",\"type\":\"condition\",\"kind\":\"CompletableItem\",\"other\":{{\"maps\":[]}},\"items\":[],\"maps\":[\"{Pier}\"]", StringComparison.Ordinal);
+        var published = Quests(QuestRunStoryReview.Apply(file, [$$"""{"objective":"{{Kills}}","reason":"given","page":7001,"rev":7101,"by":["wiki"]}"""]).Json);
+        var run = Quests(file);
+        Assert.Empty(QuestRunStoryReview.Carry(run, published));
+        foreach (var quests in new[] { published, run })
+            Assert.Equal(("[]", "given"), (Objective(quests, Kills)["maps"]!.ToJsonString(), Objective(quests, Kills)["review"]!["reason"]!.GetValue<string>()));
+    }
+
     // An item tarkov.dev has no name for, and the key of the room it lies in; both outlive a later run.
     [Fact]
     public void An_items_name_and_an_objectives_key_reach_the_app_and_a_later_draft()

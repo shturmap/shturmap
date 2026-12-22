@@ -23,6 +23,9 @@ internal sealed record WikiQuest(string Id, string Name, string Trader, long Pag
     /// is all its own.</summary>
     public List<WikiSection>? Scope { get; init; }
 
+    /// <summary>Those of them that say where the chapter starts, on its first part: none of its objectives' places.</summary>
+    public List<WikiSection> Start { get; init; } = [];
+
     /// <summary>A part under an id of ours, which keeps its brief itself (<see cref="QuestRunWikiParts"/>).</summary>
     public bool Ours { get; init; }
     public Dictionary<string, List<MarkCandidate>> ZoneCandidates { get; init; } = [];
@@ -42,7 +45,7 @@ internal sealed record WikiQuest(string Id, string Name, string Trader, long Pag
 internal sealed record PictureCredit(string File, string? FilePage, string? Uploader, string? Author, string? Licence, List<string> Templates);
 
 /// <summary>A gallery picture of a quest page that a model placed under one of the quest's objectives.</summary>
-internal sealed record PlacedPicture(string Quest, string Objective, string Page, string File, string? Caption, int Order)
+internal sealed record PlacedPicture(string Quest, string? Objective, string Page, string File, string? Caption, int Order)
 {
     /// <summary>The map it was taken on, by id, and the place there (<see cref="QuestRunPictures.Where"/>).</summary>
     public string? Map { get; init; }
@@ -288,26 +291,52 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
         }
     }
 
-    /// <summary>Asks the picture questions; the pictures whose answer names an objective.</summary>
-    public static List<PlacedPicture> Place(IEnumerable<WikiQuest> quests, JudgementBook book, WikiMapNames? maps = null)
+    /// <summary>Asks the picture questions; the pictures whose answer names an objective. A review's objectives stand over
+    /// the answer (<see cref="QuestRunWikiRead.PicturesOf"/>). What is done at a place of an objective's one map was taken
+    /// there, whatever map its page names: a transit's other side, "the lighthouse".</summary>
+    public static List<PlacedPicture> Place(IEnumerable<WikiQuest> quests, JudgementBook book, WikiMapNames? maps = null, QuestRunWikiRead? read = null)
     {
         var placed = new List<PlacedPicture>();
         foreach (var quest in quests)
         {
             var where = maps is null ? [] : Where(quest, maps);
+            var reviewed = read?.PicturesOf(quest.Page, quest.Scope ?? WikiSections.Parse(quest.Content)) ?? new Dictionary<string, IReadOnlyList<string>>();
+            string? OnlyMap(string objective) => quest.Objectives.First(o => o["id"]!.GetValue<string>() == objective) is var done && done["type"]?.GetValue<string>() != "shoot"
+                && (done["maps"] as JsonArray ?? []).SelectMany(m => maps!.In(m!.GetValue<string>())).Distinct(StringComparer.Ordinal).ToList() is [var only] ? maps!.IdOf(only) : null;
             foreach (var (question, file, caption, order) in Questions(quest))
             {
-                var answer = book.Ask(question);
-                var ids = answer?.Word is { } word ? new List<string> { word } : QuestRunJudge.SetIds(answer?.Answer) ?? [];
+                List<string> ids;
+                if (reviewed.TryGetValue(file, out var given))
+                    ids = [.. given.Where(id => quest.Objectives.Any(o => o["id"]!.GetValue<string>() == id))];
+                else
+                {
+                    var answer = book.Ask(question);
+                    ids = answer?.Word is { } word ? [word] : QuestRunJudge.SetIds(answer?.Answer) ?? [];
+                }
                 if (ids.Count == 0 || ids.Any(id => !quest.Objectives.Any(o => o["id"]!.GetValue<string>() == id)))
                     continue;
                 var (map, place) = where.GetValueOrDefault(file);
                 foreach (var id in ids)
-                    placed.Add(new PlacedPicture(quest.Id, id, quest.Title, file, caption, order) { Map = map, Place = place });
+                    placed.Add(new PlacedPicture(quest.Id, id, quest.Title, file, caption, order) { Map = map is null ? null : OnlyMap(id) ?? map, Place = place });
             }
         }
         return placed;
     }
+
+    /// <summary>The pictures of where the chapters start, on their first parts, without a question: their section says it. Where
+    /// a picture's own words leave the map open, it is the one the section has something on ("the transit to X on Y").</summary>
+    public static List<PlacedPicture> Starts(IEnumerable<WikiQuest> quests, WikiMapNames maps) => [.. quests.Where(q => q.Start.Count > 0).SelectMany(quest =>
+    {
+        var where = Where(quest with { Scope = quest.Start }, maps);
+        var on = quest.Start.SelectMany(s => Regex.Matches(WikiSections.Prose(s.Body), @"\bon (?:the )?\[\[[^\]]+\]\]")).SelectMany(m => maps.In(m.Value))
+            .Distinct(StringComparer.Ordinal).ToList() is [var only] ? maps.IdOf(only) : null;
+        return OnceEach(quest.Start.SelectMany(s => WikiSections.Pictures(s).Select(p => (s.Anchor, p)))).Select((g, i) =>
+        {
+            var file = "File:" + g.Picture.File;
+            var (map, place) = where.GetValueOrDefault(file);
+            return new PlacedPicture(quest.Id, null, quest.Title, file, WikiText.StripMarkup(g.Picture.Caption) is { Length: > 0 } c ? c : null, i) { Map = map ?? on, Place = place };
+        });
+    })];
 
     /// <summary>S3 for the credits: the file pages of the gallery pictures not listed yet (online), then the listing of
     /// this run's files and the site's licence, kept as one source item.</summary>
@@ -428,11 +457,11 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             var shown = licence == "site" ? site : licence;
             if (shown is null)
                 continue;
-            var record = new JsonObject
-            {
-                ["quest"] = p.Quest, ["objective"] = p.Objective, ["page"] = p.Page, ["file"] = p.File, ["filePage"] = filePage,
-                ["uploader"] = uploader, ["licence"] = shown, ["caption"] = p.Caption,
-            };
+            var record = new JsonObject { ["quest"] = p.Quest };
+            if (p.Objective is not null)
+                record["objective"] = p.Objective;
+            foreach (var (name, value) in new[] { ("page", p.Page), ("file", p.File), ("filePage", filePage), ("uploader", uploader), ("licence", shown), ("caption", p.Caption) })
+                record[name] = value;
             if (p.Map is not null)
                 record["map"] = p.Map;
             if (p.Place is not null)

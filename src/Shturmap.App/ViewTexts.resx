@@ -904,6 +904,10 @@
     <value>OBJECTIVES</value>
     <comment>Quest view, the chosen quest's details: the heading of its objectives. A section label in capitals.</comment>
   </data>
+  <data name="QuestsDetailsStart" xml:space="preserve">
+    <value>To start this chapter</value>
+    <comment>Quest details pane of a story chapter or its first part: the heading over the wiki's pictures of the places where the chapter starts; shown in capitals. Once it has begun, a folded row that a click unfolds, as written.</comment>
+  </data>
   <data name="QuestsDetailsFirstOfLine" xml:space="preserve">
     <value>Nothing: the first of its line.</value>
     <comment>Quest view, the chosen quest's details, under NEEDS: it needs no other quest, it starts its line of quests.</comment>
@@ -1155,6 +1159,10 @@
   <data name="RaidDetailsDone" xml:space="preserve">
     <value>Done objectives · {n}</value>
     <comment>Quest view in a raid, the folded row of the shown quest's objectives already done; a click unfolds it. {n}: how many.</comment>
+  </data>
+  <data name="RaidDetailsOtherMaps" xml:space="preserve">
+    <value>Other maps</value>
+    <comment>Quest details pane in a raid, a folded row under the raid brief's lines and under an objective's pictures: what they say of maps other than the raid's; a click unfolds it.</comment>
   </data>
   <data name="RaidDetailsWaiting" xml:space="preserve">
     <value>Waiting for your position</value>

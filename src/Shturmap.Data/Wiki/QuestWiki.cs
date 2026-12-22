@@ -19,6 +19,9 @@ public sealed record RaidBriefLine(string Text, string Section, string Anchor)
 public sealed record RaidBrief(string Quest, string Language, long Page, long Revision, string Title, string Licence,
     IReadOnlyList<RaidBriefLine> Lines)
 {
+    /// <summary>How many lines at the end tell of other maps than the raid's: behind the details' fold (§23); 0 out of a raid.</summary>
+    public int Elsewhere { get; init; }
+
     /// <summary>The quest's wiki page, where the brief came from.</summary>
     public Uri PageUrl => QuestWiki.PageUrl(Title);
 
@@ -72,6 +75,9 @@ public sealed record QuestPictureSet(string Quest, string Objective, string? Pla
 
     /// <summary>The words over the pictures where the objective's are of several places: the map, the place or both.</summary>
     public string? Head { get; init; }
+
+    /// <summary>In a raid, on another map than it while the objective has pictures of its map: behind the details' fold (§23).</summary>
+    public bool Elsewhere { get; init; }
 }
 
 /// <summary>
@@ -82,6 +88,9 @@ public sealed record QuestPictureSet(string Quest, string Objective, string? Pla
 public static class QuestWiki
 {
     public const string Host = "escapefromtarkov.fandom.com";
+
+    /// <summary>In an objective's stead on the pictures of where a story chapter starts (§10).</summary>
+    public const string Start = "start";
 
     /// <summary>A wiki page's address, with its section's anchor where given.</summary>
     public static Uri PageUrl(string title, string? anchor = null)
@@ -115,12 +124,13 @@ public static class QuestWiki
         return briefs;
     }
 
-    public static IReadOnlyList<QuestPicture> ReadPictures(JsonNode? node)
+    /// <param name="start">The pictures of where the chapters start: they have no objective.</param>
+    public static IReadOnlyList<QuestPicture> ReadPictures(JsonNode? node, bool start = false)
     {
         var pictures = new List<QuestPicture>();
         foreach (var entry in (node as JsonArray ?? []).OfType<JsonObject>())
         {
-            if (Text(entry["quest"]) is not { } quest || Text(entry["objective"]) is not { } objective || Text(entry["page"]) is not { } page
+            if (Text(entry["quest"]) is not { } quest || (start ? Start : Text(entry["objective"])) is not { } objective || Text(entry["page"]) is not { } page
                 || Text(entry["file"]) is not { Length: > 5 } file || !file.StartsWith("File:", StringComparison.Ordinal)
                 || !Uri.TryCreate(Text(entry["filePage"]), UriKind.Absolute, out var filePage) || !IsFilePage(filePage)
                 || Text(entry["uploader"]) is not { } uploader || Text(entry["licence"]) is not { } licence)

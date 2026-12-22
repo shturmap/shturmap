@@ -19,16 +19,21 @@ public static partial class MapRenderer
         a.HorizontalDistanceTo(b) <= JoinMetres && Math.Abs(a.Y - b.Y) <= JoinMetres;
 
     // Places of different objectives of one quest on one spot become one marker: an open one stands for them, the others
-    // are listed in its Joined, done ones last. Possible places stay apart: a "?" couldn't say which of the joined is only
-    // maybe there. Places of one objective were merged already (clusters), and only a lone place joins.
-    private static void JoinSpots(List<(int Index, ShownMarker Shown)> result, float ui)
+    // are listed in its Joined, done ones last. A possible place never joins a certain one: a "?" couldn't say which of the
+    // joined is only maybe there. Places of one objective were merged already (clusters), and only a lone place joins.
+    // Possible places join each other, the "?" holding for all of them (build ruling, 2026-12-22: a note to find and read
+    // at each of its places had two marks there). They come in several, so they join before their places merge: a cluster
+    // of them is one marker too, with its places' count. possible: these, before the clusters; else the certain ones, after.
+    private static void JoinSpots(List<(int Index, ShownMarker Shown)> result, bool possible)
     {
-        bool Joins(ShownMarker m) => m.Count == 1 && m.Marker.Kind is MarkerKind.Objective or MarkerKind.ObjectiveDone && ObjectiveOf(m.Marker) is not null;
+        var open = possible ? MarkerKind.PossibleLocation : MarkerKind.Objective;
+        bool Joins(ShownMarker m) => m is { Count: 1, Joined.Count: 0 } && (m.Marker.Kind == open || m.Marker.Kind == MarkerKind.ObjectiveDone)
+            && ObjectiveOf(m.Marker) is not null;
         result.Sort((a, b) => a.Index.CompareTo(b.Index));
         for (var i = 0; i < result.Count; i++)
         {
             var first = result[i].Shown;
-            if (!Joins(first) || first.Joined.Count > 0)
+            if (!Joins(first))
                 continue;
             var members = new List<int> { i };
             for (var j = i + 1; j < result.Count; j++)
@@ -38,7 +43,8 @@ public static partial class MapRenderer
                     && members.All(k => ObjectiveOf(result[k].Shown.Marker) != ObjectiveOf(other.Marker)))
                     members.Add(j);
             }
-            if (members.Count < 2)
+            // Done ones alone are left for the certain places' turn.
+            if (members.Count < 2 || possible && members.All(k => result[k].Shown.Marker.Kind == MarkerKind.ObjectiveDone))
                 continue;
             // An open one stands for the spot; the done ones go behind it.
             var ordered = members.OrderBy(k => result[k].Shown.Marker.Kind == MarkerKind.ObjectiveDone ? 1 : 0).ThenBy(k => k).ToList();
@@ -59,8 +65,9 @@ public static partial class MapRenderer
     public static int OpenAt(ShownMarker m) => m.Joined.Count(j => j.Kind != MarkerKind.ObjectiveDone);
 
     // A marker with a tab: two or more open objectives here. With one left open it is a plain marker again (the done
-    // ones say nothing more on the map), and with none, a done one.
-    private static bool HasTab(ShownMarker m) => OpenAt(m) > 1;
+    // ones say nothing more on the map), and with none, a done one. A cluster of such places has its own count, of places,
+    // where the tab would stand; they show their tabs as they part.
+    private static bool HasTab(ShownMarker m) => m.Count == 1 && OpenAt(m) > 1;
 
     private static string TabText(ShownMarker m) => OpenAt(m).ToString(System.Globalization.CultureInfo.InvariantCulture);
 

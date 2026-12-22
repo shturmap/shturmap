@@ -163,6 +163,74 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         Assert.DoesNotContain(Assert.Single(PartsWith(Page, read: Read("000000000000")), p => p.Id == Second).BriefSections!, s => s.Section == "Unmatched errand");
     }
 
+    private static readonly WikiMapNames Names = new(new Dictionary<string, string> { [Map] = "Test Harbour", ["aaaaaaaaaaaaaaaaaaaa0121"] = "Quarry" });
+
+    private static readonly Dictionary<string, PictureCredit> Credits = new[] { "Letter hut.png", "Crate door.png", "Crate map.png", "Shed door.png" }
+        .ToDictionary(f => "File:" + f, f => new PictureCredit("File:" + f, "https://escapefromtarkov.fandom.com/wiki/File:" + f.Replace(' ', '_'), "Made Up", null, "site", []));
+
+    // Requirements that only a review gives a part say where the chapter starts: no picture of an objective's place, no
+    // question for a model, and a section of their own in the file.
+    [Fact]
+    public void A_chapters_start_has_its_pictures_on_the_first_part_a_review_names_and_on_no_objective()
+    {
+        var page = Requirements + Page;
+        var section = WikiSections.Parse(page).Single(s => WikiSections.IsRequirements(s.Heading));
+        QuestRunWikiRead Read(params string[] parts) => new([new JsonObject { ["page"] = 501L, ["rev"] = 601L, ["section"] = section.Anchor, ["hash"] = section.Hash,
+            ["quests"] = new JsonArray([.. parts.Select(p => (JsonNode)p)]) }]);
+        var read = PartsWith(page, read: Read(Second, First));
+        var first = Assert.Single(read, p => p.Id == First);
+        Assert.All(read, p => Assert.DoesNotContain(QuestRunPictures.Questions(p), q => q.File == "File:Letter hut.png"));
+        Assert.Contains(first.BriefSections!, s => s.Section == "Requirements");
+        Assert.Empty(Assert.Single(read, p => p.Id == Second).Start);
+        var starts = QuestRunPictures.Records(QuestRunPictures.Starts(read, Names), "Test licence", Credits);
+        var start = Assert.Single(starts);
+        Assert.Equal((First, "File:Letter hut.png", Map, "The letter"), (start["quest"]!.GetValue<string>(), start["file"]!.GetValue<string>(), start["map"]!.GetValue<string>(), start["caption"]!.GetValue<string>()));
+        Assert.Null(start["objective"]);
+        var draft = QuestRunCorrections.Build(1, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), starts: starts);
+        Assert.Equal((First, Shturmap.Data.Wiki.QuestWiki.Start), (Assert.Single(QuestCorrections.Parse(draft.Json).Pictures).Quest, QuestCorrections.Parse(draft.Json).Pictures[0].Objective));
+        // The way to one map is on another.
+        var way = PartsWith(page.Replace("In the red hut on", "The gate to [[Quarry]] is on"), read: new QuestRunWikiRead([new JsonObject { ["page"] = 501L, ["rev"] = 601L,
+            ["section"] = section.Anchor, ["hash"] = WikiSections.Parse(page.Replace("In the red hut on", "The gate to [[Quarry]] is on")).Single(s => WikiSections.IsRequirements(s.Heading)).Hash,
+            ["quests"] = new JsonArray(First) }]));
+        Assert.Equal(Map, Assert.Single(QuestRunPictures.Starts(way, Names)).Map);
+        // A part whose own words send there, or that wants what lies there, has them as its own place.
+        var sent = PartsWith(page.Replace("The crate is behind", "See [[#Requirements|requirements]]. The crate is behind"), read: Read(First));
+        Assert.Empty(QuestRunPictures.Starts(sent, Names));
+        Assert.Contains(QuestRunPictures.Questions(Assert.Single(sent, p => p.Id == First)), q => q.File == "File:Letter hut.png");
+    }
+
+    [Fact]
+    public void A_review_says_whose_place_a_picture_shows_over_any_answer_until_its_section_changes()
+    {
+        var parts = PartsWith(Page);
+        var section = WikiSections.Parse(Page).Single(s => s.Heading == "Find the crate on Test Harbour");
+        QuestRunWikiRead Read(string objective, string hash) => new([new JsonObject { ["page"] = 501L, ["rev"] = 601L, ["section"] = section.Anchor, ["hash"] = hash,
+            ["unit"] = "File:Crate door.png", ["objectives"] = new JsonArray(objective) }]);
+        JudgementBook Book() => new([.. QuestRunPictures.Questions(Assert.Single(parts, p => p.Id == First)).Select(q => new JudgementAnswer(q.Question.Key, q.Question.InputHash,
+            JsonValue.Create(Crate)!, "made-up reason", QuestRunJudge.Person, 1, "2026-01-01T00:00:00Z"))]);
+        List<string> Of(QuestRunWikiRead read) => [.. QuestRunPictures.Place(parts, Book(), read: read).Where(p => p.File == "File:Crate door.png").Select(p => p.Objective!)];
+        Assert.Equal([Crate], Of(QuestRunWikiRead.None));
+        Assert.Equal([Crate], Of(Read(Crate, section.Hash)));
+        // Another part's: none of this one's objectives.
+        Assert.Empty(Of(Read(Shed, section.Hash)));
+        Assert.Equal([Crate], Of(Read(Shed, "000000000000")));
+        Assert.Null(Read(Crate, section.Hash).ReasonOf(501, section, "File:Crate door.png"));
+    }
+
+    // "The transit to Quarry" is on Test Harbour: a page's word for a map gives way to the one map what it shows is done on.
+    [Fact]
+    public void A_picture_of_what_is_done_on_one_map_was_taken_there()
+    {
+        var page = Page.Replace("The crate's door", "The crate's door at the way to Quarry");
+        var part = Assert.Single(PartsWith(page), p => p.Id == First) with { Objectives = [new JsonObject { ["id"] = Crate, ["type"] = "findItem", ["text"] = "", ["maps"] = new JsonArray("Test Harbour") }] };
+        string? MapOf(WikiQuest quest) => QuestRunPictures.Place([quest], new JudgementBook([.. QuestRunPictures.Questions(quest).Select(q => new JudgementAnswer(q.Question.Key,
+            q.Question.InputHash, JsonValue.Create(Crate)!, "made-up reason", QuestRunJudge.Person, 1, "2026-01-01T00:00:00Z"))]), Names).Single(p => p.File == "File:Crate door.png").Map;
+        Assert.Equal(Map, MapOf(part));
+        // Those to kill may be on other maps than the one the data names.
+        var kills = part with { Objectives = [new JsonObject { ["id"] = Crate, ["type"] = "shoot", ["text"] = "", ["maps"] = new JsonArray("Test Harbour") }] };
+        Assert.Equal("aaaaaaaaaaaaaaaaaaaa0121", MapOf(kills));
+    }
+
     private static JsonObject Brief(string section, string first = "Bring 2 grenades for the locked door.") => new()
     {
         ["lines"] = new JsonArray(new JsonObject { ["text"] = first, ["section"] = section },

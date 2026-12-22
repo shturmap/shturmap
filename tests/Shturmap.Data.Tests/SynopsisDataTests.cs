@@ -50,7 +50,7 @@ public class SynopsisDataTests
             {
                 // As the planner counts them: in-raid, not optional, tied to this map or doable on any.
                 var objectives = (task.Objectives ?? [])
-                    .Where(o => QuestTaxonomy.InRaid(QuestTaxonomy.Classify(o.Type)) && !o.Optional)
+                    .Where(o => QuestTaxonomy.InRaid(o.Kind) && !o.Optional)
                     .Select(o => (O: o, Places: (o.Zones ?? []).Where(z => z.Map is not null && ids.Contains(z.Map)).Count() +
                                                (o.PossibleLocations ?? []).Where(l => l.Map is not null && ids.Contains(l.Map)).Count()))
                     .Where(x => x.Places > 0 || (x.O.Maps ?? []).Any(ids.Contains) || (x.O.Maps ?? []).Count == 0)

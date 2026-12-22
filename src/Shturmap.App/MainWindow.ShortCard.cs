@@ -30,7 +30,7 @@ public sealed partial class MainWindow
             return new ShortCardLine(o.ObjectiveId, o.Kind, words.GetValueOrDefault(o.ObjectiveId) ?? o.Text, readout?.Distance ?? "", Caps.Of(readout?.Way ?? ""),
                 readout?.Instead ?? "", o.Done, o.Tickable);
         }).ToList();
-        var bring = raid is null ? shown.Needs : RaidDetails.Keep(details with { Card = shown });
+        var bring = raid is null ? shown.Needs : RaidDetails.Keep(details with { Card = shown }, data, RaidMapIds(s, data));
         return new ShortCardView(quest, details.Name, card.Kind, details.Story ? null : card.TraderId,
             details.Story ? SessionTexts.QuestViewStory : data.TraderName(data.Tasks[quest].Trader), s.Picks.Contains(quest),
             _session.QuestPictureSets(data, quest).SelectMany(set => set.Pictures).DistinctBy(p => p.File, StringComparer.OrdinalIgnoreCase).Count(),

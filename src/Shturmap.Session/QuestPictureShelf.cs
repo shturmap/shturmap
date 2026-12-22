@@ -89,6 +89,26 @@ public static class QuestPictureShelf
     }
 
     /// <summary>
+    /// The shelf as the details show it: a picture that several of the objectives share stands once, under the first of them
+    /// that shows it at once, not behind its fold of other maps (build ruling, 2026-12-22; §10). As that one is done and
+    /// folds away, the picture stands under the next.
+    /// </summary>
+    /// <param name="objectives">The objectives with a row, from the top: the open ones, then those done.</param>
+    public static PictureShelf Once(PictureShelf shelf, IReadOnlyList<string> objectives)
+    {
+        var at = objectives.Distinct(StringComparer.Ordinal).Select((o, i) => (o, i)).ToDictionary(p => p.o, p => p.i, StringComparer.Ordinal);
+        var under = shelf.Sets.Where(s => at.ContainsKey(s.Set.Objective)).OrderBy(s => s.Set.Elsewhere).ThenBy(s => at[s.Set.Objective])
+            .SelectMany(s => s.Frames.Select(f => (f.Picture.File, Set: s))).DistinctBy(p => p.File, StringComparer.OrdinalIgnoreCase)
+            .ToDictionary(p => p.File, p => p.Set, StringComparer.OrdinalIgnoreCase);
+        PictureShelfSet Kept(PictureShelfSet set)
+        {
+            var frames = set.Frames.Where(f => ReferenceEquals(under[f.Picture.File], set)).ToList();
+            return frames.Count == set.Frames.Count ? set : set with { Frames = frames.Select((f, i) => f with { Number = i + 1, Of = frames.Count }).ToList() };
+        }
+        return shelf with { Sets = shelf.Sets.Select(s => at.ContainsKey(s.Set.Objective) ? Kept(s) : s).Where(s => s.Frames.Count > 0).ToList() };
+    }
+
+    /// <summary>
     /// The raid details' landmarks (§8): the picture sets of the open objectives, one per place, in the sets' order. Two
     /// objectives at one place show it once; a set without a place is its objective's own.
     /// </summary>
