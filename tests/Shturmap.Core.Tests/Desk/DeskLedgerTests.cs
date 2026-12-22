@@ -123,6 +123,173 @@ public sealed class DeskLedgerTests : IDisposable
         Assert.Equal(["backpack", "stash"], window.SameNameIn.Order());
     }
 
+    // Two containers of one name (build ruling, 2026-12-22): a window is another look at the page's window of its name when
+    // it holds much the same items, wherever they lie; else it is a second container, and both stay.
+
+    private const string KeyCase = "000000000000000000000210";
+
+    // A key case's window: made-up keys numbered from "first", a row of ten after the other from cell "from" on.
+    private static DeskRegion Keys(int first, int count, int from = 0, string key = "window:keys") =>
+        new(key, DeskRegionKind.ContainerWindow, 11, 7, Enumerable.Range(0, count).Select(n => Cell((from + n) % 11, (from + n) / 11, 1, 1, Key(first + n))).ToList())
+        {
+            Title = "Keys", TitleIds = [KeyCase],
+        };
+
+    private static string Key(int n) => $"0000000000000000000009{n:00}";
+
+    private static DeskCell Case(int i, int j) => Cell(i, j, 3, 2, KeyCase) with { Holds = DeskHolds.Contents };
+
+    private static IReadOnlyList<string> Windows(DeskPage page) => page.Regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow).Select(r => $"{r.Key} {r.Cells.Count}").Order().ToList();
+
+    [Fact]
+    public void A_second_container_of_one_name_keeps_the_first_ones_items()
+    {
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Keys(0, 40)));
+        // Another case of the name, of the same size: 15 keys, six of them doubles of the first one's.
+        var change = ledger.Apply(GameMode.Pve, Page(1, Keys(34, 15)));
+        Assert.Equal(["window:keys 40", "window:keys#2 15"], Windows(change.Page));
+        Assert.Equal(["window:keys#2"], change.Changed);
+        Assert.Equal("window:keys#2", Assert.Single(change.Reading!.Regions).Key);
+        // Each one's next look is its own, whichever is shown.
+        change = ledger.Apply(GameMode.Pve, Page(2, Keys(34, 16)));
+        Assert.Equal(["window:keys 40", "window:keys#2 16"], Windows(change.Page));
+        change = ledger.Apply(GameMode.Pve, Page(3, Keys(0, 39)));
+        Assert.Equal(["window:keys 39", "window:keys#2 16"], Windows(change.Page));
+        Assert.Equal(["window:keys"], change.Changed);
+    }
+
+    [Theory]
+    [InlineData(0, 40, 0)] // unchanged
+    [InlineData(0, 40, 5)] // sorted: every key in another cell
+    [InlineData(6, 34, 3)] // a few taken out, then sorted
+    [InlineData(0, 55, 9)] // some put in, then sorted
+    [InlineData(38, 2, 0)] // all but two taken out
+    [InlineData(12, 40, 2)] // twelve taken, twelve others put in
+    public void Another_look_at_one_container_takes_the_place_of_the_one_before(int first, int count, int from)
+    {
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Case(0, 0), Case(4, 0)), Keys(0, 40)));
+        var change = ledger.Apply(GameMode.Pve, Page(1, Stash(Case(0, 0), Case(4, 0)), Keys(first, count, from)));
+        Assert.Equal([$"window:keys {count}"], Windows(change.Page));
+    }
+
+    [Fact]
+    public void Half_the_items_in_their_cells_are_one_container_still()
+    {
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Keys(0, 20)));
+        // Ten taken out and ten others put in their cells, nothing sorted.
+        var swapped = Keys(0, 20);
+        swapped = swapped with { Cells = swapped.Cells.Select((c, n) => n < 10 ? c : c with { Ids = [Key(50 + n)] }).ToList() };
+        Assert.Equal(["window:keys 20"], Windows(ledger.Apply(GameMode.Pve, Page(1, swapped)).Page));
+    }
+
+    [Fact]
+    public void Two_windows_of_one_screenshot_are_never_one_and_each_finds_its_own()
+    {
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Keys(0, 20), Keys(40, 12, key: "window:keys#2")));
+        // The next screenshot has them the other way round.
+        var change = ledger.Apply(GameMode.Pve, Page(1, Keys(40, 11), Keys(0, 21, key: "window:keys#2")));
+        Assert.Equal(["window:keys 21", "window:keys#2 11"], Windows(change.Page));
+        // Two alike to the last item, as two cases of the same ammunition are: still two.
+        var twins = new DeskLedger();
+        twins.Apply(GameMode.Pve, Page(0, Keys(0, 20)));
+        Assert.Equal(["window:keys 20", "window:keys#2 20"], Windows(twins.Apply(GameMode.Pve, Page(1, Keys(0, 20), Keys(0, 20, key: "window:keys#2"))).Page));
+    }
+
+    [Theory]
+    [InlineData(1, "window:keys 1")] // the page shows one case: what was in it was swapped
+    [InlineData(2, "window:keys 2", "window:keys#2 1")] // two cases: the other one
+    public void Too_few_items_to_tell_by_are_one_container_unless_the_page_shows_a_second(int cases, params string[] windows)
+    {
+        var ledger = new DeskLedger();
+        var stash = Stash(Enumerable.Range(0, cases).Select(n => Case(n * 4, 0)).ToArray());
+        ledger.Apply(GameMode.Pve, Page(0, stash, Keys(0, 2)));
+        Assert.Equal(windows, Windows(ledger.Apply(GameMode.Pve, Page(1, stash, Keys(70, 1))).Page));
+    }
+
+    [Theory]
+    [InlineData(1, "window:money 4")] // one case: spent from
+    [InlineData(2, "window:money 4", "window:money#2 4")] // two: the other one
+    public void The_same_money_in_other_amounts_is_one_case_unless_the_page_shows_a_second(int cases, params string[] windows)
+    {
+        DeskRegion Money(params int[] counts) => new("window:money", DeskRegionKind.ContainerWindow, 7, 7,
+            counts.Select((n, at) => Cell(at, 0, 1, 1, Water) with { Count = n }).ToList()) { Title = "Money", TitleIds = [Wallet] };
+        var stash = Stash(Enumerable.Range(0, cases).Select(n => Cell(n * 4, 0, 1, 1, Wallet) with { Holds = DeskHolds.Contents }).ToArray());
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, stash, Money(500, 400, 300, 200)));
+        Assert.Equal(windows, Windows(ledger.Apply(GameMode.Pve, Page(1, stash, Money(90, 80, 70, 60))).Page));
+        // A count the recognition didn't read is one: nothing to tell by.
+        var unread = new DeskLedger();
+        unread.Apply(GameMode.Pve, Page(0, stash, Money(500, 400, 300, 200)));
+        Assert.Equal(["window:money 4"], Windows(unread.Apply(GameMode.Pve, Page(1, stash, Money(1, 1, 1, 200))).Page));
+    }
+
+    [Fact]
+    public void A_container_has_one_window()
+    {
+        var ledger = new DeskLedger();
+        // Two cases' windows, one case read: nothing says whose the cell is.
+        var change = ledger.Apply(GameMode.Pve, Page(0, Stash(Case(4, 4)), Keys(0, 20), Keys(40, 12, key: "window:keys#2")));
+        foreach (var key in new[] { "window:keys", "window:keys#2" })
+        {
+            Assert.Null(change.Page.Region(key)!.AttachedTo);
+            Assert.Equal((1, "stash"), (change.Page.Region(key)!.SameName, Assert.Single(change.Page.Region(key)!.SameNameIn)));
+        }
+        // The window attached to it already keeps it, the second case's stands attached to none.
+        ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Case(4, 4)), Keys(0, 20)));
+        change = ledger.Apply(GameMode.Pve, Page(1, Stash(Case(4, 4)), Keys(40, 12)));
+        Assert.Equal(new DeskAnchor("stash", 4, 4), change.Page.Region("window:keys")!.AttachedTo);
+        Assert.Null(change.Page.Region("window:keys#2")!.AttachedTo);
+        Assert.Equal(1, change.Page.Region("window:keys#2")!.SameName);
+    }
+
+    [Fact]
+    public void A_window_opened_from_one_that_leaves_the_page_is_attached_to_none_or_leaves_with_it()
+    {
+        var bag = Window("Bag", [Wallet], Case(0, 0));
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Cell(0, 0, 1, 1, Water)), bag, Keys(0, 20)));
+        Assert.Equal("window:bag", ledger.Page(GameMode.Pve)!.Region("window:keys")!.AttachedTo!.Region);
+        for (var n = 1; n <= 2; n++)
+            ledger.Apply(GameMode.Pve, Page(n, Stash(Cell(0, 0, 1, 1, Water))));
+        // The bag, in no region of the page, leaves after three readings without it; the keys unseen as long leave with it.
+        Assert.Equal(["window:bag", "window:keys"], ledger.Apply(GameMode.Pve, Page(3, Stash(Cell(0, 0, 1, 1, Water)))).Dropped.Order());
+
+        ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Cell(0, 0, 1, 1, Water)), bag, Keys(0, 20)));
+        DeskChange change = null!;
+        for (var n = 1; n <= 3; n++)
+            change = ledger.Apply(GameMode.Pve, Page(n, Keys(0, 20)));
+        // The keys, in view all along, stay and hang on nothing that is gone.
+        Assert.Equal(["window:bag"], change.Dropped);
+        Assert.Null(change.Page.Region("window:keys")!.AttachedTo);
+    }
+
+    // An item whose foot a window hides (build ruling, 2026-12-22): its count, condition and mark weren't read, nor how tall
+    // it is; the page's stands where it may be the one.
+    [Fact]
+    public void An_item_whose_foot_is_hidden_never_takes_a_better_reading_away()
+    {
+        var full = Cell(0, 0, 1, 2, Salewa) with { Print = new DeskPrint(30, 30), FoundInRaid = true };
+        DeskPage After(DeskCell next)
+        {
+            var ledger = new DeskLedger();
+            ledger.Apply(GameMode.Pve, Page(0, Stash(full, Cell(4, 0, 1, 1, Zhuk) with { Count = 60 })));
+            return ledger.Apply(GameMode.Pve, Page(1, Stash(next, Cell(4, 0, 1, 1, Zhuk) with { FootHidden = true }))).Page;
+        }
+        // Cut to one cell, one of three: the page's magazine and its rounds stay, and the stack beside it keeps its count.
+        var page = After(Cell(0, 0, 1, 1, Water, Salewa, Wallet) with { FootHidden = true });
+        Assert.Equal(full, page.Region("stash")!.Cells[0]);
+        Assert.Equal(60, page.Region("stash")!.Cells[1].Count);
+        // Another item there, or the same one with its foot in view: as read.
+        Assert.Equal([Water, Wallet], After(Cell(0, 0, 1, 1, Water, Wallet) with { FootHidden = true }).Region("stash")!.Cells[0].Ids);
+        Assert.Equal(1, After(Cell(0, 0, 1, 1, Salewa)).Region("stash")!.Cells[0].H);
+    }
+
     // The UNDO of a new page after a raid's notice (owner, 2026-10-26) puts a page back as the mode's exactly: its regions,
     // cells, picks and reading times, kept so in the file; the other mode's page as it was.
     [Fact]

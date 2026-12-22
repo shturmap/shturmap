@@ -220,6 +220,33 @@ public class StashGridsTests
         Assert.Contains(rects, r => r is { I0: 0, J0: 2, W: 6, H: 1 });
     }
 
+    // A case of four by four under the pointer (build ruling, 2026-12-22): its art hides the lit ground of its middle rows,
+    // which left its last row an item of its own. Its two lit ends, across the same columns, are one item.
+    [Theory]
+    [InlineData(2560, 1440)]
+    [InlineData(1920, 1080)]
+    public void The_lit_ends_of_a_large_item_under_the_pointer_are_one_item(int width, int height)
+    {
+        var page = new StashReaderTests.Page(width, height).Start();
+        var p = page.Pitch;
+        int x0 = (int)(200 * page.K), y0 = (int)(200 * page.K);
+        page.Grid(x0, y0, 7, 6, 1);
+        page.Item(x0, y0, 1, 0, 1, 1, 1, "Med");
+        page.Item(x0, y0, 1, 5, 2, 1, 1, "Med");
+        using (var canvas = new SKCanvas(page.Bitmap))
+        {
+            using var ground = new SKPaint { Color = new SKColor(94, 96, 99) };
+            canvas.DrawRect(x0 + p - 1, y0 + p - 1, 4 * p + 3, 4 * p + 3, ground);
+            using var art = new SKPaint { Color = new SKColor(150, 140, 120) };
+            canvas.DrawRect(x0 + 1.05f * p, y0 + 1.85f * p, 3.9f * p, 2.3f * p, art);
+            // A cell of the second row lit in part, over the art's shoulder.
+            canvas.DrawRect(x0 + 4.7f * p, y0 + 2 * p, 0.3f * p, 0.7f * p, ground);
+        }
+        var grid = new StashGrid(x0, y0, 7, 6, StashGridPlace.Stash);
+        var lit = StashGrids.Lit(grid, page.Bitmap.GetPixelSpan(), width, height, p);
+        Assert.Equal(Enumerable.Range(0, 42).Select(k => k % 7 is >= 1 and <= 4 && k / 7 is >= 1 and <= 4).ToArray(), lit);
+    }
+
     // The layout round of 2026-10-28 (the owner's picture of 2026-10-27 at the stash's top): the stash's first whole row
     // under its pane's head held two rifles' lower halves, five by two each, their tops and labels under the head, so no
     // line ran along its top and no cell of it was framed; and a shotgun under the pointer, its ground lit as light as its

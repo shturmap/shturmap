@@ -525,7 +525,8 @@ public sealed partial class DeskReader
             }
             // Each compartment read beside the others (the pockets, a rig's), its cells taken below in the compartments' order.
             var own = new List<DeskCellLook>();
-            reads.Add((Observed(CellsAsync(bitmap, region, grid, hidden, i0, j0, lines, highPassed, pitch, catalogue, own, kind, quickSlots, over, ct)), own));
+            reads.Add((Observed(CellsAsync(bitmap, region, grid, hidden, i0, j0, lines, highPassed, pitch, catalogue, own, kind, quickSlots, over, ct,
+                cutBelow: DeskLayout.EndsAtWindow(c, over, pitch))), own));
         }
         foreach (var (reading, own) in reads)
         {
@@ -578,7 +579,7 @@ public sealed partial class DeskReader
     // where quick slots may stand (pockets, a rig), a label whose cell shows a quick slot's number may have lost its start.
     private async Task<(List<DeskCell> Cells, List<DeskRect> Covered, int Odd, int Unread)> CellsAsync(SKBitmap bitmap, string region, StashGrid grid, bool[] hidden,
         int i0, int j0, StashLines lines, StashGray highPassed, int pitch, DeskCatalogue catalogue, List<DeskCellLook> looks, DeskSlotKind kind,
-        bool quickSlots, IReadOnlyList<SKRectI> over, CancellationToken ct, bool openTop = false, bool openBottom = false)
+        bool quickSlots, IReadOnlyList<SKRectI> over, CancellationToken ct, bool openTop = false, bool openBottom = false, bool cutBelow = false)
     {
         // Whether a part of the picture lies in part under a window, a toast or a tooltip.
         bool UnderAny(SKRectI r) => over.Any(o => o.IntersectsWith(r));
@@ -600,8 +601,9 @@ public sealed partial class DeskReader
                 covered.Add(new DeskRect(i0 + k % grid.Cols, j0 + k / grid.Cols, 1, 1));
         }
         SKRectI Pixels(int i, int j, int w, int h) => SKRectI.Create(grid.X0 + i * pitch, grid.Y0 + j * pitch, w * pitch, h * pitch);
-        // A cell's label band, the line right of it with it.
-        SKRectI Band(int i, int j) => SKRectI.Create(grid.X0 + i * pitch, grid.Y0 + j * pitch, pitch + 2, (int)Math.Round(0.2 * pitch));
+        // A cell's label band, the line right of it with it, from where its letters begin under the line (a tooltip ending on
+        // the line covers none of them).
+        SKRectI Band(int i, int j) => SKRectI.Create(grid.X0 + i * pitch, grid.Y0 + j * pitch + 3, pitch + 2, (int)Math.Round(0.2 * pitch) - 3);
 
         // A special slot holds its item in one cell whatever its footprint (the Surv12, three by one): no footprint there.
         var footprints = kind != DeskSlotKind.Special;
@@ -641,6 +643,9 @@ public sealed partial class DeskReader
         // The cells read as empty that no rectangle took: dark art an item's footprint may take (as Claims does).
         var occupied = itemRects.SelectMany(CellsOf).ToHashSet();
         bool Free(int i, int j) => empty[j * grid.Cols + i] && !occupied.Contains((i, j));
+        // Whether an item as wide as a place in the grid and shorter may be the one there, every row past its end hidden.
+        bool EndsHidden(DeskCandidate c, (int I, int J, int W, int H) at) => new[] { (c.W, c.H), (W: c.H, H: c.W) }.Any(f => f.W == at.W && f.H < at.H &&
+            Enumerable.Range(at.J + f.H, at.H - f.H).All(j => Enumerable.Range(at.I, at.W).All(i => hidden[j * grid.Cols + i])));
         // A shape read by the labels in its cells (owner's second test, 2026-10-25): each cell whose band shows a label, right
         // to left and top row first (a label stands at its item's top right), names its item, which takes its footprint from
         // there over the shape's cells, the cells read as empty no rectangle took (dark art) and the cells a window or a
@@ -653,6 +658,17 @@ public sealed partial class DeskReader
             var claimed = new HashSet<(int, int)>();
             var items = new List<(StashRect, string?, double, List<DeskCandidate>)>();
             bool Hidden(int i, int j) => hidden[j * grid.Cols + i];
+            var named = new Dictionary<(int, int), bool>();
+            // Whether a cell's own band names an item: a footprint over it takes another item's cell.
+            async Task<bool> NamesAsync(int i, int j)
+            {
+                if (named.TryGetValue((i, j), out var names))
+                    return names;
+                var cell = Pixels(i, j, 1, 1);
+                return named[(i, j)] = !UnderAny(Band(i, j)) && LabelInk(bitmap, cell, pitch) &&
+                                       (await _labels.ReadLabelAsync(bitmap, LabelRect(bitmap, cell, pitch), pitch, text => catalogue.Match.Match(text, 1, kind, false),
+                                           DeskMatch.Enough, ct, Confirm)).Fit >= DeskMatch.Enough;
+            }
             foreach (var (ci, cj) in shape.OrderBy(c => c.J).ThenByDescending(c => c.I))
             {
                 var one = Pixels(ci, cj, 1, 1);
@@ -677,8 +693,26 @@ public sealed partial class DeskReader
                 if (shapes.Count == 0)
                     continue;
                 var area = shapes[0];
-                var named = footprints ? b1.Where(c => Fits(c, area.W, area.H)).ToList() : b1;
-                items.Add((new StashRect(area.I, area.J, area.W, area.H, false), l1, f1, named));
+                // An item that may lie either way there lies the way that takes no other item's label (build ruling,
+                // 2026-12-22: a Key case, two by three, right of an item of three by three took that one's column).
+                if (shapes.Count > 1 && shapes[1].W * shapes[1].H == area.W * area.H)
+                {
+                    foreach (var turned in shapes.Where(a => a.W * a.H == area.W * area.H))
+                    {
+                        var takes = false;
+                        for (var i = turned.I; i < turned.I + turned.W && !takes; i++)
+                        {
+                            for (var j = turned.J; j < turned.J + turned.H && !takes; j++)
+                                takes = (i, j) != (ci, cj) && await NamesAsync(i, j);
+                        }
+                        if (takes)
+                            continue;
+                        area = turned;
+                        break;
+                    }
+                }
+                var fits = footprints ? b1.Where(c => Fits(c, area.W, area.H) || EndsHidden(c, area)).ToList() : b1;
+                items.Add((new StashRect(area.I, area.J, area.W, area.H, false), l1, f1, fits));
                 for (var i = area.I; i < area.I + area.W; i++)
                 {
                     for (var j = area.J; j < area.J + area.H; j++)
@@ -790,8 +824,10 @@ public sealed partial class DeskReader
         // the owner's picture of 2026-10-27, a tomahawk one by three and a helmet two by two in the last rows, their feet
         // under the grid's end, said nothing for their footprints): a footprint as wide and taller is its, never one turned
         // over the cells beside it, and its count and mark are out of view.
-        bool RunsBelow(int i, int j, int w, int h) => openBottom && j + h == grid.Rows &&
-            lines.Horizontal(grid.Y0 + grid.Rows * pitch, grid.X0 + i * pitch + 4, grid.X0 + (i + w) * pitch - 4) < 0.4;
+        // So may one in the last row of a compartment that ends at a window's edge (cutBelow; build ruling, 2026-12-22): the
+        // line there is the window's.
+        bool RunsBelow(int i, int j, int w, int h) => j + h == grid.Rows && (cutBelow || openBottom &&
+            lines.Horizontal(grid.Y0 + grid.Rows * pitch, grid.X0 + i * pitch + 4, grid.X0 + (i + w) * pitch - 4) < 0.4);
         for (var n = 0; n < rects.Count; n++)
         {
             var (rect, _, _, fitting) = rects[n];
@@ -819,8 +855,14 @@ public sealed partial class DeskReader
             var at = areas.TryGetValue(n, out var area) ? area : (I: rect.I0, J: rect.J0, W: rect.W, H: rect.H);
             var sized = footprints ? Sized(fitting, at.W, at.H) : fitting.ToList();
             var runsBelow = RunsBelow(at.I, at.J, at.W, at.H);
-            if (runsBelow && footprints && sized.Count == 0)
-                sized = fitting.Where(c => (c.W == at.W && c.H > at.H) || (c.H == at.W && c.W > at.H)).ToList();
+            var taller = runsBelow && footprints ? fitting.Where(c => (c.W == at.W && c.H > at.H) || (c.H == at.W && c.W > at.H)).ToList() : [];
+            // A window's edge hides whether the item ends there (a magazine of one cell or of two): it is one of both.
+            if (sized.Count == 0 || cutBelow)
+                sized = sized.Union(taller).ToList();
+            // Nor does a window over its lower rows say that it runs on there: a shorter item of the label, its end hidden, is
+            // as likely (build ruling, 2026-12-22; until then the tallest was named).
+            if (footprints && sized.Count > 0 && sized.Count < fitting.Count)
+                sized = sized.Union(fitting.Where(c => EndsHidden(c, at))).ToList();
             // A larger footprint the label could also have, taking cells read as empty or unread from its top right (a
             // black rig's dark column reads as empty): the reading can't tell the two, so both are among the candidates.
             if (!areas.ContainsKey(n) && sized.Count > 0 && sized.Count < fitting.Count)
@@ -867,22 +909,24 @@ public sealed partial class DeskReader
                     (sized, label, fit, byPaddle) = (named, paddle.Label, paddle.Fit, true);
             }
             // A label several items of the cell's footprint share: the picture against their grid images (owner, 2026-10-25).
-            (sized, var icons) = catalogue.Icons.Settle(bitmap, pixels, pitch, sized, footprints ? DeskIconPlace.Footprint : DeskIconPlace.Fitted, at.W, at.H);
+            // (Not where items of several heights are among them: the picture shows the top of one of them only.)
+            var bottomHidden = runsBelow || hidden[(at.J + at.H - 1) * grid.Cols + at.I + at.W - 1] ||
+                               UnderAny(SKRectI.Create(pixels.Right - pitch, pixels.Bottom - (int)Math.Round(0.3 * pitch), pitch, (int)Math.Round(0.3 * pitch)));
+            var heights = bottomHidden && footprints && sized.Select(c => c.W * c.H).Distinct().Count() > 1;
+            (sized, var icons) = heights ? (sized, []) : catalogue.Icons.Settle(bitmap, pixels, pitch, sized, footprints ? DeskIconPlace.Footprint : DeskIconPlace.Fitted, at.W, at.H);
             var ids = sized.Select(c => c.ItemId).Distinct(StringComparer.Ordinal).ToList();
             string? countText = null;
             DeskPrint? print = null;
             var count = 1;
             bool? fir = null;
             // An item running on under a window: its count and mark at its bottom right are the window's pixels, not read.
-            var bottomHidden = runsBelow || hidden[(at.J + at.H - 1) * grid.Cols + at.I + at.W - 1] ||
-                               UnderAny(SKRectI.Create(pixels.Right - pitch, pixels.Bottom - (int)Math.Round(0.3 * pitch), pitch, (int)Math.Round(0.3 * pitch)));
             if (ids.Count > 0 && !bottomHidden)
             {
                 (countText, print) = await CountAsync(bitmap, pixels, pitch, ct);
-                count = print is null ? StashLabels.Count(countText) : 1;
+                count = print is null ? CountOf(countText) ?? 1 : 1;
                 fir = StashMarks.Seen(bitmap, pixels, pitch);
             }
-            var cell = new DeskCell(i0 + at.I, j0 + at.J, at.W, at.H, ids) { Count = count, Print = print, FoundInRaid = fir, Holds = HoldsOf(sized) };
+            var cell = new DeskCell(i0 + at.I, j0 + at.J, at.W, at.H, ids) { Count = count, Print = print, FoundInRaid = fir, Holds = HoldsOf(sized), FootHidden = bottomHidden };
             return (cell, new DeskCellLook(region, pixels, cell, label, fit, contradicted, countText) { Icons = icons, ByPaddle = byPaddle });
         }
     }
@@ -1033,6 +1077,35 @@ public sealed partial class DeskReader
     // one in the wider band (a slot's "147/147" past the one-cell band's reach; QA pass of 2026-10-19, F4).
     private async Task<(string? Text, DeskPrint? Print)> CountAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct)
     {
+        var read = await CountAsReadAsync(bitmap, pixels, pitch, ct);
+        if (read.Print is not null || CountOf(read.Text) is not null)
+            return read;
+        if (MagazineMark(bitmap, pixels, pitch) is { } mark)
+            pixels = new SKRectI(Math.Min(mark, pixels.Right - pitch / 2), pixels.Top, pixels.Right, pixels.Bottom);
+        // Neither way read a number where print shows (build ruling, 2026-12-22): the print alone, then in a line. A stack of
+        // one digit isn't taken from them: the found-in-raid mark's circle reads as one ("3", "6").
+        var lineRead = TwoPixelLine(bitmap, pixels, pitch);
+        if (!CountInk(bitmap, StashReader.CountBand(pixels, pitch), PrintLevel, PrintPixels) ||
+            await _labels.ReadPrintAsync(bitmap, pixels, pitch, t => PrintOf(t, lineRead) is not null || CountOf(t) >= 10, ct) is not { } text)
+            return read;
+        return (text, PrintOf(text, lineRead));
+    }
+
+    /// <summary>A stack's count as read: digits alone, their lookalikes with them where one is read as a digit; null where the
+    /// text is no count (a "1" is never printed, nor a zero before a number: "0/8" read "078"). A count of six digits is money's.</summary>
+    internal static int? CountOf(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || !text.Any(c => char.IsAsciiDigit(c) || c is 'Ø' or 'ø'))
+            return null;
+        var digits = new string(text.Where(c => !char.IsWhiteSpace(c)).Select(c => c switch
+        {
+            'O' or 'o' or 'Ø' or 'ø' => '0', 'S' or 's' => '5', 'l' or 'I' => '1', _ => c,
+        }).ToArray()).Trim('-', '—', '–', '.', ',', '\'', '"', '|', '\\');
+        return digits.Length is > 0 and <= 6 && digits[0] != '0' && digits.All(char.IsAsciiDigit) && int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) is > 1 and var count ? count : null;
+    }
+
+    private async Task<(string? Text, DeskPrint? Print)> CountAsReadAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct)
+    {
         // The band starts right of a magazine's loaded mark (layout round, 2026-10-28: the AVS rig's three MPX magazines,
         // "0/41" read "10/41", the mark's glyph a "1").
         if (MagazineMark(bitmap, pixels, pitch) is { } mark)
@@ -1067,7 +1140,7 @@ public sealed partial class DeskReader
 
     /// <summary>Whether a count's band shows print: a few pixels light in their brightest channel (the game's white print and
     /// its red one alike, as the lit reading takes them).</summary>
-    internal static bool CountInk(SKBitmap bitmap, SKRectI band)
+    internal static bool CountInk(SKBitmap bitmap, SKRectI band, int level = CountInkLevel, int pixels = CountInkPixels)
     {
         var light = 0;
         for (var y = Math.Max(0, band.Top); y < Math.Min(bitmap.Height, band.Bottom); y++)
@@ -1075,7 +1148,7 @@ public sealed partial class DeskReader
             for (var x = Math.Max(0, band.Left); x < Math.Min(bitmap.Width, band.Right); x++)
             {
                 var c = bitmap.GetPixel(x, y);
-                if (Math.Max(c.Red, Math.Max(c.Green, c.Blue)) >= CountInkLevel && ++light >= CountInkPixels)
+                if (Math.Max(c.Red, Math.Max(c.Green, c.Blue)) >= level && ++light >= pixels)
                     return true;
             }
         }
@@ -1090,6 +1163,10 @@ public sealed partial class DeskReader
     private const int CountInkLevel = 90;
     private const int CountInkPixels = 3;
 
+    // A number's own print, for the readings after the first two: at least so many pixels as light as it is.
+    private const int PrintLevel = 190;
+    private const int PrintPixels = 12;
+
     /// <summary>A printed "current/max" as the recognition reads it: junk before the first digit and after the last dropped
     /// (the cell's line read as "\" or "|"), and a "1" after the maximum that makes it more than the current's reach (the
     /// line of a window's grid, two pixels wide, read as a digit: "400/4001", "3/31") taken off when what is left still
@@ -1101,7 +1178,14 @@ public sealed partial class DeskReader
         var t = text.Trim().TrimEnd('\\', '|', '"', '\'', '.', ',', ' ');
         var start = t.IndexOfAny("0123456789OØSsIl".ToCharArray());
         if (start > 0)
+        {
+            // A letter right before it is a digit misread where what is left has fewer digits than the maximum ("20/20" read
+            // "iØ/2Ø"): the print is unread then, never "0/20" (build ruling, 2026-12-22).
+            var slash = t.IndexOf('/');
+            if (char.IsLetter(t[start - 1]) && slash > start && slash - start < t[(slash + 1)..].Trim().Length)
+                return null;
             t = t[start..];
+        }
         if (DeskPrint.Parse(t) is not { } print)
             return null;
         var max = print.Max.ToString(System.Globalization.CultureInfo.InvariantCulture);

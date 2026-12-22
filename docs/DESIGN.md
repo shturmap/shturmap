@@ -519,6 +519,30 @@ day, for the in-raid glance: "Which pictures", below):
   - **A frame whose heading a window may hide is placed under none**: one with a window over the rows between it and the
     heading above, from the heading's place to the frame, unless a compartment stands right above it (a cell of the
     POUCH's grid below the Keys window, the POUCH's heading under it, was the BACKPACK's grid of one cell).
+  - **A heading a window cuts** (build ruling, 2026-12-22) counts by the letters it leaves: a word in capitals that ends
+    at the window's left side and begins one heading of the column, four letters of it at least ("POCKE", "BACKP"); a
+    window over the heading's end that leaves less hides it as above. Until then the compartments under one were the
+    region's above it (a rig of seven by eleven, the pockets and the backpack in it). A compartment with no cell whole
+    and no cell's label beside a window is left out, its size a guess; one whose whole foot lies at a window's upper edge
+    or under it may run on below: its last
+    row's items are one of those of that height and the taller ones, their count and mark unread. Either is read in part.
+    The same under a window that covers an item's lower rows: a shorter item of its name, its end hidden, is as likely as
+    the tallest, and both are said. Where the page has an item in that place that may be the one, as wide, the page's
+    stands with its count and condition, under a window in any grid (`DeskCell.FootHidden`).
+  - **An item that may lie either way lies the way that takes no other item's label** (build ruling, 2026-12-22), where it
+    is read by its label alone (a Key case standing right of a three by three took that one's column).
+  - **A letter right before a print's first digit is a digit misread** where what is left has fewer digits than the
+    maximum (build ruling, 2026-12-22): the print is unread, never what is left of it ("20/20" read "iØ/2Ø" said 0/20).
+  - **A count left unread** where print as light as a count's shows (build ruling, 2026-12-22) is read twice more, by
+    Windows' recognition still and never PaddleOCR: its print alone, white on black, at half the enlargement; then larger,
+    with a word drawn before it, in a line with it (`StashReader.ReadPrintAsync`). Windows says nothing to some numbers of
+    two digits standing alone ("50" and "80"), however large or clean, and reads them in a line. A stack of one digit isn't
+    taken from these two readings: the found-in-raid mark's circle reads as one. A stack's count is digits
+    and their lookalikes alone, never a "1", never a number that begins with a zero (`DeskReader.CountOf`). Near a name and
+    not on it, a label is read as its print alone too.
+  - **The item under the pointer** may show its lit ground at two ends only, its art over the rows between: across the same
+    columns or rows, they are one item (build ruling, 2026-12-22). A tooltip may be as narrow as a cell (until then two),
+    and one that ends on a cell's line covers none of its label.
   - Compartments whose tops (or lefts) stand within a quarter of a cell are on one row of their region (until now within
     4 px: a pocket's frame found 5 px above the others' made the pockets three rows high).
   - In a raid the glance reads as before (a region the foot cuts left out, a lattice under a heading no region's grid;
@@ -3447,7 +3471,17 @@ through the same timer and player, at its real volume.
       region that holds them all, attached to none, with a muted line saying so ("Not attached: 3 wallets on the
       page"), and counts in that region's total; split between ON YOU and the stash, counted in neither, and its line
       says so. The windows
-      attached to none stand last among the windows. **A weapon's mods** are unseen the same way: its figure is the bare gun's, with the "+".
+      attached to none stand last among the windows. **Two containers of one name** are both kept (build ruling,
+      2026-12-22; until then a window was its title alone, and a second Key case took the first one's place and its keys
+      off the page; `DeskLedger.Placed`, `Likeness`): a window is another look at the page's window of its name when two
+      thirds of the emptier look's items are in the fuller one, wherever they lie (the game's SORT moves them all), or
+      half of them lie in the same cells; else it is a second container under a head of its own. Two windows of one
+      screenshot are always two. A copy too many would count its items twice for good, one too few comes back with its next
+      screenshot: so where the items tell too little (one or two of them, a look too blank, the same kinds in other
+      amounts, as money is), it is one container for as long as the page shows no second of its name. A container has one
+      window: of two windows with the same one cell to attach to, the one attached to it already stays, else none is.
+      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long.
+      **A weapon's mods** are unseen the same way: its figure is the bare gun's, with the "+".
     The desk never guesses contents, and a total counts only the cells read. The mirror is drawn from catalogue art
     (tarkov.dev's grid images, §3) at the positions and footprints read; no pixel of the screenshot is kept.
     **A blank reading never replaces a good one** (the owner's test of 2026-10-19: the Keys window, read whole at 20:21,
@@ -6421,7 +6455,8 @@ with the data folder.
 stash desk's page in hand, one per game mode (PvE and PvP apart): the regions the last screenshots showed, each as its
 last reading had it. Its shape: `version` 1; `modes` by the mode's name (`pve`, `pvp`), each with `readAt` (the last
 reading's screenshot time) and `regions` in the order taken; a region: `key` (`loadout`, `rig`, `pockets`, `special`,
-`backpack`, `pouch`, `stash`, `window:<its folded title>`), `kind`, `cols` and `rows`, its compartments (`parts`, each
+`backpack`, `pouch`, `stash`, `window:<its folded title>`, with `#2` and so on for a further container of the name),
+`kind`, `cols` and `rows`, its compartments (`parts`, each
 `[i, j, w, h]`), a window's `title` (the container's name as printed), `titleIds` (the items its title may name),
 `attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `readAt` (the time of
 the screenshot that last showed the region) and `missed` (how many readings in a row since didn't show it, when one or

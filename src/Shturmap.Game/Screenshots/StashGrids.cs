@@ -617,7 +617,9 @@ internal static class StashGrids
     /// in at 1440p (art rarely reaches it), is that grey (82 to 104, its channels within 8): the most of any cell not lit on
     /// the owner's pictures 16 %, the least of a lit one 29 %. The pointer is over one item: the lit cells are the one group
     /// of such cells, side by side, whose band is that grey on half of it or more over the group (a lit item 65 to 75 %;
-    /// two magazine cases' grey lids in a row, their lower halves dark, 40 %).
+    /// two magazine cases' grey lids in a row, their lower halves dark, 40 %). A large item's art can hide the lit ground of
+    /// its middle rows or columns (an item case four by four): two such groups across the same columns, or the same rows,
+    /// are the two ends of the one item under the pointer, and the cells between them are its own (build ruling, 2026-12-22).
     /// </summary>
     public static bool[] Lit(StashGrid grid, ReadOnlySpan<byte> bgra, int width, int height, int pitch)
     {
@@ -645,6 +647,7 @@ internal static class StashGrids
             share[k] = n > 0 ? hit / (double)n : 0;
         }
         var best = (Mean: 0.0, Cells: new List<int>());
+        var groups = new List<List<int>>();
         var seen = new bool[grid.Area];
         for (var k = 0; k < grid.Area; k++)
         {
@@ -667,12 +670,37 @@ internal static class StashGrids
                 }
             }
             var mean = group.Average(c => share[c]);
+            if (mean >= 0.5)
+                groups.Add(group);
             if (mean >= 0.5 && mean > best.Mean)
                 best = (mean, group);
         }
         foreach (var c in best.Cells)
             lit[c] = true;
+        if (best.Cells.Count > 0 && Box(best.Cells) is { } one)
+        {
+            foreach (var other in groups.Where(g => g != best.Cells))
+            {
+                if (Box(other) is not { } end || ((end.I0, end.I1) != (one.I0, one.I1) && (end.J0, end.J1) != (one.J0, one.J1)))
+                    continue;
+                for (var j = Math.Min(one.J0, end.J0); j <= Math.Max(one.J1, end.J1); j++)
+                {
+                    for (var i = Math.Min(one.I0, end.I0); i <= Math.Max(one.I1, end.I1); i++)
+                        lit[j * grid.Cols + i] = true;
+                }
+            }
+        }
         return lit;
+
+        // The box of a group's cells lit on half their band or more, where they fill it, two cells or more.
+        (int I0, int J0, int I1, int J1)? Box(List<int> group)
+        {
+            var cells = group.Where(c => share[c] >= 0.5).ToList();
+            if (cells.Count < 2)
+                return null;
+            int i0 = cells.Min(c => c % grid.Cols), i1 = cells.Max(c => c % grid.Cols), j0 = cells.Min(c => c / grid.Cols), j1 = cells.Max(c => c / grid.Cols);
+            return cells.Count == (i1 - i0 + 1) * (j1 - j0 + 1) ? (i0, j0, i1, j1) : null;
+        }
     }
 
     // A line between two cells that stands out by less than this share of the grid's frames is the grid's own line seen

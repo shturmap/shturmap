@@ -20,6 +20,10 @@ public sealed record DeskChange(DeskPage Page, IReadOnlySet<string> Changed, boo
     /// <summary>The windows that left the page: attached to nothing and not shown by three readings in a row (owner,
     /// 2026-10-25); the session logs them.</summary>
     public IReadOnlySet<string> Dropped { get; init; } = new HashSet<string>();
+
+    /// <summary>The reading as it was taken, its windows under the keys the page has them by (<see cref="DeskLedger.Placed"/>):
+    /// what <see cref="Changed"/>, <see cref="Refused"/> and <see cref="Kept"/> name, for the logs.</summary>
+    public DeskPage? Reading { get; init; }
 }
 
 /// <summary>
@@ -70,7 +74,10 @@ public sealed class DeskLedger
     private static DeskChange ChangeOf(DeskPage? old, DeskPage reading)
     {
         var merge = MergeAll(old, reading);
-        return new DeskChange(merge.Page, merge.Changed, old is null) { Refused = merge.Refused, Kept = merge.Kept, Dropped = merge.Dropped };
+        return new DeskChange(merge.Page, merge.Changed, old is null)
+        {
+            Refused = merge.Refused, Kept = merge.Kept, Dropped = merge.Dropped, Reading = merge.Reading,
+        };
     }
 
     /// <summary>
@@ -191,6 +198,23 @@ public sealed class DeskLedger
         return region with { Cells = cells, Parts = parts, Cols = cols, Rows = rows };
     }
 
+    /// <summary>
+    /// A reading's items whose foot a window or the view's end hid, each as the page has it where that may be the same item
+    /// (build ruling, 2026-12-22): in the same place, as wide, one of the items read there, and over no other cell read (how
+    /// tall it is, the reading can't say). Until then such a look took the count and the condition the page had, and left "one of N" for an item named.
+    /// </summary>
+    private static DeskRegion Footed(DeskRegion before, DeskRegion region)
+    {
+        if (!region.Cells.Any(c => c.FootHidden && !c.IsSlot))
+            return region;
+        return region with
+        {
+            Cells = region.Cells.Select(c => c.FootHidden && !c.IsSlot &&
+                before.Cells.FirstOrDefault(o => !o.IsSlot && o.I == c.I && o.J == c.J && o.W == c.W && o.ItemId is { } item && c.Ids.Contains(item) &&
+                                                 !region.Cells.Any(n => n != c && !n.IsSlot && n.Rect.Overlaps(o.Rect))) is { } had ? had : c).ToList(),
+        };
+    }
+
     // Whether two cells are the one place a pick is kept for: a slot by its key, a grid's cell by its top left.
     private static bool SamePlace(DeskCell a, DeskCell b) => a.IsSlot || b.IsSlot ? a.Slot == b.Slot : a.I == b.I && a.J == b.J;
 
@@ -217,16 +241,132 @@ public sealed class DeskLedger
         return merged.ReadCells * 3 < had && reading.Unread > readArea;
     }
 
-    private sealed record Merged(DeskPage Page, IReadOnlySet<string> Changed, IReadOnlySet<string> Refused, IReadOnlySet<string> Kept, IReadOnlySet<string> Dropped);
+    /// <summary>
+    /// A reading with each container window under the key of the page's window it is another look at, and under a key of its
+    /// own where the page has none (build ruling, 2026-12-22; docs/DESIGN.md §4, *What it mirrors*, "Two containers of one
+    /// name"): until then a window was its title alone, so a second Key case took the first one's place and its keys left
+    /// the page. The windows of one name are matched one to one, the likest first (<see cref="Likeness"/>); two windows of
+    /// one screenshot are never one. A window whose title names no container keeps its key.
+    /// </summary>
+    public static DeskPage Placed(DeskPage? old, DeskPage reading)
+    {
+        if (old is null)
+            return reading;
+        var regions = reading.Regions.ToList();
+        foreach (var shown in Enumerable.Range(0, regions.Count).Where(n => regions[n].Kind == DeskRegionKind.ContainerWindow && regions[n].TitleIds.Count > 0)
+                     .GroupBy(n => NameOf(regions[n])).ToList())
+        {
+            var had = old.Regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow && NameOf(r) == shown.Key).ToList();
+            if (had.Count == 0)
+                continue;
+            var several = shown.Count() > 1 || had.Count > 1 || Math.Max(Containers(old, regions[shown.First()]), Containers(reading, regions[shown.First()])) > 1;
+            var pairs = (from n in shown
+                         from before in had
+                         let likeness = Likeness(before, regions[n], several)
+                         where likeness is not null
+                         orderby likeness descending, before.Key == regions[n].Key descending
+                         select (Shown: n, Before: before.Key)).ToList();
+            var keys = new Dictionary<int, string>();
+            foreach (var (n, key) in pairs)
+            {
+                if (!keys.ContainsKey(n) && !keys.ContainsValue(key))
+                    keys[n] = key;
+            }
+            var taken = had.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+            foreach (var n in shown)
+            {
+                if (!keys.TryGetValue(n, out var key))
+                    taken.Add(key = FreeKey(shown.Key, taken));
+                regions[n] = regions[n] with { Key = key };
+            }
+        }
+        return reading with { Regions = regions };
+    }
+
+    /// <summary>A window's key for one more container of a name: the first the page has none by ("window:keys",
+    /// "window:keys#2").</summary>
+    internal static string FreeKey(string name, IReadOnlySet<string> taken)
+    {
+        for (var nth = 1; ; nth++)
+        {
+            var key = nth == 1 ? name : $"{name}#{nth}";
+            if (!taken.Contains(key))
+                return key;
+        }
+    }
+
+    /// <summary>A window's key without its number: what the containers of one name share.</summary>
+    internal static string NameOf(DeskRegion window) => window.Key.Split('#')[0];
+
+    // How many cells of a page are containers a window's title names.
+    private static int Containers(DeskPage page, DeskRegion window) => page.Regions.SelectMany(r => r.Cells)
+        .Count(c => c.Holds == DeskHolds.Contents && c.Ids.Any(window.TitleIds.Contains));
+
+    /// <summary>Below this many cells read in the emptier of two looks, and <see cref="ManyTell"/> in the fuller, what they
+    /// hold tells too little.</summary>
+    private const int FewTell = 3, ManyTell = 6;
+
+    /// <summary>
+    /// How alike two windows of one name are, 0 (nothing to tell by) to 2, or null when they are two containers. What they
+    /// hold decides, not where it lies, as the game's SORT moves every item: two thirds of the emptier look's items are in
+    /// the fuller one too (a few taken out or put in, or a part under a window), or half of them lie in the same cells (a
+    /// good part swapped, nothing sorted). On real screenshots a case weeks apart kept over four fifths of its keys, most in
+    /// their cells, and two cases of one name shared less than half, hardly one in its cell.
+    /// Where that tells too little, one container is taken for as long as the page shows no second of its name: a copy too
+    /// many would count its items twice for good, one too few comes back with its next screenshot. So for a look too blank
+    /// (<see cref="Blank"/>), which leaves the page's as it stands; for looks of one or two items; and for the same kinds
+    /// of item in other amounts (two Money cases, or one after a purchase).
+    /// </summary>
+    private static double? Likeness(DeskRegion before, DeskRegion shown, bool several)
+    {
+        var had = before.Cells.Where(c => c.Ids.Count > 0).ToList();
+        var has = shown.Cells.Where(c => c.Ids.Count > 0).ToList();
+        var (few, many) = (Math.Min(had.Count, has.Count), Math.Max(had.Count, has.Count));
+        if (few == 0 || Blank(before, shown, shown))
+            return 0;
+        var shared = Shared(had, has, MayBeSame);
+        var inPlace = has.Count(c => had.Any(o => SamePlace(o, c) && MayBeSame(o, c)));
+        if (shared * 3 < few * 2 && inPlace * 2 < few)
+        {
+            var tells = few >= FewTell || many >= ManyTell || before.Cols != shown.Cols || before.Rows != shown.Rows;
+            return tells || several ? null : 0;
+        }
+        if (several && few > 1 && Shared(had, has, (a, b) => MayBeSame(a, b) && (a.Count == b.Count || a.Count == 1 || b.Count == 1)) * 2 < few)
+            return null;
+        return (shared + inPlace) / (double)few;
+    }
+
+    private static bool MayBeSame(DeskCell a, DeskCell b) => a.Ids.Any(b.Ids.Contains);
+
+    // How many items two looks have in common, each counted once: the ones named first, "one of N" from what is left.
+    private static int Shared(IEnumerable<DeskCell> a, IEnumerable<DeskCell> b, Func<DeskCell, DeskCell, bool> same)
+    {
+        var left = a.OrderBy(c => c.Ids.Count).ToList();
+        var shared = 0;
+        foreach (var cell in b.OrderBy(c => c.Ids.Count))
+        {
+            var at = left.FindIndex(c => same(c, cell));
+            if (at < 0)
+                continue;
+            left.RemoveAt(at);
+            shared++;
+        }
+        return shared;
+    }
+
+    private sealed record Merged(DeskPage Page, IReadOnlySet<string> Changed, IReadOnlySet<string> Refused, IReadOnlySet<string> Kept, IReadOnlySet<string> Dropped,
+        DeskPage Reading);
 
     private static Merged MergeAll(DeskPage? old, DeskPage reading)
     {
+        reading = Placed(old, reading);
         var changed = new HashSet<string>(StringComparer.Ordinal);
         var refused = new HashSet<string>(StringComparer.Ordinal);
         var keptFrom = new HashSet<string>(StringComparer.Ordinal);
         var regions = new List<DeskRegion>();
-        foreach (var region in reading.Regions)
+        foreach (var shown in reading.Regions)
         {
+            var region = shown;
             // A window of no cell and no title is no reading of anything (owner, 2026-10-25).
             if (Junk(region))
                 continue;
@@ -236,6 +376,8 @@ public sealed class DeskLedger
             var merged = region;
             // Another container in the slot (owner, 2026-10-26): the page's cells were the other one's, none of them stays.
             var mine = before is not null && !AnotherContainer(before, region) ? before : null;
+            if (mine is not null)
+                merged = region = Footed(mine, region);
             if (mine is not null && region.Partial && Filled(mine, region) is { } filled)
             {
                 merged = filled;
@@ -283,9 +425,14 @@ public sealed class DeskLedger
         var page = Attach(new DeskPage(reading.ReadAt, regions));
         // A window attached to nothing that three readings in a row didn't show leaves the page (owner, 2026-10-25): what the
         // reading made of a misread heading or a region's grid, which nothing would ever take away.
-        var dropped = page.Regions.Where(Gone).Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
-        if (dropped.Count > 0)
-            page = page with { Regions = page.Regions.Where(r => !dropped.Contains(r.Key)).ToList() };
+        // The windows opened from it are attached anew without it, and leave with it when they were unseen as long: until
+        // 2026-12-22 one stood on attached to a region the page no longer had, in no total (build ruling).
+        var dropped = new HashSet<string>(StringComparer.Ordinal);
+        while (page.Regions.Where(Gone).Select(r => r.Key).ToList() is { Count: > 0 } gone)
+        {
+            dropped.UnionWith(gone);
+            page = Attach(page with { Regions = page.Regions.Where(r => !dropped.Contains(r.Key)).ToList() });
+        }
         // A window kept from before whose container this reading brought (or took away) changed too.
         foreach (var window in page.Regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow && !refused.Contains(r.Key)))
         {
@@ -294,14 +441,16 @@ public sealed class DeskLedger
             else if (changed.Contains(window.Key) && old?.Region(window.Key) is { } same && Same(same, window))
                 changed.Remove(window.Key);
         }
-        return new Merged(page, changed, refused, keptFrom, dropped);
+        return new Merged(page, changed, refused, keptFrom, dropped, reading);
     }
 
     /// <summary>
     /// Each window attached to its container: the one cell of the page (outside the window itself) that holds contents and
     /// may be an item the window's title names. Several such cells: attached to none, with how many and where they are
     /// ("Not attached: 3 wallets on the page"); none: attached to none. "Zhuk" names two rigs of one size, so its cell is a
-    /// "?" whose candidates are both: the window attaches to it either way (docs/DESIGN.md §4, *The cell*).
+    /// "?" whose candidates are both: the window attaches to it either way (docs/DESIGN.md §4, *The cell*). A container has
+    /// one window (build ruling, 2026-12-22): of several windows with the same one cell to attach to, the one attached to it
+    /// already stays, and else none is, as nothing says whose it is; until then all were.
     /// </summary>
     public static DeskPage Attach(DeskPage page)
     {
@@ -311,12 +460,8 @@ public sealed class DeskLedger
             var window = regions[w];
             if (window.Kind != DeskRegionKind.ContainerWindow || window.TitleIds.Count == 0)
                 continue;
-            var holders = regions.Where(r => r.Key != window.Key)
-                .SelectMany(r => r.Cells.Where(c => c.Holds == DeskHolds.Contents && c.Ids.Any(window.TitleIds.Contains)
-                                                    && !(c.IsSlot && DeskRegion.IsContainer(r.Kind)))
-                    .Select(c => (Region: r, Cell: c)))
-                .ToList();
-            if (holders.Count == 1)
+            var holders = Holders(regions, window);
+            if (holders.Count == 1 && Its(regions, window, holders[0].Cell))
             {
                 // The window's grid says its cell is a container of the window's name: a "?" cell narrows to those.
                 var (holder, cell) = holders[0];
@@ -332,6 +477,26 @@ public sealed class DeskLedger
                 regions[w] = window with { AttachedTo = null, SameName = holders.Count, SameNameIn = holders.Select(h => h.Region.Key).Distinct().ToList() };
         }
         return page with { Regions = regions };
+    }
+
+    // The cells of a page (outside the window itself) that are containers a window's title names.
+    private static List<(DeskRegion Region, DeskCell Cell)> Holders(IEnumerable<DeskRegion> regions, DeskRegion window) =>
+        regions.Where(r => r.Key != window.Key)
+            .SelectMany(r => r.Cells.Where(c => c.Holds == DeskHolds.Contents && c.Ids.Any(window.TitleIds.Contains)
+                                                && !(c.IsSlot && DeskRegion.IsContainer(r.Kind)))
+                .Select(c => (Region: r, Cell: c)))
+            .ToList();
+
+    // Whether the one cell a window could attach to is its own: no other window has it as its only one, or this one alone is
+    // attached to it already.
+    private static bool Its(IReadOnlyList<DeskRegion> regions, DeskRegion window, DeskCell cell)
+    {
+        var claims = regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow && r.TitleIds.Count > 0 &&
+                                        Holders(regions, r) is [var only] && ReferenceEquals(only.Cell, cell)).ToList();
+        if (claims.Count <= 1)
+            return true;
+        var attached = claims.Where(r => r.AttachedTo is { } a && regions.Any(h => a.Region == h.Key && h.Cells.Any(c => ReferenceEquals(c, cell) && a.Is(h, c)))).ToList();
+        return attached is [var one] && one.Key == window.Key;
     }
 
     private static bool Same(DeskRegion a, DeskRegion b) =>

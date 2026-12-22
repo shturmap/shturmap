@@ -122,6 +122,10 @@ public sealed record DeskCell(int I, int J, int W, int H, IReadOnlyList<string> 
     /// <summary>The player's pick among <see cref="Ids"/> for a "?" cell (step C's click), or null.</summary>
     public string? Pick { get; init; }
 
+    /// <summary>A window or the view's end hides the item's foot: its count, condition and mark weren't read, nor, maybe, how
+    /// tall it is. Only on a reading, never kept in the file (<see cref="DeskLedger"/>: the page's item stands there).</summary>
+    public bool FootHidden { get; init; }
+
     public bool IsSlot => Slot is not null;
 
     public DeskRect Rect => new(I, J, W, H);
