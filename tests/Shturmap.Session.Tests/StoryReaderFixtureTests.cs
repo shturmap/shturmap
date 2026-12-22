@@ -113,6 +113,37 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
         Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
     }
 
+    // The dumps hold the whole picture's words; the app has Windows read the left pane alone, which can come out otherwise.
+    [Fact]
+    public async Task Windows_reads_the_local_story_pictures_as_the_app_does()
+    {
+        var folder = Path.Combine(AppContext.BaseDirectory, "fixtures", "ocr", "story");
+        var truthPath = Path.Combine(folder, "truth.json");
+        if (!File.Exists(truthPath))
+            Assert.Skip("Local story screenshots and truths are absent (tests/fixtures/ocr/story).");
+        var truths = JsonSerializer.Deserialize<List<Truth>>(await File.ReadAllTextAsync(truthPath), Json)!;
+        var (data, _) = await DeskRealPictureTests.CatalogueAsync();
+        var catalogue = GameSession.StoryCandidates(data);
+        if (StoryChapterReader.Create(() => catalogue) is not { } reader)
+        {
+            Assert.Skip("This Windows has no English recognition.");
+            return;
+        }
+        var errors = new List<string>();
+        for (var i = 0; i < truths.Count; i++)
+        {
+            using var picture = await MenuPicture.OpenAsync(Path.Combine(folder, truths[i].File));
+            var read = await reader.ReadAsync(picture!);
+            var differences = new List<string>();
+            if (truths[i].Story != (read is not null) || truths[i].Failure != read?.Failure)
+                differences.Add($"failure: expected {truths[i].Failure ?? "none"}, read {read?.Failure ?? "none"}");
+            else if (truths[i].PartStates is { } states && !states.SequenceEqual(read!.Parts))
+                differences.Add($"part states: expected {string.Join(',', states)}, read {string.Join(',', read.Parts)}");
+            Report(i, differences, errors);
+        }
+        Assert.True(errors.Count == 0, string.Join(Environment.NewLine, errors));
+    }
+
     private void Report(int sample, List<string> differences, List<string> errors)
     {
         var report = $"sample {sample}: " + (differences.Count == 0 ? "PASS" : string.Join("; ", differences));

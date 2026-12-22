@@ -197,21 +197,55 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
                     matches.Add((winners[0].Part, winners[0].Objective, tick.Value, lost));
             }
         }
-        // A chapter can say the same words in several parts (waiting for a trader's word, three times in one chapter): the line
-        // is the one part's that needs a part the screen shows. Where none or several do, the best fit's, if there is one.
+        // A chapter can say the same words in several parts (waiting for a trader's word, three times in one chapter), and the
+        // game shows its finished objectives folded, the newest alone, or unfolded, all of them. The lines of the same words and
+        // state are told together: they are the parts that fit, where as many fit as there are lines. A line is never a part's
+        // that needs one done whose box is still open, however far back; of the others it is the one next to a part the screen
+        // shows: needing it, or needing what it needs, as a wait and what it waits for do. An open one needs a shown part
+        // itself, and nothing that came after it is on the screen. Where the numbers differ, the best fit's, if there is one.
         var shown = matches.Select(m => chapter.Parts[m.Part].Id).ToHashSet(StringComparer.Ordinal);
-        foreach (var (index, same, best, text) in ties)
+        var beside = matches.SelectMany(m => chapter.Parts[m.Part].Needs).Where(byId.ContainsKey).ToHashSet(StringComparer.Ordinal);
+        var open = matches.Where(m => !m.Ticked).Select(m => chapter.Parts[m.Part].Id).ToHashSet(StringComparer.Ordinal);
+        bool AfterOpen(string id)
         {
-            var following = same.Where(f => chapter.Parts[f.Part].Needs.Any(shown.Contains)).ToList();
-            if (following.Count != 1 && best.Count != 1)
+            var seen = new HashSet<string>(StringComparer.Ordinal);
+            var before = new Stack<string>([id]);
+            while (before.TryPop(out var at))
+                foreach (var need in byId.TryGetValue(at, out var part) ? part.RequiresDone : [])
+                {
+                    if (open.Contains(need))
+                        return true;
+                    if (seen.Add(need))
+                        before.Push(need);
+                }
+            return false;
+        }
+        foreach (var alike in ties.GroupBy(t => (Ticked: boxes[t.Box].Ticked == true, boxes[t.Box].Failed,
+                     Same: string.Join(' ', t.Same.Select(f => f.Objective.Id).Order(StringComparer.Ordinal)))).OrderBy(g => g.Key.Ticked).Select(g => g.ToList()).ToList())
+        {
+            var (first, same, best, _) = alike[0];
+            string Id((int Part, StoryObjectiveCandidate Objective) f) => chapter.Parts[f.Part].Id;
+            var possible = same.Where(f => !AfterOpen(Id(f)) && matches.All(m => m.Objective.Id != f.Objective.Id)).ToList();
+            var following = possible.Where(f => chapter.Parts[f.Part].Needs.Any(shown.Contains)).ToList();
+            var newest = following.Where(f => !matches.Any(m => m.Part != f.Part
+                && chapter.Parts[m.Part].RequiresDone.Any(chapter.Parts[f.Part].RequiresDone.Contains))).ToList();
+            var next = possible.Where(f => beside.Contains(Id(f)) || chapter.Parts[f.Part].Needs.Any(n => shown.Contains(n) || beside.Contains(n))).ToList();
+            var fits = new[] { possible, boxes[first].Ticked == true ? [] : following, boxes[first].Ticked == true ? [] : newest, next,
+                best.Where(possible.Contains).ToList() }.FirstOrDefault(f => f.Count == alike.Count);
+            if (fits is null)
             {
                 uncertain = true;
                 continue;
             }
-            var (part, objective) = following.Count == 1 ? following[0] : best[0];
-            words[objective.Id] = text;
-            boxes[index] = boxes[index] with { ObjectiveId = objective.Id, Part = part + 1 };
-            matches.Add((part, objective, boxes[index].Ticked == true, boxes[index].Failed));
+            // The game lists the newest first.
+            foreach (var ((index, _, _, text), (part, objective)) in alike.Zip(fits.OrderByDescending(f => f.Part)))
+            {
+                words[objective.Id] = text;
+                boxes[index] = boxes[index] with { ObjectiveId = objective.Id, Part = part + 1 };
+                matches.Add((part, objective, boxes[index].Ticked == true, boxes[index].Failed));
+                if (boxes[index].Ticked != true)
+                    open.Add(chapter.Parts[part].Id);
+            }
         }
         if (uncertain || matches.Count == 0)
             return new StoryChapterReading(chapter.Id, Enumerable.Repeat(StoryPartState.Unread, chapter.Parts.Count).ToArray())

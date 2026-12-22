@@ -964,11 +964,14 @@ opens a chapter in the game's story screen and takes a screenshot with the game'
   (owner, 2026-12-22); unmet needs stay not started. The visible part is active unless all its required objectives are
   ticked, or all its visible ones are and another visible part needs it completed: the game lists some required
   conditions under Optional objectives *(build ruling, 2026-12-22)*. A part is failed where one of its visible required
-  objectives is and none of them is open. Where several parts have an objective of the very same words, the line is the one
-  part's that needs a part on the screen, before any other fact; with none or several of those, the best fit's, and a tie
-  stays unread *(build ruling, 2026-12-22)*. Where several parts are visible together, each
-  keeps its box-based state. Numbers follow play order
-  (§3 of QUESTVIEW); state inference is by part id.
+  objectives is and none of them is open. The game shows a chapter's finished objectives folded (the newest
+  alone) or unfolded (all, tinted): both are read, and one not on the screen is no sign that it isn't done. Where several
+  parts have an objective of the very same words, their lines of one state are told together, by the parts that fit where
+  as many fit as there are lines: never a part that needs one done whose box is open, at any distance; of the rest those
+  that need a part on the screen or are needed by one, or need what such a part needs (a wait and what it waits for),
+  before any other fact; for an open line the newest of them. Else the best fit's, and a tie stays unread *(build ruling,
+  2026-12-22)*. Where several parts are visible together, each keeps its box-based state. Numbers follow play order (§3
+  of QUESTVIEW); state inference is by part id.
   Off-screen parts never produce per-part failure notices.
 - **What is kept:** the chapter it names, each part's state as read (done, active, probably started, not started, or
   unread) and the file's time, per game mode (`story.<mode>`). Successfully matched objective lines are kept locally by objective id
