@@ -99,6 +99,9 @@ public sealed record QuestCardView(
     public string OwnWords { get; init; } = "";
     public string MapNote { get; init; } = "";
 
+    /// <summary>"From the wiki · CC BY-NC-SA" on a story part only the wiki tells of; empty otherwise.</summary>
+    public string FromWiki { get; init; } = "";
+
     public IReadOnlyList<string> QuestIds => [QuestId];
 
     /// <summary>The player's notes on the quest in this mode, newest first (<see cref="QuestNotes"/>; owner, 2026-10-15);
@@ -176,6 +179,7 @@ public static partial class QuestCards
             OwnWords = ownWords ? SessionTexts.StoryAsYourGame : "",
             MapNote = task.Story is { Chapter: not null } && objectives.Count == 0
                 ? SessionTexts.StoryMapMissing : "",
+            FromWiki = task.Story?.WikiLicence is { } licence ? SessionTexts.QuestViewBriefCredit(licence: licence) : "",
         };
     }
 
@@ -279,11 +283,12 @@ public static partial class QuestCards
     internal static bool Placeless(ApiObjective o) => o is { Type: "giveItem" } or { Type: "condition", Condition: not "CompletableItem" };
 
     /// <summary>
-    /// A condition the game keeps to itself (a story step's game variable): no words or place say anything of it to the
-    /// player, so it stands as no objective row (docs/QUESTVIEW.md §7).
+    /// A condition the game keeps to itself (a story step's game variable), or a line of the game's that only sums up the
+    /// part or waits ("Told", from the wiki): no words or place say anything of it to the player, so it stands as no
+    /// objective row (docs/QUESTVIEW.md §7).
     /// </summary>
     public static bool OutOfSight(ApiObjective o) =>
-        string.IsNullOrWhiteSpace(o.Description) && o is { Type: "condition", Condition: "GlobalVariableValue" };
+        string.IsNullOrWhiteSpace(o.Description) && o is { Type: "condition", Condition: "GlobalVariableValue" or "Told" };
 
     /// <summary>
     /// The words of an objective the data gives no text for (a story step's, from the corrections file's facts): what
@@ -345,6 +350,7 @@ public static partial class QuestCards
             },
             ("condition", "TraderLoyalty") when data.TraderName(facts?.Target) is { Length: > 0 } trader =>
                 SessionTexts.ObjectiveWordsLoyalty(level: Level(), trader: trader),
+            ("condition", "Talk") when data.TraderName(facts?.Target) is { Length: > 0 } trader => SessionTexts.ObjectiveWordsTalk(trader: trader),
             ("condition", "TraderStanding") when data.TraderName(facts?.Target) is { Length: > 0 } trader => facts!.Above
                 ? SessionTexts.ObjectiveWordsStandingAbove(standing: Level(), trader: trader)
                 : SessionTexts.ObjectiveWordsStanding(standing: Level(), trader: trader),

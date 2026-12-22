@@ -230,6 +230,8 @@ public sealed partial class MainWindow
             : done ? ViewTexts.RaidDetailsLineDone(trader: trader) : ViewTexts.RaidDetailsLineActive(trader: trader);
         if (card.OwnWords.Length > 0)
             line += " · " + card.OwnWords;
+        if (card.FromWiki.Length > 0)
+            line += " · " + card.FromWiki;
         var age = s.RaidFix is { } fix ? FixAge.Of(fix.At, DateTime.Now) : (TimeSpan?)null;
         var fresh = age < FreshFix;
         var rows = new List<RaidObjectiveRow>();

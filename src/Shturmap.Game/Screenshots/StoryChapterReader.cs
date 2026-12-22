@@ -59,6 +59,10 @@ public sealed record StoryPartCandidate(string Id, IReadOnlyList<StoryObjectiveC
 {
     public IReadOnlyList<string> Needs { get; init; } = RequiresDone;
     public IReadOnlyList<QuestRequirement> Requirements { get; init; } = RequiresDone.Select(id => new QuestRequirement(id, ["complete"])).ToList();
+
+    /// <summary>A part only the wiki tells of: its words are the wiki's, so a line the game's own part fits as well is that
+    /// part's, and nothing but a line of its own, or of a part that needs it, says anything of it.</summary>
+    public bool FromWiki { get; init; }
 }
 public sealed record StoryChapterCandidate(string Id, string Name, IReadOnlyList<StoryPartCandidate> Parts);
 
@@ -110,7 +114,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             return Failed("chapter not recognised");
         var chapter = names[0];
         var byId = chapter.Parts.ToDictionary(p => p.Id, StringComparer.Ordinal);
-        chapter = chapter with { Parts = StoryPartOrder.Order(chapter.Id, chapter.Parts.Select(p => p.Id), id => byId[id].Needs).Select(id => byId[id]).ToList() };
+        chapter = chapter with { Parts = StoryPartOrder.Order(chapter.Id, chapter.Parts.Select(p => p.Id).ToList(), id => byId[id].Needs, id => byId[id].FromWiki).Select(id => byId[id]).ToList() };
         var main = lines.First(l => StoryScreen.Has(l.Text, "Main objectives") && l.X < w * 0.4 && l.Y >= h * 0.23);
         // The boxes stand by the heading's first word, not its line: Windows reads the green triangle the game puts before
         // it on some screens as a letter, which starts the line 26 px further left.
@@ -178,6 +182,11 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             var candidates = chapter.Parts.SelectMany((p, i) => p.Objectives.Where(o => o.Optional == isOptional)
                 .Select(o => (Part: i, Objective: o, Score: Score(text, o)))).Where(c => c.Score.Overlap > 0).ToList();
             var best = candidates.Count == 0 ? (Overlap: 0.0, Facts: 0) : candidates.Max(c => c.Score);
+            if (candidates.Any(c => c.Score.Overlap == best.Overlap && !chapter.Parts[c.Part].FromWiki))
+            {
+                candidates.RemoveAll(c => chapter.Parts[c.Part].FromWiki);
+                best = candidates.Max(c => c.Score);
+            }
             var winners = candidates.Where(c => c.Score == best).ToList();
             // Objectives of the very same words fit alike: a fact such as a part's trader says nothing about which one it is.
             var same = winners.Count == 0 || winners[0].Objective.WordHashes.Count == 0 ? winners : candidates.Where(c => c.Score.Overlap == best.Overlap
@@ -266,7 +275,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         for (var i = 0; i < chapter.Parts.Count; i++)
         {
             var part = chapter.Parts[i];
-            if (parts[i] == StoryPartState.NotStarted && part.Requirements.Count > 0
+            if (parts[i] == StoryPartState.NotStarted && !part.FromWiki && part.Requirements.Count > 0
                 && part.Requirements.All(r => readStates.TryGetValue(r.QuestId, out var seen)
                     && (seen == StoryPartState.Done && r.States.Contains("complete")
                         || seen == StoryPartState.Active && r.States.Contains("active"))))

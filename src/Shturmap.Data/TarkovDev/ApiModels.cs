@@ -272,7 +272,9 @@ public sealed record ApiRewardItem(string? Item, double Count);
 
 /// <summary>A story chapter or one of its steps, added from Shturmap's corrections file (tarkov.dev leaves the story
 /// out): a chapter has no Chapter and its Steps in order; a step names its Chapter.</summary>
-public sealed record ApiStory(string? Chapter, List<string>? Steps);
+/// <param name="WikiLicence">For a part only the wiki tells of, under an id of our own (<see cref="QuestCorrections.WikiIdHead"/>):
+/// the licence its credit names. Null for the game's parts.</param>
+public sealed record ApiStory(string? Chapter, List<string>? Steps, string? WikiLicence = null);
 
 public sealed record ApiTrader(string Id, string Name, string? NormalizedName, string? ImageLink);
 

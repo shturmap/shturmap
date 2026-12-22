@@ -240,6 +240,9 @@ public sealed record QuestDetails(QuestCardView Card, string State, QuestMark Ma
 public sealed record QuestPart(QuestLink Link, IReadOnlyList<CardObjective> Objectives, string Unseen)
 {
     public string MapNote { get; init; } = "";
+
+    /// <summary>"From the wiki · CC BY-NC-SA" on a part only the wiki tells of; empty otherwise.</summary>
+    public string FromWiki { get; init; } = "";
     /// <summary>The part's state beside its chip (§19): "Done", "Active", "Probably active · last seen 2 h ago", "Done (a
     /// later quest shows it)"; empty where unknown or where the logs show its state (its mark says it).</summary>
     public string State { get; init; } = "";
@@ -464,7 +467,7 @@ public static class QuestList
         var parts = (QuestFacts.Of(data).Chapters.GetValueOrDefault(task.Id) ?? []).Where(data.Tasks.ContainsKey)
             .Select(id => (Step: data.Tasks[id], Card: QuestCards.Build(data, quests, id, sources: sources, ticks: ticks, story: story)!))
             .Select(p => new QuestPart(new QuestLink(p.Step.Id, story.Name(data, p.Step), QuestCards.KindOf(p.Step), Mark(data, quests, p.Step)),
-                p.Card.Objectives, Unseen(p.Step, p.Card)) { State = PartState(data, quests, p.Step, story), MapNote = p.Card.MapNote })
+                p.Card.Objectives, Unseen(p.Step, p.Card)) { State = PartState(data, quests, p.Step, story), MapNote = p.Card.MapNote, FromWiki = p.Card.FromWiki })
             .ToList();
         if (parts.Any(p => p.Objectives.Any(o => o.Typed.Length > 0)))
             card = card with { OwnWords = SessionTexts.StoryAsYourGame };

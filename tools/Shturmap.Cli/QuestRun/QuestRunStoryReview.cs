@@ -100,7 +100,8 @@ internal static class QuestRunStoryReview
     /// away a map a hand-over's or an out-of-sight condition's line only speaks of. A line with <c>chapter</c> and
     /// <c>guides</c> names the guide templates of a chapter's page, with the revisions read. <c>keys</c> beside maps are
     /// the keys needed, each inner list alternatives. A line with <c>item</c>, <c>name</c>, <c>page</c> and <c>rev</c>
-    /// names a quest item tarkov.dev has no name for. Any bad line refuses the whole file.</summary>
+    /// names a quest item tarkov.dev has no name for. A line with <c>part</c> is a whole story part the game's data lacks and
+    /// the wiki tells of, under an id of ours (<see cref="QuestRunWikiParts"/>); the same id again replaces it. Any bad line refuses the whole file.</summary>
     public static (string Json, int Changed) Apply(string corrections, IEnumerable<string> reviews)
     {
         var document = QuestCorrections.Parse(corrections);
@@ -109,6 +110,7 @@ internal static class QuestRunStoryReview
         var changed = new Dictionary<string, JsonObject>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var names = document.ItemNames.ToDictionary(i => Text(i, "item")!, StringComparer.Ordinal);
+        var parts = document.WikiParts.ToList();
         var number = 0;
         foreach (var line in reviews)
         {
@@ -120,7 +122,7 @@ internal static class QuestRunStoryReview
             {
                 var review = JsonNode.Parse(line) as JsonObject ?? throw Bad("not an object");
                 if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("objective" or "maps" or "reason" or "items" or "count" or "page" or "rev" or "by"
-                    or "keys" or "chapter" or "guides" or "item" or "name")) is { } odd)
+                    or "keys" or "chapter" or "guides" or "item" or "name" or "part")) is { } odd)
                     throw Bad($"unknown field {odd}");
                 if (Text(review, "item") is { } item)
                 {
@@ -130,6 +132,21 @@ internal static class QuestRunStoryReview
                     if (!seen.Add(item))
                         throw Bad("the item is given twice");
                     names[item] = review;
+                    continue;
+                }
+                if (review["part"] is JsonObject part)
+                {
+                    if (review.Count != 1)
+                        throw Bad("a part stands alone on its line");
+                    if (QuestRunWikiParts.Problem(part, document.Quests, known) is { } wrong)
+                        throw Bad(wrong);
+                    if (!seen.Add(Text(part, "id")!))
+                        throw Bad("the part is given twice");
+                    var at = parts.FindIndex(p => Text(p, "id") == Text(part, "id"));
+                    if (at < 0)
+                        parts.Add(part);
+                    else
+                        parts[at] = part;
                     continue;
                 }
                 if (Text(review, "chapter") is { } chapterId)
@@ -217,20 +234,22 @@ internal static class QuestRunStoryReview
         }
         if (written != changed.Count)
             throw new JsonException("The corrections file isn't one quest a line.");
-        var text = WithRun(WithNames(string.Join('\n', lines), names.Values), document.Run + 1);
+        var text = WithRun(WithTail(string.Join('\n', lines), names.Values, parts), document.Run + 1);
         QuestCorrections.Parse(text);
         return (text, seen.Count);
     }
 
-    // The names are the file's last section, one a line.
-    private static string WithNames(string corrections, IReadOnlyCollection<JsonObject> names)
+    // The names and the wiki's parts are the file's last sections, one a line.
+    private static string WithTail(string corrections, IReadOnlyCollection<JsonObject> names, IReadOnlyCollection<JsonObject> parts)
     {
-        if (names.Count == 0)
+        if (names.Count + parts.Count == 0)
             return corrections;
         var line = corrections.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var end = corrections.IndexOf("],\"itemNames\":[", StringComparison.Ordinal) is var at and >= 0 ? at : corrections.LastIndexOf("]}", StringComparison.Ordinal);
-        return corrections[..end] + "],\"itemNames\":[" + line + string.Join("," + line, names.OrderBy(n => Text(n, "item"), StringComparer.Ordinal).Select(n => "  " + n.ToJsonString()))
-            + line + "]}" + line;
+        var end = new[] { "],\"itemNames\":[", "],\"wikiParts\":[" }.Select(s => corrections.IndexOf(s, StringComparison.Ordinal)).Where(i => i >= 0)
+            .DefaultIfEmpty(corrections.LastIndexOf("]}", StringComparison.Ordinal)).Min();
+        string Section(string name, IEnumerable<JsonObject> records) => string.Join("," + line, records.Select(n => "  " + n.ToJsonString())) is { Length: > 0 } text
+            ? $"],\"{name}\":[" + line + text + line : "";
+        return corrections[..end] + Section("itemNames", names.OrderBy(n => Text(n, "item"), StringComparer.Ordinal)) + Section("wikiParts", parts) + "]}" + line;
     }
 
     /// <summary>The file with another run number in its first line.</summary>
@@ -247,7 +266,7 @@ internal static class QuestRunStoryReview
     /// earlier than another counts as moved.</summary>
     public static async Task<List<Moved>> MovedAsync(QuestCorrections.Document document, WikiApi wiki, CancellationToken ct = default)
     {
-        var quests = document.Quests;
+        var quests = document.Quests.Concat(document.WikiParts).ToList();
         var read = quests.Where(q => q["wiki"] is JsonObject).Select(q => (Name: Name(quests, q), From: (JsonObject)q["wiki"]!))
             .Concat(Objectives(quests).Where(x => x.Objective["review"] is JsonObject).Select(x => (Name: Name(quests, x.Quest), From: (JsonObject)x.Objective["review"]!)))
             .Concat(quests.SelectMany(q => (q["guides"] as JsonArray ?? []).OfType<JsonObject>().Select(g => (Name: Name(quests, q), From: g))))
@@ -341,6 +360,9 @@ internal static class QuestRunStoryReview
     {
         if (Text(quest, "chapter") is not { } id || quests.FirstOrDefault(q => Text(q, "id") == id) is not { } chapter)
             return Text(quest, "name") ?? Text(quest, "id")!;
+        // One of ours by its own id: its place among the parts is the app's.
+        if (Text(quest, "id")!.StartsWith(QuestCorrections.WikiIdHead, StringComparison.Ordinal))
+            return $"{Text(chapter, "name")} · {Text(quest, "id")}";
         return $"{Text(chapter, "name")} · part {(Ids(chapter["steps"]).IndexOf(Text(quest, "id")!) + 1).ToString(CultureInfo.InvariantCulture)}";
     }
 

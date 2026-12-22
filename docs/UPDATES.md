@@ -100,7 +100,9 @@ source says). `"items":"game"` puts the game's own item back where the wiki's li
 own count, and `"maps":[]` takes away a map a hand-over's line only speaks of. A guide template a chapter's page takes
 in is watched once named. `"keys":[["<item id>"]]` beside the maps are the keys needed. A quest item's name from its
 wiki page (the page's `node` is the item's id) is `{"item":"<id>","name":"<name>","page":<id>,"rev":<revision>}`; the
-app uses it while tarkov.dev has none. A guide: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
+app uses it while tarkov.dev has none. A whole part the game's data lacks and the wiki's objective list states clearly is
+`{"part":{…}}`, in the form of the file's `wikiParts` lines; its id starts with `wiki:`. Look in each chapter's list for
+one after a patch, and read the run's diff for `wiki parts:`, where the game's own replaced one. A guide: `{"chapter":"<id>","guides":[{"page":<id>,"rev":<revision>}]}`.
 `quest-run story-review <file>` checks every line and writes them; later runs keep them and name in their summary
 those whose objective changed or for which the run found another map, and each line that links another item than the
 game's beside one tarkov.dev doesn't know. Where the wiki and the game disagree, leave the map out and say `unknown`.

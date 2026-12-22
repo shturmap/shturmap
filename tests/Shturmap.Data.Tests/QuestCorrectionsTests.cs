@@ -179,13 +179,14 @@ public sealed class QuestCorrectionsTests
         var path = Path.Combine(root.FullName, "data", "quest-corrections.json");
         if (!System.IO.File.Exists(path))
             Assert.Skip("No published quest corrections yet.");
-        var quests = QuestCorrections.Parse(System.IO.File.ReadAllText(path)).Quests;
+        var file = QuestCorrections.Parse(System.IO.File.ReadAllText(path));
+        var quests = file.Quests.Concat(file.WikiParts).ToList();
         Assert.Empty(Shturmap.Cli.QuestRun.QuestRunStoryReview.Open(quests).Select(o => $"{o.Name}: {o.Type} {o.Objective}"));
         foreach (var o in quests.SelectMany(q => q["objectives"]!.AsArray()).Select(o => o!.AsObject()).Where(o => o["review"] is not null))
         {
             var reason = o["review"]!["reason"]?.GetValue<string>();
-            // A hand-over's or an out-of-sight condition's review only takes away a map its line spoke of.
-            if (o["type"]!.GetValue<string>() != "giveItem" && o["kind"]?.GetValue<string>() != "GlobalVariableValue")
+            // A hand-over's or a condition's done nowhere on a map only takes away a map its line spoke of, or names the page.
+            if (o["type"]!.GetValue<string>() != "giveItem" && o["kind"]?.GetValue<string>() is null or "CompletableItem")
                 Assert.Equal(reason is null, o["maps"] is JsonArray { Count: > 0 });
             if (reason is not null)
                 Assert.Contains(reason, Shturmap.Cli.QuestRun.QuestRunStoryReview.Reasons);
@@ -224,6 +225,18 @@ public sealed class QuestCorrectionsTests
         {
             Assert.Matches("^[0-9a-f]{24}$", quest["id"]!.GetValue<string>());
             Short(quest);
+        }
+        // The parts only the wiki tells of: ids of ours, the wiki's licence and their raid brief's lines.
+        foreach (var part in file.WikiParts)
+        {
+            Assert.Matches("^wiki:[a-z0-9:-]+$", part["id"]!.GetValue<string>());
+            Assert.Equal("CC BY-NC-SA", part["wiki"]!["licence"]!.GetValue<string>());
+            var brief = Shturmap.Data.Wiki.QuestWiki.ReadBriefs(part["brief"] is { } b ? new JsonArray(b.DeepClone()) : null);
+            Assert.Equal(part["brief"] is null ? 0 : 1, brief.Count);
+            Assert.All(brief, x => Assert.True(x.Quest == part["id"]!.GetValue<string>() && x.Lines.Count is 2 or 3 && x.Lines.All(l => l.Text.Length <= 160)));
+            var facts = part.DeepClone().AsObject();
+            facts.Remove("brief");
+            Short(facts);
         }
         static void Short(JsonNode? node)
         {
