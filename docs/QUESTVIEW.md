@@ -1933,9 +1933,10 @@ A graph of decisions, not of parts, from the first part at the top to the ending
   glyph, the name (17), its state, the reward in short. The free length of a way is one line.
 - **Lines**: 2 DIP `LineStrong`, square, no slants, 12 DIP between boxes; at a split 9 DIP down, the cross line, 9 DIP
   down. No line crosses another or runs through a box.
-- **The chosen way**: its frames and its lines (3 DIP) in `Amber`; everything else at 42 % opacity, back to full under the
-  pointer and with keyboard focus. For a closed ending the way is `Muted` instead of `Amber`. **Choosing an ending, a
-  decision or a part moves no box and no scroll**, except choosing a closed ending (below).
+- **The chosen way**: its frames and its lines (3 DIP) in `Amber`, but `Done so far` and the answers keep theirs; all
+  else at 42 % opacity, back to full under the pointer and with keyboard focus. For a closed ending the way is `Muted`
+  instead of `Amber`. **Choosing an ending, a decision or a part moves no box and no scroll**, except choosing a closed
+  ending (below).
 - **You are here**: the active part or decision has a 4 DIP `Amber` bar and §5's square. The first time the graph shows,
   and after a reading, it is brought into view, 12 % down.
 - **What is done folds** into one box at the top, `Done so far`, `{count} parts`, with the decisions made and what each
@@ -1961,7 +1962,8 @@ A graph of decisions, not of parts, from the first part at the top to the ending
 
 Endings and decisions are steps of the chapter in the pane (§15, *Steps inside the pane*): `← Back` and the breadcrumb
 `{chapter} › {ending} › {decision}`. The chosen quest stays the chapter. A part clicked in the list or the graph is chosen
-as any quest; one opened from a chip in the pane is a step.
+as any quest; one opened from a chip in the pane is a step. They are the details in Quests; Plan's pane shows a chapter
+and its parts as before *(build ruling, 2026-12-22)*.
 
 - **An ending** (owner, 2026-12-22): it says what it is and what it implies before what it pays. Head: `Story ·
   {chapter} · Ending`, name, how to get there, state. For a closed one what closed it. Then, each under its section head:
@@ -1976,12 +1978,13 @@ as any quest; one opened from a chip in the pane is a step.
   decides, in a box; `Your two answers`, each with what follows, `Leads to` with every ending it leaves, its few words and
   state, and what it closes for good; notes; the part it is made in. A click on an ending there chooses it.
 - **The chapter**: `Four ways to end it` before its parts: each ending's name, state, what it is, how to get there and
-  the reward. For nothing else §7 changes.
+  the reward (money, EXP, the number of cases). For nothing else §7 changes.
 - **A part**: its short title in place of `{chapter} · part {number}`, which stands under it; `Decision here` where one is
-  made; after Objectives `On the way to` with the endings that need it. Part 10 says that the game always ends it as
-  failed; it counts as done.
+  made; after Objectives `On the way to` with the endings that need it. What is peculiar about a part (`note`) stands
+  over its objectives: part 10 says that the game always ends it as failed.
 - **Credit** at the end, once: `Endings and decisions from the Escape from Tarkov Wiki · {licence}`, beside `Wiki page ↗`.
-- **Short part titles** *(spec ruling)* stand only in the details, the chapter's list rows and this graph. Search,
+- **Short part titles** *(spec ruling)* stand only in the details (its chips name a part by it, the number in `Muted`
+  behind it), the chapter's list rows and this graph. Search,
   Plan, a raid, the short card, item cards and other chapters keep `{chapter} · part {number}`.
 
 ### Keyboard and screen reader
@@ -2028,7 +2031,7 @@ One object `words` in the chapter's `storyEndings` record, optional, format 1 as
 | `forks[]` | `id` as in the record; `question`, `kind` (`ending` or `price`), `tag`, `anyTime` (it can come up at any time), `timed` (no answer but a time limit), `part` (where it stands, if not the record's `at`), `note`, `about`; `sides[]`: `id`, `word`, `text`, `done`, `closed`, `details[]`; `cost`: what each side costs each ending's way | fork |
 | `stretches[]` | `id`, `title`, `parts[]` in play order (`continued`, `optional`, a `title` of its own), `costs[]` with the `modes` and answers (`on`, `undecided` for none yet) they hold for | stretch |
 | `heads[]` | the heads over parts that hold for one answer (`on`) or come up only sometimes (`part`) | |
-| `titles[]` | short title per part id, those of another chapter's parts on the way too; `first`, its title before the decision after which it goes on | each title |
+| `titles[]` | short title per part id, those of another chapter's parts on the way too; `first`, its title before the decision after which it goes on; `note`, what is peculiar about it | each title |
 
 - `from` is a list of `{page, rev, anchor}`. Every page joins the record's `sources`, so the check run names a text whose
   page changed. A changed page is read again before its text ships.
@@ -2059,8 +2062,8 @@ texts about endings, decisions, stretches and parts come from the corrections fi
 | the trader quest | Want {ending}? {trader}'s quest {quest} closes it, and you can be offered it at any time. |
 | graph | Done so far · {count, plural, one {# part} other {# parts}} · {least} or {most} parts · {done} of {all} done · {count} parts, done · Show · Everything done is shown · Fold it · {count} done · Show · Closes {endings} for good. · {endings, plural, one {# is} other {# are}} closed for good. (by name) · For {ending} · Your choice · Decide now · Running now · Part {number}, continued · Optional · From the wiki |
 | list | The way to {ending} · {parts} parts to go, {decisions} decisions ahead · {parts} parts, {decisions} decisions · {least} parts, or {most} if you give the case to Prapor · no decisions left · You reached this ending. · {what closed it} This is what its way would be. · Your next step · After that · In order · The ending · Either way works · For {ending}: {answer} · In time, you keep your Kappa · In both cases |
-| details, an ending | Story · {chapter} · Ending · What happens · What it means for you · With every ending · What you get · {count} EXP · Only from this ending: {keepsakes}. · Decisions on the way · For the way out · During the last raid · During and after the last raid · Closed {when}. Another ending needs a profile reset or Prestige. |
-| details, a decision | Story · {chapter} · Decision · Decided in {chapter}, part {number} · Still ahead · Your two answers · How it can go · Leads to · In part · Every ending that is open stays open. · Each answer closes at least one ending for good. This can't be undone. |
+| details, an ending | Story · {chapter} · Ending · What happens · What it means for you · With every ending · What you get · {count} EXP · Only from this ending: dogtag and achievement {ending}, armband and poster {band}, a hideout look and the menu background {menu}. · Only from this ending: {keepsakes}. · {ending} needs the other answer. · Do {quest}, not {other}. · {answer}: {cost} · Decisions on the way · For the way out · During the last raid · During and after the last raid · Closed {when}. Another ending needs a profile reset or Prestige. |
+| details, a decision | Story · {chapter} · Decision · Decided in {chapter}, part {number} · Still ahead · Your two answers · How it can go · Leads to · In part · Your choice · Every ending that is open stays open. · Each answer closes at least one ending for good. This can't be undone. |
 | details, the chapter | Four ways to end it · {parts} parts, {count, plural, one {# ending} other {# endings}} · You get out of Tarkov in all four. They differ in what you leave behind. · The ending is final. Another one needs a profile reset or Prestige. |
 | details, a part | Decision here · On the way to · No ending needs it. · The game always ends this part as failed. That is how the story goes on. · You only get this part if you lost your access to Lightkeeper. |
 | credit | Endings and decisions from the Escape from Tarkov Wiki · {licence} |

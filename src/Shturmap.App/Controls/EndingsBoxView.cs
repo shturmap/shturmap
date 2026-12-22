@@ -82,7 +82,8 @@ internal sealed partial class EndingsBoxView : Grid, ILiftable
     {
         if (Box is not { } box)
             return;
-        Fade(_line, Colour(box.Light == EndingsLight.Way ? way : _plain), motion);
+        // What is done and an answer keep their frame on the way: the line and the answer's bar say it.
+        Fade(_line, Colour(box.Light == EndingsLight.Way && box is not (EndingsPastBox or EndingsAnswerBox) ? way : _plain), motion);
         foreach (var button in _buttons)
             button.Shown(button.Action == shown && button.Action.StartsWith("part:", StringComparison.Ordinal), raised: true);
         _outline.BorderThickness = new Thickness(shown is not null && !shown.StartsWith("part:", StringComparison.Ordinal) && _buttons.Any(b => b.Action == shown) && box is not EndingsAnswerBox ? 1.5 : 0);

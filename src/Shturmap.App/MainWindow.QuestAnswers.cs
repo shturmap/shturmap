@@ -41,6 +41,8 @@ public sealed partial class MainWindow
         AppLog.Info($"Quest view: {ask.Question} asked for {ask.QuestId} ({how})");
         _questAsk = ask;
         (_questLaterShown, _questDoneShown) = (false, false);
+        if (ask.Question != QuestQuestion.Ending)
+            LeaveEnding();
         _questChosen = ask.QuestId;
         _questGraphTop = true;
         QuestListRows.Scroll.ChangeView(null, 0, null, disableAnimation: true);
@@ -57,6 +59,7 @@ public sealed partial class MainWindow
         _questAsk = null;
         _questAnswer = null;
         _questAnswerOf = null;
+        LeaveEnding();
         if (_snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
     }

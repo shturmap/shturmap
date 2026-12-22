@@ -1883,4 +1883,88 @@
     <value>In time, you keep your Kappa</value>
     <comment>Under Prapor's tasks in the list of a story chapter with endings (docs/QUESTVIEW.md §21).</comment>
   </data>
+  <data name="EndingsEyebrowEnding" xml:space="preserve">
+    <value>Story · {chapter} · Ending</value>
+    <comment>Quests, a story chapter with several endings, the details: the small line over an ending's name, drawn in capitals. {chapter}: the chapter's name.</comment>
+  </data>
+  <data name="EndingsEyebrowDecision" xml:space="preserve">
+    <value>Story · {chapter} · Decision</value>
+    <comment>Quests, a story chapter with several endings, the details: the small line over a decision's question, drawn in capitals. {chapter}: the chapter's name.</comment>
+  </data>
+  <data name="EndingsDecidedIn" xml:space="preserve">
+    <value>Decided in {chapter}, part {number}</value>
+    <comment>Quests, a story chapter with several endings, the details: under a decision made in a part of another chapter. {chapter}: that chapter's name; {number}: the part's number there.</comment>
+  </data>
+  <data name="EndingsStillAhead" xml:space="preserve">
+    <value>Still ahead</value>
+    <comment>Quests, a story chapter with several endings, the details: the state of a decision not made and not due yet, drawn in capitals.</comment>
+  </data>
+  <data name="EndingsAnother" xml:space="preserve">
+    <value>Another ending needs a profile reset or Prestige.</value>
+    <comment>Quests, a story chapter with several endings, the details: after what closed the ending ("Closed when you refused Kerman's offer."). Prestige is the game's word.</comment>
+  </data>
+  <data name="EndingsExp" xml:space="preserve">
+    <value>{count} EXP</value>
+    <comment>Quests, a story chapter with several endings, the details: the experience an ending gives. {count}: the number.</comment>
+  </data>
+  <data name="EndingsCases" xml:space="preserve">
+    <value>{count, plural, one {# case} other {# cases}}</value>
+    <comment>Quests, a story chapter with several endings, the details: how many cases (containers for items) an ending gives, in its short reward.</comment>
+  </data>
+  <data name="EndingsKeepsakes" xml:space="preserve">
+    <value>Only from this ending: dogtag and achievement {ending}, armband and poster {band}, a hideout look and the menu background {menu}.</value>
+    <comment>Quests, a story chapter with several endings, the details: what a player gets from this ending alone. {ending}: the ending's name, which dogtag and achievement share; {band}: the name the armband and the poster share; {menu}: the background's name.</comment>
+  </data>
+  <data name="EndingsKeepsakesList" xml:space="preserve">
+    <value>Only from this ending: {keepsakes}.</value>
+    <comment>Quests, a story chapter with several endings, the details: what a player gets from this ending alone. {keepsakes}: the wiki's names of them, with commas.</comment>
+  </data>
+  <data name="EndingsDuring" xml:space="preserve">
+    <value>During the last raid</value>
+    <comment>Quests, a story chapter with several endings, the details: head over the chapter's parts that run during the last raid.</comment>
+  </data>
+  <data name="EndingsDuringAfter" xml:space="preserve">
+    <value>During and after the last raid</value>
+    <comment>Quests, a story chapter with several endings, the details: head over the chapter's parts that run during and after the last raid.</comment>
+  </data>
+  <data name="EndingsNeedsOther" xml:space="preserve">
+    <value>{ending} needs the other answer.</value>
+    <comment>Quests, a story chapter with several endings, the details: after the answer the player gave to a decision, where this ending needed the other. {ending}: the ending's name.</comment>
+  </data>
+  <data name="EndingsDoNot" xml:space="preserve">
+    <value>Do {quest}, not {other}.</value>
+    <comment>Quests, a story chapter with several endings, the details: what an ending needs of a decision between two traders' quests. {quest}, {other}: the quests' names.</comment>
+  </data>
+  <data name="EndingsCosts" xml:space="preserve">
+    <value>{answer}: {cost}</value>
+    <comment>Quests, a story chapter with several endings, the details: an answer not given yet and what it costs on the way to this ending ("Keep it: the shorter way."). {answer}: the answer; {cost}: a sentence with a small first letter and a full stop.</comment>
+  </data>
+  <data name="EndingsClosesOne" xml:space="preserve">
+    <value>Each answer closes at least one ending for good.</value>
+    <comment>Quests, a story chapter with several endings, the details: what a decision decides, in the box over its answers.</comment>
+  </data>
+  <data name="EndingsClosesNone" xml:space="preserve">
+    <value>Every ending that is open stays open.</value>
+    <comment>Quests, a story chapter with several endings, the details: what a decision decides that changes only the price, in the box over its answers.</comment>
+  </data>
+  <data name="EndingsNoUndo" xml:space="preserve">
+    <value>This can't be undone.</value>
+    <comment>Quests, a story chapter with several endings, the details: after what a decision decides.</comment>
+  </data>
+  <data name="EndingsTwoAnswers" xml:space="preserve">
+    <value>Your two answers</value>
+    <comment>Quests, a story chapter with several endings, the details: head over a decision's two answers.</comment>
+  </data>
+  <data name="EndingsHowItGoes" xml:space="preserve">
+    <value>How it can go</value>
+    <comment>Quests, a story chapter with several endings, the details: head over the two outcomes of a time limit.</comment>
+  </data>
+  <data name="EndingsChapterFacts" xml:space="preserve">
+    <value>{parts, plural, one {# part} other {# parts}}, {endings, plural, one {# ending} other {# endings}}</value>
+    <comment>Quests, a story chapter with several endings, the details: under the chapter's name.</comment>
+  </data>
+  <data name="EndingsCredit" xml:space="preserve">
+    <value>Endings and decisions from the Escape from Tarkov Wiki · {licence}</value>
+    <comment>Quests, a story chapter with several endings, the details: the credit at the end. {licence}: the licence's name ("CC BY-NC-SA").</comment>
+  </data>
 </root>

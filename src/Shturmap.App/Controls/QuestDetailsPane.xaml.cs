@@ -46,6 +46,42 @@ public sealed partial class QuestDetailsPane : UserControl
         ShowNotes();
         _differences = differences ?? [];
         TakeWiki(brief, shelf ?? PictureShelf.None);
+        ShowWays();
+    }
+
+    // A story chapter's endings (docs/QUESTVIEW.md §21): over the objectives what the chapter or the part says of them, under
+    // them what the part is on the way to, the credit at the end. Made again only when they say something else.
+    private readonly List<UIElement> _ways = [];
+    private string _waysOf = "";
+
+    /// <summary>An ending or a decision clicked, by the key the endings graph gives it.</summary>
+    public event Action<string>? WayPressed;
+
+    private void ShowWays()
+    {
+        var ways = Details.Endings;
+        var of = ways is null ? "" : string.Join("\n", ways.Endings.Select(e => e.Lead.Said + e.How + e.Reward).Concat((ways.OnTheWay ?? []).Select(e => e.Said)).Append(ways.Decision?.Said).Append(ways.Note).Append(ways.Credit));
+        if (of == _waysOf)
+            return;
+        _waysOf = of;
+        foreach (var way in _ways)
+            Body.Children.Remove(way);
+        _ways.Clear();
+        if (ways is null)
+            return;
+        var make = new EndingsSections(key => WayPressed?.Invoke(key), []);
+        void Put(UIElement way, int at)
+        {
+            _ways.Add(way);
+            Body.Children.Insert(at, way);
+        }
+        if (ways.Endings.Count > 0)
+            Put(make.Chapter(ways.Endings), Body.Children.IndexOf(ObjectivesSection));
+        foreach (var before in make.BeforeObjectives(ways))
+            Put(before, Body.Children.IndexOf(ObjectivesSection));
+        if (ways.OnTheWay is { } on)
+            Put(make.OnTheWay(on), Body.Children.IndexOf(ObjectivesSection) + 1);
+        Put(EndingsSections.Note(ways.Credit), Body.Children.IndexOf(LinksRow) + 1);
     }
 
     /// <summary>Whether it shows a raid's quest: its order and readouts (§8).</summary>
@@ -343,6 +379,7 @@ public sealed partial class QuestDetailsPane : UserControl
         ShowCredits();
         ShowNotes();
         ShowMark();
+        ShowWays();
     }
 
     private bool _canMark;
@@ -515,11 +552,12 @@ public sealed partial class QuestDetailsPane : UserControl
 
     public static Brush NameBrush(QuestMark mark) => Res(mark is QuestMark.Done or QuestMark.Failed ? "MutedBrush" : "InkBrush");
 
-    /// <summary>A chip's name for a screen reader: the quest and its state.</summary>
-    public static string ChipName(string text, QuestMark mark) => $"{text}, {QuestList.StateWord(mark)}";
+    /// <summary>A chip's name for a screen reader: the quest, a part's number, and the state its words say beside it (a story
+    /// part's, §19), else its mark's.</summary>
+    public static string ChipName(QuestLink link, string state) =>
+        string.Join(", ", new[] { link.Text, link.Number, state.Length > 0 ? state : QuestList.StateWord(link.Mark) }.Where(t => t.Length > 0));
 
-    /// <summary>A chip's name with the state its words say beside it (a story part's, §19), else its mark's.</summary>
-    public static string ChipName(string text, QuestMark mark, string state) => state.Length > 0 ? $"{text}, {state}" : ChipName(text, mark);
+    public static Visibility NumberShown(QuestLink link) => link.Number.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>A chip's state mark, as the list's rows draw it: active a filled square, done a check, failed the word.</summary>
     public static object? StateMark(QuestMark mark) => mark switch

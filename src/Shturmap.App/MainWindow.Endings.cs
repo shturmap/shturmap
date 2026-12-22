@@ -55,36 +55,111 @@ public sealed partial class MainWindow
     // The ending whose way is lit: the one the list answers for.
     private string? EndingLit => _questAsk is { Question: QuestQuestion.Ending } ask ? ask.Ending : null;
 
-    // What the details show, as the graph names it: a part's row, or for the part a decision is made in, the decision.
-    private string? EndingsShown(StoryPath path) =>
-        _questChosen is not { } quest ? null
-        : path.Words.Forks.FirstOrDefault(f => f.Value.Part == quest).Key is { } fork ? "fork:" + fork
-        : _endingsRow is { } row && row.TrimEnd('+') == "part:" + quest ? row : "part:" + quest;
+    // What the details show, as the graph names it: the step open in them, else a part's row, or for the part a decision is
+    // made in, the decision.
+    private string? EndingsShown(StoryPath path)
+    {
+        if (_paneSteps is [.., { Key: CardKey.Ending { Key: var at } }])
+            return at;
+        return (_paneSteps is [.., { Key: CardKey.Quest { Id: var step } }] && path.Words.Titles.ContainsKey(step) ? step : _questChosen) is not { } quest ? null
+            : path.Words.Forks.FirstOrDefault(f => f.Value.Part == quest).Key is { } fork ? "fork:" + fork
+            : _endingsRow is { } row && row.TrimEnd('+') == "part:" + quest ? row : "part:" + quest;
+    }
 
+    // Something above the graph, in it or in the list clicked.
     private void OnEndingsPressed(string key)
     {
         if (_endings is not { } path || _snapshot is not { } s)
             return;
         var id = key[(key.IndexOf(':') + 1)..];
-        if (key == EndingsHeadView.All || key == "card:" + EndingLit)
-        {
+        if (key == EndingsHeadView.All || key == "card:" + EndingLit && EndingsShown(path) == "end:" + id)
             ClearAnswer("endings");
-            return;
-        }
-        if (key.StartsWith("card:", StringComparison.Ordinal) || key.StartsWith("end:", StringComparison.Ordinal))
-        {
-            if (EndingLit != id)
-                Ask(QuestAsk.To(path.Endings.Chapter, id), "endings");
-            // Every way is back for a closed one: into view with the decision that closed it.
-            if (path.ClosedBy(id) is { } by)
-                EndingsPane.Bring("fork:" + by.Fork);
-            return;
-        }
-        var part = key.StartsWith("fork:", StringComparison.Ordinal) ? path.Words.Forks[id].Part : id.TrimEnd('+');
-        _endingsRow = key;
-        if (part == _questChosen)
-            UpdateQuests(s, fromPlayer: true);
+        else if (key.StartsWith("card:", StringComparison.Ordinal) || key.StartsWith("end:", StringComparison.Ordinal))
+            ShowEnding(path, id);
+        else if (key.StartsWith("fork:", StringComparison.Ordinal))
+            ShowDecision(path, key);
         else
-            ShowInPane(part, "tile");
+        {
+            var part = id.TrimEnd('+');
+            _endingsRow = key;
+            if (part != _questChosen)
+                ShowInPane(part, "tile");
+            else
+            {
+                _paneSteps.Clear();
+                UpdateQuests(s, fromPlayer: true);
+            }
+        }
+    }
+
+    // An ending, a decision or a part clicked in the details: a part is a step after what stands there.
+    private void OnEndingsDetailPressed(string key)
+    {
+        if (_endings is not { } path)
+            return;
+        if (key.StartsWith("part:", StringComparison.Ordinal))
+        {
+            Step(new CardKey.Quest(key[5..]), "chip");
+            return;
+        }
+        if (key.StartsWith("fork:", StringComparison.Ordinal))
+        {
+            ShowDecision(path, key);
+            if (_questsChosen)
+                EndingsPane.Bring(key);
+            return;
+        }
+        ShowEnding(path, key[4..]);
+        if (!_questsChosen)
+            SetQuests(true, "details");
+    }
+
+    // An ending chosen: its way lit, the list's answer and its details.
+    private void ShowEnding(StoryPath path, string ending)
+    {
+        var chapter = path.Endings.Chapter;
+        var chosen = EndingLit != ending;
+        _cards.CloseAll();
+        EndingSteps(path, "end:" + ending);
+        if (!chosen)
+        {
+            _questChosen = chapter;
+            if (_snapshot is { } s)
+                ShowPanes(s);
+            return;
+        }
+        Ask(QuestAsk.To(chapter, ending), "endings");
+        // Every way is back for a closed one: into view with the decision that closed it.
+        if (path.ClosedBy(ending) is { } by)
+            EndingsPane.Bring("fork:" + by.Fork);
+    }
+
+    // A decision's details: a step of the chapter, or of the ending whose way is lit.
+    private void ShowDecision(StoryPath path, string key)
+    {
+        if (_snapshot is not { } s)
+            return;
+        _cards.CloseAll();
+        _questChosen = path.Endings.Chapter;
+        if (EndingLit is { } ending)
+            EndingSteps(path, "end:" + ending, key);
+        else
+            EndingSteps(path, key);
+        ShowPanes(s);
+    }
+
+    private void EndingSteps(StoryPath path, params string[] keys)
+    {
+        Study.Ui("pane.step", ("key", keys[^1]), ("how", "endings"));
+        AppLog.Info($"Quest details: {string.Join(" then ", keys)}");
+        _paneSteps.Clear();
+        _paneSteps.AddRange(keys.Select(k => ((CardKey)new CardKey.Ending(path.Endings.Chapter, k), EndingsDetails.NameOf(path, k))));
+    }
+
+    // The way to an ending over: its details, and what was opened from them, go with it.
+    private void LeaveEnding()
+    {
+        if (_paneSteps is [{ Key: CardKey.Ending { Key: var at } }, ..] && at.StartsWith("end:", StringComparison.Ordinal))
+            _paneSteps.Clear();
     }
 }

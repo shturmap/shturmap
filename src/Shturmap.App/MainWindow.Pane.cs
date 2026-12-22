@@ -198,15 +198,18 @@ public sealed partial class MainWindow
     // The keyboard's focus onto the details' scroller, once they stand.
     private void FocusDetails()
     {
-        if (_questDetails is not { } details || details.Scroll.Focus(FocusState.Keyboard))
+        if (ScrollOf((_questsChosen ? _questSlot : _planSlot)?.Shown) is not { } scroll || scroll.Focus(FocusState.Keyboard))
             return;
         void Stood(object sender, RoutedEventArgs e)
         {
-            details.Scroll.Loaded -= Stood;
-            details.Scroll.Focus(FocusState.Keyboard);
+            scroll.Loaded -= Stood;
+            scroll.Focus(FocusState.Keyboard);
         }
-        details.Scroll.Loaded += Stood;
+        scroll.Loaded += Stood;
     }
+
+    // The scroller of a quest's details, or of an ending's or a decision's.
+    private static ScrollViewer? ScrollOf(FrameworkElement? shown) => shown switch { QuestDetailsPane quest => quest.Scroll, EndingsDetailsView ending => ending.Scroll, _ => null };
 
     private void OnQuestDetailsButtonClick(object sender, RoutedEventArgs e) => OpenPane("button");
 
@@ -256,6 +259,7 @@ public sealed partial class MainWindow
             return;
         var name = key switch
         {
+            CardKey.Quest q when _questsChosen && _endings?.Words.Titles.GetValueOrDefault(q.Id) is { } title => title,
             CardKey.Quest q when data.Tasks.ContainsKey(q.Id) => Session.QuestList.NameOf(data, q.Id, s.Story),
             CardKey.Item i => data.ItemNames.GetValueOrDefault(i.Id) ?? i.Id,
             _ => null,
@@ -486,7 +490,11 @@ public sealed partial class MainWindow
             var raid = !inRaid ? null : fresh is null ? new PaneRaid(new Dictionary<string, PaneReadout>(), [], "") : RaidOf(s, data, quest, details.Card.Objectives);
             var inAnswer = quests && _paneSteps.Count == 0 && _questAnswer?.Quests.Contains(quest) == true;
             var chain = quests && _paneSteps.Count == 0 ? _questAnswer?.Chain ?? (IReadOnlySet<string>)new HashSet<string>() : new HashSet<string>();
-            var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code, inAnswer, string.Join(' ', chain.Order()));
+            // In Quests a chapter with endings, and each of its parts, says what is on the way to them (§21).
+            var ways = quests ? _endings : null;
+            if (ways is not null)
+                details = EndingsDetails.With(ways, details);
+            var madeOf = (quest, data, s.Sources, s.Quests, s.Ticks, s.Marks, s.QuestNotes, UiLanguage.Code, inAnswer, string.Join(' ', chain.Order()), ways);
             // Its raid brief and the wiki's pictures of its places (§9, §10).
             var brief = _session.QuestBrief(data, quest);
             var shelf = _session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), inRaid);
@@ -508,6 +516,7 @@ public sealed partial class MainWindow
             var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf, PaneSources(data, quest), raid)
                 { Motion = QuestsMotion, Widened = widened, OffersWeb = !quests && !inRaid, CanMark = canMark };
             pane.Chosen += q => Step(new CardKey.Quest(q), "chip");
+            pane.WayPressed += OnEndingsDetailPressed;
             pane.Asked += (question, q) =>
             {
                 Ask(question == QuestQuestion.Opens ? QuestAsk.Opens(q) : QuestAsk.Needs(q), "details");
@@ -519,6 +528,27 @@ public sealed partial class MainWindow
             pane.NoteAdded += (q, text) => _ = _session.AddQuestNoteAsync(q, text);
             pane.NoteDeleted += note => _ = _session.DeleteQuestNoteAsync(note);
             made = pane;
+        }
+        else if (key is CardKey.Ending { Key: var at })
+        {
+            MakeEndings(s);
+            var madeOf = (at, _endings, UiLanguage.Code);
+            if (slot.ShownKey == key && slot.Shown is EndingsDetailsView && Equals(slot.Of, madeOf))
+                return;
+            if (_endings is not { } path || EndingsDetails.Of(path, at) is not { } step)
+            {
+                ClearSlot(slot);
+                return;
+            }
+            slot.Of = madeOf;
+            if (slot.ShownKey == key && slot.Shown is EndingsDetailsView standing)
+            {
+                standing.Show(step);
+                return;
+            }
+            var view = new EndingsDetailsView(step);
+            view.Pressed += OnEndingsDetailPressed;
+            made = view;
         }
         else if (key is CardKey.Item { Id: var item })
         {
@@ -576,7 +606,7 @@ public sealed partial class MainWindow
             QuestMotion.Run(made, null, 0, 1, 180, QuestMotion.Out, delay: 60);
         }
         if (focusInside)
-            (made is QuestDetailsPane p ? p.Scroll : made as Control)?.Focus(FocusState.Programmatic);
+            (ScrollOf(made) ?? made as Control)?.Focus(FocusState.Programmatic);
     }
 
     /// <summary>Quests' middle now (§15): pictures open, a branching answer's graph, a chosen map, the line, the web or

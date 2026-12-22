@@ -14,7 +14,7 @@ public class EndingsListTests
     private const string Kept = "FS13F FS14 1 31 ", Card = "5 6 2 3 4 ", Helped = "7 9 10F 11 12 13 14 8 15 ";
 
     // The trader's quest that closes an ending, which the corrections file alone doesn't name.
-    private static GameData With(GameMode mode)
+    internal static GameData With(GameMode mode)
     {
         var data = StoryWaysTests.Published(mode);
         var quest = data.Tasks[Ticket] with { Id = StoryWaysTests.Skier, Name = "Choose Your Friends Wisely", Trader = "skier", Story = null };

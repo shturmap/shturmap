@@ -160,7 +160,10 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
 
     /// <summary>An answer inside a sentence: "accept"; a quest's name as it is.</summary>
     public static string Inside(StoryForkWords fork, string side) =>
-        fork.Sides[side].Word is var word && fork.AnyTime ? word : char.ToLower(word[0], UiLanguage.Culture) + word[1..];
+        fork.AnyTime ? fork.Sides[side].Word : Lower(fork.Sides[side].Word);
+
+    /// <summary>A sentence of the words after a colon: with a small first letter.</summary>
+    public static string Lower(string text) => char.ToLower(text[0], UiLanguage.Culture) + text[1..];
 
     /// <summary>"Closed when you refused Kerman's offer."</summary>
     public static string WhyClosed(StoryPath path, string ending) =>

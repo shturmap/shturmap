@@ -13,6 +13,14 @@ public abstract record CardKey
     {
         public override string ToString() => "item:" + Id;
     }
+
+    /// <summary>An ending of a story chapter or a decision on the way to one (docs/QUESTVIEW.md §21): a step in the details
+    /// alone, never a card.</summary>
+    /// <param name="Key">As the graph names it: "end:…", "fork:…".</param>
+    public sealed record Ending(string Chapter, string Key) : CardKey
+    {
+        public override string ToString() => Key;
+    }
 }
 
 public enum CardMode

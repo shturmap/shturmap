@@ -120,6 +120,13 @@ public sealed class StoryPath
 
     public StoryKnown Known { get; }
 
+    /// <summary>The chapter's wiki page.</summary>
+    public string? WikiLink => _data.Tasks[Endings.Chapter].WikiLink;
+
+    /// <summary>A decision as it stands, wherever the answers given leave it.</summary>
+    public StoryChoice Choice(string fork) => Words.Order.SelectMany(Way).OfType<StoryChoice>().FirstOrDefault(c => c.Id == fork)
+        ?? new StoryChoice(fork, Words.Forks[fork].Part, Words.Forks[fork], Endings.Forks.First(f => f.Id == fork), Known.Answers.GetValueOrDefault(fork), false);
+
     public string ChapterName => _data.Tasks[Endings.Chapter].Name;
 
     /// <summary>The chapter was read at least once.</summary>
@@ -283,6 +290,10 @@ public sealed class StoryPath
     /// <summary>A part as the list's row has it.</summary>
     internal QuestRow Row(string part) => QuestList.Row(_data, _quests, _data.Tasks[part], _story);
 
+    /// <summary>The endings that need a part: none for one that comes up only sometimes, during or after the last raid.</summary>
+    public IReadOnlyList<string> OnTheWay(string part) =>
+        Endings.Parts.FirstOrDefault(p => p.Part == part) is not { } own ? Words.Order : own.Aside ? [] : Words.Order.Where(own.Endings.Contains).ToList();
+
     /// <summary>The endings a part leads to; every one for another chapter's.</summary>
     public IReadOnlyList<string> On(StoryStep step) => Endings.Parts.FirstOrDefault(p => p.Part == step.Part)?.Endings is { } own ? Words.Order.Where(own.Contains).ToList() : Words.Order;
 
@@ -297,7 +308,10 @@ public sealed class StoryPath
     /// <summary>"Part 7", or "Falling Skies · part 13" for another chapter's.</summary>
     public string Number(string part) =>
         QuestFacts.Of(_data).Chapters.GetValueOrDefault(Endings.Chapter)?.ToList().IndexOf(part) is >= 0 and var i ? SessionTexts.EndingsPart(number: i + 1)
-            : _data.Tasks.TryGetValue(part, out var task) ? QuestList.Label(_data, task) : part;
+            : Label(part);
+
+    /// <summary>"The Ticket · part 7": the name a part has everywhere else.</summary>
+    public string Label(string part) => _data.Tasks.TryGetValue(part, out var task) ? QuestList.Label(_data, task) : part;
 
     // ---- where the player stands ----
 

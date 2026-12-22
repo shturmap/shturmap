@@ -62,7 +62,13 @@ internal sealed partial class EndingsView : Grid
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         Children.Add(_head);
-        _head.Pressed += key => Pressed?.Invoke(key);
+        _head.Pressed += key =>
+        {
+            Pressed?.Invoke(key);
+            // What the next step or the next decision names lies somewhere in the graph.
+            if (key.StartsWith("part:", StringComparison.Ordinal) || key.StartsWith("fork:", StringComparison.Ordinal))
+                Bring(key);
+        };
         _scroll = new ScrollViewer
         {
             Content = _page,

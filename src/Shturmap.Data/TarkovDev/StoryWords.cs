@@ -15,6 +15,9 @@ public sealed record StoryWords(string Lang, string Licence, IReadOnlyList<strin
     string? WayOutHours, IReadOnlyDictionary<string, StoryForkWords> Forks, IReadOnlyList<StoryStretch> Stretches, IReadOnlyDictionary<string, string> Heads,
     IReadOnlyDictionary<string, string> Titles, IReadOnlyDictionary<string, string> FirstTitles)
 {
+    /// <summary>What is peculiar about a part, by its id.</summary>
+    public IReadOnlyDictionary<string, string> Notes { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The words of a record, or a <see cref="JsonException"/> naming what is wrong: they leave out an ending, a
     /// decision, a side or a part, name one the record doesn't have, put a part into two stretches, or say something without
     /// naming its page.</summary>
@@ -110,9 +113,9 @@ public sealed record StoryWords(string Lang, string Licence, IReadOnlyList<strin
 
         var titles = List(o["titles"]).Select(t =>
         {
-            Only(t, "part", "title", "first", "from");
+            Only(t, "part", "title", "first", "note", "from");
             From(t);
-            return (Part: Text(t["part"], "part"), Title: Text(t["title"], "title"), First: Maybe(t["first"]));
+            return (Part: Text(t["part"], "part"), Title: Text(t["title"], "title"), First: Maybe(t["first"]), Note: Maybe(t["note"]));
         }).ToList();
         if (titles.GroupBy(t => t.Part, StringComparer.Ordinal).FirstOrDefault(g => g.Count() > 1) is { } again)
             throw new JsonException($"The words name part {again.Key} twice.");
@@ -153,7 +156,10 @@ public sealed record StoryWords(string Lang, string Licence, IReadOnlyList<strin
 
         return new StoryWords(Text(o["lang"], "lang"), Text(o["licence"], "licence"), order, Lines(o["every"]), endingWords,
             o["wayOutHours"] is null ? null : Said(o, "wayOutHours"), forkWords, stretches.Select(s => s.Stretch).Where(s => s.Parts.Count > 0).ToList(), heads, titled,
-            titles.Where(t => t.First is not null).ToDictionary(t => t.Part, t => t.First!, StringComparer.Ordinal));
+            titles.Where(t => t.First is not null).ToDictionary(t => t.Part, t => t.First!, StringComparer.Ordinal))
+        {
+            Notes = titles.Where(t => t.Note is not null).ToDictionary(t => t.Part, t => t.Note!, StringComparer.Ordinal),
+        };
     }
 
     /// <summary>The key of a head over the parts of one answer.</summary>

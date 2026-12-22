@@ -225,7 +225,8 @@ public sealed record QuestListView(
 /// <param name="Text">Its name, or "Shady Business: Started or Completed" where the need accepts other states than
 /// completion (docs/QUESTVIEW.md §5, §13).</param>
 /// <param name="Known">The data has the quest: a chip chooses it. A missing reference stays a named need (§5).</param>
-public sealed record QuestLink(string QuestId, string Text, ObjectiveKind Kind, QuestMark Mark, bool Known = true);
+/// <param name="Number">"Part 53" after a story part's short title (§21); empty for a quest by its name.</param>
+public sealed record QuestLink(string QuestId, string Text, ObjectiveKind Kind, QuestMark Mark, bool Known = true, string Number = "");
 
 /// <summary>The details of the chosen quest out of a raid (docs/QUESTVIEW.md §7): the quest card's view, and what the
 /// view adds to it.</summary>
@@ -257,6 +258,10 @@ public sealed record QuestDetails(QuestCardView Card, string State, QuestMark Ma
     /// line then its <see cref="StoryNote.State"/> (possibly out of date, the part's word alone, empty for a chapter, and
     /// the line in its block); null for any other quest.</summary>
     public StoryNote? Progress { get; init; }
+
+    /// <summary>What a chapter with several endings and each of its parts say beyond that (§21); null for any other quest,
+    /// and outside Quests.</summary>
+    public EndingsInDetails? Endings { get; init; }
 }
 
 /// <summary>A part of a story chapter in the chapter's details: the step (its name and state; a click chooses it), its

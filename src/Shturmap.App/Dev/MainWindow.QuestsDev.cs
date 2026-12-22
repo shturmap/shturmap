@@ -111,8 +111,8 @@ public sealed partial class MainWindow
                 DevScrollTo(QuestListRows.Scroll, arg);
                 break;
             case "details":
-                if (_questDetails is { } details)
-                    DevScrollTo(details.Scroll, arg);
+                if (ScrollOf(_questSlot.Shown) is { } details)
+                    DevScrollTo(details, arg);
                 break;
             case "tile":
                 // A tile in the web clicked (docs/QUESTVIEW.md §5).
@@ -120,7 +120,13 @@ public sealed partial class MainWindow
                     return $"quests tile {arg}: no such tile in the web";
                 break;
             case "endings":
-                // Something of a story chapter's endings clicked (docs/QUESTVIEW.md §21), by its key: stretch:codes, end:savior, past.
+                // Something of a story chapter's endings clicked (docs/QUESTVIEW.md §21), by its key: stretch:codes, end:savior,
+                // past; after "in:", in the details.
+                if (arg.StartsWith("in:", StringComparison.Ordinal))
+                {
+                    OnEndingsDetailPressed(arg[3..]);
+                    break;
+                }
                 if (EndingsPane.Visibility != Visibility.Visible || !EndingsPane.DevClick(arg))
                     return $"quests endings {arg}: nothing by that key in the middle";
                 break;
