@@ -118,6 +118,26 @@ public class BringCountTests
         Assert.Equal(2, CardMarker(data, Places, "o-find-1", "o-find-2")!.Count);
     }
 
+    // In a raid the pane lists what not to drop (docs/QUESTVIEW.md §8; owner, 2026-12-22): what open objectives still need.
+    [Fact]
+    public void In_a_raid_an_item_is_kept_for_as_long_as_an_open_objective_needs_it()
+    {
+        var data = Data(GameMode.Pve);
+        IReadOnlyList<CardNeed> Keep(QuestState state, params string[] ticked) => RaidDetails.Keep(QuestList.Details(data, null,
+            new Dictionary<string, QuestStatus> { [Places] = new(Places, state, ObservationSource.Log, DateTime.Now) }, Places, ticks: Ticks(ticked))!);
+        Assert.Equal((Marker, 2), Keep(QuestState.Active) is [var both] ? (both.ItemId, both.Count) : default);
+        // Locating a place takes no marker: it changes nothing. One marked leaves one marker to keep, both none.
+        Assert.Equal(2, Assert.Single(Keep(QuestState.Active, "o-find-1")).Count);
+        Assert.Equal(1, Assert.Single(Keep(QuestState.Active, "o-mark-1")).Count);
+        Assert.Empty(Keep(QuestState.Active, "o-mark-1", "o-mark-2"));
+        // A quest finished while the pane holds it needs nothing more.
+        Assert.Empty(Keep(QuestState.Completed));
+        // No price and no sign of having it: those are for planning.
+        var priced = QuestList.Details(data, null, Active(Places), Places)!;
+        priced = priced with { Card = priced.Card with { Needs = [.. priced.Card.Needs.Select(n => n with { Source = "Prapor LL1", Mark = "In your stash" })] } };
+        Assert.Equal(("", ""), (RaidDetails.Keep(priced)[0].Source, RaidDetails.Keep(priced)[0].Mark));
+    }
+
     [Fact]
     public void With_every_place_ticked_the_quest_needs_no_marker()
     {

@@ -22,10 +22,11 @@ public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<PaneObjecti
 
 /// <summary>
 /// The shown quest's details (docs/QUESTVIEW.md §7, §15): its head with the state, where it came from and Mark for raid,
-/// its raid brief (§9), its objectives with the wiki's pictures of their places (§10), those done folded under them, what
-/// to bring, what it needs and unlocks, each with its question (§6), the player's notes and its links. A picture
-/// thumbnail opens the quest's pictures over the middle (§16). In a raid (§8) its open objectives stand nearest first with
-/// their distances, those done under what to bring, and the rest in one fold.
+/// what to bring, its raid brief (§9), its objectives with the wiki's pictures of their places (§10), those done folded
+/// under them, what it needs and unlocks, each with its question (§6), the player's notes and its links. A picture
+/// thumbnail opens the quest's pictures over the middle (§16). In a raid (§8) what the open objectives still need stands
+/// small under the brief, the open objectives nearest first with their distances, those done under them, and the rest in
+/// one fold.
 /// </summary>
 public sealed partial class QuestDetailsPane : UserControl
 {
@@ -51,12 +52,12 @@ public sealed partial class QuestDetailsPane : UserControl
 
     private PaneRaid? _raid;
 
-    // A raid's order (§8): done under what to bring; needs, unlocks, notes and links in the fold, without the questions, which
-    // lead to another view.
+    // A raid's order (§8): done in a section of its own under the open ones; needs, unlocks, notes and links in the fold,
+    // without the questions, which lead to another view.
     private void LayRaid()
     {
         ObjectivesSection.Children.Remove(DonePanel);
-        Body.Children.Insert(Body.Children.IndexOf(BringSection) + 1, DonePanel);
+        Body.Children.Insert(Body.Children.IndexOf(ObjectivesSection) + 1, DonePanel);
         foreach (var part in new UIElement[] { NeedsSection, UnlocksSection, NotesSection, LinksRow })
         {
             Body.Children.Remove(part);
@@ -319,8 +320,7 @@ public sealed partial class QuestDetailsPane : UserControl
 
     private void Take(QuestDetails details, bool inAnswer, IReadOnlySet<string>? chain)
     {
-        // A raid needs what to bring, not what it costs or where it lies (§8).
-        Details = InRaid ? details with { Card = details.Card with { Needs = details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList() } } : details;
+        Details = InRaid ? details with { Card = details.Card with { Needs = RaidDetails.Keep(details) } } : details;
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
@@ -536,10 +536,16 @@ public sealed partial class QuestDetailsPane : UserControl
     public Visibility ShownIfObjectives(QuestDetails details) =>
         (InRaid ? OpenObjectives.Count : details.Card.Objectives.Count) > 0 || details.Parts.Count > 0 || details.Unseen.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>BRING shows its rows, or that nothing special is needed, which only an active quest whose conditions are
-    /// all known can say.</summary>
-    public Visibility ShownIfBring(QuestDetails details) =>
-        details.Card.Needs.Count > 0 || details is { Mark: QuestMark.Active, Story: false, Unseen.Length: 0 } ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>BRING shows its rows out of a raid; with none it is absent (<see cref="ShownIfNoGear"/>).</summary>
+    public Visibility ShownIfBring(QuestDetails details) => !InRaid && details.Card.Needs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>KEEP FOR THIS QUEST, in a raid while an open objective needs something.</summary>
+    public Visibility ShownIfKeep(QuestDetails details) => InRaid && details.Card.Needs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>That nothing special is needed, out of a raid, which only an active quest whose conditions are all known can
+    /// say.</summary>
+    public Visibility ShownIfNoGear(QuestDetails details) =>
+        !InRaid && details is { Card.Needs.Count: 0, Mark: QuestMark.Active, Story: false, Unseen.Length: 0 } ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ShownIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 

@@ -156,8 +156,61 @@
         </Grid>
       </StackPanel>
 
-      <!-- The raid brief where the quest has one (§9): under the head, always. -->
+      <!-- BRING, directly under the head, so it is in view however many pictures the quest has (owner, 2026-12-22): today's
+           rows for the quest, with what Shturmap learned of having it. -->
+      <StackPanel x:Name="BringSection" Spacing="4" Visibility="{x:Bind ShownIfBring(Details)}">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestCardBring}" Margin="0,0,0,2" />
+        <ItemsControl ItemsSource="{x:Bind Details.Card.Needs}" IsTabStop="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="session:CardNeed">
+              <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3" controls:Linked.Item="{x:Bind ItemId}" controls:Linked.Items="{x:Bind Alternatives}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="34" Glyph="{x:Bind controls:QuestCard.NeedGlyph(Kind)}" />
+                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
+                  <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
+                  <Grid ColumnSpacing="5" Visibility="{x:Bind controls:QuestCard.ShownIf(Mark)}">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <FontIcon Glyph="&#xE80A;" FontSize="10" Foreground="{StaticResource InkBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
+                    <TextBlock Grid.Column="1" Text="{x:Bind Mark}" FontSize="12" TextWrapping="Wrap" />
+                  </Grid>
+                  <TextBlock Text="{x:Bind Source}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
+                             Visibility="{x:Bind controls:QuestCard.ShownIf(Source)}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+
+      <!-- The raid brief where the quest has one (§9). -->
       <Border x:Name="BriefHost" />
+
+      <!-- In a raid, in BRING's place: what an open objective still needs, so it isn't dropped; a line each, small (§8). -->
+      <StackPanel x:Name="KeepSection" Spacing="2" Visibility="{x:Bind ShownIfKeep(Details)}">
+        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.RaidDetailsKeep)}" Margin="0,0,0,2" TextWrapping="Wrap" />
+        <ItemsControl ItemsSource="{x:Bind Details.Card.Needs}" IsTabStop="False">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="session:CardNeed">
+              <Grid ColumnSpacing="8" Margin="-4,0" Padding="4,1" controls:Linked.Item="{x:Bind ItemId}" controls:Linked.Items="{x:Bind Alternatives}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="24" Glyph="{x:Bind controls:QuestCard.NeedGlyph(Kind)}" VerticalAlignment="Top" />
+                <TextBlock Grid.Column="1" FontSize="13" TextWrapping="Wrap" VerticalAlignment="Center"><Run Text="{x:Bind Text}" /><Run Text="  " /><Run Text="{x:Bind Where}" FontSize="12" Foreground="{StaticResource MutedBrush}" /></TextBlock>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
 
       <!-- OBJECTIVES: a row each with its item cell, hand-over mark, several places, pictures and tick box; those done are
            folded under the open ones (§15). -->
@@ -208,39 +261,8 @@
         <TextBlock x:Name="PicturesOffline" Style="{StaticResource NoteText}" Margin="0,4,0,0" Visibility="Collapsed" />
       </StackPanel>
 
-      <!-- BRING: today's rows for the quest, with what Shturmap learned of having it. -->
-      <StackPanel x:Name="BringSection" Spacing="4" Visibility="{x:Bind ShownIfBring(Details)}">
-        <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.QuestCardBring}" Margin="0,0,0,2" />
-        <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsNoGear}" Style="{StaticResource NoteText}" Visibility="{x:Bind ShownIfNone(Details.Card.Needs)}" />
-        <ItemsControl ItemsSource="{x:Bind Details.Card.Needs}" IsTabStop="False">
-          <ItemsControl.ItemTemplate>
-            <DataTemplate x:DataType="session:CardNeed">
-              <Grid ColumnSpacing="10" Margin="-4,1" Padding="4,3" controls:Linked.Item="{x:Bind ItemId}" controls:Linked.Items="{x:Bind Alternatives}">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <controls:Picture ItemId="{x:Bind ItemId}" PictureId="{x:Bind PictureId}" Size="34" Glyph="{x:Bind controls:QuestCard.NeedGlyph(Kind)}" />
-                <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                  <TextBlock Text="{x:Bind Text}" TextWrapping="Wrap" />
-                  <TextBlock Text="{x:Bind Where}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
-                             Visibility="{x:Bind controls:QuestCard.ShownIf(Where)}" />
-                  <Grid ColumnSpacing="5" Visibility="{x:Bind controls:QuestCard.ShownIf(Mark)}">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <FontIcon Glyph="&#xE80A;" FontSize="10" Foreground="{StaticResource InkBrush}" VerticalAlignment="Top" Margin="0,3,0,0" />
-                    <TextBlock Grid.Column="1" Text="{x:Bind Mark}" FontSize="12" TextWrapping="Wrap" />
-                  </Grid>
-                  <TextBlock Text="{x:Bind Source}" Foreground="{StaticResource AmberBrush}" FontSize="12" TextWrapping="Wrap"
-                             Visibility="{x:Bind controls:QuestCard.ShownIf(Source)}" />
-                </StackPanel>
-              </Grid>
-            </DataTemplate>
-          </ItemsControl.ItemTemplate>
-        </ItemsControl>
-      </StackPanel>
+      <!-- Nothing to bring: one quiet line, without a heading over it. -->
+      <TextBlock x:Name="NoGear" Text="{x:Bind local:ViewTexts.RaidDetailsNoGear}" Style="{StaticResource NoteText}" Visibility="{x:Bind ShownIfNoGear(Details)}" />
 
       <!-- NEEDS, with What do I still need? (§6): a chip per quest it needs, or that it is the first of its line; then its level and trader gates. While the
            quest stands as a row of the shown answer, only that its needs and gates are in the list (§7). -->

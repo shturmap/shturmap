@@ -5176,10 +5176,12 @@ Where other sections of this document say "the quest card" or "a quest's card" t
 raid card" is the raid's rail, whose single objectives, with their needs and marks, the pane now shows.
 
 **The pane** holds: trader portrait, type glyph and name; trader, level and Kappa / Lightkeeper; the state and where
-it came from ("Active · from the game log, 25 Sep") with `Mark for raid` beside it; the raid brief; every objective
+it came from ("Active · from the game log, 25 Sep") with `Mark for raid` beside it; BRING (keys and items, with icons and
+maps), first so it is in view however many pictures follow (owner, 2026-12-22); the raid brief, and in a raid under it, in
+BRING's place, KEEP FOR THIS QUEST, small: what open objectives still need, so it isn't dropped; every objective
 with its glyph, where it is, the item it is about, its pictures and, in a raid on its map, how far and which way it is
 from the last fix ("69 m" over "AHEAD-LEFT · 8 M UP": the figure as it is, the direction and height in capitals);
-BRING (keys and items, with icons and maps); the quests it needs and opens, with trader unlocks; NOTES, the player's
+the quests it needs and opens, with trader unlocks; NOTES, the player's
 own words (*Notes*, below); links to the wiki page and the quest view. Nothing else: no rewards, no guides. An
 operational task (a daily or weekly) has neither pane nor card: the data has nothing of it, its trader isn't read, and
 its rewards are never read (owner, 2026-10-19; "Screen anatomy", *Operational tasks*). A quest's pictures open all at

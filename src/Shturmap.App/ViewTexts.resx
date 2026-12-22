@@ -1128,9 +1128,13 @@
     <value>Anywhere</value>
     <comment>Quest view in a raid, in an objective's distance place: it is done anywhere on this map (kills, finds).</comment>
   </data>
+  <data name="RaidDetailsKeep" xml:space="preserve">
+    <value>Keep for this quest</value>
+    <comment>Quest details pane in a raid, the heading over the items the shown quest's open objectives still need, so the player doesn't drop them (shown in capitals). An item leaves the list once the objectives it is for are done.</comment>
+  </data>
   <data name="RaidDetailsNoGear" xml:space="preserve">
     <value>No special gear needed.</value>
-    <comment>Quest details pane, and the raid's quest details, under BRING when the shown quest needs nothing brought.</comment>
+    <comment>Quest details pane out of a raid, a quiet line under the objectives when the shown quest needs nothing brought.</comment>
   </data>
   <data name="RaidDetailsDone" xml:space="preserve">
     <value>Done objectives · {n}</value>
