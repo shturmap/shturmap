@@ -10,7 +10,7 @@ are held by `WhatsNewTests`, `ReplayTests` and `GridTests`; the checks below are
 
 `whatsnew-previews.devscript` sets the player's map to Customs (`map customs`), shows 0.4.0's card (`whatsnew 0.4.0`),
 then points at `replay`, `extracts`, `clock` and `joined` there, 0.5.0's `stash`, 0.6.0's `notes`, 0.6.2's first
-`leaders` line and 0.9.0-beta.1's five lines (`quests`, `pane`, `story`, `lab`, `hotkeys`) and 0.9.0-beta.2's `raid-quests`, one after the other as a pointer moving down the cards (`whatsnew <version> <n>`), and lets go (`whatsnew
+`leaders` line and 0.9.0-beta.1's five lines (`quests`, `pane`, `story`, `lab`, `hotkeys`) and 0.9.0-beta.2's `raid-quests` and `endings`, one after the other as a pointer moving down the cards (`whatsnew <version> <n>`), and lets go (`whatsnew
 leave`).
 
 ## Run it
@@ -28,7 +28,7 @@ $app.WaitForExit()
 ```
 
 - The stills go to `%TEMP%\shturmap-qa\whatsnew-previews\replay`, `extracts`, `clock`, `joined`, `stash`, `notes`,
-  `leaders`, `quests`, `pane`, `story`, `lab`, `hotkeys`, `raid-quests` and `end`; then without `--window` (the default window) and with `--culture de-DE` for the other runs
+  `leaders`, `quests`, `pane`, `story`, `lab`, `hotkeys`, `raid-quests`, `endings` and `end`; then without `--window` (the default window) and with `--culture de-DE` for the other runs
   (docs/QA.md, "Replay scripts"). The smallest window is where the controls and the PREVIEW label come closest.
 - `--dev-view`: a fake game of its own, no position (out of a raid there is no "you"); the app exits at the script's
   `exit`. `--verbose`: the app log (`$qa\data\logs`) has every step and each still's moment.
@@ -70,6 +70,8 @@ its end (in snapshots it shows its end at once).
 - **raid-quests**: at the left three made-up quests with 86 m, 214 m and 390 m, the first two marked, each in its colour; a
   dashed line from a dot to a place; at the right the first quest's pane with NEXT, OBJECTIVES and two rows; under it IN A
   RAID, WITH EXAMPLE QUESTS.
+- **endings**: a made-up decision with its amber diamond; under it Answer 1 and the way to Ending 1 and Ending 2 in amber,
+  both Open; Answer 2 and Ending 3 muted, Closed; under it THE ENDINGS, WITH AN EXAMPLE CHAPTER.
 - **end**: the pointer gone: no label, no plate, no cue; the player's own Customs at the view it had.
 
 In every still: every label, map name and tag inside the grid's strips and off the window's controls; the PREVIEW label's

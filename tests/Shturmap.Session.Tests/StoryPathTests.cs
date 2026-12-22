@@ -49,6 +49,17 @@ public class StoryPathTests
 
     private const string Rest = "evidence{yes: 17 goOn{yes: rest(17+ 18 19 20) btrOrSkier? fence(21 22 23) 25=savior | no: debt(43 44 45 46) 47=debtor} | ";
 
+    // Part 8 left active behind the ending: the chapter is over, so nothing of it is active, on its chip or in the plan.
+    [Fact]
+    public void A_reached_ending_leaves_no_part_active()
+    {
+        bool Active(string steps) => Reading(Pve, steps).Chips(Pve, new Dictionary<string, QuestStatus>()).Single(c => c.Id == Ticket).Active;
+        Assert.True(Active("1 2 3 8A"));
+        Assert.False(Active("1 2 3 8A 25"));
+        Assert.NotEmpty(StoryProgress.WithActive(Pve, new Dictionary<string, QuestStatus>(), Reading(Pve, "1 2 3 8A")));
+        Assert.Empty(StoryProgress.WithActive(Pve, new Dictionary<string, QuestStatus>(), Reading(Pve, "1 2 3 8A 25")));
+    }
+
     [Fact]
     public void The_graph_follows_from_the_record()
     {
