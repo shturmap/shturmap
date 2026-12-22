@@ -17,7 +17,7 @@ internal sealed record WikiSection(int Level, string Heading, string Anchor, str
 }
 
 /// <summary>
-/// Why something the wiki tells is not in the app's data: the closed list (docs/QUESTVIEW.md §20). The first are given by
+/// Why something the wiki tells is not in the app's data: the closed list (docs/QUESTVIEW.md §23). The first are given by
 /// rules; any may be given by a review, kept in the corrections file with the section's fingerprint.
 /// </summary>
 internal static class WikiLeftOut

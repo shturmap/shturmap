@@ -15,7 +15,7 @@ internal sealed record QuestPage(long Page, long Rev, string Title, bool Story, 
 
 /// <summary>
 /// The check that nothing the wiki tells of where or how an objective is done is missing without a stated reason
-/// (docs/QUESTVIEW.md §20; build ruling, 2026-12-22). From the wiki's side: every section with words, every bullet that
+/// (docs/QUESTVIEW.md §23; build ruling, 2026-12-22). From the wiki's side: every section with words, every bullet that
 /// names a place, every map a section names, every picture and every row of an items table on the pages of the quests and
 /// story chapters in the game now is in the data, or left out for one of <see cref="WikiLeftOut.All"/>, by a rule or by a
 /// review (<see cref="QuestRunWikiRead"/>). From ours: every objective done at a place, or with an item to find, has a

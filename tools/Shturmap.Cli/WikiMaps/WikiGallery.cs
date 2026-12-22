@@ -17,7 +17,8 @@ internal static partial class WikiGallery
     [GeneratedRegex(@"<gallery[^>]*>(.*?)</gallery>", RegexOptions.Singleline | RegexOptions.IgnoreCase)]
     private static partial Regex Gallery();
 
-    [GeneratedRegex(@"^\s*(?:File|Image):([^|]+)\|?(.*)", RegexOptions.IgnoreCase)]
+    // The wiki shows a gallery's line with or without "File:" before its name.
+    [GeneratedRegex(@"^\s*(?:(?:File|Image):([^|]+)|([^|<>\[\]]+\.(?:png|jpe?g|gif|webp)\s*(?=\||$)))\|?(.*)", RegexOptions.IgnoreCase)]
     private static partial Regex Line();
 
     [GeneratedRegex(@"\bmap\b|marked", RegexOptions.IgnoreCase)]
@@ -35,7 +36,7 @@ internal static partial class WikiGallery
         foreach (Match g in Gallery().Matches(source))
             foreach (var line in g.Groups[1].Value.Split('\n'))
                 if (Line().Match(line.Trim()) is { Success: true } m)
-                    found.Add(new GalleryPicture(Normalise(m.Groups[1].Value), m.Groups[2].Value.Trim()));
+                    found.Add(new GalleryPicture(Normalise(m.Groups[1].Value + m.Groups[2].Value), m.Groups[3].Value.Trim()));
         return found;
     }
 

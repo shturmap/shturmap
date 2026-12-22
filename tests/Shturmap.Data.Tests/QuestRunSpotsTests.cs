@@ -6,7 +6,7 @@ using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Data.Tests;
 
-/// <summary>Which known coordinates stand for the places a page tells of (docs/QUESTVIEW.md §20). Made-up ids and places.</summary>
+/// <summary>Which known coordinates stand for the places a page tells of (docs/QUESTVIEW.md §23). Made-up ids and places.</summary>
 public class QuestRunSpotsTests
 {
     private const string Harbour = "bbbbbbbbbbbbbbbbbbbb0001", Quarry = "bbbbbbbbbbbbbbbbbbbb0003", Dune = "bbbbbbbbbbbbbbbbbbbb0004",

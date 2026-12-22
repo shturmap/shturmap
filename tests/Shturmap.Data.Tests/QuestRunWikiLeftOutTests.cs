@@ -113,8 +113,8 @@ public sealed class QuestRunWikiLeftOutTests
         var requirements = Sections()[1];
         Assert.Equal([("Note hut.png", "Test Harbour"), ("Note crane.png", "Quarry"), ("Note icon.png", "Quarry")],
             WikiSections.Pictures(requirements, Maps).Select(p => (p.File, p.Map)));
-        var guide = Sections("== Guide ==\n=== Test Harbour ===\nWords.\n<gallery>\nFile:A.png|\nFile:B.png|Seen from [[Quarry]]\nFile:A.png|Again\n</gallery>\nWords [[File:Inline.png|400px|thumb|The hut]] and [[File:Small.png|30px]].");
-        Assert.Equal([("A.png", "Again", "Test Harbour"), ("B.png", "Seen from [[Quarry]]", "Quarry"), ("Inline.png", "The hut", "Test Harbour")],
+        var guide = Sections("== Guide ==\n=== Test Harbour ===\nWords.\n<gallery>\nFile:A.png|\nFile:B.png|Seen from [[Quarry]]\nFile:A.png|Again\nNo prefix.png|The shed\n</gallery>\nWords [[File:Inline.png|400px|thumb|The hut]] and [[File:Small.png|30px]].");
+        Assert.Equal([("A.png", "Again", "Test Harbour"), ("B.png", "Seen from [[Quarry]]", "Quarry"), ("No prefix.png", "The shed", "Test Harbour"), ("Inline.png", "The hut", "Test Harbour")],
             WikiSections.Pictures(guide[2], Maps).Select(p => (p.File, p.Caption, p.Map)));
     }
 

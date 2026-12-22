@@ -11,7 +11,7 @@ internal sealed record Spot(string Map, double X, double Y, double Z)
 
 /// <summary>
 /// The spots of a story objective that can be done at several places, or whose place only its wiki page tells
-/// (docs/QUESTVIEW.md §20; build ruling, 2026-12-22). The wiki says which places count: a coordinate only pins one of them,
+/// (docs/QUESTVIEW.md §23; build ruling, 2026-12-22). The wiki says which places count: a coordinate only pins one of them,
 /// on a map the objective is on, and none is made up. For each map the first of these that knows one: the objectives a review
 /// of the page says are at the same place (<c>spotsOf</c>), the game's boxes of its zones, the locks its keys open, and a
 /// picture that also shows another objective's one known place.

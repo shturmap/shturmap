@@ -110,7 +110,7 @@ internal static class QuestRunCorrections
     }
 
     /// <summary>The map of a trader quest's objective tarkov.dev gives none, where every picture its page shows of it was
-    /// taken on one map (docs/QUESTVIEW.md §20). Not for an item found in raid, of which a picture shows only one spot, nor
+    /// taken on one map (docs/QUESTVIEW.md §23). Not for an item found in raid, of which a picture shows only one spot, nor
     /// for what is done with a trader.</summary>
     internal static List<JsonObject> PictureMaps(IEnumerable<WikiQuest> quests, IReadOnlyDictionary<string, IReadOnlyDictionary<string, ApiTask>> loaded, IReadOnlyList<JsonObject> pictures)
     {

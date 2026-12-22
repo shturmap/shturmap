@@ -8,7 +8,7 @@ using Shturmap.Data.TarkovDev;
 namespace Shturmap.Cli.QuestRun;
 
 /// <summary>
-/// What a person or a model read by hand on the quests' wiki pages where the rules don't decide (docs/QUESTVIEW.md §20;
+/// What a person or a model read by hand on the quests' wiki pages where the rules don't decide (docs/QUESTVIEW.md §23;
 /// build ruling, 2026-12-22), kept in the corrections file as <c>wikiRead</c>, which the app passes over. A record names
 /// the page and the revision read, the section by its anchor and its fingerprint (<see cref="WikiSection.Hash"/>: a
 /// changed section is read again), and says one of these:
