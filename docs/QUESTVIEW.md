@@ -62,10 +62,9 @@ before. The rulings this slice made stand under *As built* in §6.
 day): the left side lists quests and never turns into details; the right side shows one quest, in Plan, in Quests and
 in a raid alike; pointing at a quest gives a short look. A click shows a quest and does nothing else; marking for the
 raid is a control of its own; *pinning* is gone as a word and as an action. §8, §15 and §17 are written anew for it,
-and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **Built so far** *(build ruling, 2026-12-22)*: the guide line to NEXT,
+and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **As built** *(build ruling, 2026-12-22)*: all of it, the guide line to NEXT,
 the marker on every row, the pane with its tabs, × and `‹ Quest details`, Mark for raid, what says a row's quest is
-shown, and the raid's rail and pane (§8). **Not built yet**: until its part lands, pointing at a quest still opens the
-full quest card; its text is this file's before 2026-12-22. What was built for them and stays, stays by name below.
+shown, the raid's rail and pane (§8) and the short card in the full card's place. What was built for them and stays, stays by name below.
 
 **Built of the raid's details, the briefs and the pictures** *(build ruling, 2026-12-18)*: §9's briefs and §10's
 pictures with their credits and offline lines, the details' Sources differ marks (§7), a shown quest keeping its last

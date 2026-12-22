@@ -55,7 +55,7 @@ a third view out of a raid, QUESTS beside PLAN | DESK, with every quest in a lis
 needs and leads to, the way to an unlock, Kappa or Lightkeeper with their progress, and a quest's details; in a raid
 the quest that comes next stands at the right by itself, with its brief, objectives, gear and pictures, no click
 needed (owner, 2026-12-22).
-docs/QUESTVIEW.md binds until built.
+docs/QUESTVIEW.md describes it.
 
 **Not goals** (declined on purpose; don't add them): hideout tracking, loot or container maps beyond what quests
 need, item scanning by hotkey, ammo charts, squad sharing (Shturmap sending, syncing or showing other players'
@@ -1394,7 +1394,7 @@ quoting it anywhere new.
   The corrections parser accepts older files without the field, validates eight lower-case hex characters per
   hash and carries the hashes to the reader without giving the objective a readable description. A new offline
   check run and `quest-run publish` regenerate and publish the field; the developer cache is never an app input.
-  **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11 bind until built). The wiki's pictures
+  **Quest view: the wiki reaches players** (docs/QUESTVIEW.md §9, §10 and §11). The wiki's pictures
   of an objective's place are shown to players, each with its caption and the credit "Picture: {uploader}, Escape from
   Tarkov Wiki · {licence}" linked to the file's page, without " · {licence}" where the record carries none (owner,
   2026-12-18: the wiki names no author; the uploader comes from the file's imageinfo, within the fetch rules here),
@@ -1514,7 +1514,7 @@ quoting it anywhere new.
    screenshots move the player. Nothing in a raid requires input. Defaults must be right without configuration.
    **The quest at the right** (owner, 2026-12-22): in a raid the pane opens by itself and shows the quest NEXT names,
    changing with it (a change needs another place at least 15 m and 15 % nearer); clicking another quest, marking and
-   closing are optional, and nothing in a raid needs them. docs/QUESTVIEW.md §8 binds until built.
+   closing are optional, and nothing in a raid needs them (docs/QUESTVIEW.md §8).
 2. **Glanceable from a second monitor.** High contrast on a dark ground, the important line first and largest (the
    glance's distances), sizes by the type roles ("Design system"). No animation beyond what helps the eye follow a
    change, the raid replay at a raid's end (§1's exception), and the tour (§1's second exception, owner, 2026-10-09:
@@ -1541,7 +1541,7 @@ quoting it anywhere new.
    its first frame (*The tour*).
    **Quest view** (owner, 2026-12-11; approved 2026-12-12): out of a raid a third view, PLAN | DESK | QUESTS, three
    words in the one frame, chosen by the player only. Beside the map, in Plan and in a raid, the pane at the right shows
-   one quest, with a row of tabs for the marked ones. docs/QUESTVIEW.md §2, §8 and §15 bind until built.
+   one quest, with a row of tabs for the marked ones (docs/QUESTVIEW.md §2, §8 and §15).
 4. **Minimal surface.** Every control earns its place. Prefer an automatic behaviour over a button, a sensible
    default over a setting. Messages are one line and dismiss themselves.
 5. **Clear requirements.** What a raid needs (keys, items to bring) is shown before the raid, unprompted, and next
@@ -1666,7 +1666,7 @@ quoting it anywhere new.
     off on the way to the map). A click on a quest, in a list, on the map or on a tab, shows it in the pane at the
     right and does nothing else. Marking it for the coming raid is a control of its own, on the row and in the pane,
     and the only one ("Picks"). Resting the pointer on it opens a short card that asks for nothing. The same in Plan
-    and in a raid; docs/QUESTVIEW.md §8 and §15 bind until built.
+    and in a raid (docs/QUESTVIEW.md §8 and §15).
 11. **Show when the view changes by itself.** When Shturmap changes its view without being asked (a raid
     loading, a transit, a Scav raid starting, the raid over, loading cancelled, the group picking a raid, an extract
     list read), a cue holds the middle of the map for 5 s (owner, 2026-10-01; first 2.8 s, then longer, sharper and
@@ -5270,7 +5270,7 @@ matched screenshot words supply objective text and the part title after its chap
 and a small provenance note. Chapter filters under Quests' Story cell wrap and remain keyboard reachable (QUESTVIEW §3).
 
 **A quest has one place for everything about it, the pane at the right, and a short card for a glance** (owner,
-2026-12-22; docs/QUESTVIEW.md §15 binds until built, and until then the app's full card holds the pane's content).
+2026-12-22; docs/QUESTVIEW.md §15).
 Where other sections of this document say "the quest card" or "a quest's card" they mean the pane's details, and "the
 raid card" is the raid's rail, whose single objectives, with their needs and marks, the pane now shows.
 
