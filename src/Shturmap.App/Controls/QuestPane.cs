@@ -2,6 +2,7 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Shapes;
@@ -109,6 +110,7 @@ public sealed class QuestPane : Grid
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         AutomationProperties.SetName(_tabs, ViewTexts.PaneTabsName);
+        _tabs.TabFocusNavigation = KeyboardNavigationMode.Once;
         row.Children.Add(_tabs);
         _eyebrow = new TextBlock
         {
@@ -151,7 +153,9 @@ public sealed class QuestPane : Grid
         _line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _line.BorderBrush = Res("LineBrush");
         _line.BorderThickness = new Thickness(0, 0, 0, 1);
-        AutomationProperties.SetAccessibilityView(_lineGlyph, AccessibilityView.Raw);
+        // Read as one sentence, by its first words.
+        foreach (var part in new UIElement[] { _lineGlyph, _lineNote, _lineKeys })
+            AutomationProperties.SetAccessibilityView(part, AccessibilityView.Raw);
         var said = new WrapRow { HorizontalSpacing = 7, VerticalAlignment = VerticalAlignment.Center };
         said.Children.Add(_lineWords);
         said.Children.Add(_lineNote);
@@ -199,6 +203,17 @@ public sealed class QuestPane : Grid
     /// <summary>← Back in the line under the tabs.</summary>
     public event Action? BackClicked;
 
+    /// <summary>What had the keyboard's focus in the tabs or the breadcrumb went: the details' scroller takes it (§15).</summary>
+    public event Action? FocusLost;
+
+    private bool FocusIn(DependencyObject part)
+    {
+        for (var at = XamlRoot is { } root ? FocusManager.GetFocusedElement(root) as DependencyObject : null; at is not null; at = VisualTreeHelper.GetParent(at))
+            if (ReferenceEquals(at, part))
+                return true;
+        return false;
+    }
+
     /// <summary>A tab clicked: its quest, or null for a raid's Next.</summary>
     public event Action<string?>? TabClicked;
 
@@ -214,6 +229,7 @@ public sealed class QuestPane : Grid
         _lineGlyph.Foreground = _lineWords.Foreground = Res(line.Held ? "InkBrush" : "MutedBrush");
         _lineWords.Text = Caps.Of(line.Words);
         _lineNote.Text = line.Note;
+        AutomationProperties.SetName(_lineWords, line.Note.Length > 0 ? line.Words + " " + line.Note : line.Words);
         _lineNote.Visibility = line.Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _lineKeys.Text = line.Keys ?? "";
         _lineKeys.Visibility = line.Keys is null ? Visibility.Collapsed : Visibility.Visible;
@@ -245,12 +261,26 @@ public sealed class QuestPane : Grid
             }
             button.Show(tab, name);
         }
+        var lost = old.Values.Any(FocusIn);
         foreach (var gone in old.Values)
             _tabs.Children.Remove(gone);
+        // One of them always is a stop, whichever is shown.
+        if (_tabs.Children.OfType<QuestTabButton>().ToList() is { Count: > 0 } now && !now.Any(b => b.IsTabStop))
+            now[0].IsTabStop = true;
+        if (lost)
+            FocusLost?.Invoke();
     }
 
     /// <summary>The breadcrumb: the shown quest's name and each step's, after ← Back; with one name or none, neither.</summary>
     public void ShowCrumbs(IReadOnlyList<string> names)
+    {
+        var lost = FocusIn(_steps);
+        DrawCrumbs(names);
+        if (lost)
+            FocusLost?.Invoke();
+    }
+
+    private void DrawCrumbs(IReadOnlyList<string> names)
     {
         _steps.Children.Clear();
         _steps.Visibility = names.Count > 1 ? Visibility.Visible : Visibility.Collapsed;

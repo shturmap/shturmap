@@ -61,6 +61,8 @@ public sealed partial class MainWindow
                     ShowInPane(quest, "tab");
             };
             pane.BackClicked += () => StepBack("button");
+            // Once the details that come with the change stand.
+            pane.FocusLost += () => DispatcherQueue.TryEnqueue(FocusDetails);
             pane.CrumbClicked += at => StepBack("crumb", at);
         }
         PlanQuestPane.RevealChanged += () =>

@@ -776,6 +776,9 @@ public static class Linked
         Refocus(entered: false);
     }
 
+    /// <summary>A linked element pressed with the keyboard or by a screen reader: as a click on it.</summary>
+    public static void Press(FrameworkElement element) => Clicked?.Invoke(element, KeyOf(element));
+
 #if DEVTOOLS
     /// <summary>
     /// Developer scripts: the pointer enters or leaves a linked element, through the code the pointer's own events

@@ -6713,7 +6713,9 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   with `at row`, held at the quest's own row in the rail as a click on the row holds it, the row scrolled into view
   first, so a card from a row near the window's foot can be pictured; owner, 2026-10-15, D10), `focus
   help|feedback|settings|map|rail|<x:Name>` (the keyboard focus on that control, or on the first control inside it
-  that takes it, as Tab moves it there, so a `snapshot` after it shows the focus ring; QA pass, 2026-10-15), `point
+  that takes it, as Tab moves it there, so a `snapshot` after it shows the focus ring; QA pass, 2026-10-15; `next`,
+  `previous`: on from where it is, as Tab and Shift+Tab), `key up|down|left|right|enter|space` (one of the quest rows' and
+  tabs' keys, to what has the focus; docs/QUESTVIEW.md §15), `point
   [<id or name> [<n>] [card] | item <id or name>]` (points at the quest, at its n-th objective or at an item as the
   pointer on one of its places on the map would, and holds it for a snapshot: its rows lit, and a list one of them
   stands in out of view scrolled to it; with `card`, the quest's hover card opens too, beside the map's middle, as a

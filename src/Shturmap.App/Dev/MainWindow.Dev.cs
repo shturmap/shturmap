@@ -306,6 +306,15 @@ public sealed partial class MainWindow
     /// </summary>
     internal async Task<string?> DevFocusAsync(string name)
     {
+        if (name.ToLowerInvariant() is "next" or "previous")
+        {
+            // As Tab and Shift+Tab move it, sent to nothing: the app's own focus manager is asked.
+            var way = name.Equals("next", StringComparison.OrdinalIgnoreCase) ? Microsoft.UI.Xaml.Input.FocusNavigationDirection.Next
+                : Microsoft.UI.Xaml.Input.FocusNavigationDirection.Previous;
+            var stepped = await Microsoft.UI.Xaml.Input.FocusManager.TryMoveFocusAsync(way, new Microsoft.UI.Xaml.Input.FindNextElementOptions { SearchRoot = Content });
+            AppLog.Info($"Developer view: focus {name}: {DevFocused()}");
+            return stepped.Succeeded ? null : "it didn't move";
+        }
         if (((FrameworkElement)Content).FindName(name) is not FrameworkElement element || !Shown(element))
             return "no such control shown in the window";
         DependencyObject? target = element is Microsoft.UI.Xaml.Controls.Control { IsTabStop: true, IsEnabled: true } ? element
@@ -313,10 +322,31 @@ public sealed partial class MainWindow
         if (target is null)
             return "nothing in it takes the focus";
         var moved = await Microsoft.UI.Xaml.Input.FocusManager.TryFocusAsync(target, FocusState.Keyboard);
+        AppLog.Info("Developer view: focus on " + DevFocused());
+        return moved.Succeeded ? null : "it didn't take the focus";
+    }
+
+    // What has the keyboard's focus: its x:Name or its type, what a screen reader calls it and its status.
+    private string DevFocused()
+    {
         var now = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Content.XamlRoot);
         var named = (now as FrameworkElement)?.Name is { Length: > 0 } n ? n : now?.GetType().Name ?? "nothing";
-        AppLog.Info("Developer view: focus on " + named);
-        return moved.Succeeded ? null : "it didn't take the focus";
+        if (now is not UIElement element || Microsoft.UI.Xaml.Automation.Peers.FrameworkElementAutomationPeer.CreatePeerForElement(element) is not { } peer)
+            return named;
+        return $"{named} [{peer.GetName()}] {peer.GetAutomationControlType()} {peer.GetItemStatus()}".TrimEnd();
+    }
+
+    /// <summary>A "key" step: a key on the quest row, marker or tab that has the focus, through the code its own key press
+    /// calls (docs/QUESTVIEW.md §15). Nothing is sent to the system.</summary>
+    internal string DevKey(string key)
+    {
+        var code = Enum.Parse<Windows.System.VirtualKey>(key, ignoreCase: true);
+        var now = Microsoft.UI.Xaml.Input.FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
+        var row = now;
+        while (row is not null and not Controls.QuestLineRow)
+            row = Microsoft.UI.Xaml.Media.VisualTreeHelper.GetParent(row);
+        var taken = now is Controls.QuestTabButton tab ? tab.Press(code) : row is Controls.QuestLineRow line && line.Press(code);
+        return $"key {key}: {(taken ? "taken" : "not taken")}, focus on {DevFocused()}";
     }
 
     /// <summary>

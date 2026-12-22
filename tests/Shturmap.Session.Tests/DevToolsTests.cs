@@ -358,6 +358,14 @@ public sealed class DevToolsTests : IDisposable
         Assert.Equal(["HelpButton", "FeedbackButton", "SettingsButton", "Map", "Rail", "MapPicker"], steps.Select(DevScript.FocusOf));
     }
 
+    [Fact]
+    public void A_key_step_names_one_of_the_rows_and_tabs_keys()
+    {
+        var (steps, errors) = DevScript.Parse("key down\nkey Enter\nkey q\nkey");
+        Assert.Equal(["down", "Enter"], steps.Select(s => s.Arg(0)));
+        Assert.Equal(["line 3: 'key' takes one of up, down, left, right, enter or space", "line 4: 'key' takes one of up, down, left, right, enter or space"], errors);
+    }
+
     // The QA pass replays the roll call without a screenshot (owner, 2026-10-15, from a panel of four: A): "exits" names the
     // game's list as a screenshot would show it, "?" at a name's end for "??:??:??", "all" for every extract of the side.
     [Fact]

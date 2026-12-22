@@ -1044,7 +1044,8 @@ public sealed partial class MainWindow : Window
         vm.ScavRaid = vm.InRaid && s.Raid.Side == RaidSide.Scav;
         // A Scav's raid has none: only a PMC's counts for quests. Each list on screen stays while it says the same (RowLists).
         RaidQuest Row(RaidRow r) => new(r.QuestId, r.Kind, r.Name, r.Open, Distance(r.Nearest?.Distance),
-            r.Nearest is { } n ? Direction(n.Direction, n.MapBearing) : "", r.Anywhere ? ViewTexts.RaidDetailsAnywhere : "");
+            r.Nearest is { } n ? Direction(n.Direction, n.MapBearing) : "", r.Anywhere ? ViewTexts.RaidDetailsAnywhere : "")
+            { TraderName = s.Data is { } data && data.Tasks.GetValueOrDefault(r.QuestId) is { Story: null } task ? data.TraderName(task.Trader) : "" };
         var rows = RaidRows.Of(s.Objectives, s.MapPlan, s.Picks, s.AnyMap, StringComparer.Create(UiLanguage.Culture, ignoreCase: false));
         vm.RaidPicks = RowLists.Keep(vm.RaidPicks, rows.Marked.Select(Row).ToList());
         vm.RaidComplete = RowLists.Keep(vm.RaidComplete, rows.Complete.Select(Row).ToList());

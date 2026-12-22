@@ -47,7 +47,7 @@
                        Foreground="{x:Bind StatusBrush(View.State)}" TextWrapping="Wrap" Margin="0,2,0,0" />
           </StackPanel>
           <!-- The pen: picks the quest for the coming raid. -->
-          <controls:KeepToggle Grid.Column="2" QuestId="{x:Bind View.QuestId}" Framed="True" />
+          <controls:KeepToggle Grid.Column="2" QuestId="{x:Bind View.QuestId}" QuestName="{x:Bind View.Name}" Framed="True" />
         </Grid>
 
         <!-- The details' content in their order (docs/QUESTVIEW.md §15, *Its content*): the questions out of a raid, the raid

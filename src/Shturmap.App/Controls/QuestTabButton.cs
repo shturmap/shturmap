@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Shapes;
 using Shturmap.Session;
@@ -13,7 +14,8 @@ namespace Shturmap.App.Controls;
 /// One tab of the quest pane (docs/QUESTVIEW.md §15, *The tabs*): a bar in its mark's colour, hollow amber without a mark,
 /// and the quest's name on up to two lines, under it Not marked or Done. The tab shown stands on <c>Raised</c> with a line
 /// of ink at its foot. In a raid the first tab is <c>Next</c> (§8): its glyph and word, under them the quest it leads to now,
-/// whose mark its bar wears. Pointing at it lights the quest's rows and places; it opens no card.
+/// whose mark its bar wears. Pointing at it lights the quest's rows and places; it opens no card. The tabs are one Tab stop,
+/// the shown one; Left and Right go between them, Enter or Space shows one (§15, *Keyboard and focus*).
 /// </summary>
 internal sealed partial class QuestTabButton : Button
 {
@@ -56,6 +58,9 @@ internal sealed partial class QuestTabButton : Button
         _ground.Children.Add(_foot);
         _shown.Child = _ground;
         Content = _shown;
+        KeyDown += (_, e) => e.Handled = Press(e.Key);
+        // Tab comes back to the shown one.
+        LostFocus += (_, _) => IsTabStop = IsShown;
         PointerEntered += (_, _) => Over(true);
         PointerExited += (_, _) => Over(false);
         PointerCanceled += (_, _) => Over(false);
@@ -71,6 +76,22 @@ internal sealed partial class QuestTabButton : Button
 
     private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 
+    /// <summary>Left or Right: the focus onto the tab beside it; false for any other key.</summary>
+    internal bool Press(Windows.System.VirtualKey key)
+    {
+        if (Parent is not Panel row)
+            return false;
+        var tabs = row.Children.OfType<QuestTabButton>().ToList();
+        if (Rules.RowKeys.Tab((int)key, tabs.IndexOf(this), tabs.Count) is not { } to)
+            return false;
+        if (!ReferenceEquals(tabs[to], this))
+        {
+            tabs[to].IsTabStop = true;
+            tabs[to].Focus(FocusState.Keyboard);
+        }
+        return true;
+    }
+
     private void Over(bool over)
     {
         _over = over;
@@ -80,6 +101,7 @@ internal sealed partial class QuestTabButton : Button
     public void Show(QuestTab tab, string name)
     {
         IsShown = tab.Shown;
+        IsTabStop = tab.Shown || FocusState != FocusState.Unfocused;
         QuestId = tab.QuestId;
         Linked.SetAlso(_ground, tab.QuestId.Length > 0 ? tab.QuestId : null);
         _shown.Background = tab.Shown ? Res("RaisedBrush") : null;
