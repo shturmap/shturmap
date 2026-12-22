@@ -62,7 +62,7 @@ public sealed partial class MainWindow
             };
             pane.BackClicked += () => StepBack("button");
             // Once the details that come with the change stand.
-            pane.FocusLost += () => DispatcherQueue.TryEnqueue(FocusDetails);
+            pane.FocusLost += () => DispatcherQueue.TryEnqueue(() => FocusDetails());
             pane.CrumbClicked += at => StepBack("crumb", at);
         }
         PlanQuestPane.RevealChanged += () =>
@@ -128,7 +128,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>× or the Details hotkey: the pane closed, its quest remembered for Quest details; the focus goes to that
-    /// button (§15). In a raid it stays closed until the player opens it (§8).</summary>
+    /// button (§15), with a ring only where the keyboard had it. In a raid it stays closed until the player opens it (§8).</summary>
     private void ClosePane(string how)
     {
         if (!PaneOpen || _snapshot is not { } s)
@@ -137,6 +137,7 @@ public sealed partial class MainWindow
         Study.Ui("pane.close", ("quest", quest), ("how", how));
         AppLog.Info($"Quest details: closed on {quest} ({how})");
         var focusInside = FocusInPane();
+        var focusAs = FocusKept();
         _cards.CloseAll();
         _paneSteps.Clear();
         if (ViewModel.InRaid)
@@ -155,12 +156,16 @@ public sealed partial class MainWindow
             return;
         // Quests has no such button: the quest's row, else the list.
         if (!_questsChosen)
-            QuestDetailsButton.Focus(FocusState.Keyboard);
+            QuestDetailsButton.Focus(focusAs);
         else if (quest is not null && QuestListRows.RowOf(quest, null) is { } row)
-            row.Focus(FocusState.Keyboard);
+            row.Focus(focusAs);
         else
-            QuestListRows.Scroll.Focus(FocusState.Keyboard);
+            QuestListRows.Scroll.Focus(focusAs);
     }
+
+    // What the focus moves on with: a ring shows only where one stood; after a click none does.
+    private FocusState FocusKept() =>
+        FocusManager.GetFocusedElement(Content.XamlRoot) is Control { FocusState: FocusState.Keyboard } ? FocusState.Keyboard : FocusState.Pointer;
 
     // What Quest details opens: the quest shown last, else the map's first marked one (§15).
     private string? QuestToOpen(SessionSnapshot s) =>
@@ -180,6 +185,7 @@ public sealed partial class MainWindow
         Study.Ui("pane.open", ("quest", quest), ("how", how));
         AppLog.Info($"Quest details: opened on {quest} ({how})");
         var focused = FocusManager.GetFocusedElement(Content.XamlRoot) == QuestDetailsButton;
+        var focusAs = FocusKept();
         _cards.CloseAll();
         if (raid)
         {
@@ -192,18 +198,18 @@ public sealed partial class MainWindow
             ShowPanes(s);
         }
         if (focused)
-            FocusDetails();
+            FocusDetails(focusAs);
     }
 
     // The keyboard's focus onto the details' scroller, once they stand.
-    private void FocusDetails()
+    private void FocusDetails(FocusState focusAs = FocusState.Keyboard)
     {
-        if (_questDetails is not { } details || details.Scroll.Focus(FocusState.Keyboard))
+        if (_questDetails is not { } details || details.Scroll.Focus(focusAs))
             return;
         void Stood(object sender, RoutedEventArgs e)
         {
             details.Scroll.Loaded -= Stood;
-            details.Scroll.Focus(FocusState.Keyboard);
+            details.Scroll.Focus(focusAs);
         }
         details.Scroll.Loaded += Stood;
     }
@@ -320,6 +326,9 @@ public sealed partial class MainWindow
             ShowWaitingPlaces(s, before);
         ShowOnMap();
         var offered = ViewModel.InRaid ? _raidPane.Offered : !up && !_deskChosen && !_questsChosen && QuestToOpen(s) is not null;
+        // A raid takes the button away: its focus goes to the lists without a ring, or Windows puts one on the next control.
+        if (!offered && ViewModel.InRaid && FocusManager.GetFocusedElement(Content.XamlRoot) == QuestDetailsButton)
+            (FocusManager.FindFirstFocusableElement(Rail) as Control)?.Focus(FocusState.Pointer);
         QuestDetailsButton.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
         ShowShortcuts();
     }
