@@ -111,6 +111,7 @@ public static class DeskData
             W = Math.Max(1, item.Width ?? 1),
             H = Math.Max(1, item.Height ?? 1),
             Kind = KindOf(item),
+            PictureId = sources.PictureId(itemId) is var picture && picture != itemId ? picture : null,
             StackMax = item.StackMaxSize > 0 ? item.StackMaxSize : null,
             NoFlea = item.Types?.Contains("noFlea") == true,
             FleaLevel = item.MinLevelForFlea,

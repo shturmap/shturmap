@@ -26,6 +26,10 @@ public sealed record DeskCellSheet(DeskCell Cell, DeskFigure? Figure, DeskKeepLe
     /// module's, later), each with its level, its quest or station, count and found-in-raid flag; of a "?" cell's candidates,
     /// those all of them share are not told apart: empty.</summary>
     public IReadOnlyList<DeskNeed> Needs { get; init; } = [];
+
+    /// <summary>The item whose art the cell shows, where that isn't its item's own (<see cref="DeskItemFacts.PictureId"/>); of
+    /// a "?" cell, its first candidate's.</summary>
+    public string? PictureId { get; init; }
 }
 
 /// <summary>One region in reading order with its cells' figures, the part it counts in and its total.</summary>
@@ -115,7 +119,10 @@ public sealed class DeskSheet
         var figure = DeskValues.Figure(values, cells, unseen);
         var marks = items.Select(f => keep.MarkOf(f.Id, f.Buyable)).ToList();
         var mark = items.Count < ids.Count || marks.Any(m => m == DeskKeepLevel.None) ? DeskKeepLevel.None : marks.Min();
-        return new DeskCellSheet(cell, figure, mark, unseen) { Needs = items.Count == 1 ? keep.NeedsOf(items[0].Id) : [] };
+        return new DeskCellSheet(cell, figure, mark, unseen)
+        {
+            Needs = items.Count == 1 ? keep.NeedsOf(items[0].Id) : [], PictureId = items[0].Id == ids[0] ? items[0].PictureId : null,
+        };
     }
 
     // The part a region counts in: the loadout and the middle column ON YOU, the stash STASH, the LOOT pane LOOT; an attached window its

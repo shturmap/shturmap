@@ -38,6 +38,10 @@ public sealed record DeskItemFacts(string Id)
     public int H { get; init; } = 1;
     public DeskItemKind Kind { get; init; }
 
+    /// <summary>The item whose art pictures it, where that isn't its own: a gun's default preset, the gun assembled
+    /// (docs/DESIGN.md §3, "Trader portraits and item icons").</summary>
+    public string? PictureId { get; init; }
+
     /// <summary>The most of it one cell stacks, or null when the item file doesn't say: a count read past it is a misread
     /// (<see cref="DeskSheet.CellOf"/> takes it as one).</summary>
     public int? StackMax { get; init; }
