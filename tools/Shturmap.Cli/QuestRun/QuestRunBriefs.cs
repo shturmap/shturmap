@@ -7,7 +7,7 @@ namespace Shturmap.Cli.QuestRun;
 /// <summary>
 /// The raid briefs (docs/QUESTVIEW.md §9, DESIGN.md §3): two or three short lines per quest, where exactly, what to
 /// bring and the catch, written by a model from the quest's wiki page through the judgement queue (a brief question),
-/// never by the player app. The question gives the page's Objectives, Guide and Notes sections, each by its heading;
+/// never by the player app. The question gives the page's Requirements, Objectives, Guide and Notes sections, each by its heading;
 /// an answer is the lines, each naming the section it came from, or none. Each line is checked against its section
 /// (<see cref="Problem"/>) at the import and again for the draft: a line whose section is not the question's, or that
 /// names a number or a proper name its section, the quest's name, its objectives and its keys and items do not hold,
@@ -16,12 +16,20 @@ namespace Shturmap.Cli.QuestRun;
 /// </summary>
 internal static partial class QuestRunBriefs
 {
-    private static readonly string[] Read = ["Objectives", "Guide", "Notes"];
+    private static readonly string[] Read = ["Requirements", "Objectives", "Guide", "Notes"];
 
     /// <summary>A section is cut to this many characters for the question.</summary>
     public const int SectionLength = 2500;
 
-    public const int MinLines = 2, MaxLines = 3, MaxLineLength = 160;
+    /// <summary>A page is asked about when a section beside its objectives has this many characters.</summary>
+    public const int MinSection = 40;
+
+    public const int MinLines = 1, MaxLines = 3, MostLines = 14, MaxLineLength = 160;
+
+    /// <summary>The most lines a brief may have: <see cref="MaxLines"/>, and more where the page tells of several places, a
+    /// line for each section, bullet or longer stretch beyond them (one of these locations, a spawn list by map), up to <see cref="MostLines"/>.</summary>
+    internal static int LinesFor(JsonObject input) => Math.Clamp((input["sections"] as JsonArray ?? []).OfType<JsonObject>()
+        .Where(s => !WikiSections.IsObjectives(s["section"]!.GetValue<string>())).Sum(s => 1 + Math.Max(s["text"]!.GetValue<string>().Count(c => c == '•'), s["text"]!.GetValue<string>().Length / MaxLineLength)) + MinLines + 1, MaxLines, MostLines);
 
     // A number whole: a leading point (".338") and thousands separators or decimals ("1,000,000", "2.5") included.
     [GeneratedRegex(@"(?:(?<![\d.,])\.)?\d+(?:[.,]\d+)*")]
@@ -30,7 +38,8 @@ internal static partial class QuestRunBriefs
     [GeneratedRegex(@"\b[A-Z][\p{L}\d'\-]{2,}")]
     private static partial Regex Name();
 
-    /// <summary>The page's Objectives, Guide and Notes sections and their sub-sections, each by its heading (the source
+    /// <summary>The page's Objectives, Guide and Notes sections and their sub-sections, and what its Requirements say is
+    /// done where (no condition of who gets the quest), each by its heading (the source
     /// mark's anchor) with its text, markup, pictures, tables and comments taken out.</summary>
     public static List<(string Section, string Text)> Sections(string content)
     {
@@ -47,7 +56,8 @@ internal static partial class QuestRunBriefs
             if (top is null || !Read.Contains(top, StringComparer.OrdinalIgnoreCase))
                 continue;
             var end = i + 1 < headings.Count ? headings[i + 1].Index : content.Length;
-            var text = SectionText(content[(h.Index + h.Length)..end]);
+            var body = content[(h.Index + h.Length)..end];
+            var text = SectionText(WikiSections.IsRequirements(top) ? WikiSections.WithoutConditions(body) : body);
             if (text.Length >= 20)
                 found.Add((name, text));
         }
@@ -70,7 +80,7 @@ internal static partial class QuestRunBriefs
     public static Judgement? Question(WikiQuest quest)
     {
         var sections = quest.BriefSections ?? Sections(quest.Content);
-        if (!sections.Any(s => !s.Section.Equals("Objectives", StringComparison.OrdinalIgnoreCase) && s.Text.Length >= 80))
+        if (quest.Ours || !sections.Any(s => !s.Section.Equals("Objectives", StringComparison.OrdinalIgnoreCase) && s.Text.Length >= MinSection))
             return null;
         var input = new JsonObject
         {
@@ -117,8 +127,8 @@ internal static partial class QuestRunBriefs
     {
         if (answer is not JsonObject brief || brief["lines"] is not JsonArray lines)
             return "a brief answer is an object with lines, or none or unsure";
-        if (lines.Count is < MinLines or > MaxLines)
-            return $"a brief has {MinLines} or {MaxLines} lines";
+        if (lines.Count < MinLines || lines.Count > LinesFor(input))
+            return $"a brief has {MinLines} to {LinesFor(input)} lines";
         var sections = (input["sections"] as JsonArray ?? []).OfType<JsonObject>()
             .ToDictionary(s => s["section"]!.GetValue<string>(), s => s["text"]!.GetValue<string>(), StringComparer.Ordinal);
         var also = string.Join(" ", (input["objectives"] as JsonArray ?? []).Select(o => o?.GetValue<string>()).Append(input["quest"]?.GetValue<string>())
@@ -153,7 +163,7 @@ internal static partial class QuestRunBriefs
 
     /// <summary>Asks the brief questions; the draft's brief records of the answers that pass <see cref="Problem"/>,
     /// under the site's licence, by quest.</summary>
-    public static List<JsonObject> Records(IEnumerable<WikiQuest> quests, JudgementBook book, string? site)
+    public static List<JsonObject> Records(IEnumerable<WikiQuest> quests, JudgementBook book, string? site, WikiMapNames? maps = null)
     {
         var records = new List<JsonObject>();
         foreach (var quest in quests)
@@ -161,15 +171,30 @@ internal static partial class QuestRunBriefs
             if (Question(quest) is not { } question || book.Ask(question)?.Answer is not JsonObject answer || site is null
                 || Problem(question.Input, answer) is not null)
                 continue;
+            var sections = quest.Scope ?? (maps is null ? [] : WikiSections.Parse(quest.Content));
             records.Add(new JsonObject
             {
                 ["quest"] = quest.Id, ["lang"] = "en", ["page"] = quest.Page, ["rev"] = quest.Rev, ["title"] = quest.Title, ["licence"] = site,
                 ["lines"] = new JsonArray([.. answer["lines"]!.AsArray().OfType<JsonObject>().Select(l => (JsonNode)new JsonObject
                 {
                     ["text"] = l["text"]!.GetValue<string>().Trim(), ["section"] = l["section"]!.GetValue<string>(), ["anchor"] = l["section"]!.GetValue<string>(),
-                })]),
+                }).Select(l => WithMaps((JsonObject)l!, sections, maps))]),
             });
         }
         return records;
+    }
+
+    /// <summary>A line with the maps it tells of, by id: those its words name, else those of the headings over it. A line
+    /// with none is told on every map.</summary>
+    private static JsonNode WithMaps(JsonObject line, IReadOnlyList<WikiSection> sections, WikiMapNames? maps)
+    {
+        if (maps is null)
+            return line;
+        var named = maps.In(line["text"]!.GetValue<string>());
+        if (named.Count == 0 && sections.FirstOrDefault(s => s.Anchor == line["anchor"]!.GetValue<string>()) is { } section)
+            named = section.Above.Append(section.Heading).Reverse().Select(maps.In).FirstOrDefault(m => m.Count > 0) ?? [];
+        if (named.Count > 0)
+            line["maps"] = new JsonArray([.. named.Select(m => (JsonNode)maps.IdOf(m))]);
+        return line;
     }
 }

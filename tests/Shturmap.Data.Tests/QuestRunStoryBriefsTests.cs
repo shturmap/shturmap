@@ -121,6 +121,48 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
         Assert.All(parts, part => Assert.Empty(QuestRunPictures.Questions(part)));
     }
 
+    private const string Requirements = "== Requirements ==\nRead the made-up letter from one of the following locations:\n* In the red hut on [[Test Harbour]]\n"
+        + "<gallery>\nFile:Letter hut.png|The letter\n</gallery>\n";
+
+    private static List<WikiQuest> PartsWith(string page, IReadOnlyDictionary<string, string>? items = null, SptStory? story = null, QuestRunWikiRead? read = null)
+    {
+        story ??= Story();
+        var facts = QuestRunStory.Facts(story, Source, [Wiki(page)], Cat(), new Dictionary<string, List<GameZone>>(), new QuestRunManifest());
+        return QuestRunStoryBriefs.Parts(story, [Wiki(page)], facts, Cat().MapTitles, Cat().TraderNames, new Dictionary<string, List<GameZone>>(), items, read);
+    }
+
+    [Fact]
+    public void A_chapters_requirements_belong_to_the_part_that_sends_there_or_wants_their_item()
+    {
+        // Nothing says whose they are.
+        Assert.All(PartsWith(Requirements + Page), p => Assert.DoesNotContain(p.Pictures!, g => g.Picture.File == "Letter hut.png"));
+        var sent = PartsWith(Requirements + Page.Replace("The crate is behind", "See [[#Requirements|requirements]]. The crate is behind"));
+        var first = Assert.Single(sent, p => p.Id == First);
+        Assert.Contains(first.Pictures!, g => g.Picture.File == "Letter hut.png" && g.Section == "Requirements");
+        Assert.Contains(first.BriefSections!, s => s.Section == "Requirements" && s.Text.Contains("red hut", StringComparison.Ordinal));
+        Assert.DoesNotContain(Assert.Single(sent, p => p.Id == Second).Pictures!, g => g.Picture.File == "Letter hut.png");
+
+        const string letter = "aaaaaaaaaaaaaaaaaaaa0130";
+        var story = Story();
+        story = story with { Steps = new Dictionary<string, SptQuest>(story.Steps)
+        {
+            [Second] = story.Steps[Second] with { Objectives = [story.Steps[Second].Objectives[0] with { Items = [letter] }] },
+        } };
+        var wanted = PartsWith(Requirements.Replace("made-up letter", "[[Made-up letter]]") + Page, new Dictionary<string, string> { [letter] = "Made-up letter" }, story);
+        Assert.Contains(Assert.Single(wanted, p => p.Id == Second).Pictures!, g => g.Picture.File == "Letter hut.png");
+        Assert.DoesNotContain(Assert.Single(wanted, p => p.Id == First).Pictures!, g => g.Picture.File == "Letter hut.png");
+    }
+
+    [Fact]
+    public void A_review_gives_a_section_to_the_parts_it_names_until_the_section_changes()
+    {
+        var section = Shturmap.Cli.Wiki.WikiSections.Parse(Page).Single(s => s.Heading == "Unmatched errand");
+        QuestRunWikiRead Read(string hash) => new([new JsonObject { ["page"] = 501L, ["rev"] = 601L, ["section"] = section.Anchor, ["hash"] = hash, ["quests"] = new JsonArray(Second) }]);
+        var given = Assert.Single(PartsWith(Page, read: Read(section.Hash)), p => p.Id == Second);
+        Assert.Contains(given.BriefSections!, s => s.Section == "Unmatched errand");
+        Assert.DoesNotContain(Assert.Single(PartsWith(Page, read: Read("000000000000")), p => p.Id == Second).BriefSections!, s => s.Section == "Unmatched errand");
+    }
+
     private static JsonObject Brief(string section, string first = "Bring 2 grenades for the locked door.") => new()
     {
         ["lines"] = new JsonArray(new JsonObject { ["text"] = first, ["section"] = section },

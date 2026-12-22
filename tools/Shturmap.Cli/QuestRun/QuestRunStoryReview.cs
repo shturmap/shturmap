@@ -259,11 +259,12 @@ internal static class QuestRunStoryReview
         if (names.Count + parts.Count + endings.Count == 0)
             return corrections;
         var line = corrections.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-        var end = new[] { "],\"itemNames\":[", "],\"wikiParts\":[", "],\"storyEndings\":[" }.Select(s => corrections.IndexOf(s, StringComparison.Ordinal)).Where(i => i >= 0)
+        var end = new[] { "],\"itemNames\":[", "],\"wikiParts\":[", "],\"storyEndings\":[", $"],\"{QuestRunWikiRead.Section}\":[" }.Select(s => corrections.IndexOf(s, StringComparison.Ordinal)).Where(i => i >= 0)
             .DefaultIfEmpty(corrections.LastIndexOf("]}", StringComparison.Ordinal)).Min();
         string Section(string name, IEnumerable<JsonObject> records) => string.Join("," + line, records.Select(n => "  " + n.ToJsonString())) is { Length: > 0 } text
             ? $"],\"{name}\":[" + line + text + line : "";
-        return corrections[..end] + Section("itemNames", names.OrderBy(n => Text(n, "item"), StringComparer.Ordinal)) + Section("wikiParts", parts) + Section("storyEndings", endings) + "]}" + line;
+        return corrections[..end] + Section("itemNames", names.OrderBy(n => Text(n, "item"), StringComparer.Ordinal)) + Section("wikiParts", parts) + Section("storyEndings", endings)
+            + Section(QuestRunWikiRead.Section, QuestRunWikiRead.Of(corrections).Records) + "]}" + line;
     }
 
     /// <summary>The file with another run number in its first line.</summary>

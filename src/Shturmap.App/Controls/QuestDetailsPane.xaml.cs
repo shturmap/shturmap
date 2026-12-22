@@ -268,11 +268,21 @@ public sealed partial class QuestDetailsPane : UserControl
                 view.Opened += v => PicturesAsked?.Invoke(Details.Card.QuestId, v.Frame.Picture, v.Thumb!);
                 return view;
             });
+            // Of several places each stands under its name (§20).
+            if (set.Set.Head is { } head)
+                slot.Children.Add(PlaceHead(head, first: slot.Children.Count == 0));
             slot.Children.Add(new PictureRows(frames, _widened ? 3 : int.MaxValue));
         }
         if (objective == _creditUnder)
             PlaceCredits(slot);
         slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
+    }
+
+    private static TextBlock PlaceHead(string words, bool first)
+    {
+        var head = Wiki.Text(words, 12.5, style: "NoteText");
+        head.Margin = new Thickness(0, first ? 0 : 8, 0, 4);
+        return head;
     }
 
     /// <summary>The thumbnail of a picture where it still stands, for the focus to come back to as the pictures close.</summary>

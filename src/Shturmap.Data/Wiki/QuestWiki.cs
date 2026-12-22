@@ -5,10 +5,14 @@ namespace Shturmap.Data.Wiki;
 
 /// <summary>A line of a raid brief and the wiki section it came from: its heading as the page shows it, and the anchor
 /// the source mark opens the page at (docs/QUESTVIEW.md §9).</summary>
-public sealed record RaidBriefLine(string Text, string Section, string Anchor);
+public sealed record RaidBriefLine(string Text, string Section, string Anchor)
+{
+    /// <summary>The maps the line tells of, by id; empty where it holds anywhere (§20).</summary>
+    public IReadOnlyList<string> Maps { get; init; } = [];
+}
 
 /// <summary>
-/// A quest's raid brief, two or three lines written in the developer check from the quest's wiki page and shipped in
+/// A quest's raid brief, one to fourteen lines written in the developer check from the quest's wiki page and shipped in
 /// the corrections file under its licence (docs/QUESTVIEW.md §9, §11): the page and revision the lines were checked
 /// against, its language and the licence its credit names.
 /// </summary>
@@ -31,6 +35,9 @@ public sealed record RaidBrief(string Quest, string Language, long Page, long Re
 public sealed partial record QuestPicture(string Quest, string Objective, string? Place, string Page, string File, Uri FilePage,
     string Uploader, string Licence, string? Caption)
 {
+    /// <summary>The map it was taken on, by id, where its page says so (§20).</summary>
+    public string? Map { get; init; }
+
     /// <summary>The caption, or where it has none the file's name in words.</summary>
     public string Shown => Caption ?? Words(File["File:".Length..]);
 
@@ -58,7 +65,14 @@ public sealed partial record QuestPicture(string Quest, string Objective, string
 }
 
 /// <summary>The pictures of one objective's place, in the order the corrections file gives them.</summary>
-public sealed record QuestPictureSet(string Quest, string Objective, string? Place, IReadOnlyList<QuestPicture> Pictures);
+public sealed record QuestPictureSet(string Quest, string Objective, string? Place, IReadOnlyList<QuestPicture> Pictures)
+{
+    /// <summary>The map the place is on, by id; null where neither its page nor the objective says one.</summary>
+    public string? Map { get; init; }
+
+    /// <summary>The words over the pictures where the objective's are of several places: the map, the place or both.</summary>
+    public string? Head { get; init; }
+}
 
 /// <summary>
 /// Reads the raid briefs and picture associations of the corrections file. A record without what its display needs
@@ -93,7 +107,7 @@ public static class QuestWiki
                 continue;
             var lines = (entry["lines"] as JsonArray ?? []).OfType<JsonObject>()
                 .Select(l => Text(l["text"]) is { } text && Text(l["section"]) is { } section && Text(l["anchor"]) is { } anchor
-                    && !anchor.Contains('#') ? new RaidBriefLine(text, section, anchor) : null)
+                    && !anchor.Contains('#') ? new RaidBriefLine(text, section, anchor) { Maps = (l["maps"] as JsonArray ?? []).Select(Text).OfType<string>().ToList() } : null)
                 .OfType<RaidBriefLine>().ToList();
             if (lines.Count > 0 && !briefs.Any(b => b.Quest == quest && b.Language == language))
                 briefs.Add(new RaidBrief(quest, language, page, rev, title, licence, lines));
@@ -114,15 +128,15 @@ public static class QuestWiki
             var place = entry["place"] is null ? null : Text(entry["place"]);
             if (entry["place"] is not null && place is null)
                 continue;
-            pictures.Add(new QuestPicture(quest, objective, place, page, file, filePage, uploader, licence, Text(entry["caption"])));
+            pictures.Add(new QuestPicture(quest, objective, place, page, file, filePage, uploader, licence, Text(entry["caption"])) { Map = Text(entry["map"]) });
         }
         return pictures;
     }
 
-    /// <summary>A quest's picture sets, by objective and place in the order their first picture comes.</summary>
+    /// <summary>A quest's picture sets, by objective, map and place in the order their first picture comes.</summary>
     public static IReadOnlyList<QuestPictureSet> SetsOf(IEnumerable<QuestPicture> pictures, string quest) =>
-        pictures.Where(p => p.Quest == quest).GroupBy(p => (p.Objective, p.Place))
-            .Select(g => new QuestPictureSet(quest, g.Key.Objective, g.Key.Place, g.ToList())).ToList();
+        pictures.Where(p => p.Quest == quest).GroupBy(p => (p.Objective, p.Map, p.Place))
+            .Select(g => new QuestPictureSet(quest, g.Key.Objective, g.Key.Place, g.ToList()) { Map = g.Key.Map }).ToList();
 
     /// <summary>The quest's brief in the language, else its English one (owner, 2026-12-13; docs/QUESTVIEW.md §11).</summary>
     public static RaidBrief? BriefOf(IEnumerable<RaidBrief> briefs, string quest, string language)

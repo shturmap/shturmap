@@ -423,11 +423,12 @@ internal static class QuestRunJudge
             + "game's files on the objective's map, each with its family (visit, place, flare, kill) and size in metres. Answer one "
             + "candidate's id, none if no candidate fits, or unsure if you cannot tell.",
         NameJudgement => "Which quest, item or map does the wiki link mean? Answer one candidate's id, none, or unsure.",
-        BriefJudgement => "Write the quest's raid brief for a player about to go into the raid: two or three short lines, at most 160 characters "
+        BriefJudgement => "Write the quest's raid brief for a player about to go into the raid: one to three short lines, at most 160 characters "
             + "each, on where exactly to go, what to bring and the catch, taken only from the wiki page's sections in the input. Write each line "
             + "in your own words, give the heading of the section it came from, and use only numbers and names that section, the quest's name, "
             + "its objectives or its keys and items hold. The input's keys and items, where it has them, are what the quest requires "
-            + "(tarkov.dev's keys, the page's item table): a line on what to bring names them. Answer a JSON object "
+            + "(tarkov.dev's keys, the page's item table): a line on what to bring names them. Where the page tells of several places (one of these locations, a list of spawns), "
+            + "write a line for each, or for the places of one map, beginning with the map's name (\"Reserve: …\"), up to fourteen. Answer a JSON object "
             + "{\"lines\":[{\"text\":\"…\",\"section\":\"<a section's heading>\"}]}, none if the page gives nothing a player needs beyond "
             + "the objectives, or unsure if you cannot tell.",
         PictureJudgement => "Which objectives does the wiki picture belong to? The input gives the quest, the page's heading above the "
