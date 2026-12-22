@@ -17,7 +17,7 @@ quest start 5936da9e86f7742d65037edf
 quest start 59674cd986f7744ab26e32f2
 wait 7
 
-# Plan at rest, nothing shown (plan-rest); the pointer resting on Background Check's row: its preview card (plan-hover).
+# Plan as it starts, the pane open with nothing to show (plan-rest); the pointer resting on Background Check's row: its preview card (plan-hover).
 snapshot %TEMP%\shturmap-qa\quest-details\plan-rest
 hover 5936da9e86f7742d65037edf
 wait 2
@@ -25,7 +25,7 @@ snapshot %TEMP%\shturmap-qa\quest-details\plan-hover
 hover
 
 # A click shows it in the pane, the map narrowing (plan-shown); the same click again changes nothing (plan-shown-again);
-# × closes it, Quest details at the map's top right (plan-closed), which opens it again; Shootout Picnic clicked: it is
+# × closes it to its strip at the right (plan-closed), which opens it again; Shootout Picnic clicked: it is
 # shown instead (plan-replaced).
 pane show 5936da9e86f7742d65037edf
 wait 1

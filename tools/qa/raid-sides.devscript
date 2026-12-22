@@ -29,8 +29,8 @@ snapshot %TEMP%\shturmap-qa\raid-sides\plan-foot
 pane show The Extortionist
 wait 2
 snapshot %TEMP%\shturmap-qa\raid-sides\plan-unmarked
-# A raid starts while the pane is open: the raid loads without one (raid-loading), then it waits for the first position on
-# the first marked quest with work here (raid-waiting).
+# A raid starts while the pane is open: it stands through the loading (raid-loading) and waits for the first position
+# on the first marked quest with work here (raid-waiting).
 load
 wait 1
 snapshot %TEMP%\shturmap-qa\raid-sides\raid-loading

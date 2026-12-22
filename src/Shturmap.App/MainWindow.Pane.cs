@@ -13,7 +13,8 @@ namespace Shturmap.App;
 // The quest at the right (docs/QUESTVIEW.md §15; owner, 2026-12-22): out of a raid a click on a quest (a row in Plan's
 // rail, its marker on the map, a tab, a row in Quests' list, a tile) shows it in the pane at the right of Plan and of
 // Quests and does nothing else; on the quest shown it does nothing. One quest for both, which is Quests' chosen quest
-// (_questChosen). × closes the pane, ‹ Quest details at the map's top right opens it again. The pane's tabs, the steps
+// (_questChosen). Open or closed as the player has it, over a restart and in a raid too (Session.QuestPaneState); × closes it
+// to a strip at the right edge, which opens it again. The pane's tabs, the steps
 // opened inside it with their breadcrumb, the splitter and the width kept in details.width (Rules.PaneWidth); below
 // 1100 DIP the pane stands under the middle. In a raid Plan's pane is the raid's (§8, MainWindow.RaidDetails).
 public sealed partial class MainWindow
@@ -37,6 +38,9 @@ public sealed partial class MainWindow
     // The width the player chose, as kept; shown clamped to the room (PaneWidth.In).
     private double _paneWidth = PaneWidth.First;
 
+    // Whether the pane is open, in a raid too, and the chosen quest, for Plan and Quests both.
+    private QuestPaneState _paneState = new();
+
     // Quests' middle as last arranged (§15, *The middle in Quests*).
     private Session.QuestMiddle _questMiddle = Session.QuestMiddle.Empty;
 
@@ -47,6 +51,7 @@ public sealed partial class MainWindow
     {
         _questSlot = new PaneSlot(QuestsQuestPane);
         _planSlot = new PaneSlot(PlanQuestPane);
+        _paneState = new QuestPaneState(_session.GetSetting, _session.SetSetting);
         _paneWidth = PaneWidth.Parse(_session.GetSetting(PaneWidth.Setting));
         foreach (var (splitter, pane) in new[] { (QuestSplitter, QuestsQuestPane), (PlanSplitter, PlanQuestPane) })
         {
@@ -70,9 +75,8 @@ public sealed partial class MainWindow
             var visible = PlanQuestPane.IsOpen || PlanQuestPane.Reveal > 0;
             PlanPaneFrame.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
             PlanPaneFrame.IsHitTestVisible = PlanQuestPane.IsOpen;
-            if (visible)
-                ArrangePlanPane();
-            else
+            ArrangePlanPane();
+            if (!visible)
                 ClearSlot(_planSlot);
         };
         QuestsQuestPane.RevealChanged += () =>
@@ -95,14 +99,11 @@ public sealed partial class MainWindow
     /// <summary>The quest in the pane; in a raid the one followed or held (§8), which leaves Plan's as it was.</summary>
     private string? PaneQuest => !ViewModel.InRaid ? _questChosen : _raidPane.Up ? _raidPane.Quest : null;
 
-    private bool PaneOpen => ViewModel.InRaid ? _raidPane.Up : _questChosen is not null;
+    private bool PaneOpen => ViewModel.InRaid ? _raidPane.Up : _paneState.Open;
 
     private bool PlanPaneShown => PlanPaneFrame.Visibility == Visibility.Visible;
 
     // ---- showing a quest, closing and opening the pane ----
-
-    // The quest the pane showed when it was closed, for Quest details to open again (§15).
-    private string? _questLast;
 
     /// <summary>
     /// A quest shown in the pane (§15, *A click shows*): a click on it, Enter or Space; in a raid it is held too. The steps go, an
@@ -127,84 +128,68 @@ public sealed partial class MainWindow
         CheckPictures("show");
     }
 
-    /// <summary>× or the Details hotkey: the pane closed, its quest remembered for Quest details; the focus goes to that
-    /// button (§15), with a ring only where the keyboard had it. In a raid it stays closed until the player opens it (§8).</summary>
+    /// <summary>× or the Details hotkey: the pane closed, its quest remembered for the strip; the focus goes to that (§15),
+    /// with a ring only where the keyboard had it. It stays closed until the player opens it, in a raid and over a restart too.</summary>
     private void ClosePane(string how)
     {
         if (!PaneOpen || _snapshot is not { } s)
             return;
         var quest = PaneQuest;
         Study.Ui("pane.close", ("quest", quest), ("how", how));
-        AppLog.Info($"Quest details: closed on {quest} ({how})");
+        AppLog.Info($"Quest details: closed on {quest ?? "no quest"} ({how})");
         var focusInside = FocusInPane();
         var focusAs = FocusKept();
         _cards.CloseAll();
         _paneSteps.Clear();
+        _paneState.Close();
         if (ViewModel.InRaid)
-        {
-            _raidDetails.Close();
             UpdateRaidDetails(s);
-        }
         else
-        {
-            _questLast = quest;
-            _questChosen = null;
             ShowPanes(s);
-        }
         CheckPictures("close");
-        if (!focusInside)
-            return;
-        // Quests has no such button: the quest's row, else the list.
-        if (!_questsChosen)
-            QuestDetailsButton.Focus(focusAs);
-        else if (quest is not null && QuestListRows.RowOf(quest, null) is { } row)
-            row.Focus(focusAs);
-        else
-            QuestListRows.Scroll.Focus(focusAs);
+        if (focusInside)
+            (_questsChosen ? QuestStrip : PlanStrip).Focus(focusAs);
     }
 
     // What the focus moves on with: a ring shows only where one stood; after a click none does.
     private FocusState FocusKept() =>
         FocusManager.GetFocusedElement(Content.XamlRoot) is Control { FocusState: FocusState.Keyboard } ? FocusState.Keyboard : FocusState.Pointer;
 
-    // What Quest details opens: the quest shown last, else the map's first marked one (§15).
-    private string? QuestToOpen(SessionSnapshot s) =>
-        s.Data is { } data ? QuestTabs.ToOpen(_questLast is { } last && data.Tasks.ContainsKey(last) ? last : null, s.PickSlots.Where(p => data.Tasks.ContainsKey(p.Key))) : null;
-
-    /// <summary>Quest details clicked, or the Details hotkey with the pane closed (§15).</summary>
+    /// <summary>The strip clicked, or the Details hotkey with the pane closed (§15): with the quest shown last, else Plan's
+    /// first marked one (<see cref="ShowPlanPane"/>), else empty.</summary>
     private void OpenPane(string how)
     {
-        if (PaneOpen || _snapshot is not { } s)
+        if (PaneOpen || _snapshot is not { Data: { } data } s)
             return;
         var raid = ViewModel.InRaid;
         if (raid ? !_raidPane.Offered : _deskChosen)
             return;
-        var quest = raid ? _raidPane.Quest : QuestToOpen(s);
-        if (quest is null && !raid)
-            return;
-        Study.Ui("pane.open", ("quest", quest), ("how", how));
-        AppLog.Info($"Quest details: opened on {quest} ({how})");
-        var focused = FocusManager.GetFocusedElement(Content.XamlRoot) == QuestDetailsButton;
+        var focused = FocusManager.GetFocusedElement(Content.XamlRoot) is PaneStrip;
         var focusAs = FocusKept();
         _cards.CloseAll();
+        _paneState.Reopen(data.Tasks.ContainsKey);
         if (raid)
-        {
-            _raidDetails.Open(RaidFacts(s));
             UpdateRaidDetails(s);
-        }
         else
-        {
-            _questChosen = quest;
             ShowPanes(s);
-        }
+        Study.Ui("pane.open", ("quest", PaneQuest), ("how", how));
+        AppLog.Info($"Quest details: opened on {PaneQuest ?? "no quest"} ({how})");
+        CheckPictures("open");
         if (focused)
             FocusDetails(focusAs);
     }
 
-    // The keyboard's focus onto the details' scroller, once they stand.
+    // The keyboard's focus onto the details' scroller, once they stand; onto × where the pane has nothing to show.
     private void FocusDetails(FocusState focusAs = FocusState.Keyboard)
     {
-        if (ScrollOf((_questsChosen ? _questSlot : _planSlot)?.Shown) is not { } scroll || scroll.Focus(focusAs))
+        var slot = _questsChosen ? _questSlot : _planSlot;
+        if (ScrollOf(slot?.Shown) is not { } scroll)
+        {
+            if (PaneOpen)
+                slot?.Frame.CloseButton.Focus(focusAs);
+            return;
+        }
+        if (scroll.Focus(focusAs))
             return;
         void Stood(object sender, RoutedEventArgs e)
         {
@@ -217,7 +202,30 @@ public sealed partial class MainWindow
     // The scroller of a quest's details, or of an ending's or a decision's.
     private static ScrollViewer? ScrollOf(FrameworkElement? shown) => shown switch { QuestDetailsPane quest => quest.Scroll, EndingsDetailsView ending => ending.Scroll, _ => null };
 
-    private void OnQuestDetailsButtonClick(object sender, RoutedEventArgs e) => OpenPane("button");
+    private void OnStripClick(object sender, RoutedEventArgs e) => OpenPane("strip");
+
+    /// <summary>The strip of a closed pane (§15, *The strip*): from the closing's start, which reveals it, to the opening's
+    /// end, which covers it.</summary>
+    /// <param name="here">Whether a pane can stand here now.</param>
+    private void ShowStrip(PaneStrip strip, bool here, QuestPane pane, bool stacked)
+    {
+        strip.Lying = stacked;
+        Grid.SetColumn(strip, stacked ? 0 : 1);
+        Grid.SetRow(strip, stacked ? 1 : 0);
+        var visible = here && !(pane.IsOpen && pane.Reveal == 1);
+        if (visible == (strip.Visibility == Visibility.Visible))
+            return;
+        // Taken away with the focus on it, by a raid or its end: that goes on without a ring, or Windows puts one on the
+        // next control.
+        var focused = !visible && FocusManager.GetFocusedElement(Content.XamlRoot) == strip;
+        strip.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+        if (!focused)
+            return;
+        if (here)
+            FocusDetails(FocusState.Pointer);
+        else
+            (FocusManager.FindFirstFocusableElement(Rail) as Control)?.Focus(FocusState.Pointer);
+    }
 
     private bool FocusInPane() =>
         FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && (IsInside(focused, QuestsQuestPane) || IsInside(focused, PlanQuestPane));
@@ -312,11 +320,18 @@ public sealed partial class MainWindow
     private string PaneName(Shturmap.Data.TarkovDev.GameData data, string quest) =>
         data.Tasks.ContainsKey(quest) ? Session.QuestList.NameOf(data, quest, _snapshot?.Story) : _raidDetails.DetailsOf<QuestDetails>(quest, null)?.Name ?? quest;
 
-    /// <summary>Plan's pane: up out of a raid with Plan up and a quest shown, or in a raid as it says (§8), the map narrowing
-    /// beside it.</summary>
+    /// <summary>Plan's pane: up out of a raid with Plan up and the pane open, or in a raid as it says (§8), the map narrowing
+    /// beside it; closed, its strip. Before the game data stands there is neither.</summary>
     private void ShowPlanPane(SessionSnapshot s, bool motion = false)
     {
-        var up = (ViewModel.InRaid || !_deskChosen && !_questsChosen) && PaneOpen && s.Data is not null;
+        var plan = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
+        // Nothing chosen yet: the map's first marked quest, where there is one (§15).
+        if (plan && s.Data is { } known && _paneState.Offer(s.PickSlots.Keys.Where(known.Tasks.ContainsKey)))
+            AppLog.Info($"Quest details: {_questChosen} shown (first marked)");
+        // Where there was no pane a moment ago, at the start, from the desk or after a Scav's raid, it stands there at once.
+        motion &= _planStripHere;
+        _planStripHere = s.Data is not null && (ViewModel.InRaid ? RaidShowsQuests : plan);
+        var up = (ViewModel.InRaid || plan) && PaneOpen && s.Data is not null;
         var was = PlanQuestPane.IsOpen;
         PlanQuestPane.SetOpen(up, motion);
         // View changes and a raid finish any running slide at once.
@@ -329,13 +344,13 @@ public sealed partial class MainWindow
         if (before != Linked.ShownQuest)
             ShowWaitingPlaces(s, before);
         ShowOnMap();
-        var offered = ViewModel.InRaid ? _raidPane.Offered : !up && !_deskChosen && !_questsChosen && QuestToOpen(s) is not null;
-        // A raid takes the button away: its focus goes to the lists without a ring, or Windows puts one on the next control.
-        if (!offered && ViewModel.InRaid && FocusManager.GetFocusedElement(Content.XamlRoot) == QuestDetailsButton)
-            (FocusManager.FindFirstFocusableElement(Rail) as Control)?.Focus(FocusState.Pointer);
-        QuestDetailsButton.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
+        ArrangePlanPane();
         ShowShortcuts();
     }
+
+    // Whether Plan's place has a pane now, open or closed: in Plan and in a PMC's raid from its loading on, once
+    // the data stands.
+    private bool _planStripHere;
 
     // The quest shown, on the map drawn: Plan's or the raid's, or the one Quests' middle shows (§15, *On the map*); a
     // preview of another map has none, as it has no marks.
@@ -396,6 +411,7 @@ public sealed partial class MainWindow
             FloorList.Margin = lie == Orientation.Horizontal ? new Thickness(0, 0, 4, 0) : new Thickness(0, 0, 0, 12);
             PlaceInsideGrid();
         }
+        ShowStrip(PlanStrip, _planStripHere, PlanQuestPane, stacked);
         if (!PlanPaneShown)
             return;
         var reveal = PlanQuestPane.Reveal;
@@ -410,6 +426,7 @@ public sealed partial class MainWindow
             PlanSplitter.Visibility = Visibility.Collapsed;
             PlanPaneFrame.BorderBrush = Resource("LineBrush");
             PlanPaneFrame.BorderThickness = new Thickness(0, 1, 0, 0);
+            PlanPaneFrame.VerticalAlignment = VerticalAlignment.Bottom;
         }
         else
         {
@@ -419,13 +436,13 @@ public sealed partial class MainWindow
             PlanPaneColumn.Width = new GridLength(width);
             PlanSplitter.Visibility = Visibility.Visible;
             PlanPaneFrame.BorderThickness = new Thickness(0);
+            PlanPaneFrame.VerticalAlignment = VerticalAlignment.Stretch;
         }
         var room = width + (stacked ? 0 : PlanSplitter.Width);
         PlanPaneFrame.Width = stacked || reveal == 1 ? double.NaN : room * reveal;
         PlanPaneFrame.HorizontalAlignment = reveal == 1 || stacked ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
         PlanQuestPane.Width = reveal == 1 ? double.NaN : width;
         PlanQuestPane.HorizontalAlignment = reveal == 1 ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
-        QuestMotion.Shift(PlanPaneFrame).X = stacked ? room * (1 - reveal) : 0;
         PlanPaneFrame.Clip = reveal == 1 ? null : new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, stacked ? room : room * reveal, MapPanel.ActualHeight) };
     }
 
@@ -449,6 +466,7 @@ public sealed partial class MainWindow
 
     private static void ClearSlot(PaneSlot slot)
     {
+        slot.Frame.ShowEmpty(false);
         slot.Frame.Host.Children.Clear();
         slot.Frame.ShowCrumbs([]);
         slot.Shown = null;
@@ -464,16 +482,22 @@ public sealed partial class MainWindow
     private void ShowDetails(PaneSlot slot, SessionSnapshot s, bool motion, bool quests)
     {
         var inRaid = ViewModel.InRaid;
-        if (PaneQuest is null && slot.Frame.Reveal > 0 && !(inRaid && _raidPane.Up))
+        if (!PaneOpen && slot.Frame.Reveal > 0)
             return;
-        // A raid that waits for its first position with nothing marked: the tabs and that line alone (§8).
-        if (inRaid && PaneQuest is null && s.Data is { } known)
+        // Open with nothing to show: what the pane is for (§15), in a raid under the tabs and, before the first position, the
+        // line that waits for it (§8).
+        if (PaneOpen && PaneQuest is null && s.Data is { } known)
         {
+            var focusLost = FocusInPane() && slot.Shown is not null;
             ClearSlot(slot);
             ShowTabs(slot, s, known, quests);
             slot.Frame.ShowLine(RaidLine());
+            slot.Frame.ShowEmpty(true);
+            if (focusLost)
+                FocusDetails(FocusState.Programmatic);
             return;
         }
+        slot.Frame.ShowEmpty(false);
         if (s.Data is not { } data || PaneQuest is not { } shownQuest)
         {
             ClearSlot(slot);

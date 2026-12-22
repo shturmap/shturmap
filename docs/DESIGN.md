@@ -3141,8 +3141,9 @@ through the same timer and player, at its real volume.
 - **Map** (rest): artwork, quest markers with type glyphs, extracts, transits, spawn zones (see "Map drawing"),
   player, trail, guide line to the place NEXT names among the picks, square brackets around every open place of the
   quest in the pane. **A map shown whole stays whole** as the pane opens, closes or changes its width (owner,
-  2026-12-22); one the player zoomed or moved keeps its zoom and middle (docs/QUESTVIEW.md §15). `‹ Quest details`
-  stands at the top right while the pane is closed. Map controls bottom-right (follow my position, show my
+  2026-12-22); one the player zoomed or moved keeps its zoom and middle (docs/QUESTVIEW.md §15). The pane
+  is open until the player closes it, one choice for Plan, Quests and raids from their loading on, kept over a restart;
+  closed, a narrow strip at the right edge, in its own column, opens it (owner, 2026-12-22). Map controls bottom-right (follow my position, show my
   position, show the whole map, zoom in, zoom out), with the floor picker above them on maps with floors;
   one-line notices top-centre; bottom-left a WIKI MAP link (the map's interactive map on the EFT wiki, for loot,
   containers and the rest Shturmap doesn't draw) above the attribution. A map's scene goes into the view once its

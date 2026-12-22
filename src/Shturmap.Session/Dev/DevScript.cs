@@ -114,7 +114,7 @@ public static class DevScript
             + "(§18); token clear, the item token's × clicked",
         ["pane"] = "show <quest id or name> | close | open | done | width <dip> | step <quest or item, id or name> | back | crumb <n> | items [<n>]: the quest pane "
             + "(docs/QUESTVIEW.md §15) in Plan or Quests: show, a click on the quest as its row, its marker, its tab or a tile takes it (on the shown one, nothing); "
-            + "close, ×; open, ‹ Quest details; done, the done objectives unfolded or folded; width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
+            + "close, ×; open, the strip; done, the done objectives unfolded or folded; width, the splitter dragged to that width and let go (clamped to the room, kept in details.width); step, a quest chip "
             + "or an item in the pane clicked, its element opened as a step; back, ← Back; crumb, the breadcrumb's n-th part clicked (0, the shown "
             + "quest); items, the n-th Show the items link in the shown details clicked (from 1, 1 without one)",
         ["hotkey"] = "on | off | <action> | refuse <action> | start | record <action> [<combination>] | reset <action> | game [<key> ...] "
@@ -127,7 +127,7 @@ public static class DevScript
             + "Control.ini's; settings, settings opened for the next snapshot's settings.png, or closed",
         ["raid"] = "show <quest id or name> | next | close | open | done | more | picture <n>|close | rail top|end | left <minutes>: the raid's "
             + "pane (docs/QUESTVIEW.md §8) as the player drives it: show, a quest clicked, which holds it; next, the Next tab; close, its ×; open, "
-            + "Quest details on the map; done, the done objectives' row clicked; more, the fold's; picture, the quest's n-th picture clicked (all of "
+            + "the strip at the right edge; done, the done objectives' row clicked; more, the fold's; picture, the quest's n-th picture clicked (all of "
             + "them over the map's room, §16), or the pictures closed; rail, the raid's lists scrolled; left, the raid's clock at that many minutes left",
         ["pictures"] = "open <quest id or name> [<k>] | grid | large <k> | next | previous | close: a quest's pictures over the middle "
             + "(docs/QUESTVIEW.md §16): open, its k-th picture's thumbnail clicked (the first without one; out of a raid it pins the quest first); grid, "

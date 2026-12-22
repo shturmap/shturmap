@@ -59,6 +59,16 @@ public class QuestTabsTests
     }
 
     [Fact]
+    public void With_nothing_left_to_go_to_the_marked_quest_shown_has_its_tab_shown()
+    {
+        var tabs = QuestTabs.InRaid(Marks, new RaidPaneView(true, "salt", false, null, false, false), done: false);
+        Assert.Equal((false, QuestTabWord.NoPlace), (tabs[0].Shown, tabs[0].Word));
+        Assert.Equal("salt", Assert.Single(tabs, t => t.Shown).QuestId);
+        // Nothing marked either: Next's tab alone.
+        Assert.True(Assert.Single(QuestTabs.InRaid([], new RaidPaneView(true, null, false, null, false, false), done: false)).Shown);
+    }
+
+    [Fact]
     public void Previous_and_next_go_through_the_tabs_as_they_stand_and_round_at_the_ends()
     {
         var tabs = QuestTabs.InRaid(Marks, new RaidPaneView(true, "lamps", false, "lamps", false, false), done: false);
@@ -68,14 +78,6 @@ public class QuestTabsTests
         Assert.True(QuestTabs.Step(last, forward: true)?.Next);
         Assert.Null(QuestTabs.Step(QuestTabs.InRaid([], new RaidPaneView(true, "dock", false, "dock", false, false), done: false), forward: true));
         Assert.Null(QuestTabs.Step([], forward: true));
-    }
-
-    [Fact]
-    public void Quest_details_opens_the_quest_shown_last_else_the_first_marked()
-    {
-        Assert.Equal("dock", QuestTabs.ToOpen("dock", Marks));
-        Assert.Equal("salt", QuestTabs.ToOpen(null, Marks));
-        Assert.Null(QuestTabs.ToOpen(null, []));
     }
 
     [Fact]

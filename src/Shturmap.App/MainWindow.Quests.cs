@@ -29,7 +29,11 @@ public sealed partial class MainWindow
 
     // The view's memory (§2): the mode it is for, the quest chosen and the filters. The scrollers keep their own offsets.
     private GameMode? _questsMode;
-    private string? _questChosen;
+    private string? _questChosen
+    {
+        get => _paneState.Chosen;
+        set => _paneState.Choose(value);
+    }
     private QuestFilter _questFilter = QuestFilter.None;
 
     // The story chapters opened in the list; folded by default (§3's build ruling, 2026-12-19).
@@ -128,9 +132,10 @@ public sealed partial class MainWindow
         PlaceInsideGrid();
         PlaceQuestNotes();
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
-        if (_snapshot is { } shown)
+        // A raid's pane goes on from Plan's without a step between (UpdateRaidDetails).
+        if (_snapshot is { } shown && !ViewModel.InRaid)
             ShowPlanPane(shown);
-        QuestsQuestPane.SetOpen(_questsChosen && _questChosen is not null, motion: false);
+        QuestsQuestPane.SetOpen(_questsChosen && _paneState.Open && _snapshot?.Data is not null, motion: false);
         QuestsQuestPane.SettleReveal();
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
@@ -231,7 +236,7 @@ public sealed partial class MainWindow
         if (_questsMode != s.Mode)
         {
             _questsMode = s.Mode;
-            _questChosen = _questLast = null;
+            _paneState.Forget();
             _paneSteps.Clear();
             _questFilter = QuestFilter.None;
             _questOpenChapters.Clear();
@@ -257,7 +262,8 @@ public sealed partial class MainWindow
             _questOpenChapters.Add(chapter);
         if (_questAsk is { } ask && !data.Tasks.ContainsKey(ask.QuestId))
             _questAsk = null;
-        ShowPlanPane(s);
+        if (!ViewModel.InRaid)
+            ShowPlanPane(s);
         if (!_questsChosen)
             return;
         ShowQuestStrip(s);
@@ -283,13 +289,13 @@ public sealed partial class MainWindow
         ShowAnswerHeader(fromPlayer && QuestsMotion);
         var wasOpen = QuestsQuestPane.IsOpen;
         var middle = QuestMiddleNow(data);
-        if (middle != _questMiddle || (_questChosen is not null) != wasOpen)
+        if (middle != _questMiddle || _paneState.Open != wasOpen)
         {
             _questMiddle = middle;
             ArrangeQuestBody();
         }
         ShowShortcuts();
-        QuestsQuestPane.SetOpen(_questChosen is not null, fromPlayer && QuestsMotion);
+        QuestsQuestPane.SetOpen(_paneState.Open, fromPlayer && QuestsMotion);
         if (!QuestsMotion)
             QuestsQuestPane.SettleReveal();
         ShowQuestWeb(s, motion: fromPlayer && QuestsMotion);
@@ -465,7 +471,7 @@ public sealed partial class MainWindow
     /// The middle and the shown quest's pane (§15): side by side, the splitter and the pane at the right as wide as kept
     /// and clamped to the room; in a window narrower than 1100 DIP stacked, the middle the upper 44 % and the pane the
     /// lower 56 % behind a Line rule, without the splitter; widened across the middle's room for a quest with no quest
-    /// links; with nothing shown, the middle alone.
+    /// links; closed, the middle and the strip.
     /// </summary>
     private void ArrangeQuestBody()
     {
@@ -491,8 +497,9 @@ public sealed partial class MainWindow
             DispatcherQueue.TryEnqueue(() => QuestMapRoom(_questMapOf is not null));
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
         var reveal = QuestsQuestPane.Reveal;
-        var up = _questChosen is not null || reveal > 0;
-        if (_questChosen is not null)
+        var up = QuestsQuestPane.IsOpen || reveal > 0;
+        ShowStrip(QuestStrip, _questsChosen && _snapshot?.Data is not null, QuestsQuestPane, stacked);
+        if (_paneState.Open)
             _questSlot.Widened = _questMiddle == Session.QuestMiddle.Widened;
         var widened = up && _questSlot.Widened;
         QuestDetailsFrame.Visibility = up ? Visibility.Visible : Visibility.Collapsed;
@@ -503,26 +510,19 @@ public sealed partial class MainWindow
         QuestSplitter.Visibility = up && !widened && !stacked ? Visibility.Visible : Visibility.Collapsed;
         Grid.SetColumnSpan(QuestDetailsFrame, widened ? 2 : 1);
         Grid.SetRowSpan(QuestDetailsFrame, widened ? 2 : 1);
+        // The pane's column and row are as large as what stands in them: the strip, or as much of the pane as is out.
+        QuestDetailsFrame.VerticalAlignment = VerticalAlignment.Stretch;
+        QuestDetailsFrame.Height = double.NaN;
         if (widened)
         {
-            QuestDetailsColumn.Width = new GridLength(0);
-            QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
-            QuestDetailsRow.Height = new GridLength(0);
             Grid.SetColumn(QuestDetailsFrame, 0);
             Grid.SetRow(QuestDetailsFrame, 0);
             QuestDetailsFrame.BorderThickness = new Thickness(0);
         }
-        else if (!up)
-        {
-            QuestDetailsColumn.Width = new GridLength(0);
-            QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
-            QuestDetailsRow.Height = new GridLength(0);
-        }
         else if (stacked)
         {
-            QuestDetailsColumn.Width = new GridLength(0);
-            QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
-            QuestDetailsRow.Height = new GridLength(QuestBody.ActualHeight * 0.56 * reveal);
+            QuestDetailsFrame.VerticalAlignment = VerticalAlignment.Bottom;
+            QuestDetailsFrame.Height = QuestBody.ActualHeight * 0.56 * reveal;
             Grid.SetColumn(QuestDetailsFrame, 0);
             Grid.SetRow(QuestDetailsFrame, 1);
             QuestDetailsFrame.BorderBrush = Resource("LineBrush");
@@ -530,19 +530,15 @@ public sealed partial class MainWindow
         }
         else
         {
-            QuestDetailsColumn.Width = new GridLength((PaneWidth.In(_paneWidth, MapPanel.ActualWidth) + QuestSplitter.Width) * reveal);
-            QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
-            QuestDetailsRow.Height = new GridLength(0);
             Grid.SetColumn(QuestDetailsFrame, 1);
             Grid.SetRow(QuestDetailsFrame, 0);
             QuestDetailsFrame.BorderThickness = new Thickness(0);
         }
         var width = widened || stacked ? QuestBody.ActualWidth : PaneWidth.In(_paneWidth, MapPanel.ActualWidth) + QuestSplitter.Width;
-        QuestDetailsFrame.Width = reveal == 1 || stacked ? double.NaN : width * reveal;
+        QuestDetailsFrame.Width = stacked || widened && reveal == 1 ? double.NaN : width * reveal;
         QuestDetailsFrame.HorizontalAlignment = reveal == 1 || stacked ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
         QuestsQuestPane.Width = reveal == 1 ? double.NaN : Math.Max(0, width - (QuestSplitter.Visibility == Visibility.Visible ? QuestSplitter.Width : 0));
         QuestsQuestPane.HorizontalAlignment = reveal == 1 ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
-        QuestMotion.Shift(QuestDetailsFrame).X = stacked ? width * (1 - reveal) : 0;
         QuestDetailsFrame.Clip = reveal == 1 ? null : new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, stacked ? width : width * reveal, QuestBody.ActualHeight) };
     }
 

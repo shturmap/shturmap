@@ -1738,8 +1738,8 @@
       <!-- The map. -->
       <Grid x:Name="MapPanel" Grid.Column="1">
         <!-- The shown quest's pane at the right of Plan (docs/QUESTVIEW.md §15): column 1 (the splitter and the pane) or,
-             in a window narrower than 1100 DIP, row 1 under the map; both empty while no quest is shown or Plan isn't up
-             (MainWindow.Pane, ArrangePlanPane). Everything else stands in the map's cell. -->
+             in a window narrower than 1100 DIP, row 1 under the map; closed, the strip it leaves there (MainWindow.Pane,
+             ArrangePlanPane). Everything else stands in the map's cell. -->
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="Auto" />
@@ -1813,11 +1813,11 @@
           <Grid x:Name="QuestBody" Grid.Row="1">
             <Grid.ColumnDefinitions>
               <ColumnDefinition x:Name="QuestMiddleColumn" Width="*" />
-              <ColumnDefinition x:Name="QuestDetailsColumn" Width="446" />
+              <ColumnDefinition x:Name="QuestDetailsColumn" Width="Auto" />
             </Grid.ColumnDefinitions>
             <Grid.RowDefinitions>
               <RowDefinition x:Name="QuestWebRow" Height="*" />
-              <RowDefinition x:Name="QuestDetailsRow" Height="0" />
+              <RowDefinition x:Name="QuestDetailsRow" Height="Auto" />
             </Grid.RowDefinitions>
             <!-- The middle: the goal graph's head over the graph, or over the small web where an answer is a straight line
                  (docs/QUESTVIEW.md §6); with no answer, the web alone. -->
@@ -1837,7 +1837,9 @@
             <!-- A quest's pictures over the middle (docs/QUESTVIEW.md §16; MainWindow.Pictures). -->
             <controls:PictureBoard x:Name="QuestPictures" />
             <!-- The splitter and the shown quest's pane (§15): side by side at the right; under the middle below 1100 DIP,
-                 without the splitter; across the middle and its own room, widened, for a quest with no quest links. -->
+                 without the splitter; across the middle and its own room, widened, for a quest with no quest links. Closed,
+                 the strip in its place. -->
+            <controls:PaneStrip x:Name="QuestStrip" Grid.Column="1" Click="OnStripClick" Visibility="Collapsed" />
             <Grid x:Name="QuestDetailsFrame" Grid.Column="1">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
@@ -2112,13 +2114,6 @@
         </StackPanel>
 
         <!-- Inside the grid's strips while the grid shows, as the notes and the foot are (MainWindow.Grid, PlaceInsideGrid). -->
-        <!-- ‹ Quest details, flush at the map's top right while the quest's details are closed (docs/QUESTVIEW.md §15; in a raid
-             §8): it opens them again. -->
-        <Button x:Name="QuestDetailsButton" HorizontalAlignment="Right" VerticalAlignment="Top" MinHeight="42" Padding="13,0,14,0" Visibility="Collapsed"
-                Click="OnQuestDetailsButtonClick" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,1" Background="{StaticResource RailBrush}"
-                AutomationProperties.Name="{x:Bind local:ViewTexts.PaneName}">
-          <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsOpen}" TextWrapping="Wrap" TextLineBounds="Tight" />
-        </Button>
         <StackPanel x:Name="MapControls" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" Spacing="4" Visibility="{x:Bind ShownIfNeither(ViewModel.DeskUp, ViewModel.QuestsUp), Mode=OneWay}">
           <!-- Floors, top first. Shturmap shows yours (dot) from each screenshot; a pick here holds until the next one. It
                steps aside unseen, keeping its place (ShowFloors). -->
@@ -2175,7 +2170,9 @@
         </StackPanel>
 
         <!-- The quest shown in Plan (docs/QUESTVIEW.md §15): the splitter and the pane at the map's right, the map narrowing to
-             make room; under the map below 1100 DIP (MainWindow.Pane). -->
+             make room; under the map below 1100 DIP (MainWindow.Pane). Closed, the strip it slides out from and into stands
+             in its place. -->
+        <controls:PaneStrip x:Name="PlanStrip" Grid.Column="1" Click="OnStripClick" Visibility="Collapsed" />
         <Grid x:Name="PlanPaneFrame" Grid.Column="1" Visibility="Collapsed">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />

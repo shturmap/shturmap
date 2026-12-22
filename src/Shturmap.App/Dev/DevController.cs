@@ -535,7 +535,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 Say(await window.DevHotkey(step.Arg(0).ToLowerInvariant(), step.Args.Skip(1).ToList()));
                 break;
             case "raid":
-                // The raid's pane (docs/QUESTVIEW.md §8): a quest held, Next, ×, Quest details, the done objectives, the
+                // The raid's pane (docs/QUESTVIEW.md §8): a quest held, Next, ×, the strip, the done objectives, the
                 // fold, a picture larger.
                 var raidArg = string.Join(' ', step.Args.Skip(1));
                 var raidQuest = step.Arg(0).ToLowerInvariant() is "show" ? QuestNamed(raidArg) : null;

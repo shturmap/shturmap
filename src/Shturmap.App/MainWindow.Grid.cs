@@ -70,8 +70,6 @@ public sealed partial class MainWindow
         MapNotes.Margin = _questsChosen ? QuestNotesMargin()
             : new Thickness(Math.Max(16 + strips.Left, _notesClearOf), 16 + strips.Top, 16 + strips.Right + _notesClearRight, 16);
         MapControls.Margin = new Thickness(16, 16, 16 + strips.Right, 16 + strips.Bottom);
-        // Under the top strip and left of the right one; flush in the corner without the grid (docs/QUESTVIEW.md §8).
-        QuestDetailsButton.Margin = new Thickness(0, strips.Top, strips.Right, 0);
         MapFoot.Margin = new Thickness(16 + strips.Left, 0, (MapControls.Orientation == Orientation.Horizontal ? MapControls.ActualWidth + 28 : 64) + strips.Right,
             10 + strips.Bottom);
         ReplayBand.Margin = new Thickness(strips.Left, 0, 68 + strips.Right, 46 + strips.Bottom);

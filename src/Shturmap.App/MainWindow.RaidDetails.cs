@@ -29,8 +29,8 @@ public sealed partial class MainWindow
     // What NEXT names now (DecideRaidNext), or null.
     private ObjectiveView? _raidNext;
 
-    /// <summary>A PMC's raid runs: then a click on a quest shows it; a loading raid and a Scav's have no pane (§8).</summary>
-    private bool RaidShowsQuests => ViewModel is { InRaid: true, ScavRaid: false } && _snapshot is { Raid.Phase: RaidPhase.InRaid, Data: not null };
+    /// <summary>A PMC's raid loads or runs: then a click on a quest shows it; a Scav's has no pane (§8).</summary>
+    private bool RaidShowsQuests => ViewModel is { InRaid: true, ScavRaid: false } && _snapshot is { Data: not null };
 
     // The quests of the raid's lists in their order: ties of the raid's first choice go by it.
     private Dictionary<string, int> RaidListOrder() =>
@@ -42,7 +42,7 @@ public sealed partial class MainWindow
         var open = OpenObjectives(s);
         var here = open.Where(o => o.Kind != ObjectiveKind.Trader).Select(o => o.QuestId).ToHashSet(StringComparer.Ordinal);
         var marks = s.PickSlots.Keys.Where(q => s.Data?.Tasks.ContainsKey(q) == true).ToList();
-        return new RaidPaneFacts(RaidShowsQuests, s.RaidFix is not null, open.Any(o => o.HasPlace), marks.FirstOrDefault(here.Contains), marks.FirstOrDefault());
+        return new RaidPaneFacts(RaidShowsQuests, _paneState.Open, s.RaidFix is not null, marks.FirstOrDefault(here.Contains), marks.FirstOrDefault());
     }
 
     /// <summary>The raid's pane again: from each snapshot, and after a click changed what it shows.</summary>
@@ -76,6 +76,7 @@ public sealed partial class MainWindow
         AppLog.Info($"Quest details: {quest} held in the raid ({from})");
         _cards.CloseAll();
         _raidDetails.Show(quest);
+        _paneState.Reopen(data.Tasks.ContainsKey);
         UpdateRaidDetails(s);
     }
 
@@ -105,8 +106,8 @@ public sealed partial class MainWindow
 
     /// <summary>
     /// What NEXT names, decided from the snapshot (§8, *What NEXT is*; owner, 2026-12-22), for its row, the guide line on
-    /// the map and the pane; first the raid's lifetime: a new raid starts afresh, a transit keeps what is held and a
-    /// closing, the end clears it all. The raid's lists stand by then: their order breaks a tie.
+    /// the map and the pane; first the raid's lifetime: a new raid starts afresh, a transit keeps what is held, the end
+    /// clears it all. The raid's lists stand by then: their order breaks a tie.
     /// </summary>
     private void DecideRaidNext(SessionSnapshot s)
     {
@@ -191,7 +192,8 @@ public sealed partial class MainWindow
     // The line under the pane's tabs in a raid (§8): whether it follows NEXT or stays; none out of one.
     private PaneLine? RaidLine()
     {
-        if (!ViewModel.InRaid)
+        // With nothing left to go to it says nothing: the Next tab does.
+        if (!ViewModel.InRaid || _raidPane is { Held: false, Waiting: false, Follows: null })
             return null;
         var keys = HintOf(HotkeyAction.Previous) is { } previous && HintOf(HotkeyAction.Next) is { } next ? ViewTexts.RaidDetailsHotkeys(previous: previous, next: next) : null;
         return _raidPane.Held ? new PaneLine(true, ViewTexts.PaneHolds, ViewTexts.PaneHoldsNote, keys)
