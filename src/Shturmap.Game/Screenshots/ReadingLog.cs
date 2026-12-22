@@ -465,6 +465,9 @@ public static class ReadingLog
             Add($"THE PAGE IN HAND: not taken.");
             return;
         }
+        // The windows under the page's keys: a second container of one name is read as "window:keys" and kept as "window:keys#2".
+        var asRead = reading;
+        reading = change.Reading ?? reading;
         Add($"THE PAGE IN HAND ({entry.Mode}): {(change.First ? "the first reading" : change.Changed.Count == 0 ? "nothing changed" : "changed " + string.Join(", ", change.Changed.Order(StringComparer.Ordinal)))}.");
         foreach (var key in change.Refused.Order(StringComparer.Ordinal))
         {
@@ -478,6 +481,8 @@ public static class ReadingLog
         }
         foreach (var key in change.Dropped.Order(StringComparer.Ordinal))
             Add($"  dropped {key}: a window attached to nothing, not shown by {DeskLedger.MissedToDrop} readings in a row");
+        foreach (var (was, now) in asRead.Regions.Zip(reading.Regions).Where(p => p.First.Key != p.Second.Key))
+            Add($"  {was.Key} of this screenshot is the page's {now.Key}");
         foreach (var w in change.Page.Regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow))
         {
             var where = w.AttachedTo is { } a ? $"attached to {a.Region} {(a.Slot is { } slot ? $"[{slot}]" : string.Create(CultureInfo.InvariantCulture, $"{a.I},{a.J}"))}"

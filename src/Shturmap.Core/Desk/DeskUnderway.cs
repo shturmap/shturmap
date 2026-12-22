@@ -24,7 +24,9 @@ public sealed record DeskUnderway(IReadOnlySet<string> Reading, bool HadPage)
     public static (DeskPage Page, IReadOnlySet<string> Reading, IReadOnlySet<string> Changed) Compose(DeskPage? before, DeskPage outline,
         IReadOnlyList<DeskRegion> read)
     {
-        var readKeys = read.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+        // The outline's windows are keyed as the screenshot has them, the page's as the ledger keeps them (DeskLedger.Placed).
+        var outlined = read.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+        var readKeys = DeskLedger.Placed(before, new DeskPage(outline.ReadAt, read)).Regions.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
         var changed = new HashSet<string>(StringComparer.Ordinal);
         var regions = new List<DeskRegion>();
         if (read.Count > 0)
@@ -44,10 +46,22 @@ public sealed record DeskUnderway(IReadOnlySet<string> Reading, bool HadPage)
             regions.AddRange(before?.Regions ?? []);
 
         var reading = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var frames in outline.Regions)
+        foreach (var outlinedRegion in outline.Regions)
         {
-            if (readKeys.Contains(frames.Key))
+            if (outlined.Contains(outlinedRegion.Key))
                 continue;
+            var frames = outlinedRegion;
+            // A window read already has the page's window of this key: this one is another of its name, the page's next or new.
+            if (frames.Kind == DeskRegionKind.ContainerWindow && (readKeys.Contains(frames.Key) || reading.Contains(frames.Key)))
+            {
+                var name = DeskLedger.NameOf(frames);
+                var taken = readKeys.Union(reading).ToHashSet(StringComparer.Ordinal);
+                frames = frames with
+                {
+                    Key = before?.Regions.FirstOrDefault(r => r.Kind == DeskRegionKind.ContainerWindow && DeskLedger.NameOf(r) == name && !taken.Contains(r.Key))?.Key
+                          ?? DeskLedger.FreeKey(name, taken),
+                };
+            }
             reading.Add(frames.Key);
             var at = regions.FindIndex(r => r.Key == frames.Key);
             if (at < 0)

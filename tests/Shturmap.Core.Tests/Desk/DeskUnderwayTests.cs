@@ -72,6 +72,21 @@ public class DeskUnderwayTests
         Assert.Equal([Gpu], page.Region("backpack")!.Cells.Single(c => c.I == 3).Ids);
     }
 
+    // A second container of one name (build ruling, 2026-12-22): once it is read, it comes in beside the first, whose items
+    // stay.
+    [Fact]
+    public void A_second_container_of_one_name_comes_in_beside_the_first()
+    {
+        DeskRegion Keys(DateTimeOffset at, string item) => new("window:keys", DeskRegionKind.ContainerWindow, 4, 2,
+            Enumerable.Range(0, 4).Select(n => new DeskCell(n, 0, 1, 1, item.Length == 0 ? [] : [$"{item}{n}"])).ToList()) { Title = "Keys", TitleIds = ["case"], ReadAt = at };
+        var before = new DeskPage(Before, [Keys(Before, "red")]);
+        var (page, reading, changed) = DeskUnderway.Compose(before, new DeskPage(Now, [Keys(default, "")]), [Keys(default, "blue")]);
+        Assert.Empty(reading);
+        Assert.Equal(["window:keys#2"], changed);
+        Assert.Equal("red0", page.Region("window:keys")!.Cells[0].ItemId);
+        Assert.Equal("blue0", page.Region("window:keys#2")!.Cells[0].ItemId);
+    }
+
     [Fact]
     public void Another_container_in_a_regions_place_stands_as_its_own_outline()
     {

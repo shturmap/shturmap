@@ -3481,7 +3481,17 @@ through the same timer and player, at its real volume.
       region that holds them all, attached to none, with a muted line saying so ("Not attached: 3 wallets on the
       page"), and counts in that region's total; split between ON YOU and the stash, counted in neither, and its line
       says so. The windows
-      attached to none stand last among the windows. **A weapon's mods** are unseen the same way: its figure is the bare gun's, with the "+".
+      attached to none stand last among the windows. **Two containers of one name** are both kept (build ruling,
+      2026-12-22; until then a window was its title alone, and a second Key case took the first one's place and its keys
+      off the page; `DeskLedger.Placed`, `Likeness`): a window is another look at the page's window of its name when two
+      thirds of the emptier look's items are in the fuller one, wherever they lie (the game's SORT moves them all), or
+      half of them lie in the same cells; else it is a second container under a head of its own. Two windows of one
+      screenshot are always two. A copy too many would count its items twice for good, one too few comes back with its next
+      screenshot: so where the items tell too little (one or two of them, a look too blank, the same kinds in other
+      amounts, as money is), it is one container for as long as the page shows no second of its name. A container has one
+      window: of two windows with the same one cell to attach to, the one attached to it already stays, else none is.
+      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long.
+      **A weapon's mods** are unseen the same way: its figure is the bare gun's, with the "+".
     The desk never guesses contents, and a total counts only the cells read. The mirror is drawn from catalogue art
     (tarkov.dev's grid images, §3) at the positions and footprints read; no pixel of the screenshot is kept.
     **A blank reading never replaces a good one** (the owner's test of 2026-10-19: the Keys window, read whole at 20:21,
@@ -6424,7 +6434,8 @@ with the data folder.
 stash desk's page in hand, one per game mode (PvE and PvP apart): the regions the last screenshots showed, each as its
 last reading had it. Its shape: `version` 1; `modes` by the mode's name (`pve`, `pvp`), each with `readAt` (the last
 reading's screenshot time) and `regions` in the order taken; a region: `key` (`loadout`, `rig`, `pockets`, `special`,
-`backpack`, `pouch`, `stash`, `window:<its folded title>`), `kind`, `cols` and `rows`, its compartments (`parts`, each
+`backpack`, `pouch`, `stash`, `window:<its folded title>`, with `#2` and so on for a further container of the name),
+`kind`, `cols` and `rows`, its compartments (`parts`, each
 `[i, j, w, h]`), a window's `title` (the container's name as printed), `titleIds` (the items its title may name),
 `attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `readAt` (the time of
 the screenshot that last showed the region) and `missed` (how many readings in a row since didn't show it, when one or
