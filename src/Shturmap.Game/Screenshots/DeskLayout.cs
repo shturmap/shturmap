@@ -270,6 +270,11 @@ internal static class DeskLayout
                 .Concat(Snapped(DeskFrames.Find(lines, pitch, whole, over, under: true, skip: StashCell, open: open, cutFound: cutUnder), gray, pitch, cutUnder)).ToList());
             cutFound.UnionWith(cutUnder);
         }
+        foreach (var (kind, word) in CutHeadings(words, headingWords, windowAreas, heads.Select(x => x.Kind).ToHashSet(), column, pitch))
+        {
+            notes.Add($"heading {kind} \"{word.Text}\" ({word.X},{word.Y} {word.W}x{word.H}), cut by a window");
+            heads.Add((kind, word));
+        }
         var taken = new HashSet<SKRectI>(windows.SelectMany(x => x.Parts));
 
         var regions = new List<DeskPlace>(windows);
@@ -292,6 +297,54 @@ internal static class DeskLayout
             : DeskLoot.Find(words, lootHead, frames.Where(f => !taken.Contains(f)).ToList(),
                 lattices.Where(l => !taken.Contains(l)).ToList(), w, foot, pitch);
         return new DeskLayoutFound(screen, slots, regions, stash, over, unplaced, frames) { Loot = loot, Notes = notes };
+    }
+
+    /// <summary>
+    /// The middle column's headings a window cuts (build ruling, 2026-12-22; docs/DESIGN.md §2, *The layout round*): a word
+    /// in capitals that ends at a window's left side, on a height the window covers, and begins one heading not read whole,
+    /// four letters of it at least ("POCKE", "BACKP"; the last one may be the half of a letter, read as another). Until
+    /// then the compartments under such a heading were taken for the region's above it.
+    /// </summary>
+    internal static IEnumerable<(DeskRegionKind Kind, DeskWord Word)> CutHeadings(IReadOnlyList<DeskWord> words, HashSet<DeskWord> headingWords,
+        IReadOnlyList<SKRectI> windows, IReadOnlySet<DeskRegionKind> found, SKRectI column, int pitch)
+    {
+        foreach (var word in words)
+        {
+            if (headingWords.Contains(word) || !column.Contains(word.X, word.MidY) || !word.Text.Any(char.IsUpper) || word.Text.Any(char.IsLower) ||
+                !windows.Any(a => a.Top < word.Y && a.Bottom > word.Bottom && Math.Abs(a.Left - word.Right) <= pitch / 4))
+                continue;
+            var read = ExitList.Fold(Plain(word.Text));
+            var begins = Middle.Where(m => m.Heading.Split(' ')[0] is var first && ExitList.Fold(first) is var whole && read.Length < whole.Length &&
+                                           (whole.StartsWith(read, StringComparison.Ordinal) && read.Length >= CutLetters ||
+                                            read.Length > CutLetters && whole.StartsWith(read[..^1], StringComparison.Ordinal))).ToList();
+            if (begins is [var one] && !found.Contains(one.Kind))
+                yield return (one.Kind, word);
+        }
+    }
+
+    /// <summary>Whether a compartment's whole bottom side lies on a window's top edge or under the window: where it ends isn't
+    /// seen, and it may run on below (build ruling, 2026-12-22).</summary>
+    internal static bool EndsAtWindow(SKRectI frame, IReadOnlyList<SKRectI> over, int pitch) =>
+        over.Any(o => o.Top - 4 <= frame.Bottom && o.Bottom > frame.Bottom && o.Left <= frame.Left + pitch / 8 && o.Right >= frame.Right - pitch / 8);
+
+    // The letters a heading cut by a window must still show.
+    private const int CutLetters = 4;
+
+    // Whether a compartment shows one cell whole beside the windows, or one cell's label band: one that shows neither can't
+    // be read, and where its sides lie under a window its size is a guess.
+    private static bool CellInView(SKRectI frame, IReadOnlyList<SKRectI> windows, int pitch)
+    {
+        for (var y = frame.Top; y + pitch * 0.7 < frame.Bottom; y += pitch)
+        {
+            for (var x = frame.Left; x + pitch * 0.7 < frame.Right; x += pitch)
+            {
+                var band = SKRectI.Create(x + 2, y + 2, pitch - 4, pitch / 4);
+                var cell = SKRectI.Create(x + pitch / 8, y + pitch / 8, pitch * 3 / 4, pitch * 3 / 4);
+                if (!windows.Any(a => a.IntersectsWith(cell)) || !windows.Any(a => a.IntersectsWith(band)))
+                    return true;
+            }
+        }
+        return false;
     }
 
     /// <summary>
@@ -331,7 +384,9 @@ internal static class DeskLayout
             var stacked = compartments.Any(o => o != frame && o.Bottom <= frame.Top + 2 && frame.Top - o.Bottom <= pitch / 4 && o.Left < frame.Right && o.Right > frame.Left);
             // The window must cover a heading's room between them (a quarter of a cell): the POUCH's grid right under its
             // heading, a window over the rows above both, is the POUCH's (owner's second test, 2026-10-25).
-            if (!stacked && windowAreas.Any(a => a.Left < frame.Left + 0.4 * pitch && a.Right > hw.X &&
+            // Or a heading's end (two cells of its room): what a window leaves of it may be too little to read (build ruling,
+            // 2026-12-22: "POCKE", "BACKP", CutHeadings).
+            if (!stacked && windowAreas.Any(a => a.Left < Math.Max(frame.Left + 0.4 * pitch, hw.X + 2 * pitch) && a.Right > hw.X &&
                                                  Math.Min(a.Bottom, frame.Top) - Math.Max(a.Top, hw.Bottom) >= pitch / 4))
             {
                 unplaced++;
@@ -361,8 +416,22 @@ internal static class DeskLayout
                          Math.Abs(frame.Left - hw.X) < 0.4 * pitch && frame.Top - hw.Bottom < 0.6 * pitch && Math.Abs(frame.Width - 2 * pitch) < 0.3 * pitch;
             if (isSlot)
                 placed[kind] = entry with { Slot = frame };
+            else if (!CellInView(frame, windowAreas, pitch))
+            {
+                // A compartment with no cell whole and no label beside a window: nothing of it is read, its size unknown (build
+                // ruling, 2026-12-22); the page keeps its own.
+                notes.Add($"{kind}: frame {Note(frame)} left out, no cell of it in view beside a window");
+                placed[kind] = entry with { Cut = true };
+            }
             else
+            {
                 entry.Parts.Add(frame);
+                if (EndsAtWindow(frame, windowAreas, pitch))
+                {
+                    notes.Add($"{kind}: frame {Note(frame)} ends at a window's edge, it may run on below");
+                    placed[kind] = entry with { Cut = true };
+                }
+            }
         }
         var regions = new List<DeskPlace>();
         foreach (var (kind, (found, parts, cut)) in placed)

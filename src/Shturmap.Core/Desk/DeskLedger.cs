@@ -198,6 +198,23 @@ public sealed class DeskLedger
         return region with { Cells = cells, Parts = parts, Cols = cols, Rows = rows };
     }
 
+    /// <summary>
+    /// A reading's items whose foot a window or the view's end hid, each as the page has it where that may be the same item
+    /// (build ruling, 2026-12-22): in the same place, as wide, one of the items read there, and over no other cell read (how
+    /// tall it is, the reading can't say). Until then such a look took the count and the condition the page had, and left "one of N" for an item named.
+    /// </summary>
+    private static DeskRegion Footed(DeskRegion before, DeskRegion region)
+    {
+        if (!region.Cells.Any(c => c.FootHidden && !c.IsSlot))
+            return region;
+        return region with
+        {
+            Cells = region.Cells.Select(c => c.FootHidden && !c.IsSlot &&
+                before.Cells.FirstOrDefault(o => !o.IsSlot && o.I == c.I && o.J == c.J && o.W == c.W && o.ItemId is { } item && c.Ids.Contains(item) &&
+                                                 !region.Cells.Any(n => n != c && !n.IsSlot && n.Rect.Overlaps(o.Rect))) is { } had ? had : c).ToList(),
+        };
+    }
+
     // Whether two cells are the one place a pick is kept for: a slot by its key, a grid's cell by its top left.
     private static bool SamePlace(DeskCell a, DeskCell b) => a.IsSlot || b.IsSlot ? a.Slot == b.Slot : a.I == b.I && a.J == b.J;
 
@@ -359,6 +376,8 @@ public sealed class DeskLedger
             var merged = region;
             // Another container in the slot (owner, 2026-10-26): the page's cells were the other one's, none of them stays.
             var mine = before is not null && !AnotherContainer(before, region) ? before : null;
+            if (mine is not null)
+                merged = region = Footed(mine, region);
             if (mine is not null && region.Partial && Filled(mine, region) is { } filled)
             {
                 merged = filled;

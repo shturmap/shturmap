@@ -511,6 +511,18 @@ day, for the in-raid glance: "Which pictures", below):
   - **A frame whose heading a window may hide is placed under none**: one with a window over the rows between it and the
     heading above, from the heading's place to the frame, unless a compartment stands right above it (a cell of the
     POUCH's grid below the Keys window, the POUCH's heading under it, was the BACKPACK's grid of one cell).
+  - **A heading a window cuts** (build ruling, 2026-12-22) counts by the letters it leaves: a word in capitals that ends
+    at the window's left side and begins one heading of the column, four letters of it at least ("POCKE", "BACKP"); a
+    window over the heading's end that leaves less hides it as above. Until then the compartments under one were the
+    region's above it (a rig of seven by eleven, the pockets and the backpack in it). A compartment with no cell whole
+    and no cell's label beside a window is left out, its size a guess; one whose whole foot lies at a window's upper edge
+    or under it may run on below: its last
+    row's items are one of those of that height and the taller ones, their count and mark unread. Either is read in part.
+    The same under a window that covers an item's lower rows: a shorter item of its name, its end hidden, is as likely as
+    the tallest, and both are said. Where the page has an item in that place that may be the one, as wide, the page's
+    stands with its count and condition, under a window in any grid (`DeskCell.FootHidden`).
+  - **An item that may lie either way lies the way that takes no other item's label** (build ruling, 2026-12-22), where it
+    is read by its label alone (a Key case standing right of a three by three took that one's column).
   - Compartments whose tops (or lefts) stand within a quarter of a cell are on one row of their region (until now within
     4 px: a pocket's frame found 5 px above the others' made the pockets three rows high).
   - In a raid the glance reads as before (a region the foot cuts left out, a lattice under a heading no region's grid;

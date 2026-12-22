@@ -269,6 +269,27 @@ public sealed class DeskLedgerTests : IDisposable
         Assert.Null(change.Page.Region("window:keys")!.AttachedTo);
     }
 
+    // An item whose foot a window hides (build ruling, 2026-12-22): its count, condition and mark weren't read, nor how tall
+    // it is; the page's stands where it may be the one.
+    [Fact]
+    public void An_item_whose_foot_is_hidden_never_takes_a_better_reading_away()
+    {
+        var full = Cell(0, 0, 1, 2, Salewa) with { Print = new DeskPrint(30, 30), FoundInRaid = true };
+        DeskPage After(DeskCell next)
+        {
+            var ledger = new DeskLedger();
+            ledger.Apply(GameMode.Pve, Page(0, Stash(full, Cell(4, 0, 1, 1, Zhuk) with { Count = 60 })));
+            return ledger.Apply(GameMode.Pve, Page(1, Stash(next, Cell(4, 0, 1, 1, Zhuk) with { FootHidden = true }))).Page;
+        }
+        // Cut to one cell, one of three: the page's magazine and its rounds stay, and the stack beside it keeps its count.
+        var page = After(Cell(0, 0, 1, 1, Water, Salewa, Wallet) with { FootHidden = true });
+        Assert.Equal(full, page.Region("stash")!.Cells[0]);
+        Assert.Equal(60, page.Region("stash")!.Cells[1].Count);
+        // Another item there, or the same one with its foot in view: as read.
+        Assert.Equal([Water, Wallet], After(Cell(0, 0, 1, 1, Water, Wallet) with { FootHidden = true }).Region("stash")!.Cells[0].Ids);
+        Assert.Equal(1, After(Cell(0, 0, 1, 1, Salewa)).Region("stash")!.Cells[0].H);
+    }
+
     // The UNDO of a new page after a raid's notice (owner, 2026-10-26) puts a page back as the mode's exactly: its regions,
     // cells, picks and reading times, kept so in the file; the other mode's page as it was.
     [Fact]

@@ -922,6 +922,40 @@ public sealed partial class DeskReaderTests : IDisposable
         Assert.Equal(1, layout.Unplaced);
     }
 
+    // Windows over the right part of the middle column (build ruling, 2026-12-22): they leave "POCKE" of POCKETS and "BACKP"
+    // of BACKPACK. What is under a heading cut so is never the region's above it, read or not; a compartment with no cell
+    // whole beside the window is left out, its size a guess.
+    [Theory]
+    [InlineData("POCKE", "BACKP")]
+    [InlineData("POCKF", "BACKF")]
+    [InlineData("POC", "BA")]
+    [InlineData(null, null)]
+    public void Compartments_under_a_heading_a_window_cuts_are_never_the_region_aboves(string? pockets, string? backpack)
+    {
+        var (page, words) = Tab();
+        words.AddRange([Word("TACTICAL", 880, 201, 6), Word("RIG", 980, 201, 6)]);
+        page.Grid(875, 222, 2, 2, 1);
+        page.Grid(1051, 222, 1, 2, 1);
+        page.Grid(1142, 222, 1, 2, 1);
+        page.Grid(875, 727, 1, 1, 1);
+        page.Grid(875, 956, 2, 2, 1);
+        var (wx, wy) = Panel(page, 943, 442, 8, 8);
+        words.AddRange(Bar(943, 442, "Ostrel", 8));
+        if (pockets is not null)
+            words.Add(Word(pockets, 880, 706, 10) with { W = 936 - 880 });
+        if (backpack is not null)
+            words.Add(Word(backpack, 880, 935, 11) with { W = 936 - 880 });
+        var layout = Layout(page, words);
+        Assert.Single(layout.Regions, r => r.Kind == DeskRegionKind.ContainerWindow);
+        var rig = Assert.Single(layout.Regions, r => r.Kind == DeskRegionKind.Rig);
+        Assert.All(rig.Parts, part => Assert.True(part.Bottom < wy));
+        Assert.Equal(2, rig.Parts.Count);
+        Assert.All(layout.Regions.Where(r => r.Kind is DeskRegionKind.Pockets or DeskRegionKind.Backpack), r => Assert.Empty(r.Parts));
+        Assert.Equal(pockets is { Length: >= 5 }, layout.Regions.Any(r => r.Kind == DeskRegionKind.Pockets));
+        Assert.Equal(backpack is { Length: >= 5 }, layout.Regions.Any(r => r.Kind == DeskRegionKind.Backpack));
+        Assert.True(wx > 936);
+    }
+
     // ---- the layout round of 2026-10-28 (the real set of 2026-10-27 made a scored check) ----
 
     // A word at 1440p's place, scaled to the page (the game lays its screens out by their height).
@@ -1239,6 +1273,56 @@ public sealed partial class DeskReaderTests : IDisposable
         var stash = reading.Page!.Region("stash")!;
         Assert.Equal((3, 1, 1, 1), Assert.Single(stash.Cells, c => c.Ids.Contains(Id(5))) is var h ? (h.I, h.J, h.W, h.H) : default);
         Assert.Equal((3, 2, 1, 1), Assert.Single(stash.Cells, c => c.Ids.Contains(Id(2))) is var q ? (q.I, q.J, q.W, q.H) : default);
+    }
+
+    // An item that may lie either way beside another (build ruling, 2026-12-22): a Vexholt, three by two in the item file,
+    // lies turned right of a Quarrel of three by three, a window over both. Laid as the file has it, it took the Quarrel's
+    // last column, and its label with it. Both feet are under the window: how tall they are is their labels' word.
+    [Fact]
+    public async Task An_item_that_may_lie_either_way_never_lies_over_anothers_label()
+    {
+        var page = Gear();
+        var p = page.Pitch;
+        var (x, y) = page.StashOrigin;
+        page.Item(x, y, 1, 2, 7, 3, 3, "Quarrel");
+        page.Item(x, y, 1, 5, 7, 2, 3, "Vexholt");
+        var (wx, wy) = Panel(page, x + 2 * p + 10, y + 7 * p + 44, 5, 2);
+        Text(page, "Q", x + 2 * p + 20, y + 7 * p + 52, 18);
+        Text(page, "Ostrel", x + 2 * p + 58, y + 7 * p + 54, 18);
+        page.Item(wx, wy, 2, 1, 0, 1, 1, "Marl 214");
+        Dump(page, "gear-turned.png");
+        using var picture = page.Bitmap.Copy();
+        var reading = await Reader().ReadAsync(picture, new DeskCatalogue([.. Catalogue, Item(18, "Quarrel", 3, 3), Item(19, "Vexholt", 3, 2)]), DateTimeOffset.MinValue, Ct);
+        var quarrel = In(reading.Page!, "stash", c => c.Ids.Contains(Id(18)));
+        Assert.Equal((2, 7, 3, 3), (quarrel.I, quarrel.J, quarrel.W, quarrel.H));
+        var vexholt = In(reading.Page!, "stash", c => c.Ids.Contains(Id(19)));
+        Assert.Equal((5, 7, 2, 3), (vexholt.I, vexholt.J, vexholt.W, vexholt.H));
+        Assert.True(vexholt.FootHidden);
+    }
+
+    // An item a window's top edge cuts on a cell's line (build ruling, 2026-12-22): its one row in view is a cell of its own
+    // frame, and its label alone says how tall it is. It is one of every item of that name, tall enough, and none of its
+    // count is said to be read.
+    [Fact]
+    public async Task An_item_cut_by_a_windows_edge_is_any_height_its_label_allows()
+    {
+        var page = Gear();
+        var p = page.Pitch;
+        var (x, y) = page.StashOrigin;
+        page.Item(x, y, 1, 3, 7, 1, 3, "Quarrel", "30/30");
+        page.Item(x, y, 1, 4, 7, 1, 1, "Hollin");
+        Panel(page, x + 2 * p + 10, y + 8 * p + 1, 5, 2);
+        Text(page, "Q", x + 2 * p + 20, y + 8 * p + 9, 18);
+        Text(page, "Ostrel", x + 2 * p + 58, y + 8 * p + 11, 18);
+        Dump(page, "gear-cut.png");
+        using var picture = page.Bitmap.Copy();
+        var reading = await Reader().ReadAsync(picture, new DeskCatalogue([.. Catalogue, Item(18, "Quarrel", 1, 3), Item(19, "Quarrel", 1, 2)]), DateTimeOffset.MinValue, Ct);
+        var cut = In(reading.Page!, "stash", c => c.Ids.Contains(Id(18)));
+        Assert.Equal((3, 7), (cut.I, cut.J));
+        Assert.Contains(Id(19), cut.Ids);
+        Assert.True(cut.FootHidden);
+        Assert.Null(cut.Print);
+        Assert.Equal(Id(5), In(reading.Page!, "stash", c => c.I == 4 && c.J == 7).ItemId);
     }
 
     // Picture 17 of the owner's second test (2026-10-25): the recognition may read the game's 6 as a G ("GL31" for the 6L31
