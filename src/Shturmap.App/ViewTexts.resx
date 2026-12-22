@@ -1552,4 +1552,84 @@
     <value>Remove {item} from the search</value>
     <comment>Quest view, the × on an item chosen in the search field: its tooltip and its name for a screen reader. {item}: the item's name.</comment>
   </data>
+  <data name="EndingsGraphName" xml:space="preserve">
+    <value>The ways through {chapter}</value>
+    <comment>Quests, screen reader: the graph of a story chapter's decisions, parts and endings. {chapter}: the chapter's name, for example "The Ticket".</comment>
+  </data>
+  <data name="PicturesBackEndings" xml:space="preserve">
+    <value>← Back to the endings</value>
+    <comment>A quest's pictures in the quest view, over the ways to a story chapter's endings: the button that closes them and shows the ways again.</comment>
+  </data>
+  <data name="EndingsAllWays" xml:space="preserve">
+    <value>All</value>
+    <comment>Button before the endings of a story chapter (docs/QUESTVIEW.md §21): no ending's way is lit.</comment>
+  </data>
+  <data name="EndingsDone" xml:space="preserve">
+    <value>{count} done · Show</value>
+    <comment>Button over the rows of a way to an ending: shows what is done.</comment>
+  </data>
+  <data name="EndingsDoneFold" xml:space="preserve">
+    <value>{count} done · Fold</value>
+    <comment>The same button while those rows show.</comment>
+  </data>
+  <data name="EndingsHappens" xml:space="preserve">
+    <value>What happens</value>
+    <comment>Quests, a story chapter with several endings, the details: head over what happens in an ending.</comment>
+  </data>
+  <data name="EndingsMeans" xml:space="preserve">
+    <value>What it means for you</value>
+    <comment>Quests, a story chapter with several endings, the details: head over what an ending means for the player.</comment>
+  </data>
+  <data name="EndingsWithEvery" xml:space="preserve">
+    <value>With every ending</value>
+    <comment>Quests, a story chapter with several endings, the details: small head over what holds for every ending, under What it means for you.</comment>
+  </data>
+  <data name="EndingsGet" xml:space="preserve">
+    <value>What you get</value>
+    <comment>Quests, a story chapter with several endings, the details: head over an ending's rewards.</comment>
+  </data>
+  <data name="EndingsDecisions" xml:space="preserve">
+    <value>Decisions on the way</value>
+    <comment>Quests, a story chapter with several endings, the details: head over the decisions on the way to an ending.</comment>
+  </data>
+  <data name="EndingsWayOut" xml:space="preserve">
+    <value>For the way out</value>
+    <comment>Quests, a story chapter with several endings, the details: head over what lets the player into the last raid.</comment>
+  </data>
+  <data name="EndingsLeadsTo" xml:space="preserve">
+    <value>Leads to</value>
+    <comment>Quests, a story chapter with several endings, the details: in a decision's answer, over the endings it leaves.</comment>
+  </data>
+  <data name="EndingsYours" xml:space="preserve">
+    <value>Your choice</value>
+    <comment>Quests, a story chapter with several endings, the details: beside the answer the player gave.</comment>
+  </data>
+  <data name="EndingsInPart" xml:space="preserve">
+    <value>In part</value>
+    <comment>Quests, a story chapter with several endings, the details: head over the part a decision is made in.</comment>
+  </data>
+  <data name="EndingsWays" xml:space="preserve">
+    <value>{count, plural, =4 {Four ways to end it} other {# ways to end it}}</value>
+    <comment>Quests, a story chapter with several endings, the details: head over the chapter's endings, before its parts.</comment>
+  </data>
+  <data name="EndingsWaysLine" xml:space="preserve">
+    <value>{count, plural, =4 {You get out of Tarkov in all four. They differ in what you leave behind.} other {You get out of Tarkov in all of them. They differ in what you leave behind.}}</value>
+    <comment>Quests, a story chapter with several endings, the details: under Four ways to end it.</comment>
+  </data>
+  <data name="EndingsWaysFinal" xml:space="preserve">
+    <value>The ending is final. Another one needs a profile reset or Prestige.</value>
+    <comment>Quests, a story chapter with several endings, the details: after the chapter's endings. Prestige is the game's word.</comment>
+  </data>
+  <data name="EndingsDecisionHere" xml:space="preserve">
+    <value>Decision here</value>
+    <comment>Quests, a story chapter with several endings, the details: in a part's details, head over the decision made in it.</comment>
+  </data>
+  <data name="EndingsOnWay" xml:space="preserve">
+    <value>On the way to</value>
+    <comment>Quests, a story chapter with several endings, the details: in a part's details, head over the endings that need it.</comment>
+  </data>
+  <data name="EndingsOnNoWay" xml:space="preserve">
+    <value>No ending needs it.</value>
+    <comment>Quests, a story chapter with several endings, the details: in a part's details, under On the way to, where none does.</comment>
+  </data>
 </root>

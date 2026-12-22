@@ -1,0 +1,116 @@
+# QA replay of a story chapter's endings (owner, 2026-12-22; docs/QUESTVIEW.md §21): The Ticket with nothing read, early,
+# at its first decision, late, closed endings, 72 hours, finished; the endings' cards, the graph, the list's answer, the
+# details of an ending, a decision, a part and the chapter, Esc, and PvP with the case given away. The chapter is the
+# corrections file's; every reading is made up. How to run it, and what each still must show: story-endings.md beside this
+# file. Times are in seconds.
+
+# A --dev-view session starts as a first start: the tour opens by itself; it ends first and its notice is waited out.
+tour end
+mode pve
+wait 7
+
+# Nothing read: the chapter's details with its four endings, the whole graph (its foot, too), an ending chosen.
+quests show
+quests choose 68da33fe00868edcb6025ac4
+wait 2
+snapshot %TEMP%\shturmap-qa\story-endings\nothing-read
+quests web end
+quests details 5000
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\nothing-read-foot
+quests endings fork:armoredCase
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\nothing-read-case
+quests endings card:survivor
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\nothing-read-survivor
+quests endings all
+
+# Early, part 6 active: nothing chosen, Savior chosen, its details' end, a decision from them, back, and Esc.
+story read "falling skies" done 1-12 14-15 failed 13
+story read 68da33fe00868edcb6025ac4 done 1 31 5 active 6
+wait 9
+snapshot %TEMP%\shturmap-qa\story-endings\early
+quests endings card:savior
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\early-savior
+quests details 5000
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\early-savior-foot
+quests endings in:fork:btrOrSkier
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\early-skier
+quests esc
+wait 1
+quests esc
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\early-esc
+
+# A stretch unfolded with one of its parts in the details; part 10, which the game always fails.
+quests endings stretch:codes
+wait 1
+quests endings part:wiki:ticket:fallen:case
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\stretch
+quests endings stretch:codes
+quests endings stretch:activate
+wait 1
+quests endings part:67bc9d70adb794ecb40f5755
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\part-10
+quests endings stretch:activate
+
+# Decide now, part 7 active: the decision's details; Debtor chosen.
+story read 68da33fe00868edcb6025ac4 done 1 5 6 2 3 4 31 active 7
+wait 9
+quests endings fork:kermanOffer
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\decide-now
+quests endings card:debtor
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\decide-now-debtor
+quests endings all
+
+# Kerman's offer refused: Prapor's 72 hours are running. What is done stays done, so its UNDO takes the reading back.
+story read 68da33fe00868edcb6025ac4 done 1-6 31 26 49 failed 7 active 50
+wait 1
+quests endings card:survivor
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\hours
+story undo
+quests endings all
+
+# Late, part 20 active, three endings closed: Savior alone, a closed one chosen, what is done unfolded.
+story read 68da33fe00868edcb6025ac4 done 1-7 9 11-16 31 42 17-19 active 20 failed 10
+wait 9
+snapshot %TEMP%\shturmap-qa\story-endings\late
+quests endings card:debtor
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\late-debtor
+quests endings all
+quests endings past
+wait 1
+quests web 0 0
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\late-done
+quests endings past
+
+# Finished.
+story read 68da33fe00868edcb6025ac4 done 1-7 9 11-20 31 42 21-25 failed 10
+wait 9
+quests endings card:savior
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\finished
+quests endings all
+
+# PvP, the case given to Prapor.
+mode pvp
+wait 7
+quests show
+story read "falling skies" done 1-13 15 failed 14
+story read 68da33fe00868edcb6025ac4 done 1 32
+wait 9
+quests choose 68da33fe00868edcb6025ac4
+wait 2
+snapshot %TEMP%\shturmap-qa\story-endings\pvp
+exit

@@ -17,6 +17,9 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
     Func<SyncStore, IReadOnlyList<SyncSession>>? locateLogs = null, Func<string, IReadOnlyList<GameEvent>>? readSession = null,
     Func<bool, Task<SptFile>>? readSpt = null, QuestRunMaps? maps = null, QuestRunPictures? pictures = null)
 {
+    /// <summary>The key of a guide template a story page takes in, before its page id.</summary>
+    public const string TemplateKey = "template:";
+
     public static readonly JsonSerializerOptions Json = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -212,6 +215,24 @@ internal sealed class QuestRunReader(string dataRoot, string dataCache, WikiApi 
                 : await wiki.SourcesAsync(changed);
             manifest.WikiPageRequests = wiki.Requests - pageStart;
             var byPage = sources.ToDictionary(s => s.PageId);
+            // A story chapter's page may keep its guide in templates of its own, named after it.
+            var story = index.Categories.FirstOrDefault(c => c.Title == WikiMissing.StoryCategory)?.Members.Where(m => !m.Subcategory).Select(m => m.PageId).ToHashSet() ?? [];
+            var templates = revisions.Where(r => story.Contains(r.PageId)).SelectMany(r => (byPage.GetValueOrDefault(r.PageId) ?? wiki.Kept(r.PageId, r.RevId)) is { } p
+                ? WikiSections.OwnTemplates(p.Title, p.Content) : []).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+            if (offline)
+                manifest.Items.AddRange(before.Values.Where(i => i.Source == "wiki" && i.Key.StartsWith(TemplateKey, StringComparison.Ordinal)));
+            else if (templates.Count > 0)
+            {
+                var templateRevisions = (await wiki.RevisionIdsAsync(templates)).DistinctBy(r => r.PageId).ToList();
+                var kept = templateRevisions.Select(r => wiki.Kept(r.PageId, r.RevId)).OfType<WikiPageSource>().ToList();
+                foreach (var page in kept.Concat(await wiki.SourcesAsync(templateRevisions.Where(r => kept.All(k => k.PageId != r.PageId)).ToList())))
+                    Use(new SourceItem("wiki", TemplateKey + page.PageId, page.RevId.ToString(CultureInfo.InvariantCulture), Hash(page.Content), wiki.PathOf(page.PageId, page.RevId), page.ReadAt, manifest.Run)
+                    {
+                        Title = page.Title,
+                    });
+                if (templateRevisions.Count < templates.Count)
+                    manifest.Notes.Add($"wiki guide templates: {templates.Count - templateRevisions.Count} not found");
+            }
             foreach (var r in revisions)
             {
                 var key = "page:" + r.PageId;

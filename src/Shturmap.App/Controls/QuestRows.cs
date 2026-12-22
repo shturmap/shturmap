@@ -26,7 +26,7 @@ internal sealed partial class QuestRows : Grid
     private readonly Canvas _leaving;
     private readonly Dictionary<string, FrameworkElement> _shown = new(StringComparer.Ordinal);
     private IReadOnlyList<string> _order = [];
-    private (QuestListView View, QuestAnswer? Answer, string? Chosen)? _pending;
+    private (QuestListView View, QuestAnswer? Answer, string? Chosen, string? Way)? _pending;
     private bool _over;
 
     public QuestRows()
@@ -53,6 +53,12 @@ internal sealed partial class QuestRows : Grid
 
     /// <summary>A row was chosen (a click, Enter or Space): its quest.</summary>
     public event Action<string>? Chosen;
+
+    /// <summary>A row on the way through a chapter with endings was chosen (§21): its key.</summary>
+    public event Action<string>? WayChosen;
+
+    /// <summary>The way to an ending: {n} done · Show, or · Fold.</summary>
+    public event Action? DoneToggled;
 
     /// <summary>A story chapter opened (Right on its row) or closed (Left on its row or a step's): the chapter.</summary>
     public event Action<string, bool>? ChapterToggled;
@@ -82,23 +88,24 @@ internal sealed partial class QuestRows : Grid
     /// Shows the list. The player's own change moves it at once; another waits while the pointer is over the list, its
     /// rows' words and marks taking the new state at once (§3, *Re-orders*).
     /// </summary>
-    public void Show(QuestListView view, QuestAnswer? answer, string? chosen, bool fromPlayer, bool motion)
+    /// <param name="way">What the details show of a chapter with endings, by its key (§21); null for any other quest.</param>
+    public void Show(QuestListView view, QuestAnswer? answer, string? chosen, string? way, bool fromPlayer, bool motion)
     {
         var keys = Keys(view, answer);
         if (QuestsSwitch.Waits(fromPlayer, _over) && !keys.SequenceEqual(_order))
         {
-            _pending = (view, answer, chosen);
-            Fill(view, answer, chosen);
+            _pending = (view, answer, chosen, way);
+            Fill(view, answer, chosen, way);
             return;
         }
         _pending = null;
         // The same rows in the same order: only their words and marks change, nothing moves.
         if (keys.SequenceEqual(_order))
         {
-            Fill(view, answer, chosen);
+            Fill(view, answer, chosen, way);
             return;
         }
-        Apply(view, answer, chosen, keys, motion && _order.Count > 0);
+        Apply(view, answer, chosen, way, keys, motion && _order.Count > 0);
     }
 
     private bool _motionOnLeave;
@@ -128,12 +135,21 @@ internal sealed partial class QuestRows : Grid
         if (_pending is not { } pending)
             return;
         _pending = null;
-        Apply(pending.View, pending.Answer, pending.Chosen, Keys(pending.View, pending.Answer), _motionOnLeave);
+        Apply(pending.View, pending.Answer, pending.Chosen, pending.Way, Keys(pending.View, pending.Answer), _motionOnLeave);
     }
 
     // ---- the layout ----
 
     private static string RowKey(string groupId, string questId) => $"row:{groupId}:{questId}";
+
+    // A part that goes on behind a decision has two rows, and a decision one beside its part's.
+    private static string RowKey(string groupId, QuestRow row) => RowKey(groupId, row.Way?.Key ?? row.QuestId);
+
+    private static string OverKey(string groupId, QuestRow row, int i) => $"over:{groupId}:{row.Way!.Key}:{i}";
+
+    // A row's small heads (§21), then the row.
+    private static IEnumerable<string> RowKeys(string groupId, QuestRow row) =>
+        Enumerable.Range(0, row.Way?.Over.Count ?? 0).Select(i => OverKey(groupId, row, i)).Append(RowKey(groupId, row));
 
     private static string UnlockKey(QuestUnlock u) => $"unlock:{u.ItemId}|{u.Barter}|{u.TraderId}|{u.Loyalty}|{u.QuestId}";
 
@@ -145,10 +161,13 @@ internal sealed partial class QuestRows : Grid
             // The answer in place of the search's line, its unlocks and the groups (§3, item 2).
             if (answer.Nothing)
                 keys.Add("nothing");
+            if (answer.Done > 0)
+                keys.Add("done");
             foreach (var group in answer.Groups)
             {
-                keys.Add("head:" + group.Id);
-                keys.AddRange(group.Rows.Select(r => RowKey(group.Id, r.QuestId)));
+                if (group.Head.Length > 0)
+                    keys.Add("head:" + group.Id);
+                keys.AddRange(group.Rows.SelectMany(r => RowKeys(group.Id, r.Row)));
                 if (group.Id == QuestAnswers.Direct && answer.Later > 0)
                     keys.Add("later");
             }
@@ -172,7 +191,7 @@ internal sealed partial class QuestRows : Grid
             // The Story group's how-to under its head (docs/QUESTVIEW.md §19).
             if (group.Note is not null)
                 keys.Add("howto:" + group.Id);
-            keys.AddRange(group.Rows.Select(r => RowKey(group.Id, r.QuestId)));
+            keys.AddRange(group.Rows.SelectMany(r => RowKeys(group.Id, r)));
         }
         if (view.Unlocks.Count > 0 && unlocksLast)
         {
@@ -184,7 +203,7 @@ internal sealed partial class QuestRows : Grid
         return keys;
     }
 
-    private void Apply(QuestListView view, QuestAnswer? answer, string? chosen, List<string> keys, bool motion)
+    private void Apply(QuestListView view, QuestAnswer? answer, string? chosen, string? way, List<string> keys, bool motion)
     {
         // Where each element is drawn now, travel and fade included, before anything changes.
         var before = new Dictionary<string, double>(StringComparer.Ordinal);
@@ -208,7 +227,7 @@ internal sealed partial class QuestRows : Grid
             }
         }
         _order = keys;
-        Fill(view, answer, chosen);
+        Fill(view, answer, chosen, way);
 
         // The elements in their new order; those that go leave the list.
         var going = oldOrder.Where(k => !wanted.Contains(k)).ToList();
@@ -322,7 +341,13 @@ internal sealed partial class QuestRows : Grid
             return new TextBlock { Tag = key, Style = StyleOf("NoteText"), Margin = new Thickness(0, key is "line" or "nothing" ? 14 : 12, 0, 0) };
         if (key.StartsWith("howto:", StringComparison.Ordinal))
             return new TextBlock { Tag = key, Style = StyleOf("NoteText"), Foreground = Brush("MutedBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 0, 0, 6) };
-        if (key == "later")
+        if (key.StartsWith("over:", StringComparison.Ordinal))
+            return new TextBlock
+            {
+                Tag = key, FontSize = 11.5, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, FontStretch = Windows.UI.Text.FontStretch.SemiCondensed,
+                Foreground = Brush("MutedBrush"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(10, 8, 10, 3),
+            };
+        if (key is "later" or "done")
         {
             var later = new Button
             {
@@ -333,7 +358,7 @@ internal sealed partial class QuestRows : Grid
                 BorderBrush = Brush("LineStrongBrush"),
                 Content = new TextBlock { TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight },
             };
-            later.Click += (_, _) => LaterToggled?.Invoke();
+            later.Click += (_, _) => (key == "done" ? DoneToggled : LaterToggled)?.Invoke();
             return later;
         }
         if (key.StartsWith("head:", StringComparison.Ordinal))
@@ -352,15 +377,28 @@ internal sealed partial class QuestRows : Grid
         row.Toggled += (chapter, open) => ChapterToggled?.Invoke(chapter, open);
         row.Click += (_, _) =>
         {
-            if (row.QuestId is { } quest)
+            if (row.Way is { } way)
+                WayChosen?.Invoke(way);
+            else if (row.QuestId is { } quest)
                 Chosen?.Invoke(quest);
         };
         return row;
     }
 
     // Every shown element takes the view's words and marks.
-    private void Fill(QuestListView view, QuestAnswer? answer, string? chosen)
+    private void Fill(QuestListView view, QuestAnswer? answer, string? chosen, string? way)
     {
+        // A decision or an ending shown is a step of its chapter: its row is the one shown, not the chapter's.
+        var step = way is not null && !way.StartsWith("part:", StringComparison.Ordinal);
+        bool Shown(QuestRow row) => row.Way is { } own ? own.Key == way : row.QuestId == chosen && !step;
+        void Over(string groupId, QuestRow row)
+        {
+            for (var i = 0; i < row.Way?.Over.Count; i++)
+            {
+                var text = row.Way.Over[i];
+                Set(OverKey(groupId, row, i), e => ((TextBlock)e).Text = text);
+            }
+        }
         void Set(string key, Action<FrameworkElement> fill)
         {
             if (_shown.TryGetValue(key, out var element))
@@ -377,8 +415,12 @@ internal sealed partial class QuestRows : Grid
                 // A route's sub-head too is in status words, upper case (§6, *As built, the view of slice 3*).
                 Set("head:" + group.Id, e => ((TextBlock)e).Text = Caps.Of(group.Head));
                 foreach (var row in group.Rows)
-                    Set(RowKey(group.Id, row.QuestId), e => ((QuestRowButton)e).Fill(row.Row, row.QuestId == chosen, false, row));
+                {
+                    Over(group.Id, row.Row);
+                    Set(RowKey(group.Id, row.Row), e => ((QuestRowButton)e).Fill(row.Row, Shown(row.Row), false, row));
+                }
             }
+            Set("done", e => ((TextBlock)((Button)e).Content).Text = answer.DoneShown ? ViewTexts.EndingsDoneFold(count: answer.Done) : ViewTexts.EndingsDone(count: answer.Done));
             Set("later", e => ((TextBlock)((Button)e).Content).Text = answer.LaterShown ? ViewTexts.QuestsHideLater : ViewTexts.QuestsShowLater(count: answer.Later));
             for (var i = 0; i < answer.Notes.Count; i++)
             {
@@ -399,7 +441,10 @@ internal sealed partial class QuestRows : Grid
                 Set("head:" + group.Id, e => ((TextBlock)e).Text = Caps.Of(group.Head));
                 Set("howto:" + group.Id, e => ((TextBlock)e).Text = group.Note ?? "");
                 foreach (var row in group.Rows)
-                    Set(RowKey(group.Id, row.QuestId), e => ((QuestRowButton)e).Fill(row, row.QuestId == chosen, group.Id == QuestList.ActiveGroup, null));
+                {
+                    Over(group.Id, row);
+                    Set(RowKey(group.Id, row), e => ((QuestRowButton)e).Fill(row, Shown(row), group.Id == QuestList.ActiveGroup, null));
+                }
             }
         }
         // The first element stands closer to the fixed part above it; a route's sub-head closer to its group's head.
@@ -433,6 +478,8 @@ internal sealed partial class QuestRows : Grid
     /// </summary>
     internal static string SpokenName(QuestRow row)
     {
+        if (row.Way is { } way)
+            return way.Said;
         var state = QuestList.StateWord(row);
         var said = new List<string>
         {
@@ -536,6 +583,9 @@ internal sealed partial class QuestRows : Grid
 
         public string? QuestId { get; private set; }
 
+        /// <summary>What it shows of a chapter with endings, by its key; null for any other row.</summary>
+        public string? Way => _row?.Way?.Key;
+
         private static void Add(Grid grid, FrameworkElement element, int column)
         {
             Grid.SetColumn(element, column);
@@ -563,7 +613,7 @@ internal sealed partial class QuestRows : Grid
             QuestId = row.QuestId;
             // Resting on a row opens its quest's preview card, as Plan's rows do (docs/QUESTVIEW.md §15, *Hover*); the
             // shown quest's opens none. Its click shows it (the window's Chosen), never holds the card.
-            if (Linked.GetQuest(this) != row.QuestId)
+            if (row.Way is null or { Step: not null } && Linked.GetQuest(this) != row.QuestId)
                 Linked.SetQuest(this, row.QuestId);
             _row = row;
             // An open chapter's steps stand 16 DIP further in (build ruling, 2026-12-19).
@@ -573,9 +623,12 @@ internal sealed partial class QuestRows : Grid
             _chevron.Visibility = row.Steps > 0 ? Visibility.Visible : Visibility.Collapsed;
             _chevron.Glyph = row.Open ? "\uE70D" : "\uE76C";
             _chain.Visibility = answer?.OnChain == true ? Visibility.Visible : Visibility.Collapsed;
-            FillLines(row, answer);
+            if (row.Way is { } way)
+                FillWay(row, way);
+            else
+                FillLines(row, answer);
             var quiet = row.Mark is QuestMark.Done;
-            _ground.Background = chosen ? Brush("RaisedBrush") : null;
+            _ground.Background = chosen || answer is not null && row.Way is not null && row.Mark == QuestMark.Active ? Brush("RaisedBrush") : null;
             _glyph.Kind = row.Kind;
             _glyph.Brush = Brush(quiet ? "MutedBrush" : "AmberBrush");
             _name.Text = row.Name;
@@ -607,6 +660,34 @@ internal sealed partial class QuestRows : Grid
             AutomationProperties.SetName(this, SpokenName(row));
             AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsShown : "");
         }
+
+        // On the way through a chapter with endings (§21): a decision's mark or the way out in the glyph's place, and one line
+        // under the name, "Part 6 · Active", with what a narrowed list says of a part.
+        private void FillWay(QuestRow row, QuestWay way)
+        {
+            var words = string.Join("\n", row.Notes.Prepend(way.Line).Prepend(way.Step?.Name).Prepend(way.Step?.Step.State + Core.UiLanguage.Code + TextScale.Effective));
+            if (words == _linesOf)
+                return;
+            _linesOf = words;
+            _lines.Children.Clear();
+            _lines.Children.Add(way.Step is { } step ? EndingsPieces.Meta(step) : EndingsPieces.Text(way.Line ?? "", 11, "MutedBrush"));
+            foreach (var note in row.Notes)
+                _lines.Children.Add(EndingsPieces.Text(note, 11, "MutedBrush"));
+            _lines.Visibility = Visibility.Visible;
+            _level.Visibility = Visibility.Collapsed;
+            if (way.Step is not null)
+                return;
+            _glyph.Visibility = Visibility.Collapsed;
+            if (_drawn is not null)
+                _line.Children.Remove(_drawn);
+            // A decision's mark is larger than a part's glyph and stands over the same middle.
+            _drawn = way.Decides is { } decides ? EndingsPieces.ForkMark(decides, 23, quiet: row.Mark == QuestMark.Done) : EndingsPieces.Exit(16);
+            _drawn.Margin = way.Decides is null ? new Thickness(0, 2, 0, 0) : new Thickness(-3.5, 1, -3.5, 0);
+            Grid.SetRowSpan(_drawn, 2);
+            _line.Children.Add(_drawn);
+        }
+
+        private FrameworkElement? _drawn;
 
         private static void SetMark(Border mark, bool shown, string letter, string meaning)
         {

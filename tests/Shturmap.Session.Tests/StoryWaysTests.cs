@@ -14,7 +14,7 @@ public class StoryWaysTests
     private static readonly GameData Pve = Published(GameMode.Pve), Pvp = Published(GameMode.Pvp);
     private static readonly StoryEndings Ticket = Assert.Single(Pve.QuestCorrections!.StoryEndings);
 
-    private static GameData Published(GameMode mode, params ApiTask[] more)
+    internal static GameData Published(GameMode mode, params ApiTask[] more)
     {
         var root = new DirectoryInfo(AppContext.BaseDirectory);
         while (root is not null && !File.Exists(Path.Combine(root.FullName, "Shturmap.slnx")))
@@ -29,9 +29,9 @@ public class StoryWaysTests
     }
 
     // The chapter's parts as the app numbers them, part 1 first.
-    private static IReadOnlyList<string> Parts(GameData data) => GameSession.StoryCandidates(data).Single(c => c.Id == Ticket.Chapter).Parts.Select(p => p.Id).ToList();
+    internal static IReadOnlyList<string> Parts(GameData data) => GameSession.StoryCandidates(data).Single(c => c.Id == Ticket.Chapter).Parts.Select(p => p.Id).ToList();
 
-    private static IEnumerable<ApiObjective> Lines(GameData data, string part) => data.Tasks[part].Objectives!.Where(o => o.WordHashes is { Count: > 0 });
+    internal static IEnumerable<ApiObjective> Lines(GameData data, string part) => data.Tasks[part].Objectives!.Where(o => o.WordHashes is { Count: > 0 });
 
     private static Dictionary<string, StoryRecord> Record(IReadOnlyDictionary<string, StoryPartState> parts, IEnumerable<string> read) =>
         new() { [Ticket.Chapter] = new StoryRecord(DateTime.UtcNow, parts) { ObjectiveWords = read.ToDictionary(o => o, _ => "a line read") } };
@@ -42,11 +42,62 @@ public class StoryWaysTests
         return Open(data, Record(seen.ToDictionary(s => parts[s.Part - 1], s => s.State), seen.SelectMany(s => Lines(data, parts[s.Part - 1])).Select(o => o.Id)));
     }
 
-    private static string Open(GameData data, IReadOnlyDictionary<string, StoryRecord> records)
+    private static string Open(GameData data, IReadOnlyDictionary<string, StoryRecord> records, params (string Quest, QuestState State)[] log)
     {
         var story = data.QuestCorrections!.StoryEndings.Single();
-        var open = StoryWays.Open(data, story, records);
-        return string.Join(' ', story.Endings.Select(e => e.Id).Where(open.Contains));
+        var known = Known(data, records, log);
+        return string.Join(' ', story.Endings.Select(e => e.Id).Where(known.Open.Contains));
+    }
+
+    private static StoryKnown Known(GameData data, IReadOnlyDictionary<string, StoryRecord> records, params (string Quest, QuestState State)[] log) =>
+        StoryWays.Known(data, data.QuestCorrections!.StoryEndings.Single(), records, Log(log));
+
+    private static Dictionary<string, QuestStatus> Log((string Quest, QuestState State)[] log) =>
+        log.ToDictionary(l => l.Quest, l => new QuestStatus(l.Quest, l.State, ObservationSource.Log, new DateTime(2026, 1, 1)));
+
+    internal const string Btr = "6744af0969a58fceba101fed", Skier = "67460662d0fbbc74ca0f7229";
+
+    // Of the fork between the two trader quests the log is certain (owner, 2026-12-22).
+    [Fact]
+    public void Skiers_quest_done_in_the_log_closes_its_ending_and_the_other_traders_none()
+    {
+        var none = new Dictionary<string, StoryRecord>();
+        Assert.Equal("debtor survivor fallen", Open(Pve, none, (Skier, QuestState.Completed)));
+        Assert.Equal(All, Open(Pve, none, (Skier, QuestState.Active)));
+        Assert.Equal(All, Open(Pve, none, (Btr, QuestState.Completed)));
+        Assert.Equal("btr", Known(Pve, none, (Btr, QuestState.Completed)).Answers["btrOrSkier"]);
+        Assert.Equal("skier", Known(Pve, none, (Skier, QuestState.Completed)).Answers["btrOrSkier"]);
+        // With the screenshots it closes one more; what is left alone then was never decided.
+        var parts = Parts(Pve);
+        var evidence = Record(new Dictionary<string, StoryPartState> { [parts[15]] = StoryPartState.Done }, Lines(Pve, parts[15]).Select(o => o.Id));
+        Assert.Equal("debtor", Open(Pve, evidence, (Skier, QuestState.Completed)));
+        Assert.DoesNotContain("goOn", Known(Pve, evidence, (Skier, QuestState.Completed)).Answers.Keys);
+        // Where they leave that ending alone, nobody knows what is still open: nothing closes.
+        var rest = Record(new Dictionary<string, StoryPartState> { [parts[18]] = StoryPartState.Active }, Lines(Pve, parts[18]).Select(o => o.Id));
+        Assert.Equal((All, StoryConflict.Log), (Open(Pve, rest, (Skier, QuestState.Completed)), Known(Pve, rest, (Skier, QuestState.Completed)).Conflict));
+        // And the desk keeps nothing for what the log closed, without a screenshot.
+        var closed = StoryWays.Closed(Pve, none, Log([(Skier, QuestState.Completed)]));
+        Assert.Equal([18, 19, 20, 21, 22, 23, 24, 25, 29, 30], closed.Keys.Select(p => parts.ToList().IndexOf(p) + 1).Order());
+    }
+
+    // Which decisions a reading shows as made, by the part read (docs/QUESTVIEW.md §21).
+    [Theory]
+    [InlineData(5, StoryPartState.Active, "")]
+    [InlineData(31, StoryPartState.Active, "")]
+    [InlineData(33, StoryPartState.Active, "armoredCase=given")]
+    [InlineData(17, StoryPartState.Active, "kermanOffer=yes evidence=yes")]
+    [InlineData(19, StoryPartState.Active, "kermanOffer=yes evidence=yes goOn=yes")]
+    [InlineData(46, StoryPartState.Active, "kermanOffer=yes evidence=yes goOn=no")]
+    [InlineData(24, StoryPartState.Done, "btrOrSkier=btr")]
+    [InlineData(27, StoryPartState.Active, "armoredCase=given kermanOffer=no")]
+    [InlineData(50, StoryPartState.Active, "armoredCase=kept kermanOffer=no")]
+    [InlineData(50, StoryPartState.Failed, "armoredCase=kept kermanOffer=no praporTasks=late")]
+    [InlineData(54, StoryPartState.Active, "armoredCase=kept kermanOffer=yes evidence=no")]
+    public void A_part_read_shows_the_decisions_before_it(int part, StoryPartState state, string answers)
+    {
+        var id = Parts(Pve)[part - 1];
+        var known = Known(Pve, Record(new Dictionary<string, StoryPartState> { [id] = state }, Lines(Pve, id).Select(o => o.Id)));
+        Assert.Equal(answers, string.Join(' ', known.Answers.Select(a => a.Key + "=" + a.Value)));
     }
 
     // One part on the screen, not done: what it alone proves. The Terminal parts share their lines but for one each; the two

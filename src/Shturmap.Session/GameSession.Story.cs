@@ -159,21 +159,23 @@ public sealed partial class GameSession
     /// give it (a script's "story read"; §19's seam): the parts named done, active or unread, the others
     /// probably started where their needs are met, else not started, as the reader infers them.
     /// </summary>
-    public Task DevReadStoryAsync(string chapterId, IReadOnlyCollection<int> done, IReadOnlyCollection<int> active, IReadOnlyCollection<int> unread, bool withWords = false)
+    public Task DevReadStoryAsync(string chapterId, IReadOnlyCollection<int> done, IReadOnlyCollection<int> active, IReadOnlyCollection<int> unread,
+        IReadOnlyCollection<int> failed, bool withWords = false)
     {
         var steps = _data is null ? 0 : QuestFacts.Of(_data).Chapters.GetValueOrDefault(chapterId)?.Count ?? 0;
-        var parts = Enumerable.Range(1, Math.Max(steps, done.Concat(active).Concat(unread).DefaultIfEmpty(0).Max()))
+        var parts = Enumerable.Range(1, Math.Max(steps, done.Concat(active).Concat(unread).Concat(failed).DefaultIfEmpty(0).Max()))
             .Select(n => done.Contains(n) ? StoryPartState.Done : active.Contains(n) ? StoryPartState.Active
-                : unread.Contains(n) ? StoryPartState.Unread : StoryPartState.NotStarted)
+                : unread.Contains(n) ? StoryPartState.Unread : failed.Contains(n) ? StoryPartState.Failed : StoryPartState.NotStarted)
             .ToArray();
         if (_data is not null && StoryCandidates(_data).FirstOrDefault(c => c.Id == chapterId) is { } chapter && chapter.Parts.Count == parts.Length)
             StoryChapterReader.MarkProbablyStarted(chapter, parts);
         AppLog.Info($"Developer view: a story chapter's reading of {parts.Length} parts, as a screenshot taken now would give it");
         var words = new Dictionary<string, string>(StringComparer.Ordinal);
-        if (withWords && _data is not null && QuestFacts.Of(_data).Chapters.GetValueOrDefault(chapterId) is { } ids)
-            foreach (var number in active.Where(n => n >= 1 && n <= ids.Count))
+        // The lines of the parts read are read too, as the endings count them (§21); a bare mark leaves the parts their names.
+        if (_data is not null && QuestFacts.Of(_data).Chapters.GetValueOrDefault(chapterId) is { } ids)
+            foreach (var number in done.Concat(active).Concat(failed).Where(n => n >= 1 && n <= ids.Count))
                 foreach (var objective in _data.Tasks[ids[number - 1]].Objectives ?? [])
-                    words[objective.Id] = "Locate the copper test beacon";
+                    words[objective.Id] = withWords && active.Contains(number) ? "Locate the copper test beacon" : "·";
         return TakeStoryAsync(new StoryChapterReading(chapterId, parts) { ObjectiveWords = words }, Clock());
     }
 

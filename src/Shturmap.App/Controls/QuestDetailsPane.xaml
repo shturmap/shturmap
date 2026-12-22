@@ -24,10 +24,11 @@
     <DataTemplate x:Key="QuestChip" x:DataType="controls:QuestChipItem">
       <Button MinHeight="26" Padding="8,5" Background="{StaticResource RaisedBrush}" BorderBrush="{x:Bind controls:QuestDetailsPane.ChipFrame(OnChain)}" BorderThickness="1"
               Click="OnChipClick" IsEnabled="{x:Bind Link.Known}" Tag="{x:Bind Link.QuestId}"
-              AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Link.Text, Link.Mark, State)}">
+              AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Link, State)}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <controls:KindGlyph Kind="{x:Bind Link.Kind}" Brush="{x:Bind controls:QuestDetailsPane.GlyphBrush(Link.Mark)}" VerticalAlignment="Center" />
           <TextBlock Text="{x:Bind Link.Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Link.Mark)}" TextWrapping="Wrap" TextLineBounds="Tight" VerticalAlignment="Center" />
+          <TextBlock Text="{x:Bind Link.Number}" FontSize="11.5" Foreground="{StaticResource MutedBrush}" TextLineBounds="Tight" VerticalAlignment="Center" Visibility="{x:Bind controls:QuestDetailsPane.NumberShown(Link)}" />
           <ContentControl Content="{x:Bind controls:QuestDetailsPane.StateMark(Link.Mark)}" VerticalAlignment="Center" IsTabStop="False" />
         </StackPanel>
       </Button>

@@ -41,6 +41,8 @@ public sealed partial class MainWindow
         AppLog.Info($"Quest view: {ask.Question} asked for {ask.QuestId} ({how})");
         _questAsk = ask;
         (_questLaterShown, _questDoneShown) = (false, false);
+        if (ask.Question != QuestQuestion.Ending)
+            LeaveEnding();
         _questChosen = ask.QuestId;
         _questGraphTop = true;
         QuestListRows.Scroll.ChangeView(null, 0, null, disableAnimation: true);
@@ -57,6 +59,7 @@ public sealed partial class MainWindow
         _questAsk = null;
         _questAnswer = null;
         _questAnswerOf = null;
+        LeaveEnding();
         if (_snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
     }
@@ -89,7 +92,7 @@ public sealed partial class MainWindow
             _questAnswerOf = null;
             return;
         }
-        var of = (ask, data, s.Quests, _questLaterShown, _questDoneShown, UiLanguage.Code);
+        var of = (ask, data, s.Quests, s.Story, _questLaterShown, _questDoneShown, UiLanguage.Code);
         if (_questAnswer is not null && Equals(_questAnswerOf, of))
             return;
         _questAnswerOf = of;
@@ -163,7 +166,7 @@ public sealed partial class MainWindow
     // its title and what it says of the small web below (§6).
     private void ShowMiddleHead()
     {
-        if (_questAnswer is not { Graph: var graph } || _snapshot?.Data is not { } data)
+        if (_questAnswer is not { Graph: var graph, Ask.Question: not QuestQuestion.Ending } || _snapshot?.Data is not { } data)
         {
             QuestMiddleHead.Children.Clear();
             QuestMiddleHead.Visibility = Visibility.Collapsed;

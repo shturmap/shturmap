@@ -57,6 +57,8 @@ public sealed partial class MainWindow
         QuestListRows.ChapterToggled += (chapter, open) => SetChapterOpen(chapter, open, "key");
         QuestListRows.UnlockAsked += unlock => Ask(QuestAsk.For(unlock), "unlock");
         QuestListRows.LaterToggled += ToggleLater;
+        QuestListRows.DoneToggled += ToggleDone;
+        QuestListRows.WayChosen += OnEndingsPressed;
         // A tile clicked shows its quest (§15).
         QuestWebPane.Chosen += quest => ShowInPane(quest, "tile");
         QuestPanel.SizeChanged += (_, _) => ArrangeQuestBody();
@@ -96,6 +98,7 @@ public sealed partial class MainWindow
         WrapPlaceholder(QuestSearch);
         WrapPlaceholder(PlanSearch);
         InstallSearch();
+        InstallEndings();
     }
 
     /// <summary>Shows the quest view or leaves it (to Plan, or the desk over it: SetDesk takes it from there).</summary>
@@ -240,6 +243,7 @@ public sealed partial class MainWindow
             _questAsk = null;
             _questAnswer = null;
             (_questLaterShown, _questDoneShown) = (false, false);
+            ForgetEndings();
         }
         if (s.Data is not { } data)
             return;
@@ -266,6 +270,7 @@ public sealed partial class MainWindow
             _questsMadeOf = madeOf;
             _questsList = Session.QuestList.Build(data, s.Sources, s.Quests, _questFilter, _questOpenChapters, s.Story);
         }
+        MakeEndings(s);
         MakeAnswer(s);
         ShowGoals(_questsList);
         ShowQuestMapMenu(data);
@@ -274,7 +279,7 @@ public sealed partial class MainWindow
         QuestCatalogue.Text = Session.QuestList.Catalogue(data);
         QuestAskNeeds.IsEnabled = QuestAskOpens.IsEnabled = _questChosen is not null;
         QuestListRows.MotionOnLeave = QuestsMotion;
-        QuestListRows.Show(_questsList, _questAnswer, _questChosen, fromPlayer, QuestsMotion);
+        QuestListRows.Show(_questsList, _questAnswer, _questChosen, _endings is { } ways ? EndingsShown(ways) : null, fromPlayer, QuestsMotion);
         ShowAnswerHeader(fromPlayer && QuestsMotion);
         var wasOpen = QuestsQuestPane.IsOpen;
         var middle = QuestMiddleNow(data);
@@ -304,6 +309,7 @@ public sealed partial class MainWindow
         _questWebOf = null;
         _questAnswerOf = null;
         _questMapsOf = null;
+        _endingsOf = null;
         MakeQuestChips();
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s);
@@ -414,7 +420,8 @@ public sealed partial class MainWindow
         QuestNothingShown.Visibility = _questMiddle == Session.QuestMiddle.Empty ? Visibility.Visible : Visibility.Collapsed;
         // Under the pictures the middle stands as it will when they close (§16).
         var middle = _questMiddle == Session.QuestMiddle.Pictures && s.Data is { } shown ? QuestMiddleUnder(shown) : _questMiddle;
-        if (middle is Session.QuestMiddle.Empty or Session.QuestMiddle.Widened)
+        ShowEndings(middle == Session.QuestMiddle.Endings, motion);
+        if (middle is Session.QuestMiddle.Empty or Session.QuestMiddle.Widened or Session.QuestMiddle.Endings)
         {
             QuestMiddleHead.Children.Clear();
             QuestMiddleHead.Visibility = Visibility.Collapsed;
@@ -916,8 +923,9 @@ public sealed partial class MainWindow
     private void QuestsPageBy(int pages)
     {
         var focused = FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
-        var scroll = _questDetails is { } details && focused is not null && IsInside(focused, details) ? details.Scroll
+        var scroll = _questSlot.Shown is { } details && focused is not null && IsInside(focused, details) && ScrollOf(details) is { } inside ? inside
             : focused is not null && IsInside(focused, QuestWebPane) ? QuestWebPane.Scroll
+            : focused is not null && IsInside(focused, EndingsPane) ? EndingsPane.Scroll
             : QuestListRows.Scroll;
         scroll.ChangeView(null, Math.Max(0, scroll.VerticalOffset + pages * scroll.ViewportHeight * 0.9), null);
     }

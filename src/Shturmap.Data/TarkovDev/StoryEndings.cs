@@ -4,11 +4,15 @@ using System.Text.Json.Nodes;
 namespace Shturmap.Data.TarkovDev;
 
 /// <summary>A story chapter's endings, the forks between them and the parts on the way to each (the corrections file's
-/// <c>storyEndings</c>; docs/QUESTVIEW.md §19, <i>The endings</i>). Ids only; the app words them itself.</summary>
+/// <c>storyEndings</c>; docs/QUESTVIEW.md §19, <i>The endings</i>): ids, and in <see cref="Words"/> what they say (§21).</summary>
 /// <param name="Chapter">The chapter's id.</param>
 /// <param name="Parts">Every part of the chapter in play order, those the mode's way leaves out left out.</param>
 public sealed record StoryEndings(string Chapter, IReadOnlyList<StoryEnding> Endings, IReadOnlyList<StoryFork> Forks, IReadOnlyList<StoryWayPart> Parts)
 {
+    /// <summary>What the endings, decisions and parts say; null for a record without words, or with words this build can't
+    /// use: the rest of it still tells the desk which endings are closed (§21, <i>Missing data</i>).</summary>
+    public StoryWords? Words { get; init; }
+
     /// <summary>One record of the file for a mode ("pve" or "regular"), or a <see cref="JsonException"/> for one of the wrong shape.</summary>
     public static StoryEndings Read(JsonNode? node, string? mode)
     {
@@ -37,7 +41,16 @@ public sealed record StoryEndings(string Chapter, IReadOnlyList<StoryEnding> End
         })).ToList();
         if (parts.Any(p => p.Modes is { } modes && (modes.Count == 0 || modes.Any(m => m is not ("pve" or "regular")))))
             throw new JsonException("Unsupported quest correction mode.");
-        return new StoryEndings(Text(o, "chapter"), endings, forks, parts.Where(p => mode is null || p.Modes?.Contains(mode) != false).Select(p => p.Part).ToList());
+        var whole = new StoryEndings(Text(o, "chapter"), endings, forks, parts.Select(p => p.Part).ToList());
+        var story = whole with { Parts = parts.Where(p => mode is null || p.Modes?.Contains(mode) != false).Select(p => p.Part).ToList() };
+        try
+        {
+            return o["words"] is { } words ? story with { Words = StoryWords.Read(words, whole, mode, story.Parts.Select(p => p.Part).ToHashSet(StringComparer.Ordinal)) } : story;
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or FormatException)
+        {
+            return story;
+        }
 
         static List<JsonNode> List(JsonNode? list) => list is JsonArray { Count: > 0 } array && array.All(n => n is not null)
             ? array.Select(n => n!).ToList() : throw new JsonException("Expected a list of story endings' facts.");

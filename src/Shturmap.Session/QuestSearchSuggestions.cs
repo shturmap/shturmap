@@ -174,6 +174,10 @@ public static class QuestSearchSuggestions
                 // A story step by the name it shows, "{chapter} · part {number}", and a story quest by the Story word.
                 if (task.Story is not null)
                     list.AddRange([(QuestSearchField.Name, QuestList.Label(data, task)), (QuestSearchField.Name, SessionTexts.QuestViewStory)]);
+                // A part of a chapter with endings by the name the list gives it (§21).
+                if (task.Story?.Chapter is { } chapter && data.QuestCorrections?.StoryEndings.FirstOrDefault(e => e.Chapter == chapter)?.Words is { } words)
+                    list.AddRange(new[] { words.Titles.GetValueOrDefault(task.Id), words.Forks.Values.FirstOrDefault(f => f.Part == task.Id)?.Question }
+                        .OfType<string>().Select(t => (QuestSearchField.Name, t)));
                 var maps = new List<string>();
                 if (task.Map is { } map)
                     maps.Add(map);

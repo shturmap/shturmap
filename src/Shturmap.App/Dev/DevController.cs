@@ -779,7 +779,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 else if (story.Act == DevStoryAct.Age)
                     await session.DevAgeStoryAsync(TimeSpan.FromDays(story.Days));
                 else
-                    await session.DevReadStoryAsync(ChapterNamed(story.Chapter), story.Done, story.Active, story.Unread, story.WithWords);
+                    await session.DevReadStoryAsync(ChapterNamed(story.Chapter), story.Done, story.Active, story.Unread, story.Failed, story.WithWords);
                 Say($"story {story.Act.ToString().ToLowerInvariant()}: {Snapshot?.Story.Chapters.Count ?? 0} chapters read");
                 break;
             case "glance":

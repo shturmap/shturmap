@@ -54,6 +54,7 @@ public sealed partial class MainWindow
         ShowShortcuts();
         FitGlance();
         QuestWebPane.Refit();
+        EndingsPane.Refit();
         Map.Redraw();
         PlaceInsideGrid();
         ApplySmallestSize();

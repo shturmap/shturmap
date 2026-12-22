@@ -116,6 +116,9 @@ public sealed partial class MainWindow
         else if (ClosePictures("esc", focus: true))
             return;
         // A step inside the quest pane goes back one; Esc never closes the pane (docs/QUESTVIEW.md §15).
+        // At an ending's details it ends its way too: one click brought both (§21).
+        else if (_questsChosen && EndingLit is not null && _paneSteps is [.., { Key: CardKey.Ending { Key: var at } }] && at == "end:" + EndingLit)
+            ClearAnswer("esc");
         else if (!_deskChosen && StepBack("esc"))
             return;
         else if (_questsChosen && _questAsk is not null)

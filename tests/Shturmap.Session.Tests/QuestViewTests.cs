@@ -261,6 +261,9 @@ public class QuestViewTests
         // A straight answer is no branching graph: the quest's links decide (§15).
         Assert.Equal(QuestMiddle.Web, QuestShown.Middle("q5", false, false, false, QuestShown.HasLinks(data, "q5")));
         Assert.Equal(QuestMiddle.Widened, QuestShown.Middle("q7", false, false, false, QuestShown.HasLinks(data, "q7")));
+        // A story chapter's endings in place of the web (§21), after what covers the web too.
+        Assert.Equal(QuestMiddle.Endings, QuestShown.Middle("q5", false, false, false, links: true, endings: true));
+        Assert.Equal(QuestMiddle.Map, QuestShown.Middle("q5", false, false, map: true, links: true, endings: true));
     }
 
     [Fact]
