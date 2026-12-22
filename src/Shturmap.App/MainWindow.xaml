@@ -354,7 +354,7 @@
         <Grid Background="Transparent" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind FeedbackTooltip}">
           <Button x:Name="FeedbackButton" Width="28" Height="28" Padding="0" CornerRadius="0" Click="OnFeedbackClick"
                   IsEnabled="{x:Bind ReportingAvailable}" AutomationProperties.Name="{x:Bind local:ViewTexts.FeedbackButtonName}">
-            <FontIcon Glyph="&#xE939;" FontSize="13" Foreground="{x:Bind FeedbackIconBrush}" />
+            <FontIcon Glyph="&#xE939;" FontSize="16" Foreground="{x:Bind FeedbackIconBrush}" />
           </Button>
         </Grid>
         <Button x:Name="HelpButton" Width="28" Height="28" Padding="0" CornerRadius="0" Margin="-10,0,0,0" VerticalAlignment="Center" ToolTipService.ToolTip="{x:Bind local:ViewTexts.HelpButtonTip}"
@@ -479,7 +479,7 @@
              questionmark on the top right … a settings button next to it"). Same frame as "?", 6 px from it. -->
         <Button x:Name="SettingsButton" Width="28" Height="28" Padding="0" CornerRadius="0" Margin="-10,0,0,0" VerticalAlignment="Center"
                 ToolTipService.ToolTip="{x:Bind local:ViewTexts.SettingsButtonTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsButtonName}">
-          <FontIcon Glyph="&#xE713;" FontSize="13" Foreground="{StaticResource InkBrush}" />
+          <FontIcon Glyph="&#xE713;" FontSize="16" Foreground="{StaticResource InkBrush}" />
           <Button.Flyout>
             <Flyout x:Name="SettingsFlyout" Placement="BottomEdgeAlignedRight" Opened="OnSettingsOpened" Closed="OnSettingsClosed">
               <Flyout.FlyoutPresenterStyle>
@@ -995,9 +995,9 @@
             <Grid Margin="0,12,0,0" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanUp), Mode=OneWay}">
               <TextBox x:Name="PlanSearch" MinHeight="32"
                        PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
-                       Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
+                       Padding="36,8,8,3" BorderThickness="1" Background="{StaticResource CardBrush}"
                        BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
-              <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
+              <FontIcon Glyph="&#xE721;" FontSize="16" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
                         Margin="12,9,0,0" IsHitTestVisible="False" />
             </Grid>
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
@@ -1805,7 +1805,7 @@
               </Grid.RowDefinitions>
               <TextBox x:Name="QuestSearch" MinHeight="32"
                        PlaceholderText="{x:Bind local:ViewTexts.QuestsSearchPlaceholder}" AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsSearchName}"
-                       TextChanged="OnQuestSearchChanged" Padding="34,6,8,5" BorderThickness="1" Background="{StaticResource CardBrush}"
+                       TextChanged="OnQuestSearchChanged" Padding="36,8,8,3" BorderThickness="1" Background="{StaticResource CardBrush}"
                        BorderBrush="{StaticResource LineStrongBrush}" FontFamily="{StaticResource UiFont}" FontSize="14" />
               <!-- An item chosen among the suggestions: its token in the field, after the glyph, the typed words after it (§18). -->
               <Border x:Name="QuestToken" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="32,0,0,0" Padding="4,1,0,1" MaxWidth="300"
@@ -1828,7 +1828,7 @@
             </Grid>
           </Border>
           <!-- The search's glyph, muted, inside the field's left edge; it takes no clicks. -->
-          <FontIcon Glyph="&#xE721;" FontSize="14" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
+          <FontIcon Glyph="&#xE721;" FontSize="16" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" VerticalAlignment="Top"
                     Margin="26,19,0,0" IsHitTestVisible="False" />
           <!-- Under the search, the web around the chosen quest and its details: side by side, the details a column 440 DIP
                wide at the right behind a 1 DIP Line rule; in a window narrower than 1100 DIP stacked, the web the upper
@@ -2174,13 +2174,13 @@
                 <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="AmberBrush" />
                 <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="AmberBrush" />
               </ToggleButton.Resources>
-              <FontIcon Glyph="&#xE759;" FontSize="15" />
+              <FontIcon Glyph="&#xE759;" FontSize="16" />
             </ToggleButton>
             <!-- Off, the view only moves when you move it: a new position pings instead. This shows it. -->
-            <Button Style="{StaticResource MapButton}" Click="OnShowMeClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapShowMeTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapShowMeName}"><FontIcon Glyph="&#xE81D;" FontSize="15" /></Button>
-            <Button Style="{StaticResource MapButton}" Click="OnFitClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFitTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFitName}"><FontIcon Glyph="&#xE9A6;" FontSize="15" /></Button>
-            <Button x:Name="ZoomInButton" Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="15" /></Button>
-            <Button x:Name="ZoomOutButton" Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="15" /></Button>
+            <Button Style="{StaticResource MapButton}" Click="OnShowMeClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapShowMeTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapShowMeName}"><FontIcon Glyph="&#xE81D;" FontSize="16" /></Button>
+            <Button Style="{StaticResource MapButton}" Click="OnFitClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFitTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFitName}"><FontIcon Glyph="&#xE9A6;" FontSize="16" /></Button>
+            <Button x:Name="ZoomInButton" Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="16" /></Button>
+            <Button x:Name="ZoomOutButton" Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="16" /></Button>
           </StackPanel>
         </StackPanel>
         <!-- Clear of the map buttons' column (16 + 36, and a gap): at a larger text size the credit wraps before it
