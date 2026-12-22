@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation.Peers;
 using Shturmap.App.Rules;
 using Shturmap.Core;
 using Shturmap.App.Controls;
@@ -39,7 +40,10 @@ public sealed partial class MainWindow
         if (of is not null && Equals(of, _endingsOf))
             return;
         _endingsOf = of;
+        var was = _endings;
         _endings = StoryPath.Of(data, s.Story, s.Quests, chapter);
+        if (_questsChosen && EndingsGraph.NowClosed(was, _endings) is { } closed)
+            SayEndings(closed, "endings-closed");
     }
 
     private void ShowEndings(bool shown, bool motion)
@@ -129,6 +133,8 @@ public sealed partial class MainWindow
             return;
         }
         Ask(QuestAsk.To(chapter, ending), "endings");
+        if (_questAnswer is { } answer)
+            SayEndings(EndingsGraph.Sentences(answer.Title, answer.Count), "endings-way");
         // Every way is back for a closed one: into view with the decision that closed it.
         if (path.ClosedBy(ending) is { } by)
             EndingsPane.Bring("fork:" + by.Fork);
@@ -147,6 +153,11 @@ public sealed partial class MainWindow
             EndingSteps(path, key);
         ShowPanes(s);
     }
+
+    // A polite word to a screen reader.
+    private void SayEndings(string text, string id) =>
+        (FrameworkElementAutomationPeer.FromElement(EndingsPane.Scroll) ?? FrameworkElementAutomationPeer.CreatePeerForElement(EndingsPane.Scroll))
+            ?.RaiseNotificationEvent(AutomationNotificationKind.ActionCompleted, AutomationNotificationProcessing.MostRecent, text, id);
 
     private void EndingSteps(StoryPath path, params string[] keys)
     {

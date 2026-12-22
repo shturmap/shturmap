@@ -127,6 +127,16 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
         return names.Count < 2 ? string.Concat(names) : SessionTexts.EndingsNames(first: QuestList.List(names[..^1]), last: names[^1]);
     }
 
+    /// <summary>What a new reading or the log closed, "Savior and Debtor are closed for good."; null where nothing, or for
+    /// another chapter.</summary>
+    public static string? NowClosed(StoryPath? was, StoryPath? now)
+    {
+        if (was is null || now is null || was.Endings.Chapter != now.Endings.Chapter)
+            return null;
+        var closed = now.Words.Order.Where(e => now.State(e) == EndingState.Closed && was.State(e) != EndingState.Closed).ToList();
+        return closed.Count == 0 ? null : SessionTexts.EndingsClosedForGood(count: closed.Count, endings: Names(now, closed));
+    }
+
     /// <summary>"Open", "Closed", …; empty while nothing is read.</summary>
     public static string StateWord(EndingState state) => state switch
     {

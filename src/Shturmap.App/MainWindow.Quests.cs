@@ -923,7 +923,7 @@ public sealed partial class MainWindow
     private void QuestsPageBy(int pages)
     {
         var focused = FocusManager.GetFocusedElement(Content.XamlRoot) as DependencyObject;
-        var scroll = _questDetails is { } details && focused is not null && IsInside(focused, details) ? details.Scroll
+        var scroll = _questSlot.Shown is { } details && focused is not null && IsInside(focused, details) && ScrollOf(details) is { } inside ? inside
             : focused is not null && IsInside(focused, QuestWebPane) ? QuestWebPane.Scroll
             : focused is not null && IsInside(focused, EndingsPane) ? EndingsPane.Scroll
             : QuestListRows.Scroll;

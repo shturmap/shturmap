@@ -67,6 +67,17 @@ public class EndingsDetailsTests
     }
 
     [Fact]
+    public void What_a_reading_closed_is_said_once()
+    {
+        var (before, refused) = (Path(Kept + Card + "7A"), Path(Kept + Card + "7F 26A"));
+        Assert.Equal("Savior, Debtor and Fallen are closed for good.", EndingsGraph.NowClosed(before, refused));
+        Assert.Equal("Survivor is closed for good.", EndingsGraph.NowClosed(before, Path(Kept + Card + "7 9A")));
+        Assert.Null(EndingsGraph.NowClosed(refused, refused));
+        Assert.Null(EndingsGraph.NowClosed(null, refused));
+        Assert.Null(EndingsGraph.NowClosed(before, null));
+    }
+
+    [Fact]
     public void A_decision_says_where_each_answer_leads()
     {
         var offer = Decision(Kept + Card + "7A", "kermanOffer");

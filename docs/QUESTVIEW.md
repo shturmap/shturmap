@@ -1999,8 +1999,8 @@ and its parts as before *(build ruling, 2026-12-22)*.
   Closes {endings} for good.` with `Your choice.` or `Needed for {ending}.`; stretch `{title}. {count}. {cost}`,
   expanded or collapsed; part as §5's tile, with `On the way to {endings}.`; ending box `{ending}. {state}. {reward}.
   Last raid: {part}.` Marks and lines are decoration.
-- A polite announcement when an ending is chosen: `The way to {ending}. {count}.` and when a reading closes one: `{ending}
-  is closed.` Nothing announces scrolling.
+- A polite announcement when an ending is chosen: `The way to {ending}. {count}.` and when a reading closes
+  one: `{ending} is closed for good.` Nothing announces scrolling.
 
 ### Motion
 
