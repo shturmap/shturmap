@@ -1,0 +1,378 @@
+using Shturmap.Core;
+using Shturmap.Core.Quests;
+using Shturmap.Data.TarkovDev;
+using Shturmap.Game.Screenshots;
+
+namespace Shturmap.Session;
+
+/// <summary>An ending's state (docs/QUESTVIEW.md §21).</summary>
+public enum EndingState
+{
+    /// <summary>Nothing of the chapter was read: no state word.</summary>
+    NotRead,
+    Open,
+
+    /// <summary>The only one left.</summary>
+    Yours,
+    Closed,
+
+    /// <summary>Its last part is done.</summary>
+    Reached,
+}
+
+/// <summary>Where a part stands on the way.</summary>
+public enum StoryStepState
+{
+    NotRead,
+    NotStarted,
+    Active,
+    Done,
+}
+
+/// <summary>A place on the way to an ending: a part or a decision.</summary>
+public abstract record StoryPlace(string Part)
+{
+    /// <summary>What the player should know first of it: a head's key among <see cref="StoryWords.Heads"/>, for a part that
+    /// holds for one answer not given yet or comes up only sometimes; null for any other.</summary>
+    public string? Head { get; init; }
+}
+
+/// <summary>A part as the graph, the list and the details show it.</summary>
+/// <param name="Continued">The part after the decision it goes on behind.</param>
+/// <param name="Optional">It comes up only sometimes: counted nowhere.</param>
+public sealed record StoryStep(string Part, string Title, ObjectiveKind Kind, StoryStepState State, bool Continued, bool Optional) : StoryPlace(Part)
+{
+    /// <summary>"Active", "Probably active · last seen 2 h ago", "Done"; null where there is nothing to say.</summary>
+    public string? Word { get; init; }
+
+    public bool Done => State == StoryStepState.Done;
+
+    public bool Now => State == StoryStepState.Active;
+}
+
+/// <summary>A decision on the way.</summary>
+/// <param name="Taken">The side known as taken; null while it is open.</param>
+/// <param name="Now">Its part is active.</param>
+public sealed record StoryChoice(string Id, string Part, StoryForkWords Words, StoryFork Fork, string? Taken, bool Now) : StoryPlace(Part);
+
+/// <summary>A node of the graph of decisions (§21, <i>The graph</i>), in play order.</summary>
+public abstract record StoryNode;
+
+/// <summary>One part, or the parts between two decisions, in play order.</summary>
+/// <param name="Stretch">The stretch; null for a part that stands by itself.</param>
+public sealed record StoryPartsNode(StoryStretch? Stretch, IReadOnlyList<StoryStep> Steps) : StoryNode;
+
+/// <param name="Ways">What follows each answer until the ways join again or end, by side; empty for a decision that no way
+/// splits at.</param>
+public sealed record StoryForkNode(StoryChoice Choice, IReadOnlyDictionary<string, IReadOnlyList<StoryNode>> Ways) : StoryNode;
+
+/// <param name="Last">The last raid's part.</param>
+public sealed record StoryEndNode(StoryEnding Ending, StoryStep Last) : StoryNode;
+
+/// <summary>What is still ahead on the way to an ending, or all of it where nothing is read.</summary>
+/// <param name="Most">More parts than <paramref name="Parts"/> where a decision not made yet changes how many; else the same.</param>
+public sealed record StoryAhead(int Parts, int Most, int Decisions);
+
+/// <summary>
+/// The ways through a story chapter with endings, as far as the player's screenshots and the log tell where he stands
+/// (docs/QUESTVIEW.md §21). Pure: from the data, the chapter's record and its words, the readings and the quests' states.
+/// </summary>
+public sealed class StoryPath
+{
+    private readonly GameData _data;
+    private readonly StoryView _story;
+    private readonly IReadOnlyDictionary<string, QuestStatus> _quests;
+    private readonly Dictionary<string, StoryStepState> _states = new(StringComparer.Ordinal);
+    private readonly bool _begun;
+
+    private StoryPath(GameData data, StoryView story, IReadOnlyDictionary<string, QuestStatus> quests, StoryEndings endings)
+    {
+        (_data, _story, _quests, Endings) = (data, story, StoryProgress.WithActive(data, quests, story), endings);
+        Words = endings.Words!;
+        Chapter = story.Of(endings.Chapter);
+        Known = StoryWays.Known(data, endings, story.Chapters.Where(c => c.Value.Record is not null).ToDictionary(c => c.Key, c => c.Value.Record!, StringComparer.Ordinal), quests);
+        foreach (var part in Words.Titles.Keys)
+            _states[part] = StateOf(part);
+        // Where nothing is surely active, what probably started is where the player is.
+        if (Read && endings.Parts.All(p => _states[p.Part] != StoryStepState.Active))
+            foreach (var part in endings.Parts.Where(p => Chapter.Record!.Parts.GetValueOrDefault(p.Part) == StoryPartState.ProbablyStarted
+                && _quests.GetValueOrDefault(p.Part) is { CanBeWorkedOn: true }))
+                _states[part.Part] = StoryStepState.Active;
+        _begun = endings.Parts.Any(p => _states[p.Part] is StoryStepState.Active or StoryStepState.Done);
+        Nodes = Tree(Known.Answers);
+    }
+
+    /// <summary>The chapter's ways; null for a chapter without endings or without the words for them.</summary>
+    public static StoryPath? Of(GameData data, StoryView story, IReadOnlyDictionary<string, QuestStatus> quests, string? chapter) =>
+        chapter is not null && data.QuestCorrections?.StoryEndings.FirstOrDefault(e => e.Chapter == chapter) is { Words: not null } endings && data.Tasks.ContainsKey(chapter)
+            ? new StoryPath(data, story, quests, endings) : null;
+
+    /// <summary>The chapter with endings a quest belongs to, itself or as one of its parts; null for any other.</summary>
+    public static string? ChapterOf(GameData data, string? questId) =>
+        questId is not null && (QuestFacts.Of(data).ChapterOf.GetValueOrDefault(questId) ?? questId) is var chapter
+            && data.QuestCorrections?.StoryEndings.Any(e => e.Chapter == chapter && e.Words is not null) == true ? chapter : null;
+
+    public StoryEndings Endings { get; }
+
+    public StoryWords Words { get; }
+
+    public StoryChapterState Chapter { get; }
+
+    public StoryKnown Known { get; }
+
+    /// <summary>The chapter was read at least once.</summary>
+    public bool Read => Chapter.Record is not null;
+
+    /// <summary>The whole graph as the answers given leave it: parts of the other answer of a decision on the price are
+    /// left out, every ending's way stands.</summary>
+    public IReadOnlyList<StoryNode> Nodes { get; }
+
+    /// <summary>The endings from left to right.</summary>
+    public IEnumerable<StoryEnding> Order => Words.Order.Select(Ending);
+
+    public StoryEnding Ending(string id) => Endings.Endings.First(e => e.Id == id);
+
+    public bool IsOpen(string ending) => Known.Open.Contains(ending);
+
+    public EndingState State(string ending) =>
+        !IsOpen(ending) ? EndingState.Closed
+        : !Read ? EndingState.NotRead
+        : _states.GetValueOrDefault(Ending(ending).Last) == StoryStepState.Done ? EndingState.Reached
+        : Known.Open.Count == 1 ? EndingState.Yours : EndingState.Open;
+
+    /// <summary>The ending reached; null while none is.</summary>
+    public string? Reached => Known.Open.FirstOrDefault(e => State(e) == EndingState.Reached);
+
+    /// <summary>The decision that closed an ending and the answer that did; null for an open one.</summary>
+    public (string Fork, string Side)? ClosedBy(string ending)
+    {
+        foreach (var fork in Endings.Forks)
+            if (Known.Answers.TryGetValue(fork.Id, out var side) && !fork.Sides.First(s => s.Id == side).Endings.Contains(ending))
+                return (fork.Id, side);
+        return null;
+    }
+
+    /// <summary>The endings an answer closes for good, among those it can still matter for: every ending the decision's own
+    /// way leads to.</summary>
+    public IReadOnlyList<string> Closes(string fork, string side)
+    {
+        var all = Endings.Forks.First(f => f.Id == fork).Sides;
+        var leaves = all.First(s => s.Id == side).Endings;
+        return Words.Order.Where(e => On(fork).Contains(e) && !leaves.Contains(e)).ToList();
+    }
+
+    /// <summary>The endings whose way a decision stands on.</summary>
+    public IReadOnlyList<string> On(string fork)
+    {
+        var part = Words.Forks[fork].Part;
+        return Endings.Parts.FirstOrDefault(p => p.Part == part)?.Endings is { } own ? Words.Order.Where(own.Contains).ToList() : Words.Order;
+    }
+
+    /// <summary>The answer an ending needs of a decision; null where either will do or its way doesn't meet it.</summary>
+    public string? Needs(string ending, string fork) =>
+        On(fork).Contains(ending) && Endings.Forks.First(f => f.Id == fork).Sides.Where(s => s.Endings.Contains(ending)).ToList() is [var only] ? only.Id : null;
+
+    /// <summary>The way to an ending: its parts and decisions in play order. While a decision that changes only the way isn't
+    /// made, both of its ways stand one after the other, each part under its head.</summary>
+    public IReadOnlyList<StoryPlace> Way(string ending)
+    {
+        var way = new List<StoryPlace>();
+        void Walk(IReadOnlyList<StoryNode> nodes)
+        {
+            foreach (var node in nodes)
+                switch (node)
+                {
+                    case StoryPartsNode parts:
+                        way.AddRange(parts.Steps);
+                        break;
+                    case StoryEndNode end when end.Ending.Id == ending:
+                        way.Add(end.Last);
+                        break;
+                    case StoryForkNode fork:
+                        way.Add(fork.Choice);
+                        foreach (var (side, kids) in fork.Ways.Where(w => fork.Choice.Words.Decides ? Needs(ending, fork.Choice.Id) == w.Key : true))
+                        {
+                            var from = way.Count;
+                            Walk(kids);
+                            if (!fork.Choice.Words.Decides && fork.Choice.Taken is null)
+                                for (var i = from; i < way.Count; i++)
+                                    way[i] = way[i] with { Head = way[i].Head ?? StoryWords.Head(fork.Choice.Id, side) };
+                        }
+                        break;
+                }
+        }
+        Walk(Nodes);
+        return way;
+    }
+
+    /// <summary>What is still ahead on the way to an ending, its last raid included.</summary>
+    public StoryAhead Ahead(string ending)
+    {
+        var way = Way(ending).Where(p => !IsDone(p) && p is not StoryStep { Optional: true }).ToList();
+        // Parts of the chapter itself, once each; what only a time limit missed brings isn't counted before it is.
+        var own = Endings.Parts.ToDictionary(p => p.Part, StringComparer.Ordinal);
+        var open = Endings.Forks.Where(f => !Known.Answers.ContainsKey(f.Id)).ToList();
+        var counted = way.Where(p => own.TryGetValue(p.Part, out var part) && !open.Any(f => Words.Forks[f.Id].Timed && part.On.ContainsKey(f.Id))).Select(p => p.Part).Distinct().ToList();
+        var counts = open.Where(f => counted.Any(p => own[p].On.ContainsKey(f.Id)))
+            .SelectMany(f => f.Sides.Select(s => counted.Count(p => own[p].On.GetValueOrDefault(f.Id) is not { } on || on == s.Id))).DefaultIfEmpty(counted.Count).ToList();
+        return new StoryAhead(counts.Min(), counts.Max(), way.Count(p => p is StoryChoice));
+    }
+
+    public static bool IsDone(StoryPlace place) => place is StoryStep { Done: true } or StoryChoice { Taken: not null };
+
+    /// <summary>The ending the next steps lead to: the one chosen while it is open, else the first open one.</summary>
+    public string Toward(string? chosen) => chosen is not null && IsOpen(chosen) ? chosen : Words.Order.First(IsOpen);
+
+    /// <summary>The next step on a way: the first part or decision that is active, else the first one not done; null at the end.</summary>
+    public StoryPlace? Next(string ending)
+    {
+        var way = Way(ending).Where(p => p is not StoryStep { Optional: true }).ToList();
+        return way.FirstOrDefault(p => p is StoryStep { Now: true } or StoryChoice { Now: true, Taken: null }) ?? way.FirstOrDefault(p => !IsDone(p));
+    }
+
+    /// <summary>The next decision on a way not made yet, and how many parts lie before it from where the player is.</summary>
+    public (StoryChoice Choice, int Parts)? NextChoice(string ending)
+    {
+        var way = Way(ending);
+        var from = Read && Next(ending) is { } next ? way.ToList().IndexOf(next) : 0;
+        for (var i = Math.Max(0, from); i < way.Count; i++)
+            if (way[i] is StoryChoice { Taken: null } choice)
+                return (choice, way.Skip(from).Take(i - from).Where(p => p is StoryStep { Optional: false, Done: false }).Select(p => p.Part).Distinct().Count());
+        return null;
+    }
+
+    /// <summary>The first decision to make now, on an open ending's way; null while none is.</summary>
+    public StoryChoice? DecideNow(string? chosen) =>
+        Words.Order.Where(IsOpen).OrderBy(e => e == chosen ? 0 : 1).SelectMany(Way).OfType<StoryChoice>().FirstOrDefault(c => c is { Now: true, Taken: null });
+
+    /// <summary>The parts during or after the last raid of an ending: no step of its way.</summary>
+    public IReadOnlyList<string> Afterwards(string ending) =>
+        Endings.Parts.Where(p => p.Aside && p.Endings.Contains(ending) && Words.Stretches.All(s => s.Parts.All(x => x.Part != p.Part))).Select(p => p.Part).ToList();
+
+    /// <summary>"Part 7", or "Falling Skies · part 13" for another chapter's.</summary>
+    public string Number(string part) =>
+        QuestFacts.Of(_data).Chapters.GetValueOrDefault(Endings.Chapter)?.ToList().IndexOf(part) is >= 0 and var i ? SessionTexts.EndingsPart(number: i + 1)
+            : _data.Tasks.TryGetValue(part, out var task) ? QuestList.Label(_data, task) : part;
+
+    // ---- where the player stands ----
+
+    private StoryStepState StateOf(string part)
+    {
+        var status = _quests.GetValueOrDefault(part);
+        StoryPartState? read = QuestFacts.Of(_data).ChapterOf.GetValueOrDefault(part) is { } chapter && _story.Of(chapter).Record?.Parts.TryGetValue(part, out var r) == true ? r : null;
+        // A part over is behind the player, failed or not: the game fails some on every way.
+        if (status?.State is QuestState.Completed or QuestState.Failed || read is StoryPartState.Done or StoryPartState.Failed)
+            return StoryStepState.Done;
+        if (status?.State == QuestState.Active && read != StoryPartState.ProbablyStarted)
+            return StoryStepState.Active;
+        return Read ? StoryStepState.NotStarted : StoryStepState.NotRead;
+    }
+
+    private StoryStep Step(string part, string? title, bool continued, bool optional)
+    {
+        var state = _states.GetValueOrDefault(part);
+        var next = Words.Forks.FirstOrDefault(f => Words.FirstTitles.ContainsKey(part) && Endings.Parts.Any(p => p.Part == f.Value.Part && p.After.Contains(part)));
+        // A part that goes on behind a decision is over before it once the decision stands or is made, and begins again behind it.
+        if (next.Key is { } fork && state != StoryStepState.NotRead)
+        {
+            var past = Known.Answers.ContainsKey(fork) || _states.GetValueOrDefault(next.Value.Part) is StoryStepState.Active or StoryStepState.Done;
+            state = continued ? Known.Answers.ContainsKey(fork) ? state : StoryStepState.NotStarted : past ? StoryStepState.Done : state;
+        }
+        // Another chapter's part lies before this one's: with one of these begun it is behind the player.
+        if (_begun && Endings.Parts.All(p => p.Part != part))
+            state = StoryStepState.Done;
+        var word = state switch
+        {
+            StoryStepState.Done => _states.GetValueOrDefault(part) == StoryStepState.Done && _data.Tasks.TryGetValue(part, out var t) && _story.Note(_data, _quests, t)?.Part is { } said ? said : SessionTexts.QuestViewDone,
+            StoryStepState.NotRead => SessionTexts.StoryNotRead,
+            _ => _data.Tasks.TryGetValue(part, out var t) && _states.GetValueOrDefault(part) == state ? _story.Note(_data, _quests, t)?.Part ?? (state == StoryStepState.Active ? SessionTexts.QuestActive : null) : null,
+        };
+        return new StoryStep(part, title ?? (continued ? null : Words.FirstTitles.GetValueOrDefault(part)) ?? Words.Titles[part],
+            _data.Tasks.TryGetValue(part, out var task) ? QuestCards.KindOf(task) : ObjectiveKind.Trader, state, continued, optional) { Word = word };
+    }
+
+    // ---- the graph, from the record alone ----
+
+    private sealed record Unit(StoryNode Node, IReadOnlyList<string> Endings, IReadOnlyDictionary<string, string> On);
+
+    private IReadOnlyList<StoryNode> Tree(IReadOnlyDictionary<string, string> answers)
+    {
+        var own = Endings.Parts.ToDictionary(p => p.Part, StringComparer.Ordinal);
+        bool Holds(StoryWayPart part) => part.On.All(o => !answers.TryGetValue(o.Key, out var side) || side == o.Value);
+        // The head of a part that holds for one answer: the last of its decisions still open.
+        string? HeadOf(StoryWayPart part) => Endings.Forks.Where(f => part.On.ContainsKey(f.Id) && !answers.ContainsKey(f.Id)).Select(f => StoryWords.Head(f.Id, part.On[f.Id])).LastOrDefault();
+        var choices = Words.Forks.ToDictionary(f => f.Value.Part, f => f.Key, StringComparer.Ordinal);
+        StoryForkNode Fork(string id) => new(new StoryChoice(id, Words.Forks[id].Part, Words.Forks[id], Endings.Forks.First(f => f.Id == id), answers.GetValueOrDefault(id),
+            _states.GetValueOrDefault(Words.Forks[id].Part) == StoryStepState.Active), new Dictionary<string, IReadOnlyList<StoryNode>>());
+
+        var units = new List<Unit>();
+        var placed = new HashSet<string>(StringComparer.Ordinal);
+        var stretched = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var part in Endings.Parts)
+        {
+            if (choices.TryGetValue(part.Part, out var id))
+            {
+                if (Holds(part))
+                    units.Add(new Unit(Fork(id), part.Endings, part.On));
+            }
+            else if (Words.Stretches.FirstOrDefault(s => s.Parts.Any(p => p.Part == part.Part && !p.Continued && !p.Optional)) is { } stretch)
+            {
+                if (!placed.Add(stretch.Id))
+                    continue;
+                var inside = stretch.Parts.Where(p => !own.TryGetValue(p.Part, out var o) || Holds(o)).ToList();
+                var core = inside.Where(p => !p.Optional && own.ContainsKey(p.Part)).Select(p => own[p.Part]).ToList();
+                if (core.Count == 0)
+                    continue;
+                // What every part of it holds for, the stretch does; a part of it for less says so by its head.
+                var on = core[0].On.Where(o => core.All(c => c.On.GetValueOrDefault(o.Key) == o.Value)).ToDictionary(o => o.Key, o => o.Value, StringComparer.Ordinal);
+                var steps = inside.Where(p => !p.Optional || stretched.Add(p.Part)).Select(p => Step(p.Part, p.Title, p.Continued, p.Optional) with
+                {
+                    Head = p.Optional ? p.Part : own.TryGetValue(p.Part, out var o) && o.On.Any(x => !on.ContainsKey(x.Key)) ? HeadOf(o) : null,
+                }).ToList();
+                units.Add(new Unit(new StoryPartsNode(stretch, steps), core.Skip(1).Aggregate((IEnumerable<string>)core[0].Endings, (e, p) => e.Intersect(p.Endings)).ToList(), on));
+            }
+            else if (!part.Aside && Holds(part))
+                units.Add(new Unit(Endings.Endings.FirstOrDefault(e => e.Last == part.Part) is { } ending ? new StoryEndNode(ending, Step(part.Part, null, false, false))
+                    : new StoryPartsNode(null, [Step(part.Part, null, false, false) with { Head = HeadOf(part) }]), part.Endings, part.On));
+        }
+        // A decision made in another chapter stands before the first part its answers part.
+        foreach (var fork in Words.Forks.Where(f => !own.ContainsKey(f.Value.Part)))
+            if (units.FindIndex(u => u.On.ContainsKey(fork.Key)) is >= 0 and var at)
+                units.Insert(at, new Unit(Fork(fork.Key), Words.Order, new Dictionary<string, string>()));
+        return Nest(units, Words.Order.ToHashSet(StringComparer.Ordinal));
+
+        List<StoryNode> Nest(List<Unit> rest, IReadOnlySet<string> endings)
+        {
+            var nodes = new List<StoryNode>();
+            for (var i = 0; i < rest.Count; i++)
+            {
+                if (rest[i].Node is not StoryForkNode fork)
+                {
+                    nodes.Add(rest[i].Node);
+                    continue;
+                }
+                var after = rest[(i + 1)..];
+                var sides = fork.Choice.Fork.Sides;
+                if (fork.Choice.Words.Decides)
+                {
+                    var ways = sides.ToDictionary(s => s.Id, s => s.Endings.Where(endings.Contains).ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+                    // Two answers that both lead on split the graph; where only one does, the way goes on under the decision.
+                    if (ways.Count(w => after.Any(u => u.Endings.All(w.Value.Contains))) > 1)
+                    {
+                        nodes.Add(fork with { Ways = ways.ToDictionary(w => w.Key, w => (IReadOnlyList<StoryNode>)Nest(after.Where(u => u.Endings.All(w.Value.Contains)).ToList(), w.Value), StringComparer.Ordinal) });
+                        return nodes;
+                    }
+                }
+                else if (after.TakeWhile(u => u.On.ContainsKey(fork.Choice.Id)).ToList() is { Count: > 0 } split)
+                {
+                    nodes.Add(fork with { Ways = sides.Where(s => fork.Choice.Taken is null || fork.Choice.Taken == s.Id).ToDictionary(s => s.Id,
+                        s => (IReadOnlyList<StoryNode>)Nest(split.Where(u => u.On[fork.Choice.Id] == s.Id).ToList(), endings), StringComparer.Ordinal) });
+                    i += split.Count;
+                    continue;
+                }
+                nodes.Add(fork);
+            }
+            return nodes;
+        }
+    }
+}

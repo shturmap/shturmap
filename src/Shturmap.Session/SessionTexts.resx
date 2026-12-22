@@ -1603,4 +1603,8 @@
     <value>{trader} · Trader quest</value>
     <comment>Quest details head above the name, in every size (shown in capitals). {trader}: the trader's name.</comment>
   </data>
+  <data name="EndingsPart" xml:space="preserve">
+    <value>Part {number}</value>
+    <comment>Quests, a story chapter with several endings: which part of the chapter a box, row or decision stands for, under its title. {number}: the part's number in the chapter.</comment>
+  </data>
 </root>
