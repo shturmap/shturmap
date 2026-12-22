@@ -75,20 +75,36 @@ public sealed class Camera
     public static float RoomRight(float width, float padding, float labelRoom, float text = 1) =>
         Math.Max(padding, Math.Min(labelRoom, width * LabelRoomShare * Math.Max(1, text)));
 
-    // A fit asked for while the view had no room for it: done once it has.
-    private (MapRect Rect, float Padding, float LabelRoom)? _fitWhenRoom;
+    // What is shown whole (Fit), until the view is moved or zoomed; fitted again at each size the view gets.
+    private (MapRect Rect, float Padding, float LabelRoom)? _whole;
 
+    /// <summary>
+    /// The view's new size. A map shown whole stays whole, larger or smaller with its room, as the quest's pane beside it
+    /// opens, closes or changes its width; a view the player zoomed or moved keeps its zoom and the point at its middle
+    /// (owner, 2026-12-22; docs/QUESTVIEW.md §15, *The map keeps what it shows*).
+    /// </summary>
     public void Resize(SKSize viewport)
     {
+        if (viewport == Viewport)
+            return;
         Viewport = viewport;
-        if (_fitWhenRoom is { } fit && HasRoom(fit.Padding))
+        if (_whole is { } fit && HasRoom(fit.Padding))
             Fit(fit.Rect, fit.Padding, fit.LabelRoom);
+    }
+
+    /// <summary>A view put back or moved to by <see cref="Restore"/> that shows this rectangle whole counts as whole from
+    /// here on, as if fitted.</summary>
+    public void KeepWhole(MapRect rect, float padding, float labelRoom)
+    {
+        var (center, zoom) = WholeView(rect, padding, labelRoom);
+        if (Math.Abs(Zoom / zoom - 1) < 1e-4 && Math.Abs(Center.X - center.X) * zoom < 0.5 && Math.Abs(Center.Y - center.Y) * zoom < 0.5)
+            _whole = (rect, padding, labelRoom);
     }
 
     /// <summary>Puts the view back where it was (after looking at another map for a moment).</summary>
     public void Restore(MapPoint center, double zoom)
     {
-        _fitWhenRoom = null;
+        _whole = null;
         Center = center;
         Zoom = zoom;
     }
@@ -115,13 +131,12 @@ public sealed class Camera
     /// </summary>
     public void Fit(MapRect rect, float padding = 24, float labelRoom = 0)
     {
+        _whole = (rect, padding, labelRoom);
         if (!HasRoom(padding))
         {
             Center = new MapPoint((rect.Left + rect.Right) / 2, (rect.Top + rect.Bottom) / 2);
-            _fitWhenRoom = (rect, padding, labelRoom);
             return;
         }
-        _fitWhenRoom = null;
         (Center, Zoom) = Whole(rect, padding, labelRoom);
         MinZoom = Zoom * 0.5;
     }
@@ -155,7 +170,7 @@ public sealed class Camera
     /// <summary>Shows a rectangle with some room around it, without changing the zoom limits.</summary>
     public void Frame(MapRect rect, float padding)
     {
-        _fitWhenRoom = null;
+        _whole = null;
         (Center, Zoom) = Framing(rect, padding);
     }
 
@@ -269,7 +284,11 @@ public sealed class Camera
         return (new MapPoint(rect.Left + (width / 2 - left) / zoom, (rect.Top + rect.Bottom) / 2 + (foot - head) / 2 / zoom), zoom);
     }
 
-    public void CenterOn(MapPoint p) => Center = p;
+    public void CenterOn(MapPoint p)
+    {
+        _whole = null;
+        Center = p;
+    }
 
     /// <summary>
     /// Where a pan from <paramref name="from"/> to <paramref name="to"/> is at <paramref name="t"/> (0 to 1) of its
@@ -285,7 +304,7 @@ public sealed class Camera
 
     public void Pan(float dx, float dy)
     {
-        _fitWhenRoom = null;
+        _whole = null;
         Center = new MapPoint(Center.X - dx / Zoom, Center.Y - dy / Zoom);
     }
 
@@ -295,7 +314,7 @@ public sealed class Camera
     /// </summary>
     public void ZoomAt(SKPoint screen, double factor)
     {
-        _fitWhenRoom = null;
+        _whole = null;
         var anchor = ToMap(screen);
         Zoom = Math.Clamp(Zoom * factor, Math.Min(MinZoom, Zoom), Math.Max(MaxZoom, Zoom));
         var moved = ToMap(screen);

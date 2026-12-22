@@ -12,9 +12,7 @@ namespace Shturmap.App.Controls;
 /// </summary>
 public sealed partial class MarkButton : ToggleButton
 {
-    private readonly FontIcon _icon = new() { Glyph = "\uE7E6", FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
-    // Under it while marked: the highlighter filled, as the marker on the row.
-    private readonly FontIcon _fill = new() { Glyph = "\uE891", FontSize = 15, VerticalAlignment = VerticalAlignment.Center };
+    private readonly MarkerGlyph _icon = new();
     private readonly TextBlock _words = new() { VerticalAlignment = VerticalAlignment.Center, TextWrapping = TextWrapping.Wrap };
     // One tooltip for the button's whole life, as the marker's (KeepToggle).
     private readonly ToolTip _tip = new();
@@ -30,10 +28,7 @@ public sealed partial class MarkButton : ToggleButton
     {
         Style = (Style)Application.Current.Resources["FramedToggle"];
         var content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var glyph = new Grid();
-        glyph.Children.Add(_fill);
-        glyph.Children.Add(_icon);
-        content.Children.Add(glyph);
+        content.Children.Add(_icon);
         content.Children.Add(_words);
         Content = content;
         ToolTipService.SetToolTip(this, _tip);
@@ -74,9 +69,7 @@ public sealed partial class MarkButton : ToggleButton
         var marked = _quest is not null && Linked.Picks.Contains(_quest);
         IsChecked = marked;
         var colour = marked ? Linked.PickBrush(_quest) : null;
-        _icon.Foreground = colour ?? Res("InkBrush");
-        _fill.Foreground = _icon.Foreground;
-        _fill.Visibility = marked ? Visibility.Visible : Visibility.Collapsed;
+        _icon.Show(colour ?? Res("InkBrush"), marked);
         _words.Text = marked ? ViewTexts.MarkedForRaid : ViewTexts.MarkForRaid;
         BorderBrush = colour ?? Res(_over ? "AmberBrush" : "LineStrongBrush");
         Background = colour is SolidColorBrush { Color: var c } ? Over((Windows.UI.Color)Application.Current.Resources["PanelColor"], c, 0.14) : Res("CardBrush");

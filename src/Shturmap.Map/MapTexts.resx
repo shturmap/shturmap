@@ -20,6 +20,10 @@
     <value>A marked quest: ringed, in its mark's colour.</value>
     <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks. Marked: by the player, for the raid.</comment>
   </data>
+  <data name="LegendShownQuest" xml:space="preserve">
+    <value>The quest shown at the right: square brackets around its places.</value>
+    <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks. Shown: its details stand in the pane at the window's right.</comment>
+  </data>
   <data name="LegendGuide" xml:space="preserve">
     <value>To the next marked place: dashed line in the mark's colour, with the distance.</value>
     <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks.</comment>

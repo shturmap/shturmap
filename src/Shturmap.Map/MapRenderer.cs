@@ -334,6 +334,10 @@ public static partial class MapRenderer
         /// </summary>
         public bool Pointed { get; init; }
 
+        /// <summary>An open place of the quest shown at the right (<see cref="MapScene.ShownQuest"/>): brackets of ink around
+        /// it, its name in ink.</summary>
+        public bool InPane { get; init; }
+
         /// <summary>A boss's zone at rest, neither pointed at nor targeted by a picked, pointed-at or held quest: a hollow
         /// octagon at <see cref="BossRestAlpha"/>, named only where it is the boss's likeliest (<see cref="MapMarker.RestLabel"/>),
         /// in the map's own spaced caps in muted ink (owner, 2026-10-17, from a panel of four: "A").</summary>
@@ -376,6 +380,10 @@ public static partial class MapRenderer
         /// <summary>The extra space between its letters (pixels): a resting boss's name is set in the map's spaced caps
         /// (<see cref="ShownMarker.Resting"/>); 0 for every other label.</summary>
         public float Tracking { get; init; }
+
+        /// <summary>On a plate of the ground in a hairline: the name of the quest shown at the right; <see cref="Box"/> is the
+        /// plate's.</summary>
+        public bool Plate { get; init; }
 
         /// <summary>A listed extract's name as it is drawn until a list just read lights it (<see cref="MapScene.ExitsRinging"/>):
         /// in the regular face, where a regular name would stand on the same side; <see cref="Box"/> is its bold name's,
@@ -483,6 +491,8 @@ public static partial class MapRenderer
             if (ShowsPossible(m))
                 taken.Add(PossibleBadgeBox(m, ui));
             taken.Add(Square(m.At, m.Reach));
+            if (m.InPane)
+                taken.Add(BracketBox(m, ui));
             if (HasTab(m))
                 taken.Add(SKRect.Inflate(TabBox(m, ui), MarkerCollar * ui, MarkerCollar * ui));
             if (m.Floor != 0)
@@ -534,6 +544,8 @@ public static partial class MapRenderer
         var labels = new List<PlacedLabel>();
         using var regular = new SKFont(Typeface, 11.5f * ui);
         using var bold = new SKFont(TypefaceBold, 13 * ui);
+        // The name of the quest shown at the right, on its plate.
+        using var inPane = new SKFont(TypefaceBold, ShownNameSize * ui);
         // A resting boss's name: the map's own street names' face and size, in spaced caps (BossRestNameSize).
         using var resting = new SKFont(Typeface, BossRestNameSize * ui);
         var restTracking = NameTracking * ui;
@@ -547,14 +559,16 @@ public static partial class MapRenderer
         var inner = GridInner(camera, scene, ui);
         var litEdge = inner.Right - LabelEdge * ui;
         var litMost = Math.Min(LitNameMost * ui, camera.Viewport.Width * LitNameShare);
+        // The room a plated name's plate takes left and right of its words.
+        float PlatePad(ShownMarker m) => m.InPane ? ShownNamePad * ui : 0;
         // Where a marker's label may go, in order (null where it may not: past the map's left edge, or past right).
         List<SKRect?> Candidates(ShownMarker m, SKFont font, string text, float right = float.PositiveInfinity, float tracking = 0)
         {
-            var width = NameWidth(font, text, tracking);
+            var width = NameWidth(font, text, tracking) + 2 * PlatePad(m);
             var candidates = LabelCandidates(m.At, m.Reach + gap, width, font.Size).ToList();
             // A marker with a tab says its name after the tab: "◉×2 Gratitude".
             if (HasTab(m))
-                candidates[0] = SKRect.Create(TabBox(m, ui).Right + MarkerCollar * ui + gap, candidates[0].Top, width, candidates[0].Height);
+                candidates[0] = SKRect.Create((m.InPane ? BracketBox(m, ui).Right : TabBox(m, ui).Right + MarkerCollar * ui) + gap, candidates[0].Top, width, candidates[0].Height);
             // One of a pair set side by side has its neighbour on one side and, as often as not, that one's name
             // below: its own may stand a line further down, where the two read as the pair's caption.
             if (m.Beside)
@@ -581,7 +595,7 @@ public static partial class MapRenderer
                 continue;
             // An extract on the player's list this raid says its name in bold, as what is picked or pointed at does. A
             // resting boss says its name and chance in the map's own spaced caps, in muted ink (BossRestNameSize).
-            var font = m.Resting ? resting : m.Selected || m.Listed ? bold : regular;
+            var font = m.Resting ? resting : m.InPane ? inPane : m.Selected || m.Listed ? bold : regular;
             var text = m.Resting ? UiLanguage.Upper(LabelOf(m)) : LabelOf(m);
             var tracking = m.Resting ? restTracking : 0;
             var candidates = Candidates(m, font, text, tracking: tracking);
@@ -613,7 +627,7 @@ public static partial class MapRenderer
             // the extract's door, and on its right they covered one another and the extract's name.
             if (box is null && m.Selected && m.StepOf is null)
             {
-                var right = OffBadges(m, LabelCandidates(m.At, m.Reach + gap, font.MeasureText(text), font.Size).First(), 0, ui);
+                var right = OffBadges(m, LabelCandidates(m.At, m.Reach + gap, font.MeasureText(text) + 2 * PlatePad(m), font.Size).First(), 0, ui);
                 var sides = candidates.Select((c, i) => i == 0 ? right : c).ToList();
                 side = sides.FindIndex(c => c is { } over && !labels.Any(l => l.Box.IntersectsWith(over)
                     || OnOneLine(l.Box, over) && SKRect.Inflate(l.Box, labelGap, 0).IntersectsWith(over)));
@@ -625,19 +639,19 @@ public static partial class MapRenderer
             // trimmed with "…" to end at it: never cut.
             if (m.Selected && placed.Right > litEdge)
             {
-                if (Trimmed(font, text, litEdge - placed.Left) is not { } fits)
+                if (Trimmed(font, text, litEdge - placed.Left - 2 * PlatePad(m)) is not { } fits)
                     continue;
                 text = fits;
-                placed = SKRect.Create(placed.Left, placed.Top, font.MeasureText(fits), placed.Height);
+                placed = SKRect.Create(placed.Left, placed.Top, font.MeasureText(fits) + 2 * PlatePad(m), placed.Height);
             }
             taken.Add(placed);
             // Ink for every label, a lit boss's too: its red octagon is the danger sign, and red type on the dark ground
             // read worse than any other label (the review of 2026-10-04). What is picked or pointed at takes its marker's
-            // colour.
+            // colour; the quest shown at the right is ink on a plate, marked or not.
             // An extract that isn't on the player's list this raid steps back, name and symbol (MapScene.ExitsNotListed), and
             // so does a boss at rest.
-            var color = m.Selected ? m.Color : m.NotListed || m.Resting ? Muted : Ink;
-            var label = new PlacedLabel(text, placed, placed.Top + font.Size * 1.1f, font.Size, m.Selected || m.Listed, color, m) { Side = side, Tracking = tracking };
+            var color = m.InPane ? Ink : m.Selected ? m.Color : m.NotListed || m.Resting ? Muted : Ink;
+            var label = new PlacedLabel(text, placed, placed.Top + font.Size * 1.1f, font.Size, m.Selected || m.Listed, color, m) { Side = side, Tracking = tracking, Plate = m.InPane };
             // Until a list just read lights it, a listed extract's name is in the regular face, as an unlit one's, on the
             // same side (owner, 2026-10-15): the bold name's box is kept from the first frame, so nothing moves as it lights.
             if (m.Listed && !m.Selected && side >= 0 && Candidates(m, regular, text)[side] is { } unlit)
@@ -1638,7 +1652,8 @@ public static partial class MapRenderer
         // With one objective pointed at, the quest's other places stay lit at their rest size; the doors of its keys
         // belong to no objective and keep the pointed-at look (at rest they wouldn't show from far out at all).
         var pointed = IsPointed(scene, marker);
-        var selected = !done && (IsSelected(scene, marker) || (marker.Objective is null ? focused : pointed));
+        var inPane = IsInPane(scene, marker);
+        var selected = !done && (inPane || IsSelected(scene, marker) || (marker.Objective is null ? focused : pointed));
         // Picked quests' markers are drawn in their own colour, with a ring.
         var kept = marker.Objective is not null && !done && IsSelected(scene, marker);
         // A lock a picked quest needs the key of is part of the pick: the picks' colour, without their ring.
@@ -1656,6 +1671,7 @@ public static partial class MapRenderer
         } * ui;
         var reach = marker.Kind switch
         {
+            _ when inPane => r + (BracketOut - MarkerCollar) * ui,
             _ when kept => r + 7.5f * ui,
             MarkerKind.ObjectiveDone => r * 0.8f,
             MarkerKind.ExtractPmc or MarkerKind.ExtractScav or MarkerKind.ExtractShared => r * 1.2f,
@@ -1677,6 +1693,7 @@ public static partial class MapRenderer
             StepOf = stepOf,
             Reach = reach + 1 * ui,
             Pointed = pointed && !done,
+            InPane = inPane,
             // A boss is lit while pointed at (in the lines, on the map) and while a quest that targets it is pointed at or
             // held (in the focus) or picked; else it rests stepped back.
             Resting = marker.Kind == MarkerKind.BossSpawn && !selected && !IsKeptBoss(scene, marker),
@@ -1696,7 +1713,18 @@ public static partial class MapRenderer
         if (traced is not null && traced.TryGetValue(label.Of, out var trace))
             trace.Bold = bold;
         using var font = new SKFont(bold ? TypefaceBold : Typeface, size);
-        var ui = size / (label.Tracking > 0 ? BossRestNameSize : bold ? 13 : 11.5f);
+        var ui = size / (label.Tracking > 0 ? BossRestNameSize : label.Plate ? ShownNameSize : bold ? 13 : 11.5f);
+        if (label.Plate)
+        {
+            using var plate = new SKPaint { Color = Background.WithAlpha(224), IsAntialias = true };
+            using var edge = new SKPaint { Color = Palette.Sk(Palette.LineStrong), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = ui };
+            using var words = new SKPaint { Color = label.Color, IsAntialias = true };
+            var around = SKRect.Inflate(box, 0, 1.5f * ui);
+            canvas.DrawRect(around, plate);
+            canvas.DrawRect(around, edge);
+            canvas.DrawText(label.Text, box.Left + ShownNamePad * ui, baseline, SKTextAlign.Left, font, words);
+            return;
+        }
         using var shadow = new SKPaint { Color = Background.WithAlpha(220), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 3 * ui };
         using var text = new SKPaint { Color = label.Color, IsAntialias = true };
         if (label.Tracking > 0)
@@ -1785,6 +1813,9 @@ public static partial class MapRenderer
         scene.Kept.Count > 0 && (scene.Kept.Contains(m.Id) || (m.Group is not null && scene.Kept.Contains(m.Group)) || IsKeptKey(scene, m));
 
     // A lock whose key a picked quest needs on this map (MapScene.KeptKeys).
+    private static bool IsInPane(MapScene scene, MapMarker m) =>
+        m.Objective is not null && m.Kind != MarkerKind.ObjectiveDone && m.Group is not null && m.Group == scene.ShownQuest;
+
     private static bool IsKeptKey(MapScene scene, MapMarker m) =>
         m.Kind == MarkerKind.Lock && m.Group is not null && scene.KeptKeys.Contains(m.Group);
 
@@ -2547,7 +2578,7 @@ public static partial class MapRenderer
     /// <summary>How far in from the edge of the view the chevrons sit (pixels, before scaling).</summary>
     private const float ChevronInset = 18;
 
-    // The picked quests' places out of view, and the pointed-at quest's while the pointer is on it: one chevron per
+    // The picked quests' places out of view, the shown quest's, and the pointed-at quest's while the pointer is on it: one chevron per
     // direction (places whose edge points lie within 56 px merge), in the quest's colour. The same vocabulary as the
     // player's edge badge, smaller and without a plate: the player is level 1.
     // A place counts as in view where its symbol is drawn: one set off its place at the very edge (Repel) gets
@@ -2563,7 +2594,7 @@ public static partial class MapRenderer
         var points = new List<(SKPoint Edge, SKPoint Direction, SKColor Color, bool Pointed)>();
         foreach (var marker in scene.Markers)
         {
-            if (marker.Objective is null || marker.Kind == MarkerKind.ObjectiveDone || !(IsPointed(scene, marker) || IsSelected(scene, marker)))
+            if (marker.Objective is null || marker.Kind == MarkerKind.ObjectiveDone || !(IsPointed(scene, marker) || IsSelected(scene, marker) || IsInPane(scene, marker)))
                 continue;
             var at = drawnAt.TryGetValue(marker.Id, out var drawn) ? drawn : Screen(camera, scene, marker.Position);
             if (at.X >= inner.Left && at.X <= inner.Right && at.Y >= inner.Top && at.Y <= inner.Bottom)
@@ -2881,6 +2912,40 @@ public static partial class MapRenderer
         canvas.DrawCircle(m.At, m.R + 5 * ui, halo);
     }
 
+    // ---- the quest shown at the right (owner, 2026-12-22; docs/QUESTVIEW.md §15) ----
+
+    // How far its brackets stand from the disc, their arms and their line, its name's size and the room on its plate (pixels,
+    // before scaling).
+    private const float BracketOut = 12, BracketArm = 10, BracketLine = 2.5f, ShownNameSize = 14, ShownNamePad = 6;
+
+    /// <summary>The box whose corners the brackets are: around the symbol with its mark's ring, and its tab
+    /// (<see cref="MapJoin"/>).</summary>
+    internal static SKRect BracketBox(ShownMarker m, float ui)
+    {
+        var box = Square(m.At, m.R + BracketOut * ui);
+        if (HasTab(m))
+            box.Right = Math.Max(box.Right, TabBox(m, ui).Right + BracketOut / 2 * ui);
+        return box;
+    }
+
+    private static void DrawBrackets(SKCanvas canvas, ShownMarker m, float ui)
+    {
+        var box = SKRect.Inflate(BracketBox(m, ui), -BracketLine / 2 * ui, -BracketLine / 2 * ui);
+        // The arms' ends are square: 10 long with the corner's own half line.
+        var arm = (BracketArm - BracketLine / 2) * ui;
+        using var corners = new SKPath();
+        foreach (var (x, y, dx, dy) in new[] { (box.Left, box.Top, arm, arm), (box.Right, box.Top, -arm, arm), (box.Right, box.Bottom, -arm, -arm), (box.Left, box.Bottom, arm, -arm) })
+        {
+            corners.MoveTo(x + dx, y);
+            corners.LineTo(x, y);
+            corners.LineTo(x, y + dy);
+        }
+        using var band = new SKPaint { Color = Background.WithAlpha(200), IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = (BracketLine + 2.5f) * ui, StrokeCap = SKStrokeCap.Square };
+        using var line = new SKPaint { Color = Ink, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = BracketLine * ui };
+        canvas.DrawPath(corners, band);
+        canvas.DrawPath(corners, line);
+    }
+
     private static SKPath Triangle(SKPoint at, float r) =>
         Polygon(new(at.X, at.Y - r * 1.2f), new(at.X + r * 1.1f, at.Y + r * 0.8f), new(at.X - r * 1.1f, at.Y + r * 0.8f));
 
@@ -2896,6 +2961,8 @@ public static partial class MapRenderer
         using var fill = new SKPaint { Color = color, IsAntialias = true };
         using var outline = new SKPaint { Color = Background, IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2 * ui };
         var trace = traced is null ? null : Traced(traced, shown);
+        if (shown.InPane)
+            DrawBrackets(canvas, shown, ui);
         // A pick's ring and a pointed-at symbol's pulse lie under every symbol (DrawUnderlay).
         // A resting boss is drawn whole at BossRestAlpha, its floor badge too, as one layer the size of the symbol and its
         // badge.

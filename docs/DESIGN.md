@@ -5588,7 +5588,8 @@ app says them. Neither is "pinned" (docs/QUESTVIEW.md §15).
 Pointing highlights for as long as the pointer stays; the **marker** on a quest's row, always there, and the labelled
 button in the pane's head mark the quest for the coming raid (owner, 2026-10-03: as many as you like, every other
 quest still drawn; owner, 2026-12-22: one control in two places, never hidden until pointed at, and the only way to
-mark). It keeps the glyph (`E7E6`) and the look of the pen it was. Showing a quest never marks it, and marking never
+mark). Its glyph is a highlighter of our own drawing (`MarkerGlyph`), in outline and filled once marked; Windows' own
+(`E7E6`) looked like a bucket at this size (2026-12-22). Showing a quest never marks it, and marking never
 changes the quest shown (principle 10).
 
 - **One click per quest while planning, none in the raid** (one can mark in a raid too). Picks hold from Plan through
