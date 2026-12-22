@@ -511,7 +511,7 @@ public sealed partial class MainWindow
             c => c.Markers.Where(m => (m.Group == first || m.Group == second) && m.Objective is not null).Select(m => m.Position).ToList(), 220);
         if (content is null || Map.Scene is not { } scene || !await TourWait(700, run))
             return;
-        // The pen's pick: the quest takes the first pick's colour on the map, a ring leaving its place.
+        // The marker's pick: the quest takes the first pick's colour on the map, a ring leaving its place.
         scene.PickSlots = new Dictionary<string, int> { [first] = 0 };
         scene.Kept = new HashSet<string> { first };
         Map.Refresh();

@@ -12,7 +12,7 @@ namespace Shturmap.Session;
 /// picked only where the player picked it, and each map hands out the picks' colours from the first, so a map's
 /// two or three picks always get the colours that are easiest to tell apart. No upkeep: a quest the log reports
 /// completed or failed leaves the picks of every map by itself (<see cref="Prune"/>); otherwise picks stay until
-/// the pen is clicked again or the map's picks are cleared, since a quest often takes several raids.
+/// the marker is clicked again or the map's picks are cleared, since a quest often takes several raids.
 /// </summary>
 /// <param name="read">Reads a setting (null when unset).</param>
 /// <param name="write">Writes a setting.</param>

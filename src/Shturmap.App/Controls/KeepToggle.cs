@@ -5,11 +5,10 @@ using Microsoft.UI.Xaml.Media;
 namespace Shturmap.App.Controls;
 
 /// <summary>
-/// The pen on a quest: picks it for the coming raid (in a colour of its own on the map, first in the rail) until it is clicked again, the
-/// quest is done or the picks are cleared; several quests can be picked (owner, 2026-10-03). It is its own control so
-/// that keeping a quest lit and keeping its card open are two different clicks (owner, 2026-10-01: one click doing
-/// both was misleading). In rail rows it shows while the quest is pointed at anywhere, or while it is picked; on a
-/// card it is always there, framed like a button.
+/// The marker on a quest: marks it for the coming raid (in a colour of its own on the map, first in the rail) until it is
+/// clicked again, the quest is done or the marks are taken off (docs/DESIGN.md, "Picks"; owner, 2026-12-22). It stands at
+/// the right end of a quest's row, always, as high as the row: muted, ink on Raised under the pointer, in the mark's
+/// colour once marked. A click on it is never also a click on the row. On a card it is framed like a button.
 /// </summary>
 public sealed partial class KeepToggle : Grid
 {
@@ -19,31 +18,27 @@ public sealed partial class KeepToggle : Grid
     public static readonly DependencyProperty FramedProperty = DependencyProperty.Register(
         nameof(Framed), typeof(bool), typeof(KeepToggle), new PropertyMetadata(false, (d, _) => ((KeepToggle)d).Update()));
 
-    // Segoe Fluent Icons "Highlight": a highlighter pen.
-    private readonly FontIcon _icon = new() { Glyph = char.ConvertFromUtf32(0xE7E6), FontSize = 13, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
-    // One tooltip for the pen's whole life, its words changed in place. Update runs on every pen at each move of the
-    // pointer between linked rows; giving ToolTipService a new tooltip each time ended the app in a raid
+    // Segoe Fluent Icons "Highlight": a highlighter.
+    private readonly FontIcon _icon = new() { Glyph = char.ConvertFromUtf32(0xE7E6), FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    // One tooltip for the marker's whole life, its words changed in place; giving ToolTipService a new tooltip at each
+    // update ended the app in a raid
     // (2026-11-15: COMException E_FAIL from ToolTipService.SetToolTip, under Linked.Refocus).
     private readonly ToolTip _tip = new();
     private bool _over;
 
     public KeepToggle()
     {
-        Width = 24;
-        Height = 22;
-        VerticalAlignment = VerticalAlignment.Top;
-        Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        Width = 34;
+        MinHeight = 28;
         Children.Add(_icon);
         ToolTipService.SetToolTip(this, _tip);
         Loaded += (_, _) =>
         {
-            Linked.FocusChanged += Update;
             Linked.PicksChanged += Update;
             Update();
         };
         Unloaded += (_, _) =>
         {
-            Linked.FocusChanged -= Update;
             Linked.PicksChanged -= Update;
         };
         PointerEntered += (_, _) =>
@@ -61,7 +56,7 @@ public sealed partial class KeepToggle : Grid
         {
             e.Handled = true;
             if (QuestId is { } quest)
-                Linked.RequestKeep(quest);
+                Linked.RequestKeep(quest, Framed ? "card" : "row");
         };
         DoubleTapped += (_, e) => e.Handled = true;
         // Its tooltip in the language in use.
@@ -74,31 +69,32 @@ public sealed partial class KeepToggle : Grid
         set => SetValue(QuestIdProperty, value);
     }
 
-    /// <summary>Always shown, in a frame like a button (on cards).</summary>
+    /// <summary>In a frame like a button (on cards).</summary>
     public bool Framed
     {
         get => (bool)GetValue(FramedProperty);
         set => SetValue(FramedProperty, value);
     }
 
+    private static readonly Brush Clear = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+
     private static Brush Resource(string key) => (Brush)Application.Current.Resources[key];
 
     private void Update()
     {
         var kept = QuestId is not null && Linked.Picks.Contains(QuestId);
-        var pointed = QuestId is not null && Linked.Current?.Quests.Contains(QuestId) == true;
-        Opacity = kept || Framed || pointed || _over ? 1 : 0;
         _icon.Foreground = kept ? Linked.PickBrush(QuestId) : Resource(_over ? "InkBrush" : "MutedBrush");
+        // Transparent, not without one: a panel without a ground isn't under the pointer.
+        Background = _over && !Framed ? Resource("RaisedBrush") : Clear;
         if (Framed)
         {
             Width = 30;
             Height = 28;
+            VerticalAlignment = VerticalAlignment.Top;
             BorderThickness = new Thickness(1);
             BorderBrush = kept ? Linked.PickBrush(QuestId) : Resource("LineBrush");
             _icon.FontSize = 14;
         }
-        _tip.Content = kept
-            ? AppTexts.PickPickedTip
-            : AppTexts.PickTip;
+        _tip.Content = kept ? ViewTexts.MarkOffRowTip : ViewTexts.MarkRowTip;
     }
 }

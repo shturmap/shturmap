@@ -122,7 +122,7 @@
       <!-- An operational task's row in a map's card and the raid card (owner, 2026-10-19, B): its glyph, its synopsis,
            then in muted capitals its progress and time ("4 OF 7 · 8 H LEFT"; in a raid "ENDS IN 24 MIN" in the clock's
            red, only when it ends before the raid could), a hand-over's item cells, and in a raid ANYWHERE where a quest
-           row has its distance. No portrait, no pen, no card: nothing to click. A row a reading just brought glows in
+           row has its distance. No portrait, no marker, no card: nothing to click. A row a reading just brought glows in
            (Controls.Glow), as a mark does. -->
       <DataTemplate x:Key="OperationalTemplate" x:DataType="local:OperationalLine">
         <Grid ColumnSpacing="10" Padding="6,4" Margin="-6,0" Opacity="{x:Bind Strength}"
@@ -199,6 +199,32 @@
         </Grid>
       </DataTemplate>
 
+      <!-- A quest's row in Plan (the open card's MARKED, COMPLETE and PROGRESS, and ANY MAP): its type, its name over what it
+           asks on the map in a few words and a note, what it needs brought, its trader, and at the right end the marker, as
+           high as the row. -->
+      <DataTemplate x:Key="PlanQuestTemplate" x:DataType="local:QuestLine">
+        <Grid ColumnSpacing="9" Padding="9,0,1,0" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" Opacity="{x:Bind Strength}"
+              BorderBrush="{StaticResource LineBrush}" BorderThickness="{x:Bind GroupLine}">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,7,0,6" />
+          <StackPanel Grid.Column="1" Spacing="1" Margin="0,6">
+            <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+            <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" Style="{StaticResource NoteText}"
+                       MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
+            <TextBlock Text="{x:Bind local:Caps.Of(Note)}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource StatusText}"
+                       FontSize="10.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
+          </StackPanel>
+          <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" Margin="0,7,0,6" />
+          <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" Margin="0,6" />
+          <controls:KeepToggle Grid.Column="4" QuestId="{x:Bind QuestId}" Margin="-5,0,0,0" />
+        </Grid>
+      </DataTemplate>
       <!-- A quest in the raid card: its line as in Plan, then its objectives here with how far and which way.
            The whole block is one quest: pointing at it lights the quest up everywhere, clicking keeps it lit. A
            line in it is one objective: pointing at it marks that objective within the quest (its line tinted once
@@ -219,14 +245,14 @@
             <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
             <TextBlock Grid.Column="1" Text="{x:Bind Name}" TextWrapping="Wrap" />
             <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
-            <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
-            <controls:Picture Grid.Column="4" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
+            <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
             <!-- The book: the quest details pinned to this quest (docs/QUESTVIEW.md §2, §8). -->
-            <Button Grid.Column="5" Width="24" Height="22" Padding="0" Margin="0,-2,0,0" VerticalAlignment="Top" Click="OnRaidBookClick" Tag="{x:Bind QuestId}"
+            <Button Grid.Column="4" Width="24" Height="22" Padding="0" Margin="0,-2,0,0" VerticalAlignment="Top" Click="OnRaidBookClick" Tag="{x:Bind QuestId}"
                     Background="Transparent" BorderThickness="0" ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidDetailsBookTip}"
                     AutomationProperties.Name="{x:Bind local:MainWindow.BookName(Name)}">
               <FontIcon Glyph="&#xE736;" FontSize="13" Foreground="{StaticResource InkBrush}" />
             </Button>
+            <controls:KeepToggle Grid.Column="5" QuestId="{x:Bind QuestId}" Margin="-5,-4,-5,0" />
           </Grid>
           <ItemsControl ItemsSource="{x:Bind Objectives}" Margin="26,2,0,0">
             <ItemsControl.ItemTemplate>
@@ -699,7 +725,7 @@
                   </Grid>
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind ReadStashNote}" />
-                <!-- FORGET ALL MARKS (owner, 2026-10-11: "a reset"): every mark goes at once, as NOT ANY MORE on an item's
+                <!-- FORGET STASH MARKS (owner, 2026-10-11: "a reset"): every mark goes at once, as NOT ANY MORE on an item's
                      card takes one; live only while there are marks (docs/DESIGN.md §4, "What you have"). Beside it CLEAR
                      THE DESK (owner, 2026-11-01: "add a button to reset the desk"): the desk's page in this mode goes, the
                      next stash or gear screenshot starts it anew, its notice offers UNDO; live only while there is a page
@@ -1364,17 +1390,7 @@
                 </HyperlinkButton>
                 <TextBlock Text="{x:Bind ViewModel.GameNote, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap" />
               </StackPanel>
-              <!-- NEXT RAID, and while quests are picked, the one deliberate way to drop them all (Esc never does). The
-                   link stands on the label's baseline: the label's own 6 DIP under it, and no border round the link's
-                   words (a UI check of 2026-11-01: WinUI's 1 DIP and the margin had CLEAR PICKS 5 px low). -->
-              <Grid Visibility="{x:Bind ShownIfNot(ViewModel.NoGameLogs), Mode=OneWay}">
-                <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.PlanNextRaid}" />
-                <HyperlinkButton Padding="0" BorderThickness="0" Margin="0,0,0,6" HorizontalAlignment="Right" VerticalAlignment="Bottom" Click="OnClearPicksClick"
-                                 Visibility="{x:Bind ShownIfTrue(ViewModel.HasPicks), Mode=OneWay}"
-                                 ToolTipService.ToolTip="{x:Bind local:ViewTexts.PlanClearPicksTip}">
-                  <TextBlock Text="{x:Bind local:ViewTexts.PlanClearPicks}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource MutedBrush}" />
-                </HyperlinkButton>
-              </Grid>
+              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.PlanNextRaid}" Visibility="{x:Bind ShownIfNot(ViewModel.NoGameLogs), Mode=OneWay}" />
               <!-- The suggested maps as a short list, best first, always in view (review of 2026-10-04, H4: the open card
                    is some 840 px tall and pushed the other maps' cards under the fold). The open map's row is marked;
                    pointing at a row previews that map, a click shows it and opens its card below. The rows are the
@@ -1481,7 +1497,7 @@
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="local:PlanCard">
                     <!-- Only the open map's card: the others are rows in the list above. No button: a click in it is a
-                         click on the quest's row or the pen under the pointer, never also a change of map (it was one
+                         click on the quest's row or the marker under the pointer, never also a change of map (it was one
                          button until 2026-10-04, "two clicks, two meanings"). Resting on it still previews its map
                          when another one is on screen. -->
                     <Border Padding="14,12" Margin="0,0,0,6" Visibility="{x:Bind ExpandedVisibility}"
@@ -1500,37 +1516,19 @@
                           <ItemsControl ItemsSource="{x:Bind DetailParts}" ItemTemplate="{StaticResource LinePartTemplate}"
                                         ItemsPanel="{StaticResource LinePartsPanel}" IsTabStop="False" AutomationProperties.Name="{x:Bind Detail}" />
                           <StackPanel Visibility="{x:Bind ExpandedVisibility}">
-                            <!-- PICKED: the quests picked for the coming raid, first, in a group of their own; a pick that
-                                 only progresses here says why, as in PROGRESS (owner, 2026-10-03). -->
-                            <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardPicked}" Margin="0,14,0,4"
-                                       Visibility="{x:Bind PicksVisibility}" />
-                            <ItemsControl ItemsSource="{x:Bind Picked}" Visibility="{x:Bind PicksVisibility}">
-                              <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="local:QuestLine">
-                                  <Grid ColumnSpacing="10" Padding="6,4" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" Opacity="{x:Bind Strength}">
-                                    <Grid.ColumnDefinitions>
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="*" />
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
-                                    <StackPanel Grid.Column="1" Spacing="1">
-                                      <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                      <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" Style="{StaticResource NoteText}"
-                                                 MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
-                                      <TextBlock Text="{x:Bind local:Caps.Of(Note)}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource StatusText}"
-                                                 FontSize="10.5" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" Margin="0,2,0,0"
-                                                 TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
-                                    <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
-                                    <controls:Picture Grid.Column="4" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
-                                  </Grid>
-                                </DataTemplate>
-                              </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <!-- MARKED: the quests marked for the coming raid, first, in a group of their own, always there on a card with
+                                 quests: without a mark one line says how to mark (docs/DESIGN.md, "Picks", *Zero picks*). At its right the
+                                 one way to take them all off (Esc never does). -->
+                            <Grid Margin="0,3,0,0" MinHeight="28" Visibility="{x:Bind MarkedVisibility}">
+                              <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardPicked}" Margin="0" VerticalAlignment="Center" />
+                              <HyperlinkButton Padding="0,6" BorderThickness="0" MinHeight="0" HorizontalAlignment="Right" VerticalAlignment="Center" Click="OnClearPicksClick"
+                                               Visibility="{x:Bind UnmarkVisibility}" ToolTipService.ToolTip="{x:Bind local:ViewTexts.PlanClearPicksTip}">
+                                <TextBlock Text="{x:Bind local:ViewTexts.PlanClearPicks}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
+                              </HyperlinkButton>
+                            </Grid>
+                            <ItemsControl ItemsSource="{x:Bind Marked}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
+                            <TextBlock Text="{x:Bind local:ViewTexts.PlanNothingMarked}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="-2,0"
+                                       Visibility="{x:Bind NothingMarkedVisibility}" />
                             <!-- OPERATIONAL: the daily and weekly tasks read from a screenshot of the Tasks screen (owner,
                                  2026-10-19: from a panel of four, B): the map's, then the any-map ones after a hairline;
                                  when they were read at the right, and under the eyebrow the tasks that ran out since. Under
@@ -1545,65 +1543,11 @@
                             <ItemsControl ItemsSource="{x:Bind Operational}" Visibility="{x:Bind OperationalVisibility}" IsTabStop="False"
                                           ItemTemplate="{StaticResource OperationalTemplate}" />
                             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardComplete}" Margin="0,14,0,4" Visibility="{x:Bind FinishVisibility}" />
-                            <ItemsControl ItemsSource="{x:Bind Finish}">
-                              <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="local:QuestLine">
-                                  <Grid ColumnSpacing="10" Padding="6,4" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" Opacity="{x:Bind Strength}"
-                                        BorderBrush="{StaticResource LineBrush}" BorderThickness="{x:Bind GroupLine}">
-                                    <Grid.ColumnDefinitions>
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="*" />
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
-                                    <!-- The name, then what the quest asks here in a few words (QuestSynopsis), at most two lines. -->
-                                    <StackPanel Grid.Column="1" Spacing="1">
-                                      <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                      <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" Style="{StaticResource NoteText}"
-                                                 MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
-                                      <TextBlock Text="{x:Bind local:Caps.Of(Note)}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource StatusText}"
-                                                 FontSize="10.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
-                                    </StackPanel>
-                                    <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
-                                    <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
-                                    <controls:Picture Grid.Column="4" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
-                                  </Grid>
-                                </DataTemplate>
-                              </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <ItemsControl ItemsSource="{x:Bind Finish}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
                             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardProgress}" Margin="0,14,0,4" Visibility="{x:Bind ProgressVisibility}" />
-                            <ItemsControl ItemsSource="{x:Bind Progress}" Visibility="{x:Bind ProgressVisibility}">
-                              <ItemsControl.ItemTemplate>
-                                <DataTemplate x:DataType="local:QuestLine">
-                                  <Grid ColumnSpacing="10" Padding="6,4" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" Opacity="{x:Bind Strength}"
-                                        BorderBrush="{StaticResource LineBrush}" BorderThickness="{x:Bind GroupLine}">
-                                    <Grid.ColumnDefinitions>
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="*" />
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="Auto" />
-                                      <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <!-- As strong as a COMPLETE row; instead of dimming, a short note says why it only
-                                         progresses here (Planning.ProgressNote; owner, 2026-10-03). -->
-                                    <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
-                                    <StackPanel Grid.Column="1" Spacing="1">
-                                      <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                                      <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" Style="{StaticResource NoteText}"
-                                                 MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
-                                      <TextBlock Text="{x:Bind local:Caps.Of(Note)}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource StatusText}"
-                                                 FontSize="10.5" Foreground="{StaticResource MutedBrush}" HorizontalAlignment="Left" Margin="0,2,0,0"
-                                                 TextTrimming="CharacterEllipsis" />
-                                    </StackPanel>
-                                    <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" />
-                                    <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
-                                    <controls:Picture Grid.Column="4" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
-                                  </Grid>
-                                </DataTemplate>
-                              </ItemsControl.ItemTemplate>
-                            </ItemsControl>
+                            <!-- As strong as a COMPLETE row; a short note says why it only progresses here (Planning.ProgressNote; owner,
+                                 2026-10-03). -->
+                            <ItemsControl ItemsSource="{x:Bind Progress}" Visibility="{x:Bind ProgressVisibility}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
                             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardBring}" Margin="0,14,0,6" Visibility="{x:Bind RequirementsVisibility}" />
                             <ItemsControl ItemsSource="{x:Bind Requirements}" Visibility="{x:Bind RequirementsVisibility}"
                                           ItemTemplate="{StaticResource RequirementTemplate}" />
@@ -1814,27 +1758,7 @@
                  is in FIND IN RAID). -->
             <StackPanel Visibility="{x:Bind AnyMapShown(ViewModel.ScavRaid, ViewModel.DeskUp), Mode=OneWay}">
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.AnyMapHeading}" Visibility="{x:Bind ShownIfAny(ViewModel.AnyMap), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.AnyMap, Mode=OneWay}">
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate x:DataType="local:QuestLine">
-                    <Grid ColumnSpacing="10" Padding="6,4" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" Opacity="{x:Bind Strength}">
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
-                      <StackPanel Grid.Column="1">
-                        <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
-                        <TextBlock Text="{x:Bind Note}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource NoteText}" TextWrapping="Wrap" />
-                      </StackPanel>
-                      <controls:KeepToggle Grid.Column="2" QuestId="{x:Bind QuestId}" Margin="0,-2,0,0" />
-                      <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" />
-                    </Grid>
-                  </DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
+              <ItemsControl ItemsSource="{x:Bind ViewModel.AnyMap, Mode=OneWay}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

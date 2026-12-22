@@ -34,8 +34,9 @@ Every word Shturmap shows lives in a project's texts file (`src/**/<Name>Texts.r
 ## Translating
 
 Every new or changed English text is translated into every language in `UiLanguage.Supported` **in the same
-commit**, and reviewed before that commit; a language in translation may lag, its missing texts shown in English, but
-what it has must pass `TranslationTests`. **Whoever translates or reviews,
+commit**, and reviewed before that commit; a language in translation may lag, its missing texts shown in English and
+its older ones kept with the English they were made from (their `en:` comment; the tests ask for the current one only of a
+supported language), but what it has must pass the rest of `TranslationTests`. **Whoever translates or reviews,
 into any language, takes the role of an expert Escape from Tarkov player and a distinguished, academically trained
 expert of that language** (owner, 2026-10-10): someone who knows how that language's players talk about the game and
 writes the language faultlessly.

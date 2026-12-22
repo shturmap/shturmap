@@ -1823,7 +1823,7 @@ a new hue may not. Each kind colour has one meaning (owner, 2026-10-03: one symb
 | `Sand` | `#E9E2C8` | the player: the marker, the trail, the ping, the edge badge, and nothing else | SandColor · Player · `--sand` |
 | `Kept` | `#3FD2E0` | the dev build's icon plate (until 2026-10-04 also every picked quest) | KeptColor · — · — |
 | `Pumpkin` | `#D9822B` | Halloween's decoration and its bats' eyes, and nothing else (owner, 2026-10-31; "Halloween") | PumpkinColor · bats' eyes · — |
-| `Pick1` | `#8DD3C7` | the first pick: its markers, name, badges, row tint and pen | map · code |
+| `Pick1` | `#8DD3C7` | the first pick: its markers, name, badges, row tint and marker | map · code |
 | `Pick2` | `#FB8072` | the second pick | map · code |
 | `Pick3` | `#80B1D3` | the third pick | map · code |
 | `Pick4` | `#B3DE69` | the fourth pick | map · code |
@@ -3537,7 +3537,7 @@ through the same timer and player, at its real volume.
   - **Clearing the page in settings** (owner, 2026-11-01, after a player reported through the app that the desk no
     longer updated on their screenshots, release 0.7.4: "add a button to reset the desk"; the report's
     cause, hideout screenshots routed to the raid's path, is fixed on its own, §2; `GameSession.ClearDeskAsync`,
-    `DeskLedger.Forget`). CLEAR THE DESK („DESK LEEREN“) stands in settings beside FORGET ALL MARKS, under the tick
+    `DeskLedger.Forget`). CLEAR THE DESK („DESK LEEREN“) stands in settings beside FORGET STASH MARKS, under the tick
     that reads menu screenshots, in the same small amber capitals, muted and dead while the mode has no page; its tooltip:
     "Forgets the desk's page: the next screenshot of your stash or gear starts it anew. Your stash marks, notes and
     settings stay." A click forgets the page of the mode in hand at once, as before its first reading, kept so in
@@ -4179,7 +4179,7 @@ through the same timer and player, at its real volume.
   screenshots" (a tick, on unless unticked, with what is looked at and that nothing of the picture is kept or sent;
   §2), "Read your stash, gear and tasks from menu screenshots, and loot in a raid" (a tick, on unless unticked, with its
   note; §2) and under it, side by side in its small capitals (wrapping under each other where the panel is too narrow),
-  FORGET ALL MARKS (*What you have*) and CLEAR THE DESK („DESK LEEREN“; owner, 2026-11-01: "add a button to reset the
+  FORGET STASH MARKS (*What you have*) and CLEAR THE DESK („DESK LEEREN“; owner, 2026-11-01: "add a button to reset the
   desk"; *The stash desk*, *Clearing the page in settings*), each with its tooltip, amber while there is something to
   take (marks; a desk page in this mode) and muted and dead while there is none, CLEAR THE DESK closing settings as it is
   clicked, so that its notice and UNDO stand in view (design review of 0.7.5, 2026-11-01), "Flea price to copy" (the stash desk's list price: the last low matched, or 1–20 % under or over it, 3 % under
@@ -5429,9 +5429,9 @@ an observation with its source and date, never "you have it", "in your stash" or
 
 | from | says | taken away when |
 | --- | --- | --- |
-| the game's notification log: the items a quest hands over at its start, its rewards, an insurance return (§8, "Logs and raids"; the item and the count, nothing else of the message) | "Given with the quest · 25 Sep" ("Given with Pharmacist · …" when the row serves several quests), "Reward from Shaking Up the Teller · 1 Oct", "Returned by insurance · 3 Oct" | start items go when their quest completes or fails; a reward or a return stays (another quest may need it); a quest completed after the observation takes what it used up (below); NOT ANY MORE; FORGET ALL MARKS |
-| a menu screenshot the player took, read for the items BRING lists (§2) | "Seen in your stash · 5 Oct"; "2 of 3 seen in your stash, found in raid · 5 Oct" (a hand-over that asks for the game's mark counts only cells that carry it; "…, not found in raid" when none did); "Seen in your stash · 5 Oct, not in your screenshots of 12 Oct" | a quest completed after the observation takes what it used up (below); NOT ANY MORE; FORGET ALL MARKS. Never by a picture: a reading can miss. A full pass (three or more stash pages within a quarter of an hour, no raid between) that didn't show the item adds the words, nothing more |
-| the player's word (not built; the ledger knows the source) | "Marked by you · 6 Oct" | NOT ANY MORE; FORGET ALL MARKS |
+| the game's notification log: the items a quest hands over at its start, its rewards, an insurance return (§8, "Logs and raids"; the item and the count, nothing else of the message) | "Given with the quest · 25 Sep" ("Given with Pharmacist · …" when the row serves several quests), "Reward from Shaking Up the Teller · 1 Oct", "Returned by insurance · 3 Oct" | start items go when their quest completes or fails; a reward or a return stays (another quest may need it); a quest completed after the observation takes what it used up (below); NOT ANY MORE; FORGET STASH MARKS |
+| a menu screenshot the player took, read for the items BRING lists (§2) | "Seen in your stash · 5 Oct"; "2 of 3 seen in your stash, found in raid · 5 Oct" (a hand-over that asks for the game's mark counts only cells that carry it; "…, not found in raid" when none did); "Seen in your stash · 5 Oct, not in your screenshots of 12 Oct" | a quest completed after the observation takes what it used up (below); NOT ANY MORE; FORGET STASH MARKS. Never by a picture: a reading can miss. A full pass (three or more stash pages within a quarter of an hour, no raid between) that didn't show the item adds the words, nothing more |
+| the player's word (not built; the ledger knows the source) | "Marked by you · 6 Oct" | NOT ANY MORE; FORGET STASH MARKS |
 
 Rules (`StashLedger`, `StashMarks`): one mark per item, the newest observation wins; counts are "at least" (two
 overlapping pages never double a stack: within a pass an item's count is the most any one screenshot showed); a row
@@ -5465,12 +5465,12 @@ Shturmap, and a full pass over the stash is the reset for those. The surface:
   (`Controls.Glow`). Nothing is said for a screenshot that showed none.
 - **One note** under BRING on the open card, until the first mark from a screenshot: "Screenshot your key tool in the
   game: the keys your quests need get a mark." Then gone.
-- **One setting** (§2) and a line in tour chapter 1's "reads" list; under the setting, **FORGET ALL MARKS** (owner,
+- **One setting** (§2) and a line in tour chapter 1's "reads" list; under the setting, **FORGET STASH MARKS** (owner,
   2026-10-11: "a reset"): one click, no question, as NOT ANY MORE (a stash pass brings the marks back); every mark
   goes, and what the log said up to then stays forgotten at every later start (`StashLedger.ForgetAll`, the file's
   `forgottenAt`); a notice counts what went. Muted and dead while there is nothing to forget. Beside it since
   2026-11-01 CLEAR THE DESK, which forgets the stash desk's page and leaves the marks (*The stash desk*, *Clearing the
-  page in settings*); FORGET ALL MARKS leaves the desk's page.
+  page in settings*); FORGET STASH MARKS leaves the desk's page.
 
 **A quest's short card** (owner, 2026-12-22) opens after the pointer rests 0.65 s on a quest's row, marker, name or
 chip, and goes as it leaves. It is a look, not a place: the pointer passes through it, a click shows the quest in the
@@ -6353,7 +6353,7 @@ today): `version` 1; `passes`, each with `at`, `screenshots` and `full`; `items`
 many carried the found-in-raid mark, when any), `seenAt`, `source` (`log`, `screenshot`, `you`), for a log mark
 `quest` and `grant` (`start`, `reward`, `insurance`), and `notSeenAt` after a full pass without it; `retracted` by id,
 the time of NOT ANY MORE; `handovers` by quest id, the time of the completion that took its count from the marks
-(so that the log read back takes it once); `forgottenAt`, the time of FORGET ALL MARKS, before which no observation
+(so that the log read back takes it once); `forgottenAt`, the time of FORGET STASH MARKS, before which no observation
 stands. Written as a temporary file and one move, after each change; one that can't be read is set
 aside as `stash.json.unreadable` and the marks start over (the next screenshot or log message brings them back). It
 is never in the shared cache, a report or the diagnostics. Deleted with the data folder.

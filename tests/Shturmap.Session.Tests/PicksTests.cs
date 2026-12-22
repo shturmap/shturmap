@@ -1,8 +1,10 @@
 using Shturmap.Core.Logs;
+using Shturmap.Core.Maps;
 using Shturmap.Core.Planning;
 using Shturmap.Core.Quests;
 using Shturmap.Data.Http;
 using Shturmap.Data.TarkovDev;
+using Shturmap.Map;
 
 namespace Shturmap.Session.Tests;
 
@@ -215,6 +217,44 @@ public class PicksTests
         Assert.Empty(sections.Picks);
         Assert.Same(plan.Finish, sections.Finish);
         Assert.Same(plan.Progress, sections.Progress);
+    }
+
+    // Marking is for something left to do on the map planned (owner, 2026-12-22; docs/QUESTVIEW.md §15, Marking).
+    [Fact]
+    public void Only_a_quest_with_work_left_on_the_map_or_on_any_map_can_be_marked()
+    {
+        MapPlanView[] plans = [Plan(), Plan() with { NormalizedName = "woods", Finish = [Row("W", EffortGroup.GoThere)], Progress = [] }];
+        PlanQuestView[] anyMap = [Row("ANY", EffortGroup.Fight)];
+        Assert.True(Planning.CanMark(plans, anyMap, "customs", "A"));
+        Assert.True(Planning.CanMark(plans, anyMap, "customs", "D"));
+        Assert.True(Planning.CanMark(plans, anyMap, "customs", "ANY"));
+        Assert.False(Planning.CanMark(plans, anyMap, "customs", "W"));
+        // A map no quest has work on: those of any map alone.
+        Assert.False(Planning.CanMark(plans, anyMap, "factory", "A"));
+        Assert.True(Planning.CanMark(plans, anyMap, "factory", "ANY"));
+    }
+
+    [Fact]
+    public void A_quest_ticked_done_or_not_active_cannot_be_marked()
+    {
+        static ApiTask Quest(string id) => new(id, id, null, null, null, null, false, false, null, null, null, false, null,
+            [new("o-" + id, "visit", "Locate the place", false, ["map-customs"], null, null, 1, null, null, null, null, null, false)], null);
+        var data = new GameData
+        {
+            Mode = GameMode.Pve,
+            Language = "en",
+            Maps = new[] { new ApiMap("map-customs", "Customs", Customs, "bigmap", null, null, 40, [], [], [], [], []) }.ToDictionary(m => m.Id),
+            Tasks = new[] { Quest("going"), Quest("ticked"), Quest("idle") }.ToDictionary(t => t.Id),
+            Traders = new Dictionary<string, ApiTrader>(),
+            MapDefinitions = [new MapDefinition { Key = Customs, Transform = [1, 0, 1, 0], Bounds = new WorldBox(-500, -500, 500, 500) }],
+            CheckedAt = DateTimeOffset.Now,
+        };
+        string[] active = ["going", "ticked"];
+        var done = new HashSet<string> { "o-ticked" };
+        bool CanMark(string quest) => Planning.CanMark(Planning.Suggest(data, active, done: done), Planning.AnyMap(data, active, done), Customs, quest);
+        Assert.True(CanMark("going"));
+        Assert.False(CanMark("ticked"));
+        Assert.False(CanMark("idle"));
     }
 
     private static RequirementView Need(string item, params string[] quests) => new(RequirementKind.Key, item, "", item, quests);

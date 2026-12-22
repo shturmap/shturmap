@@ -500,7 +500,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                     Say("No quest " + name);
                 break;
             case "pick":
-                // Picks (or unpicks) a quest for the coming raid, as its pen does.
+                // Picks (or unpicks) a quest for the coming raid, as its marker does.
                 var pickName = string.Join(' ', step.Args);
                 if (QuestNamed(pickName) is { } pick)
                     await session.TogglePickAsync(pick, "dev");

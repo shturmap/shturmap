@@ -7,7 +7,8 @@ namespace Shturmap.Core.Tests;
 // Every text file of every project (docs/DESIGN.md §8, "Texts"; docs/LANGUAGES.md): the English texts parse, and each
 // translation says the same as its English text with the same placeholders, has the plural forms its language needs,
 // and was made from the English text as it is now. A language Shturmap offers (UiLanguage.Supported) has every text;
-// one being translated (UiLanguage.InTranslation) is checked for what is written of it.
+// one being translated (UiLanguage.InTranslation) is checked for what is written of it, and may lag behind a changed
+// English text: its comment keeps the words it was made from, so taking the language up again names every such text.
 public partial class TranslationTests
 {
     private sealed record Entry(string Key, string Value, string? Comment);
@@ -90,6 +91,33 @@ public partial class TranslationTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
     }
 
+    // One word for marking a quest, "mark" (docs/QUESTVIEW.md §13; owner, 2026-12-22): "pick" and "pen" are gone from the
+    // texts of quests, "pin" from all but the parts not changed yet. The words' other uses are named here.
+    [Fact]
+    public void Quest_texts_say_mark_and_not_pick_or_pin()
+    {
+        string[] other =
+        [
+            // The stash desk pins its item cards.
+            "DeskCardPickNote", "DeskNothingPick", "DeskRailHint", "DeskPinTip", "DeskUnpinTip", "HelpDesk",
+            // A folder, a map or a floor is picked; quest items are picked up; an ice pick; the game's group picks a map.
+            "SettingsChooseGameFolderTip", "PlanChooseGameFolderTip", "FixNoMap", "MapFloorsTip", "QuestKindPickupMeans", "QuestKindPickupTip",
+            "ItemUsePickUp", "ItemUsePickUpThenHandOver", "ExtractClimb", "CueGroupPicked",
+            // The pane in Plan and Quests, and its What's New picture, until a click shows a quest there.
+            "PaneEyebrow", "PaneUnpin", "QuestsPinned", "WhatsNewPaneExample", "WhatsNewExamplePinned",
+        ];
+        var problems = Files.Value.Where(f => f.Language is null)
+            .SelectMany(f => f.Entries
+                // The raid's details keep their pin until the pane takes their place.
+                .Where(e => !other.Contains(e.Key) && !e.Key.StartsWith("RaidDetails", StringComparison.Ordinal) && MarkingWord().IsMatch(e.Value))
+                .Select(e => $"{Relative(f.Path)}: {e.Key}: {e.Value}"))
+            .ToList();
+        Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));
+    }
+
+    [GeneratedRegex(@"\b(un)?(pick|pin|pen)(s|ned|ked|ning|king)?\b", RegexOptions.IgnoreCase)]
+    private static partial Regex MarkingWord();
+
     // What is wrong with one translated text: empty, doesn't parse, other placeholders than the English, a plural
     // form its language needs missing, or made from an English text that has changed since ("en: <the English text>"
     // in its comment; docs/LANGUAGES.md).
@@ -124,7 +152,7 @@ public partial class TranslationTests
         const string from = "en: ";
         if (entry.Comment is not { } comment || !comment.StartsWith(from, StringComparison.Ordinal))
             yield return $"{key} doesn't say which English text it was made from (its comment: \"{from}<the English text>\")";
-        else if (comment[from.Length..] != english)
+        else if (comment[from.Length..] != english && UiLanguage.IsSupported(language))
             yield return $"{key} was made from an older English text: translate it again";
     }
 

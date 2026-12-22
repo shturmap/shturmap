@@ -340,9 +340,19 @@ public sealed record PlanCard(
     /// <summary>The quests picked for the coming raid on this map, first in the card (owner, 2026-10-03).</summary>
     public IReadOnlyList<QuestLine> Picked => Picks ?? [];
 
-    public Visibility PicksVisibility => Expanded && Picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>The open card's MARKED rows: <see cref="Picked"/>, then the marked quests that move on on any map.</summary>
+    public IReadOnlyList<QuestLine> Marked { get; init; } = [];
 
-    /// <summary>On a folded card, the picks' glyphs (cyan) come first, then a hairline.</summary>
+    /// <summary>Whether the card has a quest that can be marked: then MARKED stands on it, with or without a mark.</summary>
+    public bool Markable { get; init; }
+
+    public Visibility MarkedVisibility => Expanded && Markable ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility NothingMarkedVisibility => Expanded && Markable && Marked.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    public Visibility UnmarkVisibility => Marked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>On a map's row, the picks' glyphs come first, each in its colour, then a hairline.</summary>
     public Visibility FoldedPicksVisibility => Picked.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility PickDividerVisibility => Picked.Count > 0 && Finish.Count + Progress.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -408,10 +418,10 @@ public sealed record PlanCard(
 
     /// <summary>Whether two cards say the same, row by row: then the one on screen stays (Rules.RowLists).</summary>
     public static bool Same(PlanCard a, PlanCard b) =>
-        a == b with { Finish = a.Finish, Progress = a.Progress, Requirements = a.Requirements, Needs = a.Needs, Picks = a.Picks, DetailParts = a.DetailParts,
+        a == b with { Finish = a.Finish, Progress = a.Progress, Requirements = a.Requirements, Needs = a.Needs, Picks = a.Picks, Marked = a.Marked, DetailParts = a.DetailParts,
             OperationalGlyphs = a.OperationalGlyphs, Operational = a.Operational }
         && Rules.RowLists.Same(a.Finish, b.Finish, QuestLine.Same) && Rules.RowLists.Same(a.Progress, b.Progress, QuestLine.Same)
-        && Rules.RowLists.Same(a.Picks, b.Picks, QuestLine.Same) && Rules.RowLists.Same(a.Requirements, b.Requirements, RequirementLine.Same)
+        && Rules.RowLists.Same(a.Picks, b.Picks, QuestLine.Same) && Rules.RowLists.Same(a.Marked, b.Marked, QuestLine.Same) && Rules.RowLists.Same(a.Requirements, b.Requirements, RequirementLine.Same)
         && Rules.RowLists.Same(a.Needs, b.Needs, Controls.NeedChip.Same) && LinePart.Same(a.DetailParts, b.DetailParts)
         && Rules.RowLists.Same(a.OperationalGlyphs, b.OperationalGlyphs, OperationalLine.Same) && Rules.RowLists.Same(a.Operational, b.Operational, OperationalLine.Same);
 }
@@ -581,7 +591,7 @@ public sealed partial class MainViewModel : ObservableObject
     /// <summary>"Read your stash and tasks from menu screenshots" in settings: on unless the player unticked it.</summary>
     [ObservableProperty] public partial bool ReadStash { get; set; } = true;
 
-    /// <summary>Whether anything is known of the stash: FORGET ALL MARKS in settings is live then.</summary>
+    /// <summary>Whether anything is known of the stash: FORGET STASH MARKS in settings is live then.</summary>
     [ObservableProperty] public partial bool HasMarks { get; set; }
 
     /// <summary>Whether the stash desk has a page in this mode: CLEAR THE DESK in settings is live then.</summary>
@@ -625,9 +635,6 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The picked quests on the raid's map, first in the raid card, nearest first.</summary>
     [ObservableProperty] public partial IReadOnlyList<RaidQuest> RaidPicks { get; set; } = [];
-
-    /// <summary>Whether any quest is picked (for CLEAR PICKS, outside raids).</summary>
-    [ObservableProperty] public partial bool HasPicks { get; set; }
 
     [ObservableProperty] public partial IReadOnlyList<RaidQuest> RaidComplete { get; set; } = [];
 

@@ -342,7 +342,6 @@ public sealed partial class RaidDetailsPane : Grid
         };
         _close = Action(ViewTexts.RaidDetailsClose, null, 2);
         _close.Click += (_, _) => CloseAsked?.Invoke();
-        KeyHint.Show(_pin, KeyHints?[HotkeyAction.Pin]);
         KeyHint.Show(_close, KeyHints?[HotkeyAction.Details]);
     }
 

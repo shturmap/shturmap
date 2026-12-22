@@ -656,14 +656,6 @@
     <value>Item</value>
     <comment>en: Item</comment>
   </data>
-  <data name="PickPickedTip" xml:space="preserve">
-    <value>Für den nächsten Raid gepickt. Klicken: Pick entfernen</value>
-    <comment>en: Picked for the coming raid. Click to unpick</comment>
-  </data>
-  <data name="PickTip" xml:space="preserve">
-    <value>Für den nächsten Raid picken: auf der Map in eigener Farbe hervorgehoben, oben in ihrer Karte</value>
-    <comment>en: Pick for the coming raid: lit on the map in its own colour, first in its card</comment>
-  </data>
   <data name="TickTickedName" xml:space="preserve">
     <value>Erledigt, von dir abgehakt</value>
     <comment>en: Done, ticked by you</comment>

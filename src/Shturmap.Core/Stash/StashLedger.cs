@@ -63,7 +63,7 @@ public sealed class StashLedger
     private readonly Dictionary<string, DateTimeOffset> _handovers = new(StringComparer.Ordinal);
     private readonly List<StashPass> _passes = [];
     private Pass? _pass;
-    // FORGET ALL MARKS: nothing observed up to then stands, however often the log says it again.
+    // FORGET STASH MARKS: nothing observed up to then stands, however often the log says it again.
     private DateTimeOffset? _forgottenAt;
 
     // The pass under way: what each screenshot showed is folded into "the most any one screenshot showed".
@@ -232,7 +232,7 @@ public sealed class StashLedger
     public bool HandedOver(string questId, DateTimeOffset at) => _handovers.TryGetValue(questId, out var done) && done >= at;
 
     /// <summary>
-    /// FORGET ALL MARKS in settings (owner, 2026-10-11: "a reset"): everything known goes, the passes with it, and
+    /// FORGET STASH MARKS in settings (owner, 2026-10-11: "a reset"): everything known goes, the passes with it, and
     /// nothing observed up to now stands again, however often the log says it (it is read from its start at every
     /// run); an observation after it stands.
     /// </summary>
@@ -251,7 +251,7 @@ public sealed class StashLedger
     }
 
     // The newest observation of an item wins; the same one again changes nothing. A new observation after a
-    // retraction stands: the retraction was about what was known before it. Nothing from before FORGET ALL MARKS.
+    // retraction stands: the retraction was about what was known before it. Nothing from before FORGET STASH MARKS.
     private bool Put(StashMark mark)
     {
         if (_forgottenAt is { } forgotten && mark.SeenAt <= forgotten)
@@ -338,7 +338,7 @@ public sealed class StashLedger
 }
 
 // The file's shape (docs/DESIGN.md §8, "The stash file"): item ids, quest ids and counts, dates with their offset,
-// nothing else. Handovers: the quests whose completion took its count, with when; forgottenAt: FORGET ALL MARKS.
+// nothing else. Handovers: the quests whose completion took its count, with when; forgottenAt: FORGET STASH MARKS.
 internal sealed record StashFile(int Version, List<PassFile> Passes, Dictionary<string, ItemFile> Items, Dictionary<string, DateTimeOffset> Retracted,
     Dictionary<string, DateTimeOffset>? Handovers = null, DateTimeOffset? ForgottenAt = null);
 

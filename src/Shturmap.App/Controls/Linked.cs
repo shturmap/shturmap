@@ -167,7 +167,7 @@ public static class Linked
     private static IReadOnlySet<string> _picks = new HashSet<string>();
 
     /// <summary>
-    /// Which of the picks' colours each pick has (QuestPicks.Slots): its row's tint and its pen take it, as its
+    /// Which of the picks' colours each pick has (QuestPicks.Slots): its row's tint and its marker take it, as its
     /// markers on the map do, so a row and its places are found by their colour (owner, 2026-10-04).
     /// </summary>
     public static IReadOnlyDictionary<string, int> PickSlots
@@ -186,9 +186,9 @@ public static class Linked
 
     private static IReadOnlyDictionary<string, int> _pickSlots = new Dictionary<string, int>();
 
-    // The map's own colours for the picks, as brushes: full for pens, glyphs and frames, at 15 % behind rows.
+    // The map's own colours for the picks, as brushes: full for markers, glyphs and frames, at 11 % behind rows.
     private static readonly Brush[] PickBrushes = [.. Shturmap.Map.MapRenderer.PickColors.Select(c => (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(255, c.Red, c.Green, c.Blue)))];
-    private static readonly Brush[] PickTints = [.. Shturmap.Map.MapRenderer.PickColors.Select(c => (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(0x26, c.Red, c.Green, c.Blue)))];
+    private static readonly Brush[] PickTints = [.. Shturmap.Map.MapRenderer.PickColors.Select(c => (Brush)new SolidColorBrush(Windows.UI.Color.FromArgb(0x1C, c.Red, c.Green, c.Blue)))];
 
     private static int Wrap(int slot) => ((slot % PickBrushes.Length) + PickBrushes.Length) % PickBrushes.Length;
 
@@ -200,13 +200,13 @@ public static class Linked
     /// <summary>The colour of the n-th of the picks' colours.</summary>
     public static Brush PickBrush(int slot) => PickBrushes[Wrap(slot)];
 
-    /// <summary>Raised when the picks change (the pens follow them).</summary>
+    /// <summary>Raised when the picks change (the markers follow them).</summary>
     public static event Action? PicksChanged;
 
-    /// <summary>A pen was clicked: pick this quest for the coming raid, or unpick it.</summary>
-    public static event Action<string>? KeepRequested;
+    /// <summary>A marker was clicked: pick this quest for the coming raid, or unpick it.</summary>
+    public static event Action<string, string>? KeepRequested;
 
-    public static void RequestKeep(string questId) => KeepRequested?.Invoke(questId);
+    public static void RequestKeep(string questId, string how) => KeepRequested?.Invoke(questId, how);
 
     /// <summary>Raised when the focus changes, from rows or from <see cref="Set"/> (map markers).</summary>
     public static event Action? FocusChanged;

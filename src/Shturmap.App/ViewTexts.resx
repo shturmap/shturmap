@@ -97,8 +97,8 @@
     <comment>Help: paragraph about quest cards. Keep the space at the end: the SHOW ME link (HelpShowMe) follows on the same line.</comment>
   </data>
   <data name="HelpPicks" xml:space="preserve">
-    <value>Click a quest's pen to pick it for the coming raid, as many as you like. Picks come first, each in its own colour, with a line from you to the nearest, until done or unpicked.</value>
-    <comment>Help: paragraph about picking quests with the pen beside each.</comment>
+    <value>Mark a quest for the coming raid with the marker on its row; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked.</value>
+    <comment>Help: paragraph about marking quests with the marker (the highlighter symbol) at the right end of each quest's row.</comment>
   </data>
   <data name="HelpTicks" xml:space="preserve">
     <value>Done an objective? Tick its box on the quest's card (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid.</value>
@@ -385,20 +385,32 @@
     <comment>Left column, between raids: heading over the maps ranked for the coming raid. Upper case.</comment>
   </data>
   <data name="PlanClearPicksTip" xml:space="preserve">
-    <value>Unpicks this map's quests; other maps keep theirs</value>
-    <comment>Left column: tooltip of CLEAR PICKS.</comment>
+    <value>Takes the mark off every quest on this map</value>
+    <comment>Plan's map card: tooltip of UNMARK ALL. Other maps keep their marks.</comment>
   </data>
   <data name="PlanClearPicks" xml:space="preserve">
-    <value>CLEAR PICKS</value>
-    <comment>Left column: link at the right of the NEXT RAID heading that unpicks the picked quests. Upper case, small.</comment>
+    <value>UNMARK ALL</value>
+    <comment>Plan's map card: link at the right of the MARKED heading that takes the mark off every marked quest. Upper case, small.</comment>
   </data>
   <data name="CardSummaryTip" xml:space="preserve">
     <value>Complete: every raid objective doable here in one raid, no found-in-raid items, at most 3 kills. The rest only progress here.</value>
     <comment>Plan's map card and the raid card: tooltip of the line that counts the quests to complete and to progress there. "Complete" and "progress" as the headings CardComplete and CardProgress say them.</comment>
   </data>
   <data name="CardPicked" xml:space="preserve">
-    <value>PICKED</value>
-    <comment>Plan's map card and the raid card: heading over the quests picked for the raid. Upper case.</comment>
+    <value>MARKED</value>
+    <comment>Plan's map card and the raid card: heading over the quests marked for the raid. Upper case.</comment>
+  </data>
+  <data name="PlanNothingMarked" xml:space="preserve">
+    <value>Nothing marked. The marker on a quest's row marks it for the raid.</value>
+    <comment>Plan's map card, under MARKED while no quest is marked. The marker is the highlighter symbol at the right end of each quest's row.</comment>
+  </data>
+  <data name="MarkRowTip" xml:space="preserve">
+    <value>Mark for raid</value>
+    <comment>Tooltip of the marker at the right end of a quest's row, not marked.</comment>
+  </data>
+  <data name="MarkOffRowTip" xml:space="preserve">
+    <value>Marked for the raid. Click to take the mark off.</value>
+    <comment>Tooltip of the marker at the right end of a quest's row, once it is marked.</comment>
   </data>
   <data name="CardComplete" xml:space="preserve">
     <value>COMPLETE</value>
@@ -689,12 +701,12 @@
     <comment>Settings: tick box. On, a screenshot taken in the game's menus is read: the item cells (the stash, the GEAR tab's loadout, a case, the key tool) for the items your quests need and, on the stash desk, for what each item is worth; and the game's Tasks screen (its OPERATIONAL tab: the daily and weekly tasks), and a trader's TASKS tab (the daily or weekly selected there; owner, 2026-10-25). In a raid, a screenshot of the inventory screen, the player's own or with a looted container or body, is read for the in-raid glance: a plate over the map with what the loot is worth ("and loot in a raid"; owner, 2026-10-19: the tick's words widened "and in a raid"). "Stash" is the game's word; "gear" is the player's loadout, the game's GEAR tab (Character › GEAR); "loot" the players' word for what is looted. Prices aren't read from the picture (they come from tarkov.dev; the note says so), so the words don't name them. One line of the 480 px panel at the normal text size, or two.</comment>
   </data>
   <data name="SettingsForgetMarks" xml:space="preserve">
-    <value>FORGET ALL MARKS</value>
+    <value>FORGET STASH MARKS</value>
     <comment>Settings: link under the stash tick box that takes back every mark (what Shturmap learned of the stash from screenshots and the game's log) at once, as NOT ANY MORE takes one. Upper case, small.</comment>
   </data>
   <data name="SettingsForgetMarksTip" xml:space="preserve">
-    <value>Takes back every mark, from screenshots and the game's log; the next screenshot marks again</value>
-    <comment>Settings: tooltip of FORGET ALL MARKS.</comment>
+    <value>Takes back every mark for something seen in your stash, from screenshots and the game's log; the next screenshot marks again</value>
+    <comment>Settings: tooltip of FORGET STASH MARKS.</comment>
   </data>
   <data name="ItemCardStash" xml:space="preserve">
     <value>STASH</value>
@@ -774,11 +786,11 @@
   </data>
   <data name="SettingsClearDesk" xml:space="preserve">
     <value>CLEAR THE DESK</value>
-    <comment>Settings: link under the stash tick box, beside FORGET ALL MARKS (owner, 2026-11-01: "add a button to reset the desk"), that forgets the stash desk's page for this game mode, so the next stash or gear screenshot starts it anew; a notice "Desk cleared." with UNDO follows. "Desk" is the stash desk, the view beside Plan (PLAN | DESK). Upper case, small, as FORGET ALL MARKS; keep it short, it stands beside that link in a 480 px panel.</comment>
+    <comment>Settings: link under the stash tick box, beside FORGET STASH MARKS (owner, 2026-11-01: "add a button to reset the desk"), that forgets the stash desk's page for this game mode, so the next stash or gear screenshot starts it anew; a notice "Desk cleared." with UNDO follows. "Desk" is the stash desk, the view beside Plan (PLAN | DESK). Upper case, small, as FORGET STASH MARKS; keep it short, it stands beside that link in a 480 px panel.</comment>
   </data>
   <data name="SettingsClearDeskTip" xml:space="preserve">
     <value>Forgets the desk's page: the next screenshot of your stash or gear starts it anew. Your stash marks, notes and settings stay.</value>
-    <comment>Settings: tooltip of CLEAR THE DESK. "Stash marks" are what FORGET ALL MARKS takes back (what Shturmap learned of the stash for the quests); "notes" the player's own notes on quest cards.</comment>
+    <comment>Settings: tooltip of CLEAR THE DESK. "Stash marks" are what FORGET STASH MARKS takes back (what Shturmap learned of the stash for the quests); "notes" the player's own notes on quest cards.</comment>
   </data>
   <data name="SettingsDetailedLog" xml:space="preserve">
     <value>Detailed log</value>
@@ -1377,8 +1389,8 @@
     <comment>A global hotkey's action: in a raid, the quest after the shown one in the raid's details.</comment>
   </data>
   <data name="HotkeyPin" xml:space="preserve">
-    <value>Pin or unpin</value>
-    <comment>A global hotkey's action: pins the shown quest, or unpins the pinned one.</comment>
+    <value>Mark or unmark</value>
+    <comment>A global hotkey's action: marks the shown quest for the raid, or takes its mark off.</comment>
   </data>
   <data name="HotkeyPictures" xml:space="preserve">
     <value>Pictures</value>

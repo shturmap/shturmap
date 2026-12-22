@@ -163,17 +163,9 @@ public sealed partial class MainWindow
                     PinRaidQuest(to, "tab");
                 break;
             case HotkeyAction.Pin:
-                if (inRaid)
-                {
-                    if (_raidDetails.Pinned is not null)
-                        UnpinRaid("hotkey");
-                    else if (_raidShown is { } shown)
-                        PinRaidQuest(shown, "details");
-                }
-                else if (_cards.OpenKeys.OfType<CardKey.Quest>().LastOrDefault() is { } card && card.Id != _questChosen)
-                    PinQuest(card.Id, "click");
-                else if (_questChosen is not null)
-                    Unpin("button");
+                // Marks or unmarks the quest shown (docs/QUESTVIEW.md §17); Quests has no marks (§15).
+                if ((inRaid ? _raidDetails.Pinned ?? _raidShown : _questsChosen || _deskChosen ? null : _questChosen) is { } shown)
+                    _ = _session.TogglePickAsync(shown, "hotkey");
                 break;
             case HotkeyAction.Pictures:
                 if (_pictures is not null)
@@ -236,11 +228,6 @@ public sealed partial class MainWindow
     /// <summary>The combinations under their controls' words while on (§17, *Key hints*); off, none.</summary>
     private void ShowKeyHints()
     {
-        foreach (var slot in new[] { _questSlot, _planSlot })
-        {
-            if (slot is not null)
-                KeyHint.Show(slot.Frame.UnpinButton, HintOf(HotkeyAction.Pin));
-        }
         KeyHint.Show(QuestPictures.BackButton, HintOf(HotkeyAction.Pictures));
         KeyHint.Show(PlanPictures.BackButton, HintOf(HotkeyAction.Pictures));
         KeyHint.Show(RaidDetailsButton, HintOf(HotkeyAction.Details));

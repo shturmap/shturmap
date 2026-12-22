@@ -17,15 +17,15 @@
     <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks. The player's position. 'Cone: your facing (45 s)': the cone shows the way the player faced, for 45 seconds.</comment>
   </data>
   <data name="LegendKeptQuest" xml:space="preserve">
-    <value>A picked quest: ringed, in its pick's colour.</value>
-    <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks. A pick is a quest the player picked in the list (its pen).</comment>
+    <value>A marked quest: ringed, in its mark's colour.</value>
+    <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks. Marked: by the player, for the raid.</comment>
   </data>
   <data name="LegendGuide" xml:space="preserve">
-    <value>To your picks' nearest place: dashed line in the pick's colour, with the distance.</value>
+    <value>To the next marked place: dashed line in the mark's colour, with the distance.</value>
     <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks.</comment>
   </data>
   <data name="LegendOutOfView" xml:space="preserve">
-    <value>Picked places out of view: chevron in the pick's colour, with a count.</value>
+    <value>Marked places out of view: chevron in the mark's colour, with a count.</value>
     <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks.</comment>
   </data>
   <data name="LegendObjective" xml:space="preserve">
@@ -65,7 +65,7 @@
     <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks. F is Shturmap's key for following the player.</comment>
   </data>
   <data name="LegendKeptLock" xml:space="preserve">
-    <value>A door a pick needs a key for: padlock in the pick's colour, with the key's name.</value>
+    <value>A door a marked quest needs a key for: padlock in its colour, with the key's name.</value>
     <comment>Help panel, the map's legend: the line beside the symbol's swatch, what it is and how it looks.</comment>
   </data>
   <data name="LegendJoined" xml:space="preserve">

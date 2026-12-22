@@ -84,7 +84,7 @@ public sealed partial class GameSession
         }
     }
 
-    /// <summary>FORGET ALL MARKS in settings (owner, 2026-10-11: "a reset"): everything known of the stash goes; the
+    /// <summary>FORGET STASH MARKS in settings (owner, 2026-10-11: "a reset"): everything known of the stash goes; the
     /// log's messages from before now stay forgotten, the next screenshot or message marks again.</summary>
     public async Task ForgetAllMarksAsync()
     {

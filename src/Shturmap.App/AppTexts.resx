@@ -85,8 +85,8 @@
     <comment>Help, KEYS: the mouse, in the keys' column (capitals).</comment>
   </data>
   <data name="HelpKeyMouseAction" xml:space="preserve">
-    <value>Drag to pan, double-click to zoom in. Click a quest to keep its card; click its pen to pick it</value>
-    <comment>Help, KEYS: what the mouse does on the map and in the lists. The pen is the pick button beside a quest.</comment>
+    <value>Drag to pan, double-click to zoom in. Click a quest to keep its card; click its marker to mark it for the raid</value>
+    <comment>Help, KEYS: what the mouse does on the map and in the lists. The marker is the symbol at the right end of a quest's row.</comment>
   </data>
   <data name="HelpLegendOnThisMap" xml:space="preserve">
     <value>ON THIS MAP</value>
@@ -667,14 +667,6 @@
   <data name="CardKindItem" xml:space="preserve">
     <value>Item</value>
     <comment>An item's card: the kind of item, anything else than a key.</comment>
-  </data>
-  <data name="PickPickedTip" xml:space="preserve">
-    <value>Picked for the coming raid. Click to unpick</value>
-    <comment>Tooltip of the pen beside a quest once it is picked.</comment>
-  </data>
-  <data name="PickTip" xml:space="preserve">
-    <value>Pick for the coming raid: lit on the map in its own colour, first in its card</value>
-    <comment>Tooltip of the pen beside a quest, not picked.</comment>
   </data>
   <data name="TickTickedName" xml:space="preserve">
     <value>Done, ticked by you</value>

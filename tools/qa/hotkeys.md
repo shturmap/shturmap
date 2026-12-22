@@ -3,7 +3,7 @@
 The optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): off unless `Shortcuts that work
 while the game has the focus` is ticked in Settings' GLOBAL HOTKEYS; on, Shturmap asks Windows for seven combinations
 with `RegisterHotKey` (`src/Shturmap.App/GlobalHotkeys.cs`, the one file allowed to), each changing only its own view:
-previous and next quest in the raid's rail (Ctrl+Alt+K, J), pin or unpin (P), pictures (O), details (D), zoom in and out
+previous and next quest in the raid's rail (Ctrl+Alt+K, J), mark or unmark (P), pictures (O), details (D), zoom in and out
 (Page Up, Page Down). Each row has its combination's box, `Reset` and its state (`OFF`, `REGISTERED`, `WINDOWS REFUSED
 IT`); under it, where they apply: `Already used for {action}.`, the refusal's line, the clash with the game's
 `Control.ini`, and the character the combination types on the keyboard layout. The combinations stand under their
@@ -34,14 +34,14 @@ Every still: no layout file reports a problem, a sideways scroller included; no 
   window no hint under the map's −.
 - `settings-recording`: Details' box in an Amber frame saying `Press a combination with Ctrl or Alt`.
 - `settings-warnings`: under the tick, the two notes (the second `The game still sees Ctrl and Alt being pressed. …`);
-  Pin or unpin `The game uses Ctrl+Alt+P too. …` beside a dotted Amber rule, Previous quest (the game's K alone) without one; Zoom in on Ctrl+Alt+Q with `On your keyboard this combination types @. …` on a German
-  layout (no line on a US one); Details still Ctrl+Alt+D with `Already used for Pin or unpin.` under it.
+  Mark or unmark `The game uses Ctrl+Alt+P too. …` beside a dotted Amber rule, Previous quest (the game's K alone) without one; Zoom in on Ctrl+Alt+Q with `On your keyboard this combination types @. …` on a German
+  layout (no line on a US one); Details still Ctrl+Alt+D with `Already used for Mark or unmark.` under it.
 - `start-notice`: the notice `Windows refused Ctrl+Alt+PageDown for Zoom out. Choose another in Settings.`
-- `plan-hints`: Background Check pinned in Plan: Ctrl+Alt+P under the pane's `Unpin`.
+- `plan-hints`: Background Check pinned in Plan, no hint on its band; the zoom combinations under + and −.
 - `plan-pictures`: its pictures over the map, Ctrl+Alt+O under `← Back to map`.
 - `plan-details`: unpinned by Details, then pinned again: the pane back on Background Check.
-- `raid-hints`: the raid's rail: `NEAREST Ctrl+Alt+K / Ctrl+Alt+J`, Ctrl+Alt+P under Pin, Ctrl+Alt+D under Close details.
-- `raid-next`: the next quest in nearest order pinned, the band `PINNED`, `Unpin` with Ctrl+Alt+P.
+- `raid-hints`: the raid's rail: `NEAREST Ctrl+Alt+K / Ctrl+Alt+J`, Ctrl+Alt+D under Close details.
+- `raid-next`: the next quest in nearest order pinned, the band `PINNED`.
 - `raid-pictures`: the shown quest's pictures over the map's room.
 - `raid-closed`: the details closed; `Quest details` on the map with Ctrl+Alt+D under it.
 - `demo-raid-hints`, `demo-raid-previous`, `demo-raid-pictures`: the same with made-up briefs and pictures; Previous

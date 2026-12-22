@@ -18,7 +18,7 @@ namespace Shturmap.App;
 // pressed ("Demo: press" in the log), tools\fake-raid.ps1 -Demo writes the screenshot file the game would, and the name
 // the position comes from appears under the key. That position is held back from the view until the pause ends (demo
 // only), so the marker moves, pings and the raid card re-sorts as the dim clears: cause, then effect. Then a drawn
-// pointer goes to the quest in the raid card (the map highlights it, its card opens), clicks its pen (picked, cyan), the
+// pointer goes to the quest in the raid card (the map highlights it, its card opens), clicks its marker (marked), the
 // map zooms to the quest and the player, the pointer rests on the quest's nearest marker on the map (its card stays up
 // to be read), and everything is let go and the view zooms back. It calls the app's own code paths: nothing is sent to
 // the system as input, and nothing is captured here (the recorder is tools\record-window, which records this window
@@ -158,7 +158,7 @@ public sealed partial class MainWindow
         if (FindChild<KeepToggle>(row) is { } toggle)
             await MovePointer(Inside(toggle, root, toggle.ActualWidth / 2, toggle.ActualHeight / 2), 450);
         await PressPointer();
-        Linked.RequestKeep(quest);
+        Linked.RequestKeep(quest, "row");
         DemoPointAgain(quest, root);
 
         // The quest's objectives and the player, framed.
@@ -191,7 +191,7 @@ public sealed partial class MainWindow
         await MovePointer(rest, 650);
         _ = HidePointer();
         _cards.CloseAll();
-        Linked.RequestKeep(quest); // unpick it again
+        Linked.RequestKeep(quest, "row"); // unpick it again
         Map.AnimateView(startView, TimeSpan.FromMilliseconds(1300));
         await Task.Delay(1400);
         AppLog.Debug("Demo: end");

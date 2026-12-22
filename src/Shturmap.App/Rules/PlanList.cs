@@ -3,7 +3,7 @@ namespace Shturmap.App.Rules;
 /// <summary>
 /// Plan's list of the suggested maps, above the open map's card. A row is what shows a map: a click on it switches
 /// the map on screen, and nothing inside the card does (review of 2026-10-04, B13: the card was one button, so a
-/// click on a quest's row or its pen in the card of a map that wasn't on screen also switched the map).
+/// click on a quest's row or its marker in the card of a map that wasn't on screen also switched the map).
 /// </summary>
 public static class PlanList
 {

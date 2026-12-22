@@ -2154,7 +2154,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
 
     private QuestPicks? _picks;
 
-    // Picks are kept per map (owner, 2026-10-04). The map the pen picks for and CLEAR PICKS clears is the one the
+    // Picks are kept per map (owner, 2026-10-04). The map the marker picks for and UNMARK ALL clears is the one the
     // rail's quests are of: in a raid the raid's map; otherwise the map whose card is open in Plan, which is the map on
     // screen (owner, 2026-10-08: the rail follows the map on screen; until then, when that map wasn't among the
     // suggested ones, the best of them, whose card the window opened instead).
@@ -2170,10 +2170,11 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     private IReadOnlySet<string> Picks => PickMap is { } map && _picks is not null ? _picks.Of(_mode, map) : new HashSet<string>();
 
     /// <summary>
-    /// Picks a quest for the coming raid, or unpicks it (the pen on a quest). Only an active quest can be picked; a
-    /// pick holds until the quest is done, the pen is clicked again or the picks are cleared.
+    /// Picks a quest for the coming raid, or unpicks it (the marker on a quest). Only an active quest with something left
+    /// to do on the map can be picked (<see cref="Planning.CanMark"/>); a pick holds until the quest is done, the marker is
+    /// clicked again or the picks are cleared.
     /// </summary>
-    /// <param name="how">For the study log: "pen", "snapshot", ….</param>
+    /// <param name="how">For the study log: "row", "card", "hotkey", "snapshot", ….</param>
     /// <param name="save">False for a pick that must not outlive the session (developer snapshots).</param>
     public async Task TogglePickAsync(string questId, string how, bool save = true)
     {
@@ -2183,7 +2184,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             if (_picks is null || PickMap is not { } map)
                 return;
             var picked = Picks.Contains(questId);
-            if (!picked && _quests.GetValueOrDefault(questId)?.State != QuestState.Active)
+            if (!picked && !Planning.CanMark(_plan, _anyMap, map, questId))
                 return;
             var now = _picks.Toggle(_mode, map, questId, save);
             Study.Ui(now ? "pick" : "unpick", ("quest", questId), ("how", how), ("map", map), ("picks", Picks.Count));
@@ -2196,7 +2197,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         }
     }
 
-    /// <summary>Unpicks every quest picked on the map shown (CLEAR PICKS, outside raids); other maps keep theirs.</summary>
+    /// <summary>Unpicks every quest picked on the map shown (UNMARK ALL, outside raids); other maps keep theirs.</summary>
     public async Task ClearPicksAsync()
     {
         await _gate.WaitAsync();

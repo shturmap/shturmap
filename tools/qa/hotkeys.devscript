@@ -32,8 +32,8 @@ snapshot %TEMP%\shturmap-qa\hotkeys\settings-on
 hotkey refuse zoomOut
 wait 1
 snapshot %TEMP%\shturmap-qa\hotkeys\settings-refused
-# Details' box clicked: it waits for a combination (settings-recording); Ctrl+Alt+P pressed, Pin or unpin's: refused in
-# place, Details keeps Ctrl+Alt+D. Made-up game bindings K alone, Ctrl+Alt+P and Shift+O: only Pin or unpin warns of the
+# Details' box clicked: it waits for a combination (settings-recording); Ctrl+Alt+P pressed, Mark or unmark's: refused in
+# place, Details keeps Ctrl+Alt+D. Made-up game bindings K alone, Ctrl+Alt+P and Shift+O: only Mark or unmark warns of the
 # clash, Previous quest (K alone) and Pictures (Shift+O) not. Zoom in on Ctrl+Alt+Q: on a German layout it types @, and its row says so; on a US one
 # no line (settings-warnings).
 hotkey record details
@@ -55,7 +55,7 @@ snapshot %TEMP%\shturmap-qa\hotkeys\start-notice
 # The notice goes by itself.
 wait 6
 
-# Out of a raid: Background Check pinned in Plan, Ctrl+Alt+P under Unpin and the zoom combinations under the map's + and −
+# Out of a raid: Background Check pinned in Plan, the zoom combinations under the map's + and −
 # (plan-hints); Pictures: its pictures over the map, Ctrl+Alt+O under the back button (plan-pictures); again: closed;
 # Details: unpinned, and again: pinned again (plan-details).
 quests pin 5936da9e86f7742d65037edf
@@ -75,8 +75,8 @@ hotkey zoomin
 quests unpin
 wait 1
 
-# A raid on Customs with the real briefs and pictures: the rail's details, Ctrl+Alt+K / Ctrl+Alt+J after NEAREST, Ctrl+Alt+P
-# under Pin and Ctrl+Alt+D under Close details (raid-hints); Next: the next quest in nearest order pinned (raid-next);
+# A raid on Customs with the real briefs and pictures: the rail's details, Ctrl+Alt+K / Ctrl+Alt+J after NEAREST
+# and Ctrl+Alt+D under Close details (raid-hints); Next: the next quest in nearest order pinned (raid-next);
 # Pictures: its pictures over the map's room (raid-pictures); closed; Details: closed, Ctrl+Alt+D under Quest details on
 # the map (raid-closed); again: open.
 load

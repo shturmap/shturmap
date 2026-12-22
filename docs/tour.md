@@ -46,8 +46,8 @@ Maps ranked by what your quests can do there.
 Rest on a row: its map previews. Click it to plan that raid.
 
 ## pick · Map
-PICK AND POINT
-The pen beside a quest picks it for the raid: its own colour on the map.
+MARK AND POINT
+The marker on a quest's row marks it for the raid: its own colour on the map.
 Point at anything: every place it appears lights up.
 
 ## key · Map

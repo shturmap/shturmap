@@ -186,7 +186,7 @@ public class OperationalCueGermanTests
 public class OperationalSectionOrderTests
 {
     [Fact]
-    public void Operational_comes_under_picked_in_both_cards()
+    public void Operational_comes_under_marked_in_both_cards()
     {
         var root = RepositoryRoot();
         var doc = XDocument.Load(Path.Combine(root, "src", "Shturmap.App", "MainWindow.xaml"));
@@ -194,14 +194,14 @@ public class OperationalSectionOrderTests
             .Select(text => text switch
             {
                 "{x:Bind local:ViewTexts.CardOperational}" => "OPERATIONAL",
-                "{x:Bind local:ViewTexts.CardPicked}" => "PICKED",
+                "{x:Bind local:ViewTexts.CardPicked}" => "MARKED",
                 "{x:Bind local:ViewTexts.CardComplete}" => "COMPLETE",
                 "{x:Bind local:ViewTexts.CardProgress}" => "PROGRESS",
                 "{x:Bind local:ViewTexts.CardBring}" => "BRING",
                 _ => null,
             }).OfType<string>().ToList();
         // The open map's card, then the raid card.
-        Assert.Equal(["PICKED", "OPERATIONAL", "COMPLETE", "PROGRESS", "BRING", "PICKED", "OPERATIONAL", "COMPLETE", "PROGRESS", "BRING"], eyebrows);
+        Assert.Equal(["MARKED", "OPERATIONAL", "COMPLETE", "PROGRESS", "BRING", "MARKED", "OPERATIONAL", "COMPLETE", "PROGRESS", "BRING"], eyebrows);
     }
 
     private static string RepositoryRoot()

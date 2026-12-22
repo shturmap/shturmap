@@ -278,7 +278,7 @@ public class StashSessionTests
         await rig.Until(s => s.Marks.Count == 2, "both marks");
         await rig.Session.ForgetAllMarksAsync();
         Assert.Empty(rig.Snapshot.Marks);
-        Assert.Contains(rig.Notices, n => n.StartsWith("Forgot 2 marks", StringComparison.Ordinal));
+        Assert.Contains(rig.Notices, n => n.StartsWith("Forgot 2 stash marks", StringComparison.Ordinal));
         // The log read back at the next start: the quest's start message from before stays forgotten.
         await rig.RestartAsync();
         await rig.StartAsync();

@@ -377,7 +377,7 @@ public sealed record SessionSnapshot
     public IReadOnlyList<MapPlanView> Plan { get; init; } = [];
 
     /// <summary>The quests picked for the coming raid on the map the rail is about: the raid's map in a raid, the map
-    /// shown otherwise (<see cref="QuestPicks"/>; picks are kept per map). The pen picks for this map.</summary>
+    /// shown otherwise (<see cref="QuestPicks"/>; picks are kept per map). The marker marks for this map.</summary>
     public IReadOnlySet<string> Picks { get; init; } = new HashSet<string>();
 
     /// <summary>Which colour each of those picks has (<see cref="QuestPicks.Slots"/>).</summary>

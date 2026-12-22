@@ -86,11 +86,11 @@ public sealed partial class MainWindow : Window
         Linked.Hovered += (element, key) => CardStack.For(element.XamlRoot)?.Enter(element, key);
         // A row unloaded under the pointer can't say which window it was in: every stack hears it, its own takes it.
         Linked.Left += CardStack.Leave;
-        // A click on a quest keeps its card open, or out of a raid pins it (MainWindow.Pane, OnLinkedClicked); the pen
-        // beside it (rows, cards) picks it for the coming raid.
+        // A click on a quest keeps its card open, or out of a raid pins it (MainWindow.Pane, OnLinkedClicked); the marker
+        // beside it (rows, cards) marks it for the coming raid.
         InstallPane();
         InstallPictures();
-        Linked.KeepRequested += quest => _ = _session.TogglePickAsync(quest, "pen");
+        Linked.KeepRequested += (quest, how) => _ = _session.TogglePickAsync(quest, how);
         // The tick at the end of an objective's row on a quest card: done, the player says (the logs never do).
         TickBox.Requested += objective => _ = _session.ToggleTickAsync(objective, "card");
         Linked.FocusChanged += OnFocusChanged;
@@ -600,7 +600,7 @@ public sealed partial class MainWindow : Window
         Study.Ui("settings.readStash", ("on", on));
     }
 
-    // FORGET ALL MARKS in settings (owner, 2026-10-11): every mark goes at once, as NOT ANY MORE takes one; no question
+    // FORGET STASH MARKS in settings (owner, 2026-10-11): every mark goes at once, as NOT ANY MORE takes one; no question
     // asked, as there (a stash pass brings them back).
     private async void OnForgetMarksClick(object sender, RoutedEventArgs e)
     {
@@ -608,7 +608,7 @@ public sealed partial class MainWindow : Window
         await _session.ForgetAllMarksAsync();
     }
 
-    /// <summary>The FORGET ALL MARKS link's colour: amber while there are marks to forget, muted when there are none (CLEAR
+    /// <summary>The FORGET STASH MARKS link's colour: amber while there are marks to forget, muted when there are none (CLEAR
     /// THE DESK's too: while the desk has a page).</summary>
     public Brush MarksLinkBrush(bool hasMarks) => Resource(hasMarks ? "AmberBrush" : "MutedBrush");
 
@@ -913,6 +913,7 @@ public sealed partial class MainWindow : Window
             // Each map has its own picks, in its own colours (owner, 2026-10-04).
             var sections = Planning.Sections(p, s.PicksOn(p.NormalizedName));
             var slots = s.PickSlotsOn(p.NormalizedName);
+            var marked = sections.Picks.Select(q => OnMap(q, p) with { PickSlot = slots.GetValueOrDefault(q.QuestId, -1) }).ToList();
             return new PlanCard(
                 p.NormalizedName,
                 p.MapName,
@@ -924,8 +925,10 @@ public sealed partial class MainWindow : Window
                 BringLines(s, p.Requirements, s.PicksOn(p.NormalizedName), stepBack: !inRaid),
                 (i + 1).ToString(UiLanguage.Culture),
                 p.Requirements.Select(r => Chip(s, r)).ToList(),
-                sections.Picks.Select(q => OnMap(q, p) with { PickSlot = slots.GetValueOrDefault(q.QuestId, -1) }).ToList())
+                marked)
             {
+                Marked = [.. marked, .. i == openIndex ? s.AnyMap.Where(q => s.Picks.Contains(q.QuestId)).Select(q => Line(q, s.Picks)) : []],
+                Markable = p.Finish.Count + p.Progress.Count + s.AnyMap.Count > 0,
                 ShortSummary = NoQuests(p) ? "" : PlanList.Count(ShortSummary(p.Finish.Count, p.Progress.Count), trader, HeldCountOn(p)),
                 RowSteppedBack = !inRaid && PlanList.StepsBack(trader, HeldCountOn(p)),
                 DetailParts = LinePart.Line(new[] { new LinePart(Planning.LengthText(p)) }.Concat(BossParts(s, p.NormalizedName, p.Bosses))),
@@ -941,7 +944,8 @@ public sealed partial class MainWindow : Window
         }).ToList(), PlanCard.Same);
         // The rows are what shows a map (PlanList): one suggested map gets its row only while another map is on screen.
         vm.PlanListShown = PlanList.Shown(vm.Plans.Where(p => !p.CardOnly).Select(p => p.NormalizedName).ToList(), shownKey);
-        vm.AnyMap = RowLists.Keep(vm.AnyMap, s.AnyMap.Select(q => Line(q, s.Picks)).ToList(), QuestLine.Same);
+        // The marked ones stand under MARKED on the open card; the raid card has no group for them yet, so there all of them.
+        vm.AnyMap = RowLists.Keep(vm.AnyMap, s.AnyMap.Where(q => inRaid || !s.Picks.Contains(q.QuestId)).Select(q => Line(q, s.Picks)).ToList(), QuestLine.Same);
     }
 
     /// <summary>BRING: what the picks need first, then a hairline and the rest (Planning.BringOrder). In Plan, with a
@@ -1881,7 +1885,7 @@ public sealed partial class MainWindow : Window
         _railHome = null;
     }
 
-    // Clicking a quest marker holds its card, like clicking the quest in the list; the card's pen picks the quest. Out of
+    // Clicking a quest marker holds its card, like clicking the quest in the list; the card's marker marks the quest. Out of
     // a raid, in Plan and on Quests' map, it pins the quest instead (docs/QUESTVIEW.md §15).
     private void OnMarkerClicked(MapMarker marker)
     {
@@ -1898,13 +1902,12 @@ public sealed partial class MainWindow : Window
 
     private Windows.Foundation.Point _markerAt;
 
-    // The picks (the pen on a quest; GameSession keeps them): rows tinted, markers ringed, each pick in its colour, a line to the
-    // nearest place, until a quest is done, its pen is clicked again or the picks are cleared.
+    // The picks (the marker on a quest; GameSession keeps them): rows tinted, markers ringed, each pick in its colour, a line to the
+    // nearest place, until a quest is done, its marker is clicked again or the picks are cleared.
     private void ShowPicks(SessionSnapshot s)
     {
         Linked.PickSlots = s.PickSlots;
         Linked.Picks = s.Picks;
-        ViewModel.HasPicks = s.Picks.Count > 0;
         // The scene in view is a preview's (another map, What's New, the tour's example): the player's picks on the map
         // on screen aren't its own (review of 2026-10-09). The map's own scene takes them when the preview ends (UpdateMap).
         if (_previewing is not null)
@@ -2960,7 +2963,7 @@ public sealed partial class MainWindow : Window
         Add(Windows.System.VirtualKey.Number0, () => OnFitClick(this, new RoutedEventArgs()));
         Add(Windows.System.VirtualKey.NumberPad0, () => OnFitClick(this, new RoutedEventArgs()));
         // Esc closes the cards. It leaves the picks alone: they are the plan for the coming raids, and a key press that
-        // throws away a plan would be too easy to hit (owner, 2026-10-03; CLEAR PICKS is the deliberate way). With no
+        // throws away a plan would be too easy to hit (owner, 2026-10-03; UNMARK ALL is the deliberate way). With no
         // card open it lets go of a trader's held focus (TraderFocus.Escape; owner, 2026-10-17).
         Add(Windows.System.VirtualKey.Escape, OnEscape);
         Add(Windows.System.VirtualKey.PageUp, () => PickFloor(_shownFloor - 1, "key"));
@@ -3035,7 +3038,7 @@ public sealed partial class MainWindow : Window
     }
 
     // A map's row in Plan's list. The open map's card is no button: a click in it is a click on what is under the
-    // pointer, a quest's row or its pen, and never also a change of map (PlanList).
+    // pointer, a quest's row or its marker, and never also a change of map (PlanList).
     private async void OnPlanClick(object sender, RoutedEventArgs e)
     {
         if (sender is Button { Tag: string map } && map != _snapshot?.Map?.NormalizedName)

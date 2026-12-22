@@ -1191,7 +1191,8 @@ name supported fact types before that section ships (§7). All texts in this par
 above are resource entries under the same translation/review rule as the rest of §13.
 
 **The texts files, for the change of 2026-12-22** *(build ruling)*. English only while German is paused: a changed or
-removed key keeps no English twin, and its German line goes with it only where the key goes. `ViewTexts` unless named.
+removed key keeps no English twin, and its German line goes with it only where the key goes; `TranslationTests` ask a
+German line for the current English text again once German is back in `UiLanguage.Supported`. `ViewTexts` unless named.
 
 | | keys and texts |
 | --- | --- |
@@ -1270,7 +1271,9 @@ it and this text differ, this text wins.
   planned, or the raid's, can be marked (DESIGN.md, "Picks"); others have no button. Marking changes neither the quest
   shown nor, in a raid, whether the pane follows or holds. No other control marks; the short card carries none.
   Quests' list and its pane have no marker: marks belong to a map (DESIGN.md, "Picks") and that view has none *(build
-  ruling)*.
+  ruling)*. *(Build rulings, 2026-12-22)*: something to do on any map counts, so a quest under ANY MAP has a marker too;
+  marked, it stands in Plan under MARKED, last, and leaves ANY MAP. MARKED has its line on every open card that has a
+  quest to mark, those under ANY MAP included.
 - **Shown and marked never look alike** (owner, 2026-12-22). *Shown* is always `Ink`: the row on `Raised` in a 1 DIP
   `LineStrong` frame with a 4 DIP bar at its left, its name semibold, in a raid a small nub at the rail's edge towards
   the pane; the tab with a 3 DIP line at its foot; on the map square brackets around each of its places and its name

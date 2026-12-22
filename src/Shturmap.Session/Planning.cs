@@ -108,6 +108,16 @@ public static class Planning
         return new(picked, Regroup(plan.Finish.Where(q => !picks.Contains(q.QuestId))), Regroup(plan.Progress.Where(q => !picks.Contains(q.QuestId))));
     }
 
+    /// <summary>
+    /// Whether a quest can be marked for the coming raid on a map (docs/DESIGN.md, "Picks"): it is active and something of
+    /// it is left to do there, or on any map.
+    /// </summary>
+    /// <param name="plans">Every map's plan (<see cref="Suggest"/>) and <paramref name="anyMap"/> (<see cref="AnyMap"/>):
+    /// active quests, without the objectives ticked as done.</param>
+    /// <param name="map">The map, by <see cref="PickKey"/>.</param>
+    public static bool CanMark(IReadOnlyList<MapPlanView> plans, IReadOnlyList<PlanQuestView> anyMap, string map, string questId) =>
+        plans.Where(p => p.NormalizedName == map).SelectMany(p => p.Finish.Concat(p.Progress)).Concat(anyMap).Any(q => q.QuestId == questId);
+
     /// <summary>A BRING row in the rail's order (<see cref="BringOrder"/>).</summary>
     /// <param name="ForPicks">It serves at least one picked quest.</param>
     /// <param name="StartsOthers">The first row that serves no pick, after rows that do: a hairline goes above it.</param>
