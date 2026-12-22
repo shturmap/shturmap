@@ -34,7 +34,7 @@ public sealed partial class MainWindow
         return new ShortCardView(quest, details.Name, card.Kind, details.Story ? null : card.TraderId,
             details.Story ? SessionTexts.QuestViewStory : data.TraderName(data.Tasks[quest].Trader), s.Picks.Contains(quest),
             _session.QuestPictureSets(data, quest).SelectMany(set => set.Pictures).DistinctBy(p => p.File, StringComparer.OrdinalIgnoreCase).Count(),
-            details.Mark == QuestMark.Active ? "" : details.State, lines, bring);
+            details.Mark == QuestMark.Active ? "" : details.State, part?.FromWiki is { Length: > 0 } wiki ? wiki : card.FromWiki, lines, bring);
     }
 
     // Each objective in a few words, as the lists and NEXT say it: the same rules, for all of the quest's at once.

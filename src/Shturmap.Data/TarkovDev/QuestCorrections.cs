@@ -9,6 +9,10 @@ namespace Shturmap.Data.TarkovDev;
 /// wiki-derived text and picture records, carried as they are (<see cref="QuestWiki"/>; docs/QUESTVIEW.md §9 to §11).</summary>
 public static class QuestCorrections
 {
+    /// <summary>What the id of a story part only the wiki tells of starts with, and its objectives' ids: never a game id,
+    /// which is 24 hexadecimal digits.</summary>
+    public const string WikiIdHead = "wiki:";
+
     public sealed record Document(int Run, IReadOnlyList<JsonObject> Facts)
     {
         /// <summary>Added quests: the story chapters and their steps, which tarkov.dev leaves out.</summary>
@@ -21,6 +25,11 @@ public static class QuestCorrections
         /// <summary>Quest items tarkov.dev has no name for, named as the wiki does: item, name, and the page and revision
         /// read.</summary>
         public IReadOnlyList<JsonObject> ItemNames { get; init; } = [];
+
+        /// <summary>Story parts the game's data lacks and the wiki tells of: like <see cref="Quests"/>, with ids of our own,
+        /// the modes they stand in and their raid brief. A section of its own, so a build that doesn't know it shows none
+        /// of them rather than all of them unmarked.</summary>
+        public IReadOnlyList<JsonObject> WikiParts { get; init; } = [];
     }
     public sealed record Done(JsonObject Entry, string Status, bool SourcesDiffer = false, JsonNode? Other = null);
     public sealed record Result(IReadOnlyDictionary<string, ApiTask> Tasks, IReadOnlyList<Done> Done, int? Run = null, LoadProblem? Problem = null)
@@ -78,6 +87,7 @@ public static class QuestCorrections
                 Briefs = QuestWiki.ReadBriefs(root["briefs"]),
                 Pictures = QuestWiki.ReadPictures(root["pictures"]),
                 ItemNames = (root["itemNames"] as JsonArray ?? []).Select(ValidateItemName).ToList(),
+                WikiParts = (root["wikiParts"] as JsonArray ?? []).Select(ValidateWikiPart).ToList(),
             };
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException)
@@ -89,6 +99,19 @@ public static class QuestCorrections
     private static JsonObject ValidateItemName(JsonNode? node) =>
         node is JsonObject item && !string.IsNullOrEmpty(item["item"]?.GetValue<string>()) && item["name"]?.GetValue<string>() is { Length: > 0 and <= 80 }
             && item["page"]?.GetValue<long>() is > 0 && item["rev"]?.GetValue<long>() is > 0 ? item : throw new JsonException("Invalid item name.");
+
+    private static JsonObject ValidateWikiPart(JsonNode? node)
+    {
+        var part = ValidateQuest(node);
+        if (!OurId(part["id"]) || part["chapter"] is null || part["steps"] is not null || part["wiki"]?["licence"]?.GetValue<string>() is not { Length: > 0 }
+            || part["objectives"] is not JsonArray { Count: > 0 } objectives || objectives.Any(o => !OurId(o!["id"])))
+            throw new JsonException("Invalid story part from the wiki.");
+        if (part["modes"] is { } modes && (modes is not JsonArray { Count: > 0 } array || array.Any(m => m?.GetValue<string>() is not ("pve" or "regular"))))
+            throw new JsonException("Unsupported quest correction mode.");
+        return part;
+
+        static bool OurId(JsonNode? id) => id?.GetValue<string>().StartsWith(WikiIdHead, StringComparison.Ordinal) == true;
+    }
 
     // A story chapter or step: ids, numbers, yes or no, and a short name; the app words its objectives itself.
     private static JsonObject ValidateQuest(JsonNode? node)
@@ -283,9 +306,26 @@ public static class QuestCorrections
                 ?? document.Quests.FirstOrDefault(q => q["id"]?.GetValue<string>() == quest["chapter"]?.GetValue<string>())?["wiki"] as JsonObject);
             done.Add(new(quest, "added"));
         }
+        var briefs = document.Briefs.ToList();
+        foreach (var part in document.WikiParts)
+        {
+            if (part["modes"] is JsonArray only && !only.Any(m => m!.GetValue<string>() == GameData.Slug(mode)))
+                continue;
+            var id = part["id"]!.GetValue<string>();
+            var chapter = part["chapter"]!.GetValue<string>();
+            if (result.ContainsKey(id) || !result.TryGetValue(chapter, out var head) || head.Story is not { Chapter: null } story)
+            {
+                done.Add(new(part, "skipped"));
+                continue;
+            }
+            result[id] = Task(part, part["wiki"] as JsonObject);
+            result[chapter] = head with { Story = story with { Steps = [.. story.Steps ?? [], id] } };
+            briefs.AddRange(QuestWiki.ReadBriefs(part["brief"] is { } brief ? new JsonArray(brief.DeepClone()) : null));
+            done.Add(new(part, "added"));
+        }
         return new(result, done, document.Run)
         {
-            Briefs = document.Briefs, Pictures = document.Pictures,
+            Briefs = briefs, Pictures = document.Pictures,
             ItemNames = document.ItemNames.GroupBy(i => i["item"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.First()["name"]!.GetValue<string>(), StringComparer.Ordinal),
         };
     }
@@ -295,7 +335,8 @@ public static class QuestCorrections
         quest["minLevel"]?.GetValue<int>(), quest["kappa"]?.GetValue<bool>() == true, false, WikiLink(wiki), null, null, false,
         Requirements(quest["unlockedBy"] as JsonArray ?? []),
         (quest["objectives"] as JsonArray ?? []).OfType<JsonObject>().Select(Objective).ToList(), null,
-        new ApiStory(quest["chapter"]?.GetValue<string>(), quest["steps"] is JsonArray steps ? Strings(steps) : null));
+        new ApiStory(quest["chapter"]?.GetValue<string>(), quest["steps"] is JsonArray steps ? Strings(steps) : null,
+            quest["wiki"]?["licence"]?.GetValue<string>()));
 
     private static string? WikiLink(JsonObject? wiki) => wiki?["page"]?.GetValue<long>() is { } page
         ? "https://escapefromtarkov.fandom.com/?curid=" + page.ToString(System.Globalization.CultureInfo.InvariantCulture)

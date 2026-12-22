@@ -1321,11 +1321,12 @@ it and this text differ, this text wins.
   on a quest for 0.4 s, wherever a quest or an objective of one stands, in Plan and in a raid alike (the lists, NEXT,
   the map's marks, a name on an item's card), opens a small card beside it: portrait, name, trader, `Marked` in the
   mark's colour, `{n} pictures` as words; for a quest that isn't active its state line; up to five open objectives in a
-  few words (six or more: four and `and {count} more`), in a raid each with its distance and direction or what the pane
+  few words (six or more: four and `and {count} more`); where the game's data doesn't have it, `From the wiki · {licence}`
+  under the trader, if there is room; in a raid each with its distance and direction or what the pane
   says in their place (§8); what to bring as cells, one or two with their names, more with their counts alone, in a raid
   what is still needed (§8, *Keep for this quest*). A story chapter shows its current part's. Pointing at one
   objective, its row or its place, puts that one among those shown, never under `and {count} more`; another place of
-  the same quest makes the card anew. 330 DIP wide, at most 260 high: larger text drops the names of what to bring,
+  the same quest makes the card anew. 330 DIP wide, at most 260 high: larger text drops the wiki line, the names of what to bring,
   then objectives, rather than making a taller card.
   **Ticks** (owner, 2026-12-22): each objective has the pane's tick box and does what that does. Ticked, it stays where it
   is, struck through, and another click takes the tick off; no objective moves up in its place until the card closes.
@@ -1637,7 +1638,8 @@ the game wrote and updates that chapter. It never shows a story state as certain
 - **What is kept** *(build ruling)*: per game mode, `story.<mode>` in shturmap.db: per chapter the screenshot file's
   time, matched objective words and each part's state as read: `done`, `active`, `probably started`, `not started`,
   `failed` or `unread` (a part the reading couldn't make out). A failed part *(build ruling, 2026-12-22)* says `Failed`,
-  is no active work, starts nothing that needs it done, and stays failed off the screen until the game shows it active or done. The previous record is kept for Undo until the next reading of that chapter.
+  is no active work, starts nothing that needs it done, and stays failed off the screen until the game shows it active or done. What a part on the screen needs
+  failed is read as failed too, no longer as done: read as done, it opened the parts of the other way. The previous record is kept for Undo until the next reading of that chapter.
 - **A part's state, in this order**: done when the logs imply it (a quest that needs the part strictly done is active
   or done, §6's *Done because a later quest shows it*), shown `Done (a later quest shows it)`; else as read; else
   unknown. A part read as done stays done.
@@ -1732,6 +1734,23 @@ the game wrote and updates that chapter. It never shows a story state as certain
   objective done at a place has a map or a reason (docs/UPDATES.md, step 1). In a raid the details keep every objective
   of the part shown; one without a map says nothing where the distance stands, unless any map will do or it waits for
   after the raid. Item spawn alternatives use the existing possible-location marks.
+- *Parts only the wiki tells of* (owner, 2026-12-22): tasks of a chapter the game's data lacks are added from the wiki and
+  marked. The Survivor and Fallen endings of The Ticket had none of theirs. *(build ruling, 2026-12-22)* They stand in the
+  corrections file's own section, `wikiParts`, one part a line in the form of `quests`, so a build that doesn't know the
+  section shows none of them rather than all of them unmarked. Their ids start with `wiki:`, which no game id can. Each
+  carries its `modes` where it is one mode's, the ending's way in as `unlockedBy`, the page, revision and section read, the
+  licence, and its raid brief under §9's rules. The mark is the credit's own text, `From the wiki · {licence}`, under the
+  part's name in its details, on its card and under its chip in the chapter. A line that only sums up a part or waits
+  (`Told`) stands as no row; one that sends to a trader (`Talk`) reads `Talk to {trader}`. They stand after all of
+  the game's parts, which so keep their numbers.
+- *Which ending* *(build ruling, 2026-12-22)*: as for the game's own parts, one not read is `Not read yet`: not active,
+  not in Plan or Bring, and not counted done. A wiki part also marks nothing to keep on the desk until it is read as active.
+  Neither the logs nor a game id tells its state; the screenshot does, by word hashes of the wiki's objective list. A line
+  that a part of the game's fits as well is that part's. A wiki part never counts as probably started from its need alone.
+  A tick takes an active part, as everywhere.
+- *Replaced by the game's own* *(build ruling, 2026-12-22)*: a run that finds a part the published file didn't have takes
+  the wiki part's objectives away that it says too, by word hashes or by type, items and count, and the part with its last
+  one; what needed it then needs the game's. The run's diff names each. One that fits several wiki parts alike replaces none.
 - *Freshness*: a story-related log event includes a start, completion or failure of the chapter's own parts and of the
   chapter itself. The raids are those whose end the logs show, live or read back at start, a load cancelled before its
   raid not. With no raid since, the line possibly out of date is `From your screenshot · {age}`. `{age}` is the status

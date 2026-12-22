@@ -16,9 +16,11 @@ public sealed record ShortCardLine(string ObjectiveId, ObjectiveKind Kind, strin
 /// <summary>What a quest's short card shows (docs/QUESTVIEW.md §15).</summary>
 /// <param name="Giver">The trader, or Story.</param>
 /// <param name="State">The state line of a quest that isn't active, else empty.</param>
+/// <param name="FromWiki">"From the wiki · CC BY-NC-SA 4.0" where the game's data doesn't have the quest or its current part, else
+/// empty; the first line to go where the card would be too tall.</param>
 /// <param name="Lines">Every objective in the card's order, the open ones first; the card picks from them.</param>
 /// <param name="Bring">What to bring; in a raid what is still needed.</param>
-public sealed record ShortCardView(string QuestId, string Name, ObjectiveKind Kind, string? TraderId, string Giver, bool Marked, int Pictures, string State,
+public sealed record ShortCardView(string QuestId, string Name, ObjectiveKind Kind, string? TraderId, string Giver, bool Marked, int Pictures, string State, string FromWiki,
     IReadOnlyList<ShortCardLine> Lines, IReadOnlyList<CardNeed> Bring);
 
 /// <summary>
@@ -48,6 +50,7 @@ public sealed partial class ShortCard : UserControl, ICard
     private readonly TextBlock _more = Muted();
     private readonly TextBlock _state = Muted();
     private readonly TextBlock _facts = Muted();
+    private readonly TextBlock _wiki = Muted();
     private readonly TextBlock _name;
     private readonly KindGlyph _kind = new() { Margin = new Thickness(0, 3, 0, 0) };
     private readonly Picture _portrait = new() { Size = 34, VerticalAlignment = VerticalAlignment.Top };
@@ -55,7 +58,7 @@ public sealed partial class ShortCard : UserControl, ICard
     private readonly Border _bringPart;
     private readonly string? _pointed;
     private IReadOnlyList<string> _shown = [];
-    private bool _cells;
+    private bool _cells, _tight;
 
     public ShortCard(ShortCardView view, string? pointed)
     {
@@ -78,6 +81,7 @@ public sealed partial class ShortCard : UserControl, ICard
         var words = new StackPanel();
         words.Children.Add(title);
         words.Children.Add(_facts);
+        words.Children.Add(_wiki);
         var head = new Grid { ColumnSpacing = 10 };
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -124,6 +128,8 @@ public sealed partial class ShortCard : UserControl, ICard
         _name.Text = view.Name;
         if (before is null || (before.Giver, before.Marked, before.Pictures) != (view.Giver, view.Marked, view.Pictures))
             Facts(view);
+        _wiki.Text = _tight ? "" : view.FromWiki;
+        _wiki.Visibility = _wiki.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _state.Text = view.State;
         _state.Visibility = view.State.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         Lay(ShortCards.Most);
@@ -131,7 +137,7 @@ public sealed partial class ShortCard : UserControl, ICard
             Bring(view.Bring);
     }
 
-    /// <summary>Until the card is no taller than it may be: what to bring as cells alone, then fewer objectives; once, as it
+    /// <summary>Until the card is no taller than it may be: without the wiki line, what to bring as cells alone, then fewer objectives; once, as it
     /// opens.</summary>
     public void Fit()
     {
@@ -141,6 +147,13 @@ public sealed partial class ShortCard : UserControl, ICard
             Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
             if (DesiredSize.Height <= Tallest)
                 return;
+            if (!_tight && View.FromWiki.Length > 0)
+            {
+                _tight = true;
+                _wiki.Visibility = Visibility.Collapsed;
+                most++;
+                continue;
+            }
             if (!_cells)
             {
                 _cells = true;

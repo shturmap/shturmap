@@ -1052,6 +1052,10 @@
     <value>Reach loyalty level {level} with {trader}</value>
     <comment>Quest view and quest card: an objective to reach a trader's loyalty level, where the game data gives no text for it (a story step's). {level}: the level, 2; {trader}: the trader's name.</comment>
   </data>
+  <data name="ObjectiveWordsTalk" xml:space="preserve">
+    <value>Talk to {trader}</value>
+    <comment>Words of a story objective from the wiki: the trader to visit in the menu to go on, as a report or a question. {trader}: the trader's name, 'Prapor'.</comment>
+  </data>
   <data name="ObjectiveWordsStanding" xml:space="preserve">
     <value>Reach standing {standing} with {trader}</value>
     <comment>Quest view and quest card: an objective to reach a standing with a trader, where the game data gives no text for it (a story step's). {standing}: the standing, 0.4; {trader}: the trader's name.</comment>

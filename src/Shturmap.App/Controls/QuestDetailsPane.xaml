@@ -128,6 +128,8 @@
             </Grid>
             <TextBlock Text="{x:Bind Details.Card.OwnWords, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
                        Visibility="{x:Bind ShownIf(Details.Card.OwnWords), Mode=OneWay}" />
+            <TextBlock Text="{x:Bind Details.Card.FromWiki, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
+                       Visibility="{x:Bind ShownIf(Details.Card.FromWiki), Mode=OneWay}" />
             <TextBlock Text="{x:Bind Details.Facts, Mode=OneWay}" Style="{StaticResource NoteText}" />
           </StackPanel>
         </Grid>
@@ -236,6 +238,7 @@
                 <ContentControl Content="{x:Bind Chip}" ContentTemplate="{StaticResource QuestChip}" IsTabStop="False" HorizontalAlignment="Left" />
                 <!-- The part's state from the player's screenshot, or Done (a later quest shows it) (§19). -->
                 <TextBlock Text="{x:Bind State}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind controls:CardLook.ShownIf(State)}" />
+                <TextBlock Text="{x:Bind FromWiki}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind controls:CardLook.ShownIf(FromWiki)}" />
                 <ItemsControl ItemsSource="{x:Bind Objectives}" ItemTemplate="{StaticResource ObjectiveRow}" IsTabStop="False" />
                 <TextBlock Text="{x:Bind Unseen}" Style="{StaticResource NoteText}" Visibility="{x:Bind controls:CardLook.ShownIf(Unseen)}" />
                 <TextBlock Text="{x:Bind MapNote}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Visibility="{x:Bind controls:CardLook.ShownIf(MapNote)}" />

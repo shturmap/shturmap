@@ -4,6 +4,10 @@ namespace Shturmap.Core.Quests;
 /// Equally available parts keep their supplied order (owner, 2026-12-20).</summary>
 public static class StoryPartOrder
 {
+    /// <summary>The same with the parts only the wiki tells of after all of the game's, which so keep their numbers.</summary>
+    public static IReadOnlyList<string> Order(string chapter, IReadOnlyList<string> parts, Func<string, IEnumerable<string>> needs, Func<string, bool> fromWiki) =>
+        [.. Order(chapter, parts.Where(p => !fromWiki(p)), needs), .. Order(chapter, parts.Where(fromWiki), needs)];
+
     public static IReadOnlyList<string> Order(string chapter, IEnumerable<string> parts, Func<string, IEnumerable<string>> needs)
     {
         var remaining = parts.Distinct(StringComparer.Ordinal).ToList();

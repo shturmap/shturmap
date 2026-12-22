@@ -157,8 +157,8 @@ internal static class QuestRunCommand
                 using var dataClient = CachedHttp.CreateClient();
                 var data = await new GameDataLoader(new CachedHttp(dataClient, AppPaths.Default.DataCache), path).LoadAsync(GameMode.Pve, "en");
                 using var client = WikiApi.CreateClient(CachedHttp.UserAgent);
-                var open = QuestRunStoryReview.Open(document.Quests);
-                var unnamed = QuestRunStoryReview.Unnamed(document.Quests, data.ItemNames.Keys.Concat(document.ItemNames.Select(i => i["item"]!.GetValue<string>())).ToHashSet());
+                var open = QuestRunStoryReview.Open(document.Quests.Concat(document.WikiParts));
+                var unnamed = QuestRunStoryReview.Unnamed(document.Quests.Concat(document.WikiParts), data.ItemNames.Keys.Concat(document.ItemNames.Select(i => i["item"]!.GetValue<string>())).ToHashSet());
                 var moved = await QuestRunStoryReview.MovedAsync(document, new WikiApi(client, Path.Combine(AppPaths.Default.CacheRoot, "wiki")));
                 Console.Write(QuestRunStoryReview.Report(open, unnamed, moved));
                 if (open.Count + unnamed.Count + moved.Count > 0)
