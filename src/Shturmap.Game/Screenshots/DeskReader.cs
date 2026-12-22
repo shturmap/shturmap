@@ -264,8 +264,10 @@ public sealed partial class DeskReader
                     region = region with { Partial = true };
                 // In a raid the glance reads it as far as it shows, its contents past the foot unseen: ON YOU "+" (owner,
                 // 2026-10-28, as the LOOT pane's grid its scrolling cuts).
-                if (place.Cut && layout.Screen == DeskScreen.Raid)
-                    region = region with { Cut = true };
+                // One whose heading shows and whose cells weren't found says so, "+" too (build ruling, 2026-12-22); the special
+                // slots stand where the game sets them, so none found there is none filled.
+                if (layout.Screen == DeskScreen.Raid)
+                    region = region with { Cut = place.Cut, Unreadable = place.Parts.Count == 0 && !emptySlot && !place.Cut && place.Kind != DeskRegionKind.SpecialSlots };
             }
             regions.Add(region);
             if (step is not null)
@@ -353,8 +355,8 @@ public sealed partial class DeskReader
                     cells.Add(cell);
                     looks.Add(read with { Region = key, Cell = cell });
                 }
-                // An empty slot: no container, nothing beside it.
-                if (cells.Count == 0 && coveredSlots.Count == 0 && place.Parts.Count == 0 && place.Search == DeskSearch.Searched)
+                // An empty slot: no container, nothing beside it (one the pane's foot cuts isn't seen to be empty).
+                if (cells.Count == 0 && coveredSlots.Count == 0 && place.Parts.Count == 0 && place.Search == DeskSearch.Searched && !place.Cut)
                     continue;
             }
             var (grid, parts, covered, gridOdd, unread) = await GridAsync(bitmap, key, place.Parts, layout.Over, lines, highPassed, pitch, catalogue, looks,
@@ -371,6 +373,7 @@ public sealed partial class DeskReader
                 Unread = unread,
                 Search = place.Search,
                 Cut = place.Cut,
+                Unreadable = place.Parts.Count == 0 && !place.Cut && place.Search == DeskSearch.Searched,
                 Title = loot.Title,
             });
         }
@@ -434,7 +437,7 @@ public sealed partial class DeskReader
         var ids = fit >= DeskMatch.Enough && best is not null ? best : [];
         // A label several items of the slot share: the picture against their grid images (owner, 2026-10-25).
         (ids, var icons) = catalogue.Icons.Settle(bitmap, box, pitch, ids, DeskIconPlace.Fitted);
-        var (countText, print) = ids.Count > 0 ? await CountAsync(bitmap, box, pitch, ct) : (null, null);
+        var (countText, print) = ids.Count > 0 ? await CountAsync(bitmap, box, pitch, ct, past: 2) : (null, null);
         // The found-in-raid mark at its corner (owner, 2026-10-28; a grid cell's since 2026-10-11), where the corner can be judged.
         var fir = ids.Count > 0 && MarkCornerShows(box, pitch, lines, over)
             ? StashMarks.SeenOnSlot(bitmap, box, pitch, barred: kind is DeskSlotKind.Weapon or DeskSlotKind.Knife)
@@ -1074,17 +1077,18 @@ public sealed partial class DeskReader
     // wide as the cell allows (the recognition drops a long condition's first digit now and then: "469/1800" for
     // "1469/1800"), the reading with more digits taken. Where the band reads nothing, it is read again by its brightest
     // channel (the game prints a used-up med's "1/3" in red, which the recognition reads dim), and on a cell wider than
-    // one in the wider band (a slot's "147/147" past the one-cell band's reach; QA pass of 2026-10-19, F4).
-    private async Task<(string? Text, DeskPrint? Print)> CountAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct)
+    // one in the wider band (a slot's "147/147" past the one-cell band's reach; QA pass of 2026-10-19, F4). A slot's box from
+    // its heading ends up to two pixels short of its frame (past; TwoPixelLine).
+    private async Task<(string? Text, DeskPrint? Print)> CountAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct, int past = 1)
     {
-        var read = await CountAsReadAsync(bitmap, pixels, pitch, ct);
+        var read = await CountAsReadAsync(bitmap, pixels, pitch, ct, past);
         if (read.Print is not null || CountOf(read.Text) is not null)
             return read;
         if (MagazineMark(bitmap, pixels, pitch) is { } mark)
             pixels = new SKRectI(Math.Min(mark, pixels.Right - pitch / 2), pixels.Top, pixels.Right, pixels.Bottom);
         // Neither way read a number where print shows (build ruling, 2026-12-22): the print alone, then in a line. A stack of
         // one digit isn't taken from them: the found-in-raid mark's circle reads as one ("3", "6").
-        var lineRead = TwoPixelLine(bitmap, pixels, pitch);
+        var lineRead = TwoPixelLine(bitmap, pixels, pitch, past);
         if (!CountInk(bitmap, StashReader.CountBand(pixels, pitch), PrintLevel, PrintPixels) ||
             await _labels.ReadPrintAsync(bitmap, pixels, pitch, t => PrintOf(t, lineRead) is not null || CountOf(t) >= 10, ct) is not { } text)
             return read;
@@ -1104,7 +1108,7 @@ public sealed partial class DeskReader
         return digits.Length is > 0 and <= 6 && digits[0] != '0' && digits.All(char.IsAsciiDigit) && int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) is > 1 and var count ? count : null;
     }
 
-    private async Task<(string? Text, DeskPrint? Print)> CountAsReadAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct)
+    private async Task<(string? Text, DeskPrint? Print)> CountAsReadAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct, int past)
     {
         // The band starts right of a magazine's loaded mark (layout round, 2026-10-28: the AVS rig's three MPX magazines,
         // "0/41" read "10/41", the mark's glyph a "1").
@@ -1112,7 +1116,7 @@ public sealed partial class DeskReader
             pixels = new SKRectI(Math.Min(mark, pixels.Right - pitch / 2), pixels.Top, pixels.Right, pixels.Bottom);
         // Only a two-pixel line (a window's grid) is read as a "1" after the number: else that "1" is the maximum's own
         // (the same magazines' "4/41", taken for "4/4").
-        var lineRead = TwoPixelLine(bitmap, pixels, pitch);
+        var lineRead = TwoPixelLine(bitmap, pixels, pitch, past);
         // A band that shows no print (CountInk) reads nothing, plain or lit: it isn't read (the speed round, 2026-11-04).
         var (text, _) = CountInk(bitmap, StashReader.CountBand(pixels, pitch))
             ? await _labels.ReadCountOrLitAsync(bitmap, pixels, pitch, ct)
@@ -1221,13 +1225,15 @@ public sealed partial class DeskReader
 
     /// <summary>Whether the line along a cell's right side, at its count's height, is two pixels wide or more (a window's
     /// grid; a stash's or a compartment's line is one): that one may be read as a "1" after the count.</summary>
-    internal static bool TwoPixelLine(SKBitmap bitmap, SKRectI cell, int pitch)
+    /// <param name="past">How far past the cell's side the line may stand: a pixel, two for a slot's box (build ruling,
+    /// 2026-12-22: a helmet's "63/72" read "63/721", its slot's orange line, two pixels wide, a pixel past the box).</param>
+    internal static bool TwoPixelLine(SKBitmap bitmap, SKRectI cell, int pitch, int past = 1)
     {
         int y0 = cell.Bottom - (int)Math.Round(0.22 * pitch), y1 = cell.Bottom - 2;
-        if (cell.Right - 4 < 0 || cell.Right + 3 >= bitmap.Width || y0 < 0 || y1 > bitmap.Height || y1 <= y0)
+        if (cell.Right - 4 < 0 || cell.Right + past + 2 >= bitmap.Width || y0 < 0 || y1 > bitmap.Height || y1 <= y0)
             return true;
-        var means = new double[8];
-        for (var d = -4; d <= 3; d++)
+        var means = new double[7 + past];
+        for (var d = -4; d <= past + 2; d++)
         {
             double sum = 0;
             for (var y = y0; y < y1; y++)
@@ -1238,8 +1244,8 @@ public sealed partial class DeskReader
             means[d + 4] = sum / (y1 - y0);
         }
         // The line's columns: within two pixels of the side, lighter than both ends by half the line's height.
-        double field = Math.Min(means[0], means[7]), peak = means.Skip(2).Take(4).Max();
-        return peak - field >= 10 && means.Skip(2).Take(4).Count(m => m > field + 0.5 * (peak - field)) >= 2;
+        double field = Math.Min(means[0], means[^1]), peak = means.Skip(2).Take(3 + past).Max();
+        return peak - field >= 10 && means.Skip(2).Take(3 + past).Count(m => m > field + 0.5 * (peak - field)) >= 2;
     }
 
     // Whether the rectangle has a hidden cell beside one of its own: it may go on under the window.

@@ -390,7 +390,7 @@ internal static class DeskCommand
     // A region's tally: its cells named, one of N, unread, and a LOOT part's search state.
     private static string RegionTally(DeskRegion r) =>
         $"{r.Key} {r.Cells.Count(c => c.Ids.Count == 1)}/{r.Cells.Count(c => c.Ids.Count > 1)}/{r.Cells.Count(c => c.Ids.Count == 0)}" +
-        (r.Search != DeskSearch.Searched ? $" {r.Search.ToString().ToUpperInvariant()}" : "") + (r.Cut ? " cut" : "") +
+        (r.Search != DeskSearch.Searched ? $" {r.Search.ToString().ToUpperInvariant()}" : "") + (r.Cut ? " cut" : "") + (r.Unreadable ? " cells not found" : "") +
         (r.CoveredSlots.Count > 0 || r.Covered.Count > 0 ? " covered" : "") + (r.Partial ? " partial" : "");
 
     private static void Print(DeskSheet sheet, GameData data, ItemSources sources, DeskLook look)

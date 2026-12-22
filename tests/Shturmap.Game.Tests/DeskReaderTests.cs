@@ -221,6 +221,21 @@ public sealed partial class DeskReaderTests : IDisposable
         Assert.True(DeskReader.TwoPixelLine(page.Bitmap, windowCell, p));
     }
 
+    // A helmet's "63/72" read "63/721" (build ruling, 2026-12-22): its slot's line, two pixels wide, stands a pixel past the
+    // box the layout sets from the heading.
+    [Fact]
+    public void A_slots_two_pixel_line_a_pixel_past_its_box_is_seen()
+    {
+        var page = new StashReaderTests.Page(2560, 1440).Start();
+        var box = SKRectI.Create(333, 220, 168, 172);
+        using (var canvas = new SKCanvas(page.Bitmap))
+        using (var orange = new SKPaint { Color = new SKColor(193, 129, 55) })
+            canvas.DrawRect(box.Right + 1, box.Top, 2, box.Height, orange);
+        Assert.False(DeskReader.TwoPixelLine(page.Bitmap, box, page.Pitch));
+        Assert.True(DeskReader.TwoPixelLine(page.Bitmap, box, page.Pitch, past: 2));
+        Assert.Equal(new Core.Desk.DeskPrint(63, 72), DeskReader.PrintOf("63/721", lineRead: true));
+    }
+
     // ---- the frames ----
 
     private static readonly SKColor Field = new(26, 29, 32), Line = new(96, 100, 104);
@@ -2096,5 +2111,227 @@ public sealed partial class DeskReaderTests : IDisposable
         Assert.Equal([Id(2)], In(page, "backpack", c => !c.IsSlot && c.I == 2 && c.J == 1).Ids);
         // The pockets in view whole: no contents unseen.
         Assert.False(page.Region("pockets")!.ContentsUnseen);
+    }
+
+    // ---- the raid's inventory over a bright world (build ruling, 2026-12-22) ----
+
+    // The world behind the raid's see-through inventory: a bright, uneven sky over a greyer ground.
+    private static void World(StashReaderTests.Page page)
+    {
+        using var canvas = new SKCanvas(page.Bitmap);
+        using var sky = new SKPaint
+        {
+            Shader = SKShader.CreateLinearGradient(new SKPoint(0, 0), new SKPoint(0, page.Height), [new SKColor(236, 240, 246), new SKColor(150, 152, 150)], SKShaderTileMode.Clamp),
+        };
+        canvas.DrawRect(0, 0, page.Width, page.Height, sky);
+        using var cloud = new SKPaint { Color = new SKColor(120, 126, 120, 120), IsAntialias = true, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 40 * page.K) };
+        foreach (var (x, y, r) in new[] { (1300, 700, 160), (1850, 380, 110), (1150, 1000, 140), (2300, 260, 120), (700, 500, 200) })
+            canvas.DrawCircle(x * page.K, y * page.K, r * page.K, cloud);
+    }
+
+    // The game's cell is 84.2 px at 1440p.
+    private static int Cells(StashReaderTests.Page page, int cells) => (int)Math.Round(cells * 84.2 * page.K);
+
+    // A grid as the raid draws it over the world: its ground the world darkened, a line round it lighter than its ground and
+    // darker than a bright world past it, its lines between empty cells hardly to be seen, a shadow right of it and below.
+    private static void SeeThroughGrid(StashReaderTests.Page page, int x, int y, int cols, int rows)
+    {
+        int w = Cells(page, cols), h = Cells(page, rows);
+        using var canvas = new SKCanvas(page.Bitmap);
+        using var shadow = new SKPaint { Color = new SKColor(0, 0, 0, 220) };
+        canvas.DrawRect(x + w + 1, y + 6, 5, h, shadow);
+        canvas.DrawRect(x + 6, y + h + 1, w, 5, shadow);
+        using var ground = new SKPaint { Color = new SKColor(16, 18, 20, 190) };
+        canvas.DrawRect(x + 1, y + 1, w - 1, h - 1, ground);
+        using var faint = new SKPaint { Color = new SKColor(255, 255, 255, 5) };
+        for (var i = 1; i < cols; i++)
+            canvas.DrawRect(x + Cells(page, i), y + 1, 1, h - 1, faint);
+        for (var j = 1; j < rows; j++)
+            canvas.DrawRect(x + 1, y + Cells(page, j), w - 1, 1, faint);
+        Outline(canvas, x, y, w, h, new SKColor(104, 108, 112));
+    }
+
+    private static void Outline(SKCanvas canvas, int x, int y, int w, int h, SKColor colour)
+    {
+        using var line = new SKPaint { Color = colour };
+        canvas.DrawRect(x, y, w + 1, 1, line);
+        canvas.DrawRect(x, y + h, w + 1, 1, line);
+        canvas.DrawRect(x, y, 1, h + 1, line);
+        canvas.DrawRect(x + w, y, 1, h + 1, line);
+    }
+
+    // An item in it: its own ground and a line round it.
+    private static void SeeThroughItem(StashReaderTests.Page page, int x0, int y0, int i, int j, int w, int h, string label, string? corner = null)
+    {
+        int x = x0 + Cells(page, i), y = y0 + Cells(page, j);
+        page.Item(x, y, 1, 0, 0, w, h, label, corner);
+        using var canvas = new SKCanvas(page.Bitmap);
+        Outline(canvas, x, y, w * page.Pitch, h * page.Pitch, new SKColor(104, 108, 112));
+    }
+
+    // A heading on its dark tab, light on it whatever the world behind.
+    private static void Tabbed(StashReaderTests.Page page, string text, int x, int y, float size = 18)
+    {
+        using (var canvas = new SKCanvas(page.Bitmap))
+        using (var tab = new SKPaint { Color = new SKColor(18, 20, 22) })
+            canvas.DrawRect(At(page, x - 6), At(page, y - 4), At(page, 180), size * page.K + 6 * page.K, tab);
+        Text(page, text, At(page, x), At(page, y), size * page.K);
+    }
+
+    private static List<DeskWord> RaidWords(StashReaderTests.Page page) =>
+    [
+        Scaled(page, "EARPIECE", 92, 201, 1), Scaled(page, "HEADWEAR", 337, 201, 2), Scaled(page, "ARMBAND", 91, 422, 4),
+        Scaled(page, "BODY", 338, 422, 5), Scaled(page, "ARMOR", 390, 422, 5), Scaled(page, "QUICK", 760, 1254, 9), Scaled(page, "USE", 820, 1254, 9),
+    ];
+
+    private static (int Cols, int Rows) Size(StashReaderTests.Page page, SKRectI r) =>
+        ((int)Math.Round(r.Width / (double)page.Pitch), (int)Math.Round(r.Height / (double)page.Pitch));
+
+    // A body's one grid, five by five, over a bright sky: its left and its top line have the sky past them and stand out on
+    // neither side of a light line, its empty cells show none, and the frames found were its items' own: the grid read as
+    // the few cells they take, or as one.
+    [Theory]
+    [InlineData(2560, 1440)]
+    [InlineData(1920, 1080)]
+    public void A_looted_grid_over_a_bright_world_is_found_whole_from_its_place_under_the_head(int width, int height)
+    {
+        var page = new StashReaderTests.Page(width, height).Start();
+        World(page);
+        int x = At(page, 1686), y = At(page, 105);
+        SeeThroughGrid(page, x, y, 5, 5);
+        SeeThroughItem(page, x, y, 1, 0, 1, 1, "Hollin");
+        Dump(page, $"raid-see-through-{height}.png");
+        var words = RaidWords(page);
+        words.AddRange([Scaled(page, "LOOT", 1722, 81, 10), Scaled(page, "PMC", 2390, 78, 11, 16), Scaled(page, "BODY", 2450, 78, 11, 16)]);
+        var layout = Layout(page, words);
+        Assert.Equal(DeskScreen.Raid, layout.Screen);
+        Assert.Equal("LOOT · PMC BODY", layout.Loot!.Title);
+        var grid = Assert.Single(Assert.Single(layout.Loot.Parts).Parts);
+        Assert.Equal((5, 5), Size(page, grid));
+        Assert.InRange(grid.Left, x - 2, x + 2);
+        Assert.InRange(grid.Top, y - 2, y + 2);
+    }
+
+    [Fact]
+    public async Task A_looted_grid_over_a_bright_world_is_read_item_by_item()
+    {
+        var page = new StashReaderTests.Page(2560, 1440).Start();
+        World(page);
+        using (var canvas = new SKCanvas(page.Bitmap))
+        using (var dark = new SKPaint { Color = new SKColor(20, 22, 26) })
+            canvas.DrawRect(0, 0, 2560, 56, dark);
+        foreach (var (tab, tx) in new[] { ("OVERALL", 80), ("GEAR", 330), ("HEALTH", 530), ("SKILLS", 760) })
+            Text(page, tab, tx, 20, 16);
+        foreach (var (heading, hx, hy) in new[] { ("EARPIECE", 92, 199), ("HEADWEAR", 337, 199), ("ARMBAND", 91, 420), ("BODY ARMOR", 338, 420), ("EYEWEAR", 583, 420) })
+            Tabbed(page, heading, hx, hy);
+        Tabbed(page, "QUICK USE", 760, 1262, 15);
+        page.Grid(87, 220, 2, 2, 1);
+        page.Item(87, 220, 1, 0, 0, 2, 2, "Zorblat");
+        Tabbed(page, "LOOT", 1722, 80, 15);
+        Tabbed(page, "SAFE", 2440, 76);
+        SeeThroughGrid(page, 1686, 105, 5, 5);
+        SeeThroughItem(page, 1686, 105, 0, 0, 1, 1, "Quenvik", "250");
+        SeeThroughItem(page, 1686, 105, 1, 0, 1, 1, "Marl 214");
+        SeeThroughItem(page, 1686, 105, 0, 1, 2, 1, "Drevak");
+        SeeThroughItem(page, 1686, 105, 2, 1, 1, 1, "Hollin");
+        Dump(page, "raid-see-through-read.png");
+        using var picture = page.Bitmap.Copy();
+        var reading = await Reader().ReadRaidAsync(picture, new DeskCatalogue(Catalogue), DateTimeOffset.MinValue, Ct);
+        Assert.Equal(DeskScreen.Raid, reading.Screen);
+        var loot = Assert.Single(reading.Page!.Regions, r => r.IsLoot);
+        Assert.Equal((5, 5), (loot.Cols, loot.Rows));
+        Assert.Equal([(0, 0, 1, 1, Id(2)), (1, 0, 1, 1, Id(8)), (0, 1, 2, 1, Id(6)), (2, 1, 1, 1, Id(5))],
+            loot.Cells.Select(c => (c.I, c.J, c.W, c.H, Assert.Single(c.Ids))));
+        Assert.Equal(250, loot.Cells[0].Count);
+        Assert.False(loot.ContentsUnseen);
+    }
+
+    // The middle column over the world, scrolled: the backpack's grid, a looted item's cyan outline over some of its top
+    // line, was read as cut and left out; the special slots, their items' grounds as light as the world, had no cell; the
+    // POUCH's heading stands at the foot, its slot and grid below it, and it says so.
+    [Theory]
+    [InlineData(2560, 1440)]
+    [InlineData(1920, 1080)]
+    public void A_scrolled_column_over_a_bright_world_keeps_its_regions(int width, int height)
+    {
+        var page = new StashReaderTests.Page(width, height).Start();
+        World(page);
+        var words = RaidWords(page);
+        words.AddRange([Scaled(page, "SPECIAL", 1268, 305, 10), Scaled(page, "SLOTS", 1350, 305, 10), Scaled(page, "BACKPACK", 880, 534, 11), Scaled(page, "POUCH", 880, 1185, 12, 14)]);
+        int x = At(page, 1051), y = At(page, 556);
+        SeeThroughGrid(page, x, y, 5, 7);
+        SeeThroughItem(page, x, y, 2, 0, 1, 1, "Hollin");
+        using (var canvas = new SKCanvas(page.Bitmap))
+        {
+            Outline(canvas, x + 1, y + 1, Cells(page, 2) - 2, Cells(page, 1) - 2, new SKColor(120, 205, 215));
+            // Items' light sides two pixels inside its right line: the grid stood two pixels left by them, its cells' lines missed.
+            using var sides = new SKPaint { Color = new SKColor(150, 154, 158) };
+            canvas.DrawRect(x + Cells(page, 5) - 2, y + 2, 1, Cells(page, 7) - 4, sides);
+            using var ground = new SKPaint { Color = new SKColor(150, 140, 130) };
+            foreach (var (i, j) in new[] { (0, 0), (1, 0), (2, 0), (0, 1) })
+                canvas.DrawRect(At(page, 1262) + (float)(98.4 * i * page.K), At(page, 326) + 100 * j * page.K, 87 * page.K, 87 * page.K, ground);
+        }
+        // The second one is empty: no label.
+        Text(page, "Survex", At(page, 1295), At(page, 330), 13.5f * page.K);
+        Text(page, "Hollin", At(page, 1495), At(page, 330), 13.5f * page.K);
+        Text(page, "Survex", At(page, 1295), At(page, 430), 13.5f * page.K);
+        Dump(page, $"raid-see-through-column-{height}.png");
+        var layout = Layout(page, words);
+        Assert.Equal(DeskScreen.Raid, layout.Screen);
+        var backpack = Assert.Single(layout.Regions, r => r.Kind == DeskRegionKind.Backpack);
+        var grid = Assert.Single(backpack.Parts);
+        Assert.Equal((5, 7), Size(page, grid));
+        Assert.InRange(grid.Left, x - 1, x + 1);
+        Assert.InRange(grid.Top, y - 1, y + 1);
+        Assert.False(backpack.Cut);
+        var special = Assert.Single(layout.Regions, r => r.Kind == DeskRegionKind.SpecialSlots);
+        Assert.Equal([(0, 0), (2, 0), (0, 1)], special.Parts.Select(s => ((int)Math.Round((s.Left - At(page, 1262)) / (98.4 * page.K)), (int)Math.Round((s.Top - At(page, 326)) / (100 * page.K)))));
+        var pouch = Assert.Single(layout.Regions, r => r.Kind == DeskRegionKind.Pouch);
+        Assert.Empty(pouch.Parts);
+        Assert.Null(pouch.SlotBox);
+        Assert.True(pouch.Cut);
+    }
+
+    // A pocket of one by two, a quick slot's light plate three pixels under its top line: its frame was moved four pixels up,
+    // off its line, for the plate's sake; the line between its two items was then missed, and two Bandages read as one item.
+    [Fact]
+    public void A_quick_slots_plate_moves_no_pocket_off_its_line_and_its_two_items_stay_two()
+    {
+        var page = new StashReaderTests.Page(2560, 1440).Start();
+        page.Grid(968, 326, 1, 2, 1);
+        page.Item(968, 326, 1, 0, 0, 1, 1, "Quenvik");
+        page.Item(968, 326, 1, 0, 1, 1, 1, "Quenvik");
+        using (var canvas = new SKCanvas(page.Bitmap))
+        using (var plate = new SKPaint { Color = new SKColor(235, 238, 238) })
+            canvas.DrawRect(970, 329, 32, 24, plate);
+        var words = RaidWords(page);
+        words.Add(Scaled(page, "POCKETS", 880, 304, 10, 14));
+        var layout = Layout(page, words);
+        var pocket = Assert.Single(Assert.Single(layout.Regions, r => r.Kind == DeskRegionKind.Pockets).Parts);
+        Assert.InRange(pocket.Top, 325, 327);
+        var lines = new StashLines(StashGray.Of(page.Bitmap));
+        Assert.Equal(2, StashGrids.Items(new StashGrid(pocket.Left, pocket.Top, 1, 2, StashGridPlace.Window), lines, new bool[2], new bool[2], page.Pitch).Count);
+    }
+
+    // A region whose heading shows and whose cells aren't found says so, "+": never empty, never worth nothing.
+    [Fact]
+    public async Task A_region_whose_cells_arent_found_says_so()
+    {
+        var raid = Raid(null);
+        Text(raid, "LOOT", 1690, 80, 15);
+        Text(raid, "SAFE", 2440, 76);
+        Text(raid, "BACKPACK", 880, 422);
+        raid.Grid(875, 444, 2, 2, 1);
+        raid.Item(875, 444, 1, 0, 0, 2, 2, "Pindrake");
+        using var picture = raid.Bitmap.Copy();
+        var page = (await Reader().ReadRaidAsync(picture, new DeskCatalogue(Catalogue), DateTimeOffset.MinValue, Ct)).Page!;
+        var loot = Assert.Single(page.Regions, r => r.IsLoot);
+        Assert.True(loot.Unreadable);
+        Assert.True(loot.ContentsUnseen);
+        var backpack = page.Region("backpack")!;
+        Assert.Equal([Id(3)], In(page, "backpack", c => c.IsSlot).Ids);
+        Assert.True(backpack.Unreadable);
+        Assert.True(backpack.ContentsUnseen);
+        Assert.False(page.Region("pockets")!.Unreadable);
     }
 }

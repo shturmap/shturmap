@@ -105,6 +105,11 @@ public class GlancePlateRulesTests
         Assert.Null(GlancePlateRules.State(backpack));
         Assert.Equal("BACKPACK", GlancePlateRules.HeadLine(backpack, page));
         Assert.Equal("BACKPACK · MORE BELOW +", Words(GlancePlateRules.HeadLine(backpack with { Cut = true }, page)));
+        // A part whose cells the reading couldn't find says so, never nothing (build ruling, 2026-12-22).
+        var unread = backpack with { Unreadable = true, Cols = 0, Rows = 0, Parts = [], Cells = [] };
+        Assert.Equal("COULDN'T BE READ +", Words(GlancePlateRules.State(unread)!));
+        Assert.True(unread.ContentsUnseen);
+        Assert.Equal("UNSEARCHED +", Words(GlancePlateRules.State(unread with { Search = DeskSearch.Unsearched })!));
         // Cut short by the plate (its room took its top rows): MORE BELOW, or the search's word where the part is being searched.
         Assert.Equal("BACKPACK · MORE BELOW +", Words(GlancePlateRules.HeadLine(backpack, page, cutShort: true)));
         Assert.Equal("POCKETS · SEARCHING +", Words(GlancePlateRules.HeadLine(pockets, page, cutShort: true)));

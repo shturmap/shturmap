@@ -241,7 +241,7 @@ internal static class DeskLayout
         // raid since the owner's pick of 2026-10-28 (until then the glance kept to whole ones).
         SKRectI? open = screen is DeskScreen.Gear or DeskScreen.Raid && !column.IsEmpty ? column : null;
         var cutFound = new HashSet<SKRectI>();
-        var frames = Snapped(DeskFrames.Find(lines, pitch, whole, over, skip: StashCell, open: open, cutFound: cutFound), gray, pitch, cutFound);
+        var frames = Snapped(DeskFrames.Find(lines, pitch, whole, over, skip: StashCell, open: open, cutFound: cutFound), lines, gray, pitch, cutFound);
         frames.RemoveAll(f => StashCell(f.Left, f.Top));
         // The windows' lattices stand on their cells' lines (StashGrids.Aligned).
         var lattices = grids.Where(g => g.Place == StashGridPlace.Window).Select(g => SKRectI.Create(g.X0, g.Y0, g.Cols * pitch, g.Rows * pitch)).ToList();
@@ -270,7 +270,7 @@ internal static class DeskLayout
             // compartment's side (picture 14: the Beta 2 window's whole grid as one shape, its left side the outline 6 px off).
             var cutUnder = new HashSet<SKRectI>();
             frames = DeskFrames.Largest(frames.Where(f => !windowAreas.Any(a => a.IntersectsWith(f)) || windows.Any(x => x.Parts.Contains(f)))
-                .Concat(Snapped(DeskFrames.Find(lines, pitch, whole, over, under: true, skip: StashCell, open: open, cutFound: cutUnder), gray, pitch, cutUnder)).ToList());
+                .Concat(Snapped(DeskFrames.Find(lines, pitch, whole, over, under: true, skip: StashCell, open: open, cutFound: cutUnder), lines, gray, pitch, cutUnder)).ToList());
             cutFound.UnionWith(cutUnder);
         }
         foreach (var (kind, word) in CutHeadings(words, headingWords, windowAreas, heads.Select(x => x.Kind).ToHashSet(), column, pitch))
@@ -293,12 +293,16 @@ internal static class DeskLayout
         // (A lattice inside a frame the windows' second look found is that frame's cells in view: a grid running under a
         // window, its rows below the window seen as a lattice of their own.)
         if (!column.IsEmpty)
-            regions.AddRange(Column(lines, frames, cutFound,
+            regions.AddRange(Column(lines, gray, frames, cutFound,
                 columnLattices.Where(l => !taken.Contains(l) && !windowAreas.Any(a => a.IntersectsWith(l)) && !InsideCompartment(l, frames, pitch)).ToList(),
-                taken, windowAreas, heads, InColumn, HeadOf, foot, raid, k, pitch, notes, ref unplaced));
+                taken, windowAreas, heads, InColumn, HeadOf, column.Right, foot, raid, k, pitch, notes, ref unplaced));
         var loot = lootHead is null ? null
             : DeskLoot.Find(words, lootHead, frames.Where(f => !taken.Contains(f)).ToList(),
-                lattices.Where(l => !taken.Contains(l)).ToList(), w, foot, pitch);
+                lattices.Where(l => !taken.Contains(l)).ToList(), w, foot, pitch,
+                // A container's grid stands 36 px left of the head's word and 10 under it (at 1440p).
+                DeskPane.Anchored(lines, gray, lootHead.X - (int)Math.Round(36 * k), lootHead.Bottom + (int)Math.Round(10 * k),
+                    new SKRectI(lootHead.X - pitch, lootHead.Bottom, w - 2, foot), pitch, alone: false) is { } lootGrid && !windowAreas.Any(a => a.IntersectsWith(lootGrid))
+                    ? lootGrid : null);
         return new DeskLayoutFound(screen, slots, regions, stash, over, unplaced, frames) { Loot = loot, Notes = notes };
     }
 
@@ -360,14 +364,16 @@ internal static class DeskLayout
     /// (a compartment framed down to it, or one ending at it) is read as far as it shows and said cut; one whose frames run
     /// on past their corners is said cut with those frames left unread; the page keeps the rest (owner, 2026-10-25). In a
     /// raid a grid the foot cuts alike, the glance's ON YOU then "+" (owner, 2026-10-28; until then a cut region was left
-    /// out there); a region whose frames run on is left out there still.
+    /// out there); a region whose frames run on keeps its slot there and no grid, its contents unseen (build ruling,
+    /// 2026-12-22; until then it was left out in silence).
     /// </summary>
-    private static List<DeskPlace> Column(StashLines lines, List<SKRectI> frames, HashSet<SKRectI> cutFound, List<SKRectI> lattices, HashSet<SKRectI> taken,
+    private static List<DeskPlace> Column(StashLines lines, StashGray gray, List<SKRectI> frames, HashSet<SKRectI> cutFound, List<SKRectI> lattices, HashSet<SKRectI> taken,
         List<SKRectI> windowAreas, List<(DeskRegionKind Kind, DeskWord Word)> heads, Func<SKRectI, bool> inColumn,
-        Func<SKRectI, (DeskRegionKind Kind, DeskWord Word)?> headOf, int foot, bool raid, double k, int pitch, List<string> notes, ref int unplaced)
+        Func<SKRectI, (DeskRegionKind Kind, DeskWord Word)?> headOf, int columnRight, int foot, bool raid, double k, int pitch, List<string> notes, ref int unplaced)
     {
         // The region grids the lattices are, in place of the frames across them or inside them.
         var compartments = frames.Where(f => !taken.Contains(f) && inColumn(f) && !lattices.Any(l => l.IntersectsWith(f))).Concat(lattices).ToList();
+        var anchored = raid ? Anchored(lines, gray, compartments, windowAreas, heads, columnRight, foot, k, pitch, notes) : [];
         var placed = new Dictionary<DeskRegionKind, (SKRectI? Slot, List<SKRectI> Parts, bool Cut)>();
         foreach (var (kind, _) in heads)
             placed.TryAdd(kind, (null, [], false));
@@ -400,7 +406,7 @@ internal static class DeskLayout
             // A region's lattice in place of a compartment the foot cuts is cut as that one is, its lines running on below
             // its rows in view (a backpack's grid of one-pixel lines the grid finding saw too, on a drawn raid at 1920×1080).
             var framedToFoot = cutFound.Contains(frame) || (lattices.Contains(frame) && cutFound.Any(c => SameCompartment(c, frame, pitch)));
-            if (!framedToFoot && Continues(lines, frame, pitch))
+            if (!framedToFoot && !anchored.Contains(frame) && Continues(lines, frame, pitch))
             {
                 notes.Add($"{kind}: frame {Note(frame)} cut (its lines run on)");
                 placed[kind] = entry with { Cut = true };
@@ -439,14 +445,15 @@ internal static class DeskLayout
         var regions = new List<DeskPlace>();
         foreach (var (kind, (found, parts, cut)) in placed)
         {
-            // In a raid a region with a frame whose lines run on past its corners above the foot is left out, as before: its
-            // compartments in view can't be placed in its grid (the owner's play session of 2026-10-28, b07: the backpack's
-            // grid unframed beside light items, its looted items' highlight read as a grid of its own, the rest placed from
-            // there, seven names in the wrong cells). Only the foot's cut is read as far as it shows.
+            // In a raid a region with a frame whose lines run on past its corners above the foot has its grid left out, as
+            // before: its compartments in view can't be placed in it (the owner's play session of 2026-10-28, b07: the
+            // backpack's grid unframed beside light items, its looted items' highlight read as a grid of its own, the rest
+            // placed from there, seven names in the wrong cells). Only the foot's cut is read as far as it shows. The region
+            // stays, with its slot and its contents unseen (build ruling, 2026-12-22).
             if (raid && runOn.Contains(kind))
             {
-                notes.Add($"{kind}: left out in a raid (a frame's lines run on)");
-                continue;
+                notes.Add($"{kind}: its grid left out in a raid (a frame's lines run on)");
+                parts.Clear();
             }
             var slot = found;
             var derived = false;
@@ -461,26 +468,75 @@ internal static class DeskLayout
                     derived = true;
                 }
             }
+            // A container's heading right at the foot: its slot and its grid run on below, out of view (build ruling, 2026-12-22;
+            // the page of the menus keeps its own then).
+            var below = raid && slot is null && parts.Count == 0 && DeskRegion.IsContainer(kind);
             // A part that is the slot's own box is no grid (the test set's 13-gear-keys.png: the backpack read
             // as a grid of one cell, its slot).
             if (slot is { } own)
                 parts.RemoveAll(p => Overlapping(p, own));
-            regions.Add(new DeskPlace(kind, slot, parts) { Cut = cut, SlotDerived = derived });
+            regions.Add(new DeskPlace(kind, slot, parts) { Cut = cut || below, SlotDerived = derived });
         }
         return regions;
     }
 
+    // In a raid the column lies over the world too (DeskPane; build ruling, 2026-12-22): the backpack's and the pouch's grid
+    // framed from its place beside its slot, in place of the frames that show some of it, and the special slots no line
+    // shows. The compartments put in.
+    private static HashSet<SKRectI> Anchored(StashLines lines, StashGray gray, List<SKRectI> compartments, List<SKRectI> windowAreas,
+        List<(DeskRegionKind Kind, DeskWord Word)> heads, int columnRight, int foot, double k, int pitch, List<string> notes)
+    {
+        var put = new HashSet<SKRectI>();
+        foreach (var (kind, word) in heads)
+        {
+            if (kind == DeskRegionKind.SpecialSlots)
+            {
+                foreach (var slot in DeskPane.SpecialSlots(gray, word, foot, pitch).Where(s => !compartments.Concat(windowAreas).Any(o => o.IntersectsWith(s))))
+                {
+                    notes.Add($"{kind}: slot {Note(slot)} by its label, no frame");
+                    compartments.Add(slot);
+                    put.Add(slot);
+                }
+            }
+            // The grid stands 171 px right of its heading's word and 7 under it (at 1440p), its slot between.
+            if (kind is not (DeskRegionKind.Backpack or DeskRegionKind.Pouch) ||
+                DeskPane.Anchored(lines, gray, word.X + (int)Math.Round(171 * k), word.Bottom + (int)Math.Round(7 * k), new SKRectI(word.X, word.Y, columnRight, foot),
+                    pitch, alone: true) is not { } grid || windowAreas.Any(a => a.IntersectsWith(grid)))
+                continue;
+            // One found from the same corner and as large, or larger (the foot cuts it), stands.
+            if (compartments.Any(c => Math.Abs(c.Left - grid.Left) <= pitch / 4 && Math.Abs(c.Top - grid.Top) <= pitch / 4 &&
+                                      (SameCells(c, grid, pitch) || (long)c.Width * c.Height > (long)grid.Width * grid.Height)))
+                continue;
+            notes.Add($"{kind}: grid {Note(grid)} framed from its heading's place, for {compartments.Count(c => c.IntersectsWith(grid))} frame(s)");
+            compartments.RemoveAll(c => c.IntersectsWith(grid));
+            compartments.Add(grid);
+            put.Add(grid);
+        }
+        return put;
+    }
+
+    /// <summary>Whether two rectangles are as many cells wide and high.</summary>
+    internal static bool SameCells(SKRectI a, SKRectI b, int pitch) =>
+        (int)Math.Round(a.Width / (double)pitch) == (int)Math.Round(b.Width / (double)pitch) &&
+        (int)Math.Round(a.Height / (double)pitch) == (int)Math.Round(b.Height / (double)pitch);
+
     private static string Note(SKRectI r) => $"({r.Left},{r.Top} {r.Width}x{r.Height})";
 
     // The frames moved onto their lines' middle, as the stash's grid is (a cell cut two pixels early reads worse); the cut
-    // ones among them (DeskFrames.OpenAt) moved alike.
-    private static List<SKRectI> Snapped(List<SKRectI> frames, StashGray gray, int pitch, HashSet<SKRectI>? cut = null)
+    // ones among them (DeskFrames.OpenAt) moved alike. Never off the line they stand on onto none (build ruling, 2026-12-22:
+    // a quick slot's light plate and a label three pixels under a pocket's top line drew it 4 px up, onto nothing; the line
+    // between its two Bandages was then missed, and they read as one item): moved then no further than the pixel beside it.
+    private static List<SKRectI> Snapped(List<SKRectI> frames, StashLines lines, StashGray gray, int pitch, HashSet<SKRectI>? cut = null)
     {
         var snapped = new List<SKRectI>();
         var cutSnapped = new HashSet<SKRectI>();
         foreach (var f in frames)
         {
             var (x, y) = StashGrids.Snap(gray, f.Left, f.Top, Math.Max(1, (int)Math.Round(f.Width / (double)pitch)), Math.Max(1, (int)Math.Round(f.Height / (double)pitch)), pitch);
+            if (lines.Vertical(x, f.Top + 2, f.Bottom - 2) < 0.5 && lines.Vertical(f.Left, f.Top + 2, f.Bottom - 2) >= 0.7)
+                x = Enumerable.Range(f.Left - 1, 3).MaxBy(c => Enumerable.Range(f.Top + 2, f.Height - 4).Sum(r => gray[c, r]));
+            if (lines.Horizontal(y, f.Left + 2, f.Right - 2) < 0.5 && lines.Horizontal(f.Top, f.Left + 2, f.Right - 2) >= 0.7)
+                y = Enumerable.Range(f.Top - 1, 3).MaxBy(r => Enumerable.Range(f.Left + 2, f.Width - 4).Sum(c => gray[c, r]));
             var moved = SKRectI.Create(x, y, f.Width, f.Height);
             snapped.Add(moved);
             if (cut?.Contains(f) == true)

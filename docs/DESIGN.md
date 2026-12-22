@@ -749,7 +749,7 @@ day, for the in-raid glance: "Which pictures", below):
     pane's and the desk's"): its whole rows in view, as the desk reads it since 2026-10-25 (a row cut within a quarter of a
     cell of the foot counting as in view), its slot, the region `Cut`, the glance's ON YOU figure "+" (§4, *The in-raid
     glance*). Until then the region was left out. A region with a frame whose lines run on past its corners above the foot
-    is still left out in a raid: its compartments in view can't be placed in its grid (the backpack beside light items,
+    has its grid left out in a raid still (its slot is kept since 2026-12-22, below): its compartments in view can't be placed in its grid (the backpack beside light items,
     its looted items' highlights a lattice of their own, seven names in the wrong cells when read so). A compartment whose
     heading the column scrolled away above stays under no heading, as the desk's and the LOOT pane's part whose heading
     scrolled away: not read (open: below).
@@ -761,7 +761,37 @@ day, for the in-raid glance: "Which pictures", below):
   of 131 (r3's cut backpack added, its AEM-5's label misread "AEM-\", one wrong); the menu sets unchanged picture by
   picture. Open: a region whose heading the column scrolled away above (16 items whole in the set; reading it would
   place compartments by the column's order, the owner's call), the special slots' frames lost against the light world
-  behind the column, a backpack unframed beside light items.
+  behind the column, a backpack unframed beside light items (the last two: *Over a bright world*, below).
+
+  **Over a bright world** (build ruling, 2026-12-22; `DeskPane`; the raid's inventory screen alone, the menus' as before):
+  the raid's inventory lies see-through over the world. Beside a bright one a grid's outer line has something lighter past
+  it and is no light line between two darker fields, the lines between empty cells hardly show, and the frames found were
+  those of a few cells: a looted body's grid of five by five was read as one cell, a backpack left out.
+  - **A looted container's grid, the backpack's and the pouch's are also looked for from where the game sets them**: 36 px
+    left of the word LOOT and 10 under it, 171 px right of the heading's word and 7 under it (at 1440p). There a side counts
+    where it is lighter than the grid's own field alone, and the grid is the largest rectangle of whole cells with all four
+    sides; the backpack's and the pouch's must end at its corners. It is placed where all its cells' lines together stand
+    out most, not by one side: two pixels off, an item's own line was missed, "ComTac IV" read "ComTac II" and "Axel"
+    "Axe", its last letter cut. It stands in place of the frames that show less of the same grid, never of one found as
+    large, nor of a larger one (cut by the foot).
+  - **The special slots no line shows are found by their labels**, in the four places the game sets them for everyone: a
+    label is lighter than its ground however light that is. An empty slot has none, and no cell. The places are those of
+    every slot framed on the real pictures: a pixel lower, "Green" lost its top and read "Greer".
+  - **A frame is never moved off its line onto none**: a quick slot's plate three pixels under a pocket's top line drew the
+    pocket four pixels up, the line between its two items was missed, and two of a kind read as one item of their size
+    together (this in the menus too).
+  - **A slot's line may stand two pixels past its box** when it is looked for as the "1" read after a print ("63/72" read
+    63/721; in the menus too).
+  - **No region goes in silence**: one whose heading shows and whose cells aren't found is kept and says so
+    (`DeskRegion.Unreadable`; the plate's words in §4, *The in-raid glance*), its total "+"; so is one whose frames run on,
+    with its slot (until then left out), and one whose heading stands right at the column's or the pane's foot, its grid
+    below it (`Cut`). The special slots don't: none found there is none filled.
+  Measured with `shturmap-cli desk --raid` on the 19 real raid pictures with answers: 541 of 689 items right → 601, wrong
+  7 → 4, no cell read 72 → 17; regions 96 of 115 right → 110, missing 4 → 1, none made up; counts 197 of 268 right → 219,
+  wrong 4 → 4. On every raid and menu picture on the PC, 125 of them, no cell reads worse; in the menus the pockets under
+  a quick slot's plate gain their counts, and one stash picture loses a window that wasn't there.
+  Open, the owner's call: a grid whose first row the foot cuts (its labels show, its rows don't: whole rows only, as since
+  2026-10-28), and a region whose heading the column scrolled away above (as above).
 
   **The stash at its very top** (the owner, after playing on 2026-11-03: "when you scroll to the very top of the stash
   the item identification does not work"; docs/NEXT.md; `StashGrids`): **a lattice of the stash's own phase within its
@@ -4109,7 +4139,8 @@ through the same timer and player, at its real volume.
       clicked or pinned. A part not searched yet has no grid to draw: a closed region stands there, the cells' ground in a
       strong frame, three quarters of a cell tall and as wide as its column, "UNSEARCHED +" in its middle; a part being
       searched, or a grid the pane's scrolling cut at its foot, draws what was read and says it after its head, "POCKETS ·
-      SEARCHING +", "BACKPACK · MORE BELOW +". No stem from a window to its cell. A head wraps only before a "·", the words
+      SEARCHING +", "BACKPACK · MORE BELOW +". A part or a container whose heading was seen and whose cells couldn't be made
+      out stands as such a closed region too, "COULDN'T BE READ +" in it (build ruling, 2026-12-22). No stem from a window to its cell. A head wraps only before a "·", the words
       after it kept together, and the region's height counts its lines (the senior translator, 2026-10-19: "TASCHEN · WIRD
       DURCHSUCHT +" split its phrase in a four-cell column at 40 DIP and passed the plate's foot).
     - *What it doesn't draw*: the player's own regions (the loadout, the middle column, their windows): the gear is

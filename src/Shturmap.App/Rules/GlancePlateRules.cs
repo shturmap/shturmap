@@ -140,8 +140,9 @@ public static class GlancePlateRules
     /// <summary>
     /// Where a LOOT region's contents went unseen, its word and "+" (the desk's "at least this, more inside"): a part not
     /// searched yet "UNSEARCHED +", one the game is searching "SEARCHING +", a grid the pane's scrolling cut at its foot or
-    /// one the plate drew cut short (<paramref name="cutShort"/>: its room took only its top rows) "MORE BELOW +", the
-    /// search's word winning where the part is being searched; null where all of it was seen and drawn. The "+" is joined to
+    /// one the plate drew cut short (<paramref name="cutShort"/>: its room took only its top rows) "MORE BELOW +", one whose
+    /// cells the reading couldn't find "COULDN'T BE READ +" (build ruling, 2026-12-22), the search's word winning where the
+    /// part is being searched; null where all of it was seen and drawn. The "+" is joined to
     /// its word by a no-break space.
     /// </summary>
     public static string? State(DeskRegion region, bool cutShort = false)
@@ -152,6 +153,7 @@ public static class GlancePlateRules
         {
             DeskSearch.Unsearched => RuleTexts.GlanceUnsearched,
             DeskSearch.Searching => RuleTexts.GlanceSearching,
+            _ when region.Unreadable => RuleTexts.GlanceUnreadable,
             _ => RuleTexts.GlanceMoreBelow,
         };
         return word + NoBreak + "+";
