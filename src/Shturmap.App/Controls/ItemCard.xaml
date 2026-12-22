@@ -81,7 +81,7 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <controls:KindGlyph Kind="{x:Bind QuestKind}" Brush="{StaticResource AmberBrush}" Margin="0,1,0,0" />
+                  <controls:KindGlyph Kind="{x:Bind QuestKind}" Brush="{StaticResource AmberBrush}" Margin="0,-1,0,0" />
                   <StackPanel Grid.Column="1">
                     <TextBlock Text="{x:Bind QuestName}" TextWrapping="Wrap" />
                     <TextBlock Text="{x:Bind How}" Style="{StaticResource NoteText}" />

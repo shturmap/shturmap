@@ -251,7 +251,7 @@ public sealed partial class DeskReader
             var rows = parts.Count > 0 ? parts.Max(p => p.J + p.H) : 0;
             var region = new DeskRegion(key, place.Kind, cols, rows, cells) { Parts = parts, Covered = covered, CoveredSlots = coveredSlots, Unread = unread };
             if (place.Kind == DeskRegionKind.ContainerWindow)
-                region = region with { Title = place.Title, TitleIds = catalogue.Match.Titled(place.Title ?? "").Select(c => c.ItemId).ToList() };
+                region = region with { Title = place.Title, TitleIds = catalogue.Match.Titled(place.Title ?? "").Select(c => c.ItemId).ToList(), Under = place.Under };
             // A middle region whose grid ran past what the screenshot shows (owner, 2026-10-25): cut by the column's foot, or
             // not in view at all (under a window, scrolled out of view: the test set's 11-gear.png to
             // 13-gear-keys.png, read the backpack as its slot alone and the page lost its grid). The page keeps its cells and

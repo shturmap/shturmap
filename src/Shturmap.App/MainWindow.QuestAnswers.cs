@@ -213,13 +213,13 @@ public sealed partial class MainWindow
         {
             var done = new Button
             {
-                Padding = new Thickness(10, 4, 10, 4),
+                Padding = new Thickness(10, 7, 10, 7),
                 FontSize = 12.5,
                 BorderBrush = Resource("LineStrongBrush"),
                 Content = new TextBlock
                 {
                     Text = _questDoneShown ? ViewTexts.QuestsDoneFold(count: graph.DoneCount) : ViewTexts.QuestsDoneHidden(count: graph.DoneHidden),
-                    TextWrapping = TextWrapping.Wrap,
+                    TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight,
                 },
             };
             done.Click += (_, _) => ToggleDone();
@@ -351,6 +351,7 @@ public sealed partial class MainWindow
     private void QuestMapRoom(bool map)
     {
         QuestPanel.Background = map ? null : Resource("GroundBrush");
+        QuestGrain.Opacity = map ? 0 : 1;
         QuestWebPane.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
         var room = map ? new Thickness(0, QuestHeader.ActualHeight + QuestBody.Margin.Top, stacked ? 0 : QuestDetailsColumn.ActualWidth,

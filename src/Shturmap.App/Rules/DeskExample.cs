@@ -53,6 +53,8 @@ public static class DeskExample
         ArmbandUsec = "619bdfd4c9546643a67df6fa";
     internal const string Trooper = "5c0e655586f774045612eeb2", DogtagBear = "59f32bb586f774757e1e8442", Ak74n = "5644bd2b4bdc2d3b4c8b4572",
         Glock17 = "5a7ae0c351dfba0017554310";
+    // The two guns' default presets, whose images picture them (docs/DESIGN.md §3).
+    private const string Ak74nDefault = "5841474424597759ba49be91", Glock17Default = "5a88acfb86f77457fd2c0d8f";
     internal const string BlackRock = "5648a69d4bdc2ded0b8b457b", Analgin = "544fb37f4bdc2dee738b4567", Ifak = "590c678286f77426c9660122",
         Ai2 = "5755356824597772cb798962";
     internal const string LabsBlue = "5c1d0c5f86f7744bb2683cf0", LabsViolet = "5c1e495a86f7743109743dfb", LabsYellow = "5c1d0d6d86f7744bb2683e1f",
@@ -75,8 +77,8 @@ public static class DeskExample
         Item(ArmbandUsec, 1, 1, 350_000, 50_000, Ragman, 17_000),
         Item(Trooper, 3, 3, 111_111, 55_760, Ragman, 28_000, DeskItemKind.Armour, -3),
         Item(DogtagBear, 1, 1, null, 900, Prapor, 900, noFlea: true),
-        Item(Ak74n, 4, 1, 15_000, 23_147, Prapor, 9_000, DeskItemKind.Gun, 1),
-        Item(Glock17, 2, 1, 19_999, 6_608, Prapor, 3_500, DeskItemKind.Gun),
+        Item(Ak74n, 4, 1, 15_000, 23_147, Prapor, 9_000, DeskItemKind.Gun, 1) with { PictureId = Ak74nDefault },
+        Item(Glock17, 2, 1, 19_999, 6_608, Prapor, 3_500, DeskItemKind.Gun) with { PictureId = Glock17Default },
         Item(BlackRock, 3, 4, 45_213, 40_700, Ragman, 20_000, DeskItemKind.Container, 3),
         Item(Analgin, 1, 1, 5_000, 4_560, Therapist, 2_400, DeskItemKind.Meds, -12),
         Item(Ifak, 1, 1, 25_000, 19_011, Therapist, 10_000, DeskItemKind.Meds, -11),
@@ -348,6 +350,10 @@ public static class DeskExample
 
     /// <summary>The regions reading <paramref name="reading"/>'s screenshot shows: those it dated anew.</summary>
     public static int Shown(int reading) => Page(Math.Clamp(reading, 1, Readings)) is var page ? page.Regions.Count(r => r.ReadAt == page.ReadAt) : 0;
+
+    /// <summary>A made-up page with a window taken off (its × clicked), as the session makes it (<see cref="DeskLedger.Without"/>).</summary>
+    public static DeskView Without(DeskView view, string window, Func<string, string>? traderName) =>
+        view with { Sheet = DeskSheet.Of(DeskLedger.Without(view.Sheet.Page, window), view.FactsOf, view.Flea, Keep, default, traderName) };
 
     public static DeskView View(int reading, GameMode mode, int counter, Func<string, string>? traderName, DateTimeOffset now,
         IReadOnlyDictionary<DeskCellKey, string>? picks = null, double priced = 1, DateTimeOffset? first = null)

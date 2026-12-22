@@ -328,10 +328,10 @@ internal sealed partial class QuestRows : Grid
             {
                 Tag = key,
                 Margin = new Thickness(0, 8, 0, 0),
-                Padding = new Thickness(10, 5, 10, 5),
+                Padding = new Thickness(10, 8, 10, 8),
                 FontSize = 12.5,
                 BorderBrush = Brush("LineStrongBrush"),
-                Content = new TextBlock { TextWrapping = TextWrapping.Wrap },
+                Content = new TextBlock { TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight },
             };
             later.Click += (_, _) => LaterToggled?.Invoke();
             return later;
@@ -465,7 +465,7 @@ internal sealed partial class QuestRows : Grid
         private readonly Rectangle _chain = new() { Width = 3, Fill = Brush("AmberBrush"), HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
         private readonly StackPanel _lines = new() { Spacing = 1, Margin = new Thickness(0, 1, 0, 0) };
         private string _linesOf = "";
-        private readonly KindGlyph _glyph = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 2, 0, 0) };
+        private readonly KindGlyph _glyph = new() { VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -1, 0, 0) };
         private readonly TextBlock _name = new() { FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis, TextWrapping = TextWrapping.Wrap, MaxLines = 2, VerticalAlignment = VerticalAlignment.Top };
         private readonly Border _kappa = Mark();
         private readonly Border _lightkeeper = Mark();

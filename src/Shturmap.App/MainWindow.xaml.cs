@@ -890,6 +890,7 @@ public sealed partial class MainWindow : Window
         QuestLine Line(PlanQuestView q, IReadOnlySet<string> picks) => new(q.QuestId, q.Kind, q.Name, q.TraderId, s.Data?.TraderName(q.TraderId) ?? "")
         {
             Synopsis = q.Synopsis,
+            Waiting = q.Waiting,
             SteppedBack = TraderFocus.StepsBack(_heldTrader, inRaid, q.TraderId, picks.Contains(q.QuestId)),
             Note = string.Join(" · ", new[] { q.Note, s.Data is { } data ? Planning.StoryLine(data, q.QuestId, s.Story, s.Quests) : "" }.Where(line => line.Length > 0)),
         };

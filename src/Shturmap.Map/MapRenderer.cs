@@ -508,15 +508,18 @@ public static partial class MapRenderer
                     taken.Add(Square(new SKPoint(place.X + (m.At.X - place.X) * d / length, place.Y + (m.At.Y - place.Y) * d / length), 1.5f * ui));
             }
         }
+        // The player's marker and tag: drawn over every name, so no name goes under them even where it goes over symbols.
+        var playerBoxes = new List<SKRect>();
         if (scene.Player is { } player)
         {
             var at = Screen(camera, scene, player.Position);
-            taken.Add(Square(at, (PlayerRing + 3) * ui));
+            playerBoxes.Add(Square(at, (PlayerRing + 3) * ui));
             if (PlayerTag(scene, Shturmap.Core.Logs.WallClock.Elapsed(player.At, time)) is { } tag)
             {
                 using var tagFont = new SKFont(TypefaceBold, AgeTagSize(tag.Stale) * ui);
-                taken.Add(AgeTagBox(at, tagFont.MeasureText(tag.Text), tag.Stale, ui));
+                playerBoxes.Add(AgeTagBox(at, tagFont.MeasureText(tag.Text), tag.Stale, ui));
             }
+            taken.AddRange(playerBoxes);
         }
         // The player's reference at the map's top left, with the grid: its plate's room before any label's.
         var youReadout = YouOf(camera, scene, ui, time);
@@ -609,7 +612,8 @@ public static partial class MapRenderer
             }
             SKRect? box = null;
             var side = -1;
-            if (m.Selected && HeldSide(m) is { } held && held < candidates.Count)
+            bool OnPlayer(SKRect box) => playerBoxes.Any(p => p.IntersectsWith(box));
+            if (m.Selected && HeldSide(m) is { } held && held < candidates.Count && !(candidates[held] is { } was && OnPlayer(was)))
             {
                 box = candidates[held] ?? (held == 0 ? Candidates(m, font, text)[0] : null);
                 side = box is null ? -1 : held;
@@ -619,7 +623,8 @@ public static partial class MapRenderer
                 side = candidates.FindIndex(c => c is { } free && Free(free));
                 box = side >= 0 ? candidates[side] : null;
             }
-            // A lit name finding no free place goes over symbols, never over another name: on its right where no name
+            // A lit name finding no free place goes over symbols, never over another name, and under the player's marker and
+            // tag only where every other side has a name: on its right where no name
             // stands there, else on the first of its other sides that no name takes, and with every side under a name
             // not at all (a UI check of 2026-11-01: at the smallest window on Streets the held quest's name, Ballet Lover,
             // went on its right over its door's key name, "Skybridge 46-48", lit too and placed on its own right before
@@ -629,8 +634,11 @@ public static partial class MapRenderer
             {
                 var right = OffBadges(m, LabelCandidates(m.At, m.Reach + gap, font.MeasureText(text) + 2 * PlatePad(m), font.Size).First(), 0, ui);
                 var sides = candidates.Select((c, i) => i == 0 ? right : c).ToList();
-                side = sides.FindIndex(c => c is { } over && !labels.Any(l => l.Box.IntersectsWith(over)
-                    || OnOneLine(l.Box, over) && SKRect.Inflate(l.Box, labelGap, 0).IntersectsWith(over)));
+                bool Nameless(SKRect over) => !labels.Any(l => l.Box.IntersectsWith(over)
+                    || OnOneLine(l.Box, over) && SKRect.Inflate(l.Box, labelGap, 0).IntersectsWith(over));
+                side = sides.FindIndex(c => c is { } over && !OnPlayer(over) && Nameless(over));
+                if (side < 0)
+                    side = sides.FindIndex(c => c is { } over && Nameless(over));
                 box = side >= 0 ? sides[side] : null;
             }
             if (box is not { } placed)

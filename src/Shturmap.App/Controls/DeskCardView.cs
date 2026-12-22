@@ -142,7 +142,7 @@ public sealed partial class DeskCardView : UserControl
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         head.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        var picture = new Picture { ItemId = words.ItemId, Size = 40, Opacity = words.Plate == DeskPlate.Pick ? 0.5 : 1 };
+        var picture = new Picture { ItemId = words.PictureId, Size = 40, Opacity = words.Plate == DeskPlate.Pick ? 0.5 : 1 };
         head.Children.Add(picture);
         var text = new StackPanel { Spacing = 2, VerticalAlignment = VerticalAlignment.Center };
         if (words.Slot is { } slot)
@@ -501,7 +501,7 @@ public sealed partial class DeskCardView : UserControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(new Picture { ItemId = candidate.ItemId, Size = 32 });
+        row.Children.Add(new Picture { ItemId = candidate.PictureId, Size = 32 });
         var name = new TextBlock { Text = candidate.Name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
         Grid.SetColumn(name, 1);
         row.Children.Add(name);
@@ -548,7 +548,7 @@ public sealed partial class DeskCardView : UserControl
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        row.Children.Add(new Picture { ItemId = words.ItemId, Size = 24, Opacity = words.Plate == DeskPlate.Pick ? 0.5 : 1 });
+        row.Children.Add(new Picture { ItemId = words.PictureId, Size = 24, Opacity = words.Plate == DeskPlate.Pick ? 0.5 : 1 });
         var name = new TextBlock { Text = words.Name, VerticalAlignment = VerticalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
         // A long name is trimmed at its end by design, the whole name on its card a click away (DESIGN.md §4, *The stash
         // desk*; release UI QA pass of 0.7.0, F4: the layout check took "Blaue TerraGroup Labs Schlüsselk…" for a fault).

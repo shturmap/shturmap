@@ -65,7 +65,7 @@ public sealed partial class DeskCellView : Grid
             Children.Add(canvas);
             // A slot's box shows the item as the game's box does, its grid image (a weapon's wide); a strip's slot its icon.
             // A gun's is its default preset's, the gun assembled (§3, "Trader portraits and item icons").
-            Load(canvas, sheet.PictureId is { } picture ? [picture, art] : [art], grid: !cell.IsSlot || box is not null, boxed: box is not null);
+            Load(canvas, sheet.PictureId is { } picture ? [picture, art] : [art], slot: cell.IsSlot);
         }
         if (Marks.Tint > 0)
             Children.Add(new Border { Background = Ink(Marks.Tint), Margin = new Thickness(1), IsHitTestVisible = false });
@@ -319,25 +319,34 @@ public sealed partial class DeskCellView : Grid
         },
     };
 
-    // The art: a grid cell's grid image (its footprint; turned a quarter where the cell stands the other way), a slot's
-    // item icon, fitted. The first of the ids whose grid image can be had, else the first icon; with none, the cell stays
-    // its ground. In a slot's box
-    // (boxed) the grid image is never turned and stands at the box's top, so the figure's band covers the short name it
-    // prints there (a gun in the weapon's wide box, a pistol in the holster's).
-    private async void Load(Canvas canvas, IReadOnlyList<string> ids, bool grid, bool boxed = false)
+    // The art: the grid image, placed so the short name it prints never shows, or the icon where that rule says so
+    // (DeskCells.Art): of the first of the ids whose grid image can be had, else the first icon, fitted; with none, the cell
+    // stays its ground. A slot in the in-raid glance's strip had the square icon until 2026-12-22, a rifle a sliver in it.
+    private async void Load(Canvas canvas, IReadOnlyList<string> ids, bool slot)
     {
         if (Picture.Art() is not { } art)
             return;
         try
         {
             string? path = null;
-            foreach (var kind in grid ? new[] { ArtKind.Grid, ArtKind.Item } : [ArtKind.Item])
+            var pictured = "";
+            var kindOf = ArtKind.Item;
+            foreach (var kind in new[] { ArtKind.Grid, ArtKind.Item })
+            {
                 foreach (var id in ids)
-                    path ??= art.Cached(kind, id) ?? await art.GetAsync(kind, id);
+                {
+                    if (path is null && (path = art.Cached(kind, id) ?? await art.GetAsync(kind, id)) is not null)
+                        (kindOf, pictured) = (kind, id);
+                }
+            }
             if (path is null)
                 return;
             var w = Width - 2;
             var h = Height - 2;
+            // By the file's own size (the bitmap's, decoded smaller, comes later and says less); null: the icon instead.
+            var place = kindOf == ArtKind.Grid && PngSize(path) is var (pixelWidth, pixelHeight) ? DeskCells.Art(w, h, Band, pixelWidth, pixelHeight, slot) : null;
+            if (kindOf == ArtKind.Grid && place is null)
+                path = art.Cached(ArtKind.Item, pictured) ?? await art.GetAsync(ArtKind.Item, pictured) ?? path;
             var scale = XamlRoot?.RasterizationScale ?? 1.5;
             var width = (int)Math.Ceiling(Math.Max(w, h) * scale);
             // On the desk, the bitmap the page already has for the file (DeskBoard.ArtOf): a page built again draws the
@@ -346,48 +355,35 @@ public sealed partial class DeskCellView : Grid
             var image = new Image { Source = bitmap, Stretch = Stretch.Uniform, Width = w, Height = h };
             Canvas.SetLeft(image, 1);
             Canvas.SetTop(image, 1);
-            // Fitted once its size is known: at once for a bitmap already opened, which opens no more.
-            if (bitmap.PixelWidth > 0)
-                Fit();
-            else
+            if (place is not null)
             {
-                void Opened(object sender, RoutedEventArgs e)
+                (image.Width, image.Height) = (place.Width, place.Height);
+                Canvas.SetLeft(image, 1 + place.Left);
+                Canvas.SetTop(image, 1 + place.Top);
+                if (place.Cut > 0)
+                    image.Clip = new RectangleGeometry { Rect = new Rect(0, place.Cut, place.Width, Math.Max(0, place.Height - place.Cut)) };
+                if (place.Turned)
                 {
-                    bitmap.ImageOpened -= Opened;
-                    Fit();
+                    image.RenderTransformOrigin = new Point(0.5, 0.5);
+                    image.RenderTransform = new RotateTransform { Angle = 90 };
                 }
-                bitmap.ImageOpened += Opened;
             }
             canvas.Children.Add(image);
-
-            void Fit()
-            {
-                if (boxed && bitmap.PixelWidth > 0 && bitmap.PixelHeight > 0)
-                {
-                    // At the box's top, as wide or as tall as the box lets it be, centred across.
-                    var fit = Math.Min(w / bitmap.PixelWidth, h / bitmap.PixelHeight);
-                    image.Width = bitmap.PixelWidth * fit;
-                    image.Height = bitmap.PixelHeight * fit;
-                    Canvas.SetLeft(image, 1 + (w - image.Width) / 2);
-                    return;
-                }
-                // A cell turned in the game (a 2×1 standing as 1×2): its picture turns a quarter with it.
-                var wide = bitmap.PixelWidth > bitmap.PixelHeight * 1.2;
-                var tall = bitmap.PixelHeight > bitmap.PixelWidth * 1.2;
-                if (!grid || !(wide && h > w * 1.2 || tall && w > h * 1.2))
-                    return;
-                image.Width = h;
-                image.Height = w;
-                Canvas.SetLeft(image, 1 + (w - h) / 2);
-                Canvas.SetTop(image, 1 + (h - w) / 2);
-                image.RenderTransformOrigin = new Point(0.5, 0.5);
-                image.RenderTransform = new RotateTransform { Angle = 90 };
-            }
         }
         catch (Exception e)
         {
             Shturmap.Session.AppLog.Debug("Desk cell art failed: " + e.Message);
         }
+    }
+
+    // A PNG's size from its header; null for any other file.
+    private static (int Width, int Height)? PngSize(string path)
+    {
+        Span<byte> head = stackalloc byte[24];
+        using var file = File.OpenRead(path);
+        if (file.ReadAtLeast(head, head.Length, throwOnEndOfStream: false) < head.Length || !head[1..4].SequenceEqual("PNG"u8))
+            return null;
+        return (System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head[16..]), System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(head[20..]));
     }
 
     private static SolidColorBrush Ink(double opacity) => new((Windows.UI.Color)Application.Current.Resources["InkColor"]) { Opacity = opacity };

@@ -3,7 +3,7 @@ using Shturmap.Core.Quests;
 namespace Shturmap.Session;
 
 /// <summary>A quest's row in the raid's lists (docs/QUESTVIEW.md §8, *A quest's row*).</summary>
-/// <param name="Open">What is still open here in a few words, as Plan's row says it.</param>
+/// <param name="Open">What is still open here in a few words, what the distance is of first.</param>
 /// <param name="Nearest">Its nearest open place on the raid's map, once there is a position.</param>
 /// <param name="Instead">What stands for the distance where no open objective has a place on this map: On this map before
 /// Anywhere, as it leads somewhere; else nothing.</param>
@@ -37,12 +37,15 @@ public static class RaidRows
             .Select(g =>
             {
                 var first = g.First();
-                var open = g.Where(o => !o.Done && o.Kind != ObjectiveKind.Trader).ToList();
+                var open = ToDo(g);
                 var inPlan = planned.GetValueOrDefault(g.Key);
                 if (inPlan is { Waiting: true })
                     return new RaidRow(g.Key, first.QuestName, inPlan.Kind, inPlan.Synopsis, null, RaidInstead.Nothing);
+                var nearest = open.Where(o => o is { HasPlace: true, Distance: not null }).MinBy(o => o.Distance);
+                var stands = open.Any(o => o.HasPlace) ? RaidInstead.Nothing : Of(open.Select(instead).ToList());
+                var ahead = nearest ?? (stands == RaidInstead.Nothing ? null : open.FirstOrDefault(o => instead(o) == stands));
                 return new RaidRow(g.Key, first.QuestName, inPlan?.Kind ?? QuestTaxonomy.QuestKind(g.Select(o => o.Kind)),
-                    inPlan?.Synopsis ?? "", open.Where(o => o is { HasPlace: true, Distance: not null }).MinBy(o => o.Distance), open.Any(o => o.HasPlace) ? RaidInstead.Nothing : Of(open.Select(instead).ToList()));
+                    Words(open.OrderBy(o => o == ahead ? 0 : 1).ToList()), nearest, stands);
             })
             .OrderBy(r => r.Nearest?.Distance ?? double.MaxValue)
             .ThenBy(r => r.Name, names ?? StringComparer.Ordinal)
@@ -56,6 +59,27 @@ public static class RaidRows
             rows.Where(r => !marks.Contains(r.QuestId) && !completes.Contains(r.QuestId)).ToList(),
             any.Where(r => !marks.Contains(r.QuestId)).ToList());
     }
+
+    /// <summary>
+    /// What of one quest is still to do on the raid's map (docs/QUESTVIEW.md §8, *Required before optional*; owner,
+    /// 2026-12-22): its open objectives there but for hand-overs; an optional one only where nothing required is open. A
+    /// row's words and distance, NEXT and the short card all go by it.
+    /// </summary>
+    public static IReadOnlyList<ObjectiveView> ToDo(IEnumerable<ObjectiveView> quest)
+    {
+        var open = quest.Where(o => !o.Done && o.Kind != ObjectiveKind.Trader).ToList();
+        var required = open.Where(o => !o.Optional).ToList();
+        return required.Count > 0 ? required : open;
+    }
+
+    /// <summary>A quest's open objectives in a raid in their order: those of the raid's map first, required before optional,
+    /// those with a place nearest first; then the rest. <paramref name="here"/> is null for one not on the raid's map.</summary>
+    public static (int Group, int Placeless, double Distance) Order(ObjectiveView? here) =>
+        (here is null ? 2 : here.Optional ? 1 : 0, here is { HasPlace: true } ? 0 : 1, here is { HasPlace: true, Distance: { } d } ? d : double.MaxValue);
+
+    // An optional one says so, each for itself; a story objective known by its own words is in the row's name already.
+    private static string Words(IReadOnlyList<ObjectiveView> open) =>
+        open.Any(o => o.Optional) ? string.Join(" · ", open.Select(o => o.Short).OfType<string>()) : QuestSynopsis.Join(open.Select(o => o.Phrase).OfType<SynopsisPhrase>());
 
     private static RaidInstead Of(IReadOnlyList<RaidInstead> open) =>
         open.Contains(RaidInstead.OnThisMap) ? RaidInstead.OnThisMap : open.Contains(RaidInstead.Anywhere) ? RaidInstead.Anywhere : RaidInstead.Nothing;

@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Shturmap.Data.Wiki;
 
@@ -31,14 +32,36 @@ public sealed record RaidBrief(string Quest, string Language, long Page, long Re
 /// file's own page, the file's uploader (the wiki names no author; owner, 2026-12-18, the credit "Picture: {uploader},
 /// Escape from Tarkov Wiki · {licence}" linked to the file page) and licence, and its caption where the wiki gives one.
 /// </summary>
-public sealed record QuestPicture(string Quest, string Objective, string? Place, string Page, string File, Uri FilePage,
+public sealed partial record QuestPicture(string Quest, string Objective, string? Place, string Page, string File, Uri FilePage,
     string Uploader, string Licence, string? Caption)
 {
     /// <summary>The map it was taken on, by id, where its page says so (§20).</summary>
     public string? Map { get; init; }
 
-    /// <summary>The caption, or the file's title without "File:" where it has none.</summary>
-    public string Shown => Caption ?? File["File:".Length..];
+    /// <summary>The caption, or where it has none the file's name in words.</summary>
+    public string Shown => Caption ?? Words(File["File:".Length..]);
+
+    /// <summary>
+    /// A file's name as words, so that it breaks between them: without its ending, a space for each underscore and before a
+    /// number, and names written as one ("PopulationCensusThirdOffice.png") split at their capitals. A word with a single
+    /// capital inside stays whole in a name that has spaces: "TerraGroup security post".
+    /// </summary>
+    public static string Words(string file)
+    {
+        var name = Ending().Replace(file, "").Replace('_', ' ').Trim();
+        var spaced = name.Contains(' ');
+        return string.Join(' ', name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(word =>
+            Number().Replace(spaced && Humps().Count(word) < 2 ? word : Humps().Replace(word, " "), " ")));
+    }
+
+    [GeneratedRegex(@"\.(png|jpe?g|webp|gif)$", RegexOptions.IgnoreCase)]
+    private static partial Regex Ending();
+
+    [GeneratedRegex("(?<=[a-z])(?=[A-Z])|(?<=[A-Z0-9])(?=[A-Z][a-z])")]
+    private static partial Regex Humps();
+
+    [GeneratedRegex("(?<=[a-z])(?=[0-9])")]
+    private static partial Regex Number();
 }
 
 /// <summary>The pictures of one objective's place, in the order the corrections file gives them.</summary>

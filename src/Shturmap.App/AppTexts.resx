@@ -800,6 +800,10 @@
     <value>THE QUESTS VIEW, WITH EXAMPLE QUESTS</value>
     <comment>What's New, the Quests line's preview: the line under the made-up search and quest line. Capitals.</comment>
   </data>
+  <data name="WhatsNewRaidQuestsExample" xml:space="preserve">
+    <value>IN A RAID, WITH EXAMPLE QUESTS</value>
+    <comment>What's New, the preview of the quests in a raid: the line under a made-up list by distance and the next quest beside it. Capitals.</comment>
+  </data>
   <data name="WhatsNewPaneExample" xml:space="preserve">
     <value>A QUEST'S DETAILS, WITH AN EXAMPLE QUEST</value>
     <comment>What's New, the quest details' preview: the line under the made-up pane. Capitals.</comment>

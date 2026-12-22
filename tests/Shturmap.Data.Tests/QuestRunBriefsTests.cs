@@ -389,7 +389,7 @@ public sealed class QuestRunBriefsTests : IDisposable
         var draft = QuestRunCorrections.Build(3, [], new Dictionary<string, IReadOnlyDictionary<string, ApiTask>>(), briefs: [brief], pictures: [picture]);
         var file = QuestCorrections.Parse(draft.Json);
         Assert.Equal(Quest, Assert.Single(file.Briefs).Quest);
-        Assert.Equal("Mill outside.png", Assert.Single(file.Pictures).Shown);
+        Assert.Equal("Mill outside", Assert.Single(file.Pictures).Shown);
         Assert.Contains("raid briefs: 1; wiki pictures: 1", draft.Diff, StringComparison.Ordinal);
     }
 

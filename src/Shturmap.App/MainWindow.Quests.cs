@@ -652,16 +652,16 @@ public sealed partial class MainWindow
             {
                 button = new ToggleButton
                 {
-                    Padding = new Thickness(8, 4, 8, 4), MinHeight = 28,
-                    BorderThickness = new Thickness(1), BorderBrush = Resource("LineBrush"),
-                    Content = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 12 },
+                    Padding = new Thickness(8, 7, 8, 7), MinHeight = 28,
+                    BorderThickness = new Thickness(1), BorderBrush = Resource("LineStrongBrush"),
+                    Content = new TextBlock { TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight, FontSize = 12 },
                 };
                 foreach (var state in new[] { "", "PointerOver", "Pressed" })
                 {
                     button.Resources["ToggleButtonBackgroundChecked" + state] = Resource(state == "PointerOver" ? "LinkBrush" : "RaisedBrush");
                     button.Resources["ToggleButtonBorderBrushChecked" + state] = Resource("AmberBrush");
                     button.Resources["ToggleButtonBackground" + state] = Resource(state == "PointerOver" ? "LinkBrush" : "RailBrush");
-                    button.Resources["ToggleButtonBorderBrush" + state] = Resource("LineBrush");
+                    button.Resources["ToggleButtonBorderBrush" + state] = Resource(state == "PointerOver" ? "MutedBrush" : "LineStrongBrush");
                 }
                 var id = chip.Id;
                 button.Click += (_, _) => SelectStoryChapter(id);
@@ -716,7 +716,7 @@ public sealed partial class MainWindow
                  })
         {
             var bar = new Rectangle { Width = 3, HorizontalAlignment = HorizontalAlignment.Left, Fill = Resource("AmberBrush") };
-            var text = new TextBlock { Text = words, Style = (Style)Application.Current.Resources["StatusText"], Margin = new Thickness(10, 0, 10, 0) };
+            var text = new TextBlock { Text = words, Style = (Style)Application.Current.Resources["StatusText"], TextLineBounds = TextLineBounds.Tight, Margin = new Thickness(10, 0, 10, 0) };
             var face = new Grid { MinHeight = 22 };
             face.Children.Add(bar);
             face.Children.Add(text);
@@ -734,10 +734,10 @@ public sealed partial class MainWindow
             foreach (var state in new[] { "", "PointerOver", "Pressed" })
             {
                 button.Resources["ToggleButtonBackgroundChecked" + state] = Resource(state == "PointerOver" ? "LinkBrush" : "RaisedBrush");
-                button.Resources["ToggleButtonBorderBrushChecked" + state] = Resource("LineBrush");
+                button.Resources["ToggleButtonBorderBrushChecked" + state] = Resource(state == "PointerOver" ? "MutedBrush" : "LineStrongBrush");
                 button.Resources["ToggleButtonForegroundChecked" + state] = Resource("AmberBrush");
                 button.Resources["ToggleButtonBackground" + state] = Resource(state == "PointerOver" ? "LinkBrush" : "RailBrush");
-                button.Resources["ToggleButtonBorderBrush" + state] = Resource("LineBrush");
+                button.Resources["ToggleButtonBorderBrush" + state] = Resource(state == "PointerOver" ? "MutedBrush" : "LineStrongBrush");
             }
             button.Click += (_, _) =>
             {
