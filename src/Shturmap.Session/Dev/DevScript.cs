@@ -49,7 +49,9 @@ public static class DevScript
         ["tick"] = "<quest id or name> <n>: ticks (or unticks) the quest's n-th objective as done, as the box on its card does; not saved",
         ["show"] = "<part of a quest's name> [at row]: its card held and the first thing it needs beside it, as --show-quest does for snapshots; "
             + "with at row, its card held at the quest's own row in the rail, as a click on the row holds it (a row near the window's foot: where its card opens)",
-        ["focus"] = "help | feedback | settings | map | rail | <x:Name>: the keyboard focus on that control (in the map or the rail, the first that takes it), "
+        ["key"] = "up | down | left | right | enter | space: the key on the quest row, marker or tab that has the focus (focus, before it), through the "
+            + "code its own key press calls; the log names what has the focus then",
+        ["focus"] = "next | previous (as Tab and Shift+Tab move it; the log names what has it) | help | feedback | settings | map | rail | <x:Name>: the keyboard focus on that control (in the map or the rail, the first that takes it), "
             + "as Tab moves it there, so a snapshot shows its focus ring",
         ["hover"] = "[<quest id or name> [<n> | cell | key]]: the pointer on the quest's block in the lists, and in it on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's events call; alone, it leaves the innermost of them",
         ["point"] = "[<quest id or name> [<n>] [card] | item <id or name>]: points at the quest, at its n-th objective or at an item, as the pointer on one of its places on the map would "
@@ -547,6 +549,9 @@ public static class DevScript
         return quest.Length == 0 ? null : (quest, atRow);
     }
 
+    // The keys a "key" step names: those of the quest rows and the pane's tabs.
+    private static readonly HashSet<string> KeyNames = new(StringComparer.OrdinalIgnoreCase) { "up", "down", "left", "right", "enter", "space" };
+
     /// <summary>The words a "focus" step knows, and the x:Name in MainWindow.xaml each stands for; any other word is
     /// taken for an x:Name itself.</summary>
     public static IReadOnlyDictionary<string, string> FocusParts { get; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -742,6 +747,11 @@ public static class DevScript
             if (verb == "show" && ShowOf(step) is null)
             {
                 errors.Add($"line {i + 1}: 'show' needs a quest's name");
+                continue;
+            }
+            if (verb == "key" && (step.Args.Count != 1 || !KeyNames.Contains(step.Args[0])))
+            {
+                errors.Add($"line {i + 1}: 'key' takes one of up, down, left, right, enter or space");
                 continue;
             }
             if (verb == "focus" && FocusOf(step) is null)

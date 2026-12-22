@@ -203,7 +203,7 @@
            asks on the map in a few words and a note, what it needs brought, its trader, and at the right end the marker, as
            high as the row. -->
       <DataTemplate x:Key="PlanQuestTemplate" x:DataType="local:QuestLine">
-        <Grid ColumnSpacing="9" Padding="9,0,1,0" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" controls:Linked.ShowsShown="True" Opacity="{x:Bind Strength}"
+        <controls:QuestLineRow ColumnSpacing="9" Padding="9,0,1,0" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" controls:Linked.ShowsShown="True" AutomationProperties.Name="{x:Bind Spoken}" Opacity="{x:Bind Strength}"
               BorderBrush="{StaticResource LineBrush}" BorderThickness="{x:Bind GroupLine}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -222,15 +222,15 @@
           </StackPanel>
           <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" Margin="0,7,0,6" />
           <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" Margin="0,6" />
-          <controls:KeepToggle Grid.Column="4" QuestId="{x:Bind QuestId}" Margin="-5,0,0,0" />
+          <controls:KeepToggle Grid.Column="4" QuestId="{x:Bind QuestId}" QuestName="{x:Bind Name}" Margin="-5,0,0,0" />
           <!-- The quest shown at the right (docs/QUESTVIEW.md §15), over the row to its edges. -->
           <controls:ShownMark Grid.ColumnSpan="5" Margin="-9,0,-1,0" QuestId="{x:Bind QuestId}" Title="{Binding ElementName=RowName}" />
-        </Grid>
+        </controls:QuestLineRow>
       </DataTemplate>
       <!-- A quest's row in a raid's lists (docs/QUESTVIEW.md §8): Plan's row with what is open here, and at the right the
            nearest open place's distance over its direction, or Anywhere, and the marker. -->
       <DataTemplate x:Key="RaidQuestTemplate" x:DataType="local:RaidQuest">
-        <Grid ColumnSpacing="9" Padding="9,0,1,0" Margin="-4,0" controls:Linked.Quest="{x:Bind QuestId}" controls:Linked.ShowsShown="True"
+        <controls:QuestLineRow ColumnSpacing="9" Padding="9,0,1,0" Margin="-4,0" controls:Linked.Quest="{x:Bind QuestId}" controls:Linked.ShowsShown="True" AutomationProperties.Name="{x:Bind Spoken}"
               BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -250,18 +250,23 @@
                        FontSize="10.5" HorizontalAlignment="Right" />
             <TextBlock Text="{x:Bind Instead}" Visibility="{x:Bind InsteadVisibility}" Style="{StaticResource NoteText}" Margin="0,1,0,0" />
           </StackPanel>
-          <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" Margin="-5,0,0,0" />
+          <controls:KeepToggle Grid.Column="3" QuestId="{x:Bind QuestId}" QuestName="{x:Bind Name}" Margin="-5,0,0,0" />
           <controls:ShownMark Grid.ColumnSpan="4" Margin="-9,0,-1,-1" Nub="True" QuestId="{x:Bind QuestId}" Title="{Binding ElementName=RowName}" />
-        </Grid>
+        </controls:QuestLineRow>
       </DataTemplate>
     </Grid.Resources>
     <Grid.RowDefinitions>
-      <RowDefinition Height="40" />
+      <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
+    <!-- The shortcuts' own line under the bar, where the bar hasn't the room (docs/QUESTVIEW.md §17; MainWindow.Shortcuts). -->
+    <Border x:Name="ShortcutsStrip" Margin="0,40,0,0" MinHeight="26" Padding="16,2,16,2" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}"
+            BorderThickness="0,0,0,1" Visibility="Collapsed">
+      <controls:ShortcutLine x:Name="ShortcutsUnderBar" />
+    </Border>
     <!-- Status bar: mode, raid, last fix on the left; the inputs as small status lights and help on the right. -->
-    <Grid x:Name="StatusBar" Padding="16,0,10,0" ColumnSpacing="16" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
+    <Grid x:Name="StatusBar" Height="40" VerticalAlignment="Top" Padding="16,0,10,0" ColumnSpacing="16" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
       <Grid.Resources>
         <!-- A status word's box is exactly its capitals (Tight), so centring a word centres its capitals: the words, the
              lights, the "?" and the help button's frame share one middle line, at any display scaling (a player's
@@ -279,7 +284,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
-      <Grid ColumnSpacing="16">
+      <Grid x:Name="StatusLeft" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
           <ColumnDefinition Width="Auto" />
@@ -312,6 +317,8 @@
         <TextBlock Grid.Column="4" Text="{x:Bind local:Caps.Of(ViewModel.FixText), Mode=OneWay}" Style="{StaticResource StatusBarText}" Foreground="{StaticResource MutedBrush}"
                    HorizontalAlignment="Left" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
       </Grid>
+      <!-- The shortcuts at the right of what the left half leaves (docs/QUESTVIEW.md §17; MainWindow.Shortcuts). -->
+      <controls:ShortcutLine x:Name="ShortcutsInBar" HorizontalAlignment="Right" VerticalAlignment="Center" Visibility="Collapsed" />
       <StackPanel x:Name="StatusRight" Grid.Column="1" Orientation="Horizontal" Spacing="16">
         <!-- The three lights. Their words are the first thing a narrow window drops (ViewModel.LightWords); a light
              alone still says its word, and what is behind it, in its tooltip. FitStatusBar counts with these
@@ -595,6 +602,24 @@
                 </ToggleButton>
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysNote}" />
                 <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysModifiersNote}" />
+                <!-- The shortcuts named at the top of the window (owner, 2026-12-22): on unless unticked, only with the hotkeys on. -->
+                <ToggleButton x:Name="HotkeyLabelsTick" IsChecked="{x:Bind ViewModel.HotkeyLabels, Mode=OneWay}" Click="OnHotkeyLabelsClick" Margin="0,4,0,0"
+                              IsEnabled="{x:Bind ViewModel.HotkeysOn, Mode=OneWay}" Opacity="{x:Bind GreyedUnless(ViewModel.HotkeysOn), Mode=OneWay}"
+                              Style="{StaticResource TickToggle}" AutomationProperties.Name="{x:Bind local:ViewTexts.SettingsHotkeysLabels}">
+                  <Grid ColumnSpacing="9">
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
+                            Background="{x:Bind StudyBoxBrush(ViewModel.HotkeyLabels), Mode=OneWay}">
+                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
+                                Visibility="{x:Bind ShownIfTrue(ViewModel.HotkeyLabels), Mode=OneWay}" />
+                    </Border>
+                    <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsHotkeysLabels}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                  </Grid>
+                </ToggleButton>
+                <TextBlock Style="{StaticResource NoteText}" Margin="22,0,0,0" TextWrapping="Wrap" Text="{x:Bind local:ViewTexts.SettingsHotkeysLabelsNote}" />
                 <StackPanel x:Name="HotkeyRows" Spacing="6" Margin="0,4,0,0" />
                 <!-- The screenshot taps' close-up (owner, 2026-11-04: "Near should be a fixed close up value that should be able
                      to set in the settings. But it should be really close per default"; docs/DESIGN.md §4, *Screenshot taps*):
@@ -1463,7 +1488,7 @@
                    being a button, shows its map, and what was clicked must still be there afterwards (owner,
                    2026-10-04: "all the icons disappear ... This is a cognitive dissonance"). So no row changes
                    height when the map changes, and nothing moves under the pointer. -->
-              <ItemsControl x:Name="PlanRows" ItemsSource="{x:Bind ViewModel.Plans, Mode=OneWay}" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanListShown), Mode=OneWay}" Margin="0,0,0,7">
+              <ItemsControl IsTabStop="False" x:Name="PlanRows" ItemsSource="{x:Bind ViewModel.Plans, Mode=OneWay}" Visibility="{x:Bind ShownIfTrue(ViewModel.PlanListShown), Mode=OneWay}" Margin="0,0,0,7">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="local:PlanCard">
                     <!-- A map on screen that none of your quests is on has its card below and no row (PlanCard.CardOnly). -->
@@ -1500,7 +1525,7 @@
                           </Grid.ColumnDefinitions>
                           <StackPanel Orientation="Horizontal" Spacing="3">
                             <!-- The picks first, each in its pick's colour, then a hairline (owner, 2026-10-03 and 2026-10-04). -->
-                            <ItemsControl ItemsSource="{x:Bind Picked}" Visibility="{x:Bind FoldedPicksVisibility}">
+                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Picked}" Visibility="{x:Bind FoldedPicksVisibility}">
                               <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
                               </ItemsControl.ItemsPanel>
@@ -1513,7 +1538,7 @@
                             </ItemsControl>
                             <Rectangle Width="1" Height="12" Margin="3,0" VerticalAlignment="Center" Fill="{StaticResource LineStrongBrush}"
                                        Visibility="{x:Bind PickDividerVisibility}" />
-                            <ItemsControl ItemsSource="{x:Bind Finish}">
+                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Finish}">
                               <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
                               </ItemsControl.ItemsPanel>
@@ -1528,7 +1553,7 @@
                                  2026-10-03). -->
                             <Rectangle Width="1" Height="12" Margin="3,0" VerticalAlignment="Center" Fill="{StaticResource LineStrongBrush}"
                                        Visibility="{x:Bind GlyphDividerVisibility}" />
-                            <ItemsControl ItemsSource="{x:Bind Progress}">
+                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Progress}">
                               <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="3" /></ItemsPanelTemplate>
                               </ItemsControl.ItemsPanel>
@@ -1557,7 +1582,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <ItemsControl ItemsSource="{x:Bind ViewModel.Plans, Mode=OneWay}" Visibility="{x:Bind ShownIfNot(ViewModel.NoGameLogs), Mode=OneWay}">
+              <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Plans, Mode=OneWay}" Visibility="{x:Bind ShownIfNot(ViewModel.NoGameLogs), Mode=OneWay}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="local:PlanCard">
                     <!-- Only the open map's card: the others are rows in the list above. No button: a click in it is a
@@ -1590,7 +1615,7 @@
                                 <TextBlock Text="{x:Bind local:ViewTexts.PlanClearPicks}" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource AmberBrush}" />
                               </HyperlinkButton>
                             </Grid>
-                            <ItemsControl ItemsSource="{x:Bind Marked}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
+                            <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind Marked}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
                             <TextBlock Text="{x:Bind local:ViewTexts.PlanNothingMarked}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="-2,0"
                                        Visibility="{x:Bind NothingMarkedVisibility}" />
                             <!-- OPERATIONAL: the daily and weekly tasks read from a screenshot of the Tasks screen (owner,
@@ -1607,13 +1632,13 @@
                             <ItemsControl ItemsSource="{x:Bind Operational}" Visibility="{x:Bind OperationalVisibility}" IsTabStop="False"
                                           ItemTemplate="{StaticResource OperationalTemplate}" />
                             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardComplete}" Margin="0,14,0,4" Visibility="{x:Bind FinishVisibility}" />
-                            <ItemsControl ItemsSource="{x:Bind Finish}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
+                            <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind Finish}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
                             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardProgress}" Margin="0,14,0,4" Visibility="{x:Bind ProgressVisibility}" />
                             <!-- As strong as a COMPLETE row; a short note says why it only progresses here (Planning.ProgressNote; owner,
                                  2026-10-03). -->
-                            <ItemsControl ItemsSource="{x:Bind Progress}" Visibility="{x:Bind ProgressVisibility}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
+                            <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind Progress}" Visibility="{x:Bind ProgressVisibility}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
                             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardBring}" Margin="0,14,0,6" Visibility="{x:Bind RequirementsVisibility}" />
-                            <ItemsControl ItemsSource="{x:Bind Requirements}" Visibility="{x:Bind RequirementsVisibility}"
+                            <ItemsControl IsTabStop="False" ItemsSource="{x:Bind Requirements}" Visibility="{x:Bind RequirementsVisibility}"
                                           ItemTemplate="{StaticResource RequirementTemplate}" />
                             <!-- Once, until the first mark from a menu screenshot: the one thing to do for marks. -->
                             <TextBlock Text="{x:Bind local:ViewTexts.BringStashNote}" Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,6,0,0"
@@ -1638,13 +1663,13 @@
                    to check: Shturmap knows no inventory. Gone when the raid starts; BRING is back below then. -->
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidCheckYourKit}" Foreground="{StaticResource AmberBrush}" Margin="0,14,0,6"
                          Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKit, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.RaidKit, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKit), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidAlsoUseful}" Margin="0,12,0,4"
                          Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidKitMore, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.RaidKitMore, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidKitMore), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardPicked}" Margin="0,14,0,4"
                          Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidPicks, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" IsTabStop="False" />
+              <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind ViewModel.RaidPicks, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidPicks), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
               <!-- OPERATIONAL: the raid's map's daily and weekly tasks, then the any-map ones (owner, 2026-10-19, B); under
                    the picks, above COMPLETE, as in Plan (owner, 2026-10-19), the one that ends
                    soonest first. -->
@@ -1654,14 +1679,14 @@
                          Visibility="{x:Bind ShownIf(ViewModel.RaidOperationalEnded), Mode=OneWay}" />
               <ItemsControl ItemsSource="{x:Bind ViewModel.RaidOperational, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidOperational), Mode=OneWay}" ItemTemplate="{StaticResource OperationalTemplate}" IsTabStop="False" />
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardComplete}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidComplete, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
+              <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind ViewModel.RaidComplete, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidComplete), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardProgress}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidProgress, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
+              <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind ViewModel.RaidProgress, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidProgress), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.CardBring}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidBring, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.RaidBring, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidBring), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
               <!-- A Scav raid: the loot your quests need found in raid takes the place of their objectives. -->
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidFindInRaid}" Margin="0,14,0,6" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLoot, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
+              <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.RaidLoot, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidLoot), Mode=OneWay}" ItemTemplate="{StaticResource RequirementTemplate}" />
               <TextBlock Text="{x:Bind ViewModel.RaidLootMore, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidLootMore), Mode=OneWay}"
                          Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,4,0,0" />
               <TextBlock x:Name="ExtractsHeading" Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RaidExtractsHeading}" />
@@ -1669,7 +1694,7 @@
                    should also be visible if the exfils [are] not verified yet"; Rules.ExitsNote). -->
               <TextBlock Text="{x:Bind ViewModel.ExitsNote, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.ExitsNote), Mode=OneWay}"
                          Style="{StaticResource NoteText}" TextWrapping="Wrap" Margin="0,0,0,6" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.Extracts, Mode=OneWay}">
+              <ItemsControl IsTabStop="False" ItemsSource="{x:Bind ViewModel.Extracts, Mode=OneWay}">
                 <ItemsControl.ItemTemplate>
                   <DataTemplate x:DataType="local:ExtractItem">
                     <Grid Padding="6,5" Margin="-6,0" ColumnSpacing="10" controls:Linked.Marker="{x:Bind Id}">
@@ -1709,7 +1734,7 @@
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.AnyMapHeading}" Margin="0,14,0,4" Visibility="{x:Bind ShownIfAny(ViewModel.RaidAnyMap), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.RaidAnyMap, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidAnyMap), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" IsTabStop="False" />
+              <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind ViewModel.RaidAnyMap, Mode=OneWay}" Visibility="{x:Bind ShownIfAny(ViewModel.RaidAnyMap), Mode=OneWay}" ItemTemplate="{StaticResource RaidQuestTemplate}" />
               <ItemsControl ItemsSource="{x:Bind ViewModel.RaidLineParts, Mode=OneWay}" Visibility="{x:Bind ShownIf(ViewModel.RaidLine), Mode=OneWay}" Margin="0,16,0,0"
                             ItemTemplate="{StaticResource LinePartTemplate}" ItemsPanel="{StaticResource LinePartsPanel}" IsTabStop="False"
                             AutomationProperties.Name="{x:Bind ViewModel.RaidLine, Mode=OneWay}" />
@@ -1719,7 +1744,7 @@
             <!-- Quests that move on in any raid, in Plan; a raid's lists have their own. -->
             <StackPanel Visibility="{x:Bind ShownIfTrue(ViewModel.PlanUp), Mode=OneWay}">
               <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.AnyMapHeading}" Visibility="{x:Bind ShownIfAny(ViewModel.AnyMap), Mode=OneWay}" />
-              <ItemsControl ItemsSource="{x:Bind ViewModel.AnyMap, Mode=OneWay}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
+              <ItemsControl IsTabStop="False" TabNavigation="Once" ItemsSource="{x:Bind ViewModel.AnyMap, Mode=OneWay}" ItemTemplate="{StaticResource PlanQuestTemplate}" />
             </StackPanel>
           </StackPanel>
         </ScrollViewer>

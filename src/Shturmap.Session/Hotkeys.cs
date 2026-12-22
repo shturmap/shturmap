@@ -88,6 +88,12 @@ public sealed record HotkeyCombination(HotkeyModifiers Modifiers, int Key)
     /// <summary>As the player reads it, in the words the game's keys are named in: "Ctrl+Alt+K".</summary>
     public string Name => new GameKey(Format()).Name;
 
+    /// <summary>The key alone, as the player reads it: "K".</summary>
+    public string KeyName => new GameKey(KeyCode).Name;
+
+    /// <summary>The modifiers alone, as the player reads them: "Ctrl+Alt".</summary>
+    public string ModifierNames => new GameKey(Format()[..^(KeyCode.Length + 1)]).Name;
+
     public override string ToString() => Format();
 
     /// <summary>A combination as <see cref="Format"/> writes it, or null for anything else (a value from an older or

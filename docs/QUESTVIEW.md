@@ -112,7 +112,7 @@ refusal's line and start notice, the key hints, help, the diagnostics and the RE
 building: a combination is kept in shturmap.db and named as the game writes and names keys (`LeftControl+LeftAlt+K`,
 shown `Ctrl+Alt+K`, Page Up as `PageUp`), and `{combination}` names the clashing binding so; the clash warning shows only
 while the hotkeys are on (the README reads the game's bindings then), the layout's character always; a refused
-combination has no key hint; with several refused at a start, the notice names the first and Settings each; while a box
+combination is named in no hint; with several refused at a start, the notice names the first and Settings each; while a box
 records nothing is registered, a combination without Ctrl or Alt leaves it waiting, Esc or the focus leaving cancels;
 an action run
 by a hotkey says what it did as its control's click does, nothing naming the key; zoom acts where the map shows (not
@@ -833,7 +833,7 @@ what is left:
   the next marked quest as you move`, or `changes to the nearest quest as you move` where no marked quest decides;
   held, on `Raised` with a 4 DIP `Ink` bar at its left, `Stays on this quest` with `until you click Next or the raid
   ends`; before the raid's first position, `Waiting for your position` alone. Tooltip of the first: `Changes only when another place is at least 15 m and 15% nearer`. With global hotkeys
-  on, the combinations of previous and next stand at its right (§17).
+  on, the tooltip ends with the combinations of previous and next (§17).
 - **Finished while it is held**: the quest stays, says `Done · from the game log`, offers no ticks and no marker, and
   folds all its objectives; it leaves the lists and the marks. Followed, NEXT's new quest takes its place at once.
 - **A quest the catalogue drops while held** keeps its last details without distances until another is shown *(build
@@ -1522,10 +1522,28 @@ the balanced grid chosen the same day over one row).
   *Prototype differs*: the mock-up's dialog of its own, its menu of two combinations, `Try again` and the line naming
   RegisterHotKey are not built; Settings holds the section, the box records any combination, and the README names the
   mechanism.
-- **Key hints** (owner, 2026-12-19: only while hotkeys are on): the action's combination under its control's word,
-  11 `Muted` *(spec ruling: the mock-up's 9 px is below the type roles)*: `‹ Quest details`; the pictures' back
-  button; the map's + and − buttons; in a raid at the right of the line under the tabs `{previous} / {next}`. × and the
-  marking button have no room for one: their tooltips end with it *(build ruling, 2026-12-22)*. Off, there are none.
+- **The shortcuts at the top** (owner, 2026-12-22, in place of the key hints under the controls and beside the raid's
+  tabs): while the hotkeys are on, one line in the status bar between its words and the lights names them: the modifiers
+  once (`Ctrl+Alt +`; one such head per set where they differ, never before a key it doesn't belong to), then a keycap
+  with a short word each: `K ‹ Quest › J`, `P Mark`, `T Tick`, `O Pictures`, `D Details`, `PgUp + Zoom − PgDn`. A pair that is
+  split (one refused, or other modifiers) says each on its own. The player's own combinations, never the defaults.
+  - *Only what does something in the view on screen*: previous and next in a raid with the pane open and another tab to
+    go to; Mark with a quest shown in Plan or a raid; Tick while NEXT names an objective; Pictures where the quest shown has some, or while they are open;
+    Details with a pane to close or to open; zoom where a map shows. A combination Windows refused is left out.
+  - *Its place is measured*: the bar holds the line where the longest it says (the longest map's name, a two-digit
+    minute, the last fix, the lights' words) leaves room for every shortcut that works, whatever the view, so nothing
+    moves as a raid begins or runs. Else the line stands under the bar, at the right, at least 26 DIP high; there it keeps its
+    place while the view has no shortcut, and wraps between shortcuts where even that is too narrow. The status words
+    are never cut for it; `· Reading` has its room free before the lights. *(build ruling, 2026-12-22)*: where the
+    longest status, `· Reading` and the shortcuts meet in a bar just wide enough, the lights' words step back meanwhile,
+    as they do in a narrow window.
+  - 12 semibold: words `Muted` on `Rail`, keys `Ink` in a `LineStrong` frame. It takes no click and no Tab stop, doesn't
+    move, and a screen reader reads it as one text: `Shortcuts you can use now: {shortcuts}.`
+  - **Settings**: a second tick under the first and its notes, `Show the shortcuts at the top of the window`, on unless
+    unticked (`hotkeys.labels`), greyed while the hotkeys are off, applying at once; under it `Only the ones you can use
+    at that moment.` Unticked, the main screen names no keys.
+  - The tooltips of `‹ Quest details`, the pictures' back button, +, −, ×, the marking button and the line under a raid's
+    tabs end with their combinations while the hotkeys are on.
 - **Help** lists them while they are on, under a heading of their own after KEYS, `GLOBAL HOTKEYS · WHILE THE GAME HAS
   THE FOCUS`, each with its combination; off, one line under KEYS: `Global hotkeys are off; Settings can switch them
   on.`
@@ -1743,9 +1761,10 @@ are reused.
 | a thumbnail | tooltip: Show the pictures (Enter) |
 | pictures | All {count, plural, one {# picture} other {# pictures}} · Picture {k} of {n} · ← Back to map · ← Back to the goal graph · ← Back to the web · ← Back to the details · Esc · All pictures · One large · Choose a picture to see it large · Left and right arrows: previous and next · ← Previous · {k} / {n} · Next → · {k} · {caption} · accessible name: Picture {k} of {n}: {caption} |
 | Plan, search field | the placeholder and accessible name of §4 |
-| Settings, hotkeys | GLOBAL HOTKEYS · Shortcuts that work while the game has the focus · Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well. · The game still sees Ctrl and Alt being pressed. In its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath. · Reset · Off · Registered · Windows refused it · Already used for {action}. · Press a combination with Ctrl or Alt (box, while recording) |
+| Settings, hotkeys | GLOBAL HOTKEYS · Shortcuts that work while the game has the focus · Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well. · The game still sees Ctrl and Alt being pressed. In its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath. · Show the shortcuts at the top of the window · Only the ones you can use at that moment. · Reset · Off · Registered · Windows refused it · Already used for {action}. · Press a combination with Ctrl or Alt (box, while recording) |
 | hotkey actions | Previous quest · Next quest · Mark or unmark · Tick the nearest objective · Pictures · Details · Zoom in · Zoom out |
 | the tick's notice | Ticked: {objective} · {quest}. {combination} again undoes it. · Open again: {objective} · {quest}. |
+| the shortcuts at the top | {modifiers} + · ‹ Quest › · + Zoom − · Mark · Tick · PgUp · PgDn · and the actions' names · screen reader: Shortcuts you can use now: {shortcuts}. |
 | hotkey warnings | The game uses {combination} too. Check your game's controls. · On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program. · Another program uses this combination. Choose another; the other shortcuts still work. · notice: Windows refused {combination} for {action}. Choose another in Settings. |
 | help | GLOBAL HOTKEYS · WHILE THE GAME HAS THE FOCUS · Global hotkeys are off; Settings can switch them on. |
 | search suggestions | ITEMS · MAPS · QUESTS · TRADERS · Search all text for "{text}" · {count, plural, one {# quest} other {# quests}} · Need {item} · Unlock {item} · Objective · {text} · Raid brief · {text} · Item · {item} · Map · {map} · Unlock · {kind} · accessible name: {group}: {name}, {info} |

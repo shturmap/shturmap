@@ -608,6 +608,11 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 if (DevScript.FocusOf(step) is { } part && await window.DevFocusAsync(part) is { } noFocus)
                     Say($"focus {step.Arg(0)}: {noFocus}");
                 break;
+            case "key":
+                var keySaid = window.DevKey(step.Arg(0));
+                AppLog.Info("Developer view: " + keySaid);
+                Say(keySaid);
+                break;
             case "hover":
                 // The pointer, as far as the linked highlight goes: onto a quest's block in the lists, and from there
                 // into its n-th objective's line, its first need cell ("cell") or a gold line that is a key ("key");

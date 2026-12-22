@@ -99,6 +99,9 @@ public sealed record QuestLine(string QuestId, ObjectiveKind Kind, string Name, 
 
     public Visibility NoteVisibility => Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>What a screen reader says of the row: the quest, its trader, what it asks here and its note.</summary>
+    public string Spoken => Rules.RowKeys.Spoken(Name, TraderName, Synopsis, Note);
+
     /// <summary>Which of the picks' colours the quest has on the map of its row (picks are kept per map), or -1.</summary>
     public int PickSlot { get; init; } = -1;
 
@@ -440,6 +443,12 @@ public static class MapChoiceView
 /// <param name="Instead">Anywhere in the distance's place, or empty.</param>
 public sealed record RaidQuest(string QuestId, ObjectiveKind Kind, string Name, string Open, string Distance, string Direction, string Instead)
 {
+    /// <summary>Its trader, whom the row doesn't picture, for a screen reader.</summary>
+    public string TraderName { get; init; } = "";
+
+    /// <summary>What a screen reader says of the row: the quest, its trader, what is open, how far and which way.</summary>
+    public string Spoken => Rules.RowKeys.Spoken(Name, TraderName, Open, Distance, Direction, Instead);
+
     public Visibility OpenVisibility => Shown(Open);
 
     public Visibility DistanceVisibility => Shown(Distance);
@@ -729,6 +738,9 @@ public sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The optional global hotkeys switched on in settings (docs/QUESTVIEW.md §17): off unless ticked.</summary>
     [ObservableProperty] public partial bool HotkeysOn { get; set; }
+
+    /// <summary>The hotkeys named at the top of the window while they are on (docs/QUESTVIEW.md §17): on unless unticked.</summary>
+    [ObservableProperty] public partial bool HotkeyLabels { get; set; } = true;
 
     /// <summary>What settings say under "Updates" when this run can't update, and why (Distribution.NoUpdatesText).</summary>
     [ObservableProperty] public partial string UpdatesNote { get; set; } = Shturmap.Session.Distribution.NoUpdatesText(false, false);

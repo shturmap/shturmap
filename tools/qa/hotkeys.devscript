@@ -1,7 +1,7 @@
 # QA replay of the optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): Settings' GLOBAL
 # HOTKEYS section off, on, with a refusal, a box recording, a combination another action has, a clash with made-up game
-# bindings and a combination that types a character; the start's notice for a refused combination; the key hints in Plan's
-# pane, on the map's buttons, on the pictures' back button and in the raid's pane; each action run as a press of its
+# bindings and a combination that types a character; the start's notice for a refused combination; the shortcuts named at
+# the top of the window in Plan, over pictures and in a raid, refused, mixed and switched off; each action run as a press of its
 # combination runs it. A script never asks Windows (`hotkey`): every combination counts as registered but those it refuses,
 # so real registration, and a game in the foreground, are checked by hand on the PC. The quests are tarkov.dev's, by their
 # ids; their states are made up through the fake game's log. The raid is played twice: first with the corrections file's
@@ -27,7 +27,7 @@ snapshot %TEMP%\shturmap-qa\hotkeys\settings-off
 hotkey on
 wait 1
 snapshot %TEMP%\shturmap-qa\hotkeys\settings-on
-# Windows refuses Zoom out's combination: its row WINDOWS REFUSED IT and the line under it, no hint under the map's −
+# Windows refuses Zoom out's combination: its row WINDOWS REFUSED IT and the line under it, Zoom out left out at the top
 # (settings-refused).
 hotkey refuse zoomOut
 wait 1
@@ -55,8 +55,8 @@ snapshot %TEMP%\shturmap-qa\hotkeys\start-notice
 # The notice goes by itself.
 wait 6
 
-# Out of a raid: Background Check shown in Plan, the zoom combinations under the map's + and −
-# (plan-hints); Pictures: its pictures over the map, Ctrl+Alt+O under the back button (plan-pictures); again: closed;
+# Out of a raid: Background Check shown in Plan, what can be used there at the top (plan-hints); Pictures: its pictures
+# over the map, no zoom at the top (plan-pictures); again: closed;
 # Details: the pane closed, and again: open on it (plan-details).
 pane show 5936da9e86f7742d65037edf
 wait 2
@@ -75,11 +75,10 @@ hotkey zoomin
 pane close
 wait 1
 
-# A raid on Customs with the real briefs and pictures: the pane following NEXT, Ctrl+Alt+K / Ctrl+Alt+J at the end of the
-# line under its tabs (raid-hints); Next: the tab after it, held (raid-next);
+# A raid on Customs with the real briefs and pictures: the pane following NEXT, nothing marked: no previous and next at
+# the top (raid-hints); marked: they are (raid-marked); Next: the tab after it, held (raid-next);
 # Pictures: its pictures over the map's room (raid-pictures); closed; Tick: NEXT's objective ticked (raid-ticked), again:
-# open again (raid-unticked); Details: closed, Ctrl+Alt+D under Quest details on
-# the map (raid-closed); again: open.
+# open again (raid-unticked); Details: closed, Details, Tick and zoom at the top (raid-closed); again: open.
 load
 steps
 wait 2
@@ -88,6 +87,9 @@ wait 2
 pos -220.21 1.07 -141.94 90
 wait 3
 snapshot %TEMP%\shturmap-qa\hotkeys\raid-hints
+pick 59674cd986f7744ab26e32f2
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\raid-marked
 hotkey next
 wait 2
 snapshot %TEMP%\shturmap-qa\hotkeys\raid-next
@@ -114,7 +116,7 @@ wait 1
 end
 wait 3
 
-# The same raid with made-up briefs and pictures (wiki demo): the hints in the pane (demo-raid-hints), Previous from
+# The same raid with made-up briefs and pictures (wiki demo): the shortcuts at the top (demo-raid-hints), Previous from
 # Next (demo-raid-previous), its pictures (demo-raid-pictures).
 wiki demo active
 load
@@ -134,6 +136,19 @@ snapshot %TEMP%\shturmap-qa\hotkeys\demo-raid-pictures
 hotkey pictures
 end
 wait 3
+
+# Three sets of modifiers, each with its own head (mixed); the second tick off: no keys on the main screen (labels-off).
+hotkey record pin LeftControl+F7
+hotkey record pictures LeftAlt+F8
+hotkey record zoomIn LeftControl+PageUp
+hotkey record zoomOut LeftControl+PageDown
+pane show 5936da9e86f7742d65037edf
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\mixed
+hotkey labels off
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\labels-off
+hotkey labels on
 
 # Switched off: every combination given back, no hint left, every row OFF in Settings (off); help's one line under KEYS
 # (off-help).

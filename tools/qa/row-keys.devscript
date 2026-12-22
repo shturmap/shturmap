@@ -1,0 +1,92 @@
+# The keyboard in the quest lists and the pane (docs/QUESTVIEW.md §15, *Keyboard and focus*). See row-keys.md.
+
+tour end
+map customs
+wait 7
+quest complete 5936d90786f7742b1420ba5b
+quest start 5936da9e86f7742d65037edf
+quest start 59674cd986f7744ab26e32f2
+quest start 597a0f5686f774273b74f676
+quest start Golden Swag
+quest start The Extortionist
+wait 7
+pick 597a0f5686f774273b74f676
+pick Golden Swag
+pick 5936da9e86f7742d65037edf
+wait 1
+
+# Tab from the search through the rail: the maps, then one stop a list, then on to the map (the app log names each).
+focus PlanSearch
+focus next
+focus next
+focus next
+focus next
+focus next
+focus next
+focus next
+focus next
+focus next
+focus next
+focus next
+focus next
+
+# In MARKED, five stops after the maps: down, to the marker, back, and Enter shows the quest without moving the focus.
+focus PlanRows
+focus next
+focus next
+focus next
+focus next
+focus next
+key down
+key right
+wait 1
+snapshot %TEMP%\shturmap-qa\row-keys\marker-focus
+key left
+key enter
+wait 2
+snapshot %TEMP%\shturmap-qa\row-keys\row-focus
+# Its mark taken off: the row moves to another list and its marker keeps the focus; marked again: back in MARKED.
+key right
+key space
+wait 2
+snapshot %TEMP%\shturmap-qa\row-keys\marker-unmarked
+key left
+key right
+key space
+wait 2
+key left
+
+# The pane: the tabs are one stop, the arrows go between them; then ×, the scroller, the head's button, and back.
+focus PlanQuestPane
+key left
+wait 1
+snapshot %TEMP%\shturmap-qa\row-keys\tab-focus
+key left
+key right
+focus next
+focus next
+focus next
+focus previous
+focus previous
+focus previous
+
+# In a raid a new position makes the rows again: the focus stays on the quest's.
+load
+steps
+wait 2
+start
+wait 3
+pos -220.21 1.07 -141.94 90
+wait 2
+focus Rail
+focus next
+key down
+wait 1
+snapshot %TEMP%\shturmap-qa\row-keys\raid-focus
+pos 220 1 -80 200
+wait 2
+snapshot %TEMP%\shturmap-qa\row-keys\raid-focus-kept
+key down
+end
+wait 2
+exit

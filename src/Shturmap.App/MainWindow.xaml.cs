@@ -428,6 +428,9 @@ public sealed partial class MainWindow : Window
 
     public Visibility ShownIfTrue(bool value) => value ? Visibility.Visible : Visibility.Collapsed;
 
+    /// <summary>A tick that has nothing to switch now, greyed.</summary>
+    public double GreyedUnless(bool usable) => usable ? 1 : 0.45;
+
     public Visibility ShownIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
     public Visibility ShownIfAny(IEnumerable? items) => items?.GetEnumerator().MoveNext() == true ? Visibility.Visible : Visibility.Collapsed;
@@ -754,7 +757,7 @@ public sealed partial class MainWindow : Window
             : StatusBarFit.NoPosition(s.Raid.Phase, ViewModel.HelpKeys);
         if (ViewModel.InRaid)
             _questDetails?.ShowAge(PositionAge(age));
-        FitStatusBar();
+        ShowShortcuts();
     }
 
     // ---- the status bar in a narrow window (StatusBarFit; review of 2026-10-04, C4) ----
@@ -796,7 +799,8 @@ public sealed partial class MainWindow : Window
             .Sum(word => LightSquare + (StatusWidth(word) is > 0 and var width ? LightGap + width : 0)) + 2 * StatusSpacing
             + (ViewModel.ScreenshotReading ? LightGap + StatusWidth(AppTexts.StatusScreenshotsReading) : 0);
         var buttons = Math.Max(0, StatusRight.ActualWidth - StatusLights.ActualWidth - LanternTaken);
-        var needed = left + (fix > 0 ? StatusSpacing + fix : 0) + StatusSpacing + lights + buttons + StatusEnd;
+        var shortcuts = PlaceShortcuts(raidAt, lights + buttons + StatusEnd - (ViewModel.ScreenshotReading ? LightGap + StatusWidth(AppTexts.StatusScreenshotsReading) : 0));
+        var needed = left + (fix > 0 ? StatusSpacing + fix : 0) + StatusSpacing + shortcuts + lights + buttons + StatusEnd;
         FitLantern(needed);
         var words = StatusBarFit.Words(ViewModel.LightWords, StatusBar.ActualWidth, needed);
         if (words != ViewModel.LightWords)
@@ -807,7 +811,12 @@ public sealed partial class MainWindow : Window
         // The last resort, where even the raid state hasn't room (a large text size in the smallest window; 2026-10-19:
         // at 200 % it was cut off without "…"): it trims, the last fix gone before it.
         // Its room: up to the left half's slot, which ends before the right half and the gap between them.
-        var halfEnd = StatusBar.ActualWidth - StatusBar.Padding.Right - StatusRight.ActualWidth - StatusBar.ColumnSpacing;
+        if (shortcuts > 0)
+            PlaceShortcutsClear(StatusBar.ActualWidth - needed - LanternTaken + (words ? 0 : lights - StatusLights.ActualWidth));
+        var taken = shortcuts > 0 ? shortcuts + ShortcutsInBar.Margin.Right : 0;
+        if (Math.Abs(StatusLeft.Margin.Right - taken) >= 0.5)
+            StatusLeft.Margin = new Thickness(0, 0, taken, 0);
+        var halfEnd = StatusBar.ActualWidth - StatusBar.Padding.Right - StatusRight.ActualWidth - StatusBar.ColumnSpacing - taken;
         var room = Math.Max(0, halfEnd - raidAt);
         if (Math.Abs(RaidWord.MaxWidth - room) >= 0.5)
             RaidWord.MaxWidth = room;
@@ -1047,7 +1056,8 @@ public sealed partial class MainWindow : Window
         vm.ScavRaid = vm.InRaid && s.Raid.Side == RaidSide.Scav;
         // A Scav's raid has none: only a PMC's counts for quests. Each list on screen stays while it says the same (RowLists).
         RaidQuest Row(RaidRow r) => new(r.QuestId, r.Kind, r.Name, r.Open, Distance(r.Nearest?.Distance),
-            r.Nearest is { } n ? Direction(n.Direction, n.MapBearing) : "", r.Anywhere ? ViewTexts.RaidDetailsAnywhere : "");
+            r.Nearest is { } n ? Direction(n.Direction, n.MapBearing) : "", r.Anywhere ? ViewTexts.RaidDetailsAnywhere : "")
+            { TraderName = s.Data is { } data && data.Tasks.GetValueOrDefault(r.QuestId) is { Story: null } task ? data.TraderName(task.Trader) : "" };
         var rows = RaidRows.Of(s.Objectives, s.MapPlan, s.Picks, s.AnyMap, StringComparer.Create(UiLanguage.Culture, ignoreCase: false));
         vm.RaidPicks = RowLists.Keep(vm.RaidPicks, rows.Marked.Select(Row).ToList());
         vm.RaidComplete = RowLists.Keep(vm.RaidComplete, rows.Complete.Select(Row).ToList());

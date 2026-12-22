@@ -232,6 +232,8 @@ search with its unlocks, a layout from the log waiting for the pointer, the view
 desk over the view and a raid taking the window. `quest-view-keys` (2026-12-19) the quest view's focus and Esc: a
 picture shown larger and closed by Esc, the pictures loading under a picture's focus, Esc on a focused tile clearing an
 answer, a quest card's IN THE QUEST WEB → while an answer shows (the quest in it and not), and Esc leaving for Plan.
+`row-keys` the keyboard in Plan's and a raid's quest lists and in the pane's tabs: what Tab reaches, the arrows, Enter and
+Space, and the focus staying on its quest as rows are made again.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for
   instance `tour end` (a `--dev-view` session starts as a first start: the tour opens by itself, and Follow my position

@@ -78,8 +78,6 @@ public sealed class RaidDetails
         return maps.Count == 0 || here || raidMap is not null && maps.Contains(raidMap) ? RaidInstead.Anywhere : RaidInstead.OtherMaps;
     }
 
-    private (string Quest, string Objective)? _incumbent;
-
     private (string Quest, string Objective)? _next;
 
     /// <summary>Whether the marked quests decided what is next.</summary>

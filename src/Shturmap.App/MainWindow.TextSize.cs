@@ -51,7 +51,7 @@ public sealed partial class MainWindow
         _twoDigits = null;
         if (Volatile.Read(ref _snapshot) is { } s)
             UpdateTraders(s);
-        FitStatusBar();
+        ShowShortcuts();
         FitGlance();
         QuestWebPane.Refit();
         Map.Redraw();

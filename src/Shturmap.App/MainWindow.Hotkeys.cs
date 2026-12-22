@@ -17,7 +17,7 @@ namespace Shturmap.App;
 /// The optional global hotkeys (docs/QUESTVIEW.md §17; DESIGN.md §2, *Optional global hotkeys*; owner, 2026-12-19): off
 /// unless ticked in Settings; on, each action's combination asked of Windows through <see cref="GlobalHotkeys"/>, every one
 /// given back when switched off and as Shturmap exits. Settings' rows, the clash and layout warnings, the refusal's line
-/// and start notice, the key hints under the controls while on, help's rows, and the actions, each run through the code
+/// and start notice, the combinations in the tooltips while on, help's rows, and the actions, each run through the code
 /// its control's click calls. A press is neither logged nor counted: the actions say what they did as their clicks do.
 /// </summary>
 public sealed partial class MainWindow
@@ -69,6 +69,7 @@ public sealed partial class MainWindow
         _hotkeysLoaded = true;
         _hotkeyMap = new Dictionary<HotkeyAction, HotkeyCombination>(Hotkeys.Load(_session.GetSetting));
         ViewModel.HotkeysOn = _session.GetSetting(Hotkeys.OnSetting) == "1";
+        ViewModel.HotkeyLabels = _session.GetSetting(ShortcutLabels.Setting) != "0";
         ApplyHotkeys(start: true);
     }
 
@@ -228,63 +229,30 @@ public sealed partial class MainWindow
             : ViewTexts.NoticeTicked(objective: words, quest: about.QuestName, combination: _hotkeyMap[HotkeyAction.Tick].Name), NearestTick.UndoWindow);
     }
 
-    // The map buttons' column as wide as its widest: 36 DIP squares, or + and − with their combinations under them.
-    private double MapButtonsWidth()
-    {
-        var widest = 36.0;
-        foreach (var button in new[] { ZoomInButton, ZoomOutButton })
-        {
-            if (button.Content is StackPanel)
-            {
-                button.Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
-                widest = Math.Max(widest, Math.Ceiling(button.DesiredSize.Width));
-            }
-        }
-        return widest;
-    }
-
     // Where a map shows (§17): not under the desk, a quest's pictures over it, or Quests' middle without its map.
     private bool MapShows => !_deskChosen && _pictures is not { Place: not PicturesPlace.Quests }
         && (!_questsChosen || _questMiddle == Session.QuestMiddle.Map);
 
-    // ---- the key hints ----
+    // ---- the combinations in the tooltips ----
 
-    // A combination Windows refused works nowhere, so no hint names it (build ruling, 2026-12-19).
+    // A combination Windows refused works nowhere, so nothing names it (build ruling, 2026-12-19).
     private string? HintOf(HotkeyAction action) =>
         ViewModel.HotkeysOn && _hotkeyRegistered.GetValueOrDefault(action, true) ? _hotkeyMap[action].Name : null;
 
-    /// <summary>The combinations under their controls' words while on (§17, *Key hints*); off, none.</summary>
+    /// <summary>The combinations at the end of their controls' tooltips while on (§17), and the shortcuts at the top; off,
+    /// none.</summary>
     private void ShowKeyHints()
     {
-        KeyHint.Show(QuestPictures.BackButton, HintOf(HotkeyAction.Pictures));
-        KeyHint.Show(PlanPictures.BackButton, HintOf(HotkeyAction.Pictures));
-        KeyHint.Show(QuestDetailsButton, HintOf(HotkeyAction.Details));
-        // × and the marking button have no room for one: their tooltips end with it.
+        KeyHint.Tip(QuestPictures.BackButton, null, HintOf(HotkeyAction.Pictures));
+        KeyHint.Tip(PlanPictures.BackButton, null, HintOf(HotkeyAction.Pictures));
+        KeyHint.Tip(QuestDetailsButton, null, HintOf(HotkeyAction.Details));
         PlanQuestPane.SayCloseTip(HintOf(HotkeyAction.Details));
         QuestsQuestPane.SayCloseTip(HintOf(HotkeyAction.Details));
         MarkButton.Hint = HintOf(HotkeyAction.Pin);
-        foreach (var (button, action) in new[] { (ZoomInButton, HotkeyAction.ZoomIn), (ZoomOutButton, HotkeyAction.ZoomOut) })
-        {
-            var hint = HintOf(action);
-            KeyHint.Show(button, hint);
-            // The map's buttons are 36 DIP squares; with a hint they grow to their words.
-            if (hint is null)
-            {
-                button.ClearValue(FrameworkElement.WidthProperty);
-                button.ClearValue(FrameworkElement.HeightProperty);
-                button.ClearValue(Control.PaddingProperty);
-            }
-            else
-            {
-                button.Width = double.NaN;
-                button.Height = double.NaN;
-                button.MinWidth = 36;
-                button.MinHeight = 36;
-                button.Padding = new Thickness(6, 3, 6, 3);
-            }
-        }
-        PlaceInsideGrid();
+        KeyHint.Tip(ZoomInButton, ViewTexts.MapZoomInTip, HintOf(HotkeyAction.ZoomIn));
+        KeyHint.Tip(ZoomOutButton, ViewTexts.MapZoomOutTip, HintOf(HotkeyAction.ZoomOut));
         PlanQuestPane.ShowLine(RaidLine());
+        ShowShortcuts();
     }
 
     /// <summary>Help: while on, a heading of their own after KEYS and each action with its combination; off, one line.</summary>
@@ -510,6 +478,11 @@ public sealed partial class MainWindow
                 if (ViewModel.HotkeysOn != (act == "on"))
                     OnHotkeysClick(HotkeysTick, new RoutedEventArgs());
                 break;
+            case "labels":
+                // The second tick: the shortcuts at the top of the window (§17).
+                if (ViewModel.HotkeyLabels != (args.Count == 0 || args[0] != "off"))
+                    OnHotkeyLabelsClick(HotkeyLabelsTick, new RoutedEventArgs());
+                break;
             case "refuse":
                 if (Named(0) is not { } refused)
                     return "hotkey refuse: no such action";
@@ -568,7 +541,9 @@ public sealed partial class MainWindow
                 break;
         }
         return $"hotkey {act} {string.Join(' ', args)}".TrimEnd() + ": " + HotkeysDiagnostics()
-            + (_hotkeyUsed is { } used ? $"; {used.Row} refused, used for {used.Other}" : "");
+            + (_hotkeyUsed is { } used ? $"; {used.Row} refused, used for {used.Other}" : "")
+            + (!ShortcutsOn ? "" : FormattableString.Invariant(
+                $"; labels {(_shortcutsInBar ? "in" : "under")} the bar, which needs {_shortcutsNeeded:0} of {StatusBar.ActualWidth:0}"));
     }
 #endif
 }

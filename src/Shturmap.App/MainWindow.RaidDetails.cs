@@ -193,9 +193,10 @@ public sealed partial class MainWindow
         if (!ViewModel.InRaid)
             return null;
         var keys = HintOf(HotkeyAction.Previous) is { } previous && HintOf(HotkeyAction.Next) is { } next ? ViewTexts.RaidDetailsHotkeys(previous: previous, next: next) : null;
-        return _raidPane.Held ? new PaneLine(true, ViewTexts.PaneHolds, ViewTexts.PaneHoldsNote, null, keys)
-            : _raidPane.Waiting ? new PaneLine(false, ViewTexts.RaidDetailsWaiting, "", null, keys)
-            : new PaneLine(false, ViewTexts.PaneFollows, _raidDetails.ByMarks ? ViewTexts.PaneFollowsMarked : ViewTexts.PaneFollowsNearest, ViewTexts.PaneFollowsTip, keys);
+        return _raidPane.Held ? new PaneLine(true, ViewTexts.PaneHolds, ViewTexts.PaneHoldsNote, keys)
+            : _raidPane.Waiting ? new PaneLine(false, ViewTexts.RaidDetailsWaiting, "", keys)
+            : new PaneLine(false, ViewTexts.PaneFollows, _raidDetails.ByMarks ? ViewTexts.PaneFollowsMarked : ViewTexts.PaneFollowsNearest,
+                keys is null ? ViewTexts.PaneFollowsTip : ViewTexts.PaneFollowsTip + "\n" + keys);
     }
 
     // ---- the raid's rail ----
