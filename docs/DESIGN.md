@@ -53,7 +53,8 @@ And one for the time of year: Halloween, its decoration, its bats and its sounds
 **Quest view** (owner, 2026-12-11; approved from its mock-up, owner, 2026-12-12): one more, for planning by quest:
 a third view out of a raid, QUESTS beside PLAN | DESK, with every quest in a list, a search, a web of what a quest
 needs and leads to, the way to an unlock, Kappa or Lightkeeper with their progress, and a quest's details; in a raid
-the rail shows the nearest quest's brief, objectives, gear and pictures by itself, with no click needed.
+the quest that comes next stands at the right by itself, with its brief, objectives, gear and pictures, no click
+needed (owner, 2026-12-22).
 docs/QUESTVIEW.md binds until built.
 
 **Not goals** (declined on purpose; don't add them): hideout tracking, loot or container maps beyond what quests
@@ -86,7 +87,7 @@ only while Shturmap's own window has focus, but for the optional global hotkeys 
 **Optional global hotkeys** (owner, 2026-12-19, in place of this section's earlier rule that Shturmap registers no
 global hotkey and of §9's decline of 2026-10-07): off unless the player switches them on in settings, Shturmap asks
 Windows for seven key combinations with `RegisterHotKey` and nothing else: previous and next quest in the raid's
-details, pin or unpin, pictures, details, zoom in and out, each changing only Shturmap's own view (docs/QUESTVIEW.md
+pane, mark or unmark, pictures, details, zoom in and out, each changing only Shturmap's own view (docs/QUESTVIEW.md
 §17 binds the actions, defaults, settings and texts). Never a keyboard hook, never reading other keys, never sending a
 key or any input, to the game or anywhere; no other way of taking keys stands behind it. Switched off, or as Shturmap
 exits, every combination is unregistered. `RegisterHotKey` stands in one file, `src/Shturmap.App/GlobalHotkeys.cs`;
@@ -1462,9 +1463,9 @@ quoting it anywhere new.
 
 1. **No clicks in a raid.** Shturmap follows the game: the logs decide the view, the map, the mode and the side;
    screenshots move the player. Nothing in a raid requires input. Defaults must be right without configuration.
-   **Quest view** (owner, 2026-12-12): in a raid its details open by themselves and follow the nearest open objective
-   (a change needs another at least 15 m and 15 % nearer); pinning a quest (into a pane at the right, the rail staying in Nearest; owner, 2026-12-20),
-   unpinning and closing are optional, and nothing in a raid needs them. docs/QUESTVIEW.md §8 binds until built.
+   **The quest at the right** (owner, 2026-12-22): in a raid the pane opens by itself and shows the quest NEXT names,
+   changing with it (a change needs another place at least 15 m and 15 % nearer); clicking another quest, marking and
+   closing are optional, and nothing in a raid needs them. docs/QUESTVIEW.md §8 binds until built.
 2. **Glanceable from a second monitor.** High contrast on a dark ground, the important line first and largest (the
    glance's distances), sizes by the type roles ("Design system"). No animation beyond what helps the eye follow a
    change, the raid replay at a raid's end (§1's exception), and the tour (§1's second exception, owner, 2026-10-09:
@@ -1490,8 +1491,8 @@ quoting it anywhere new.
    opens it from help (What's New no longer opens it: owner, 2026-10-27, D4 B), never in a raid, and Esc ends it from
    its first frame (*The tour*).
    **Quest view** (owner, 2026-12-11; approved 2026-12-12): out of a raid a third view, PLAN | DESK | QUESTS, three
-   words in the one frame, chosen by the player only; in a raid the quest view's strip of the raid's quests (one tab
-   each) pins one. docs/QUESTVIEW.md §2 and §8 bind until built.
+   words in the one frame, chosen by the player only. Beside the map, in Plan and in a raid, the pane at the right shows
+   one quest, with a row of tabs for the marked ones. docs/QUESTVIEW.md §2, §8 and §15 bind until built.
 4. **Minimal surface.** Every control earns its place. Prefer an automatic behaviour over a button, a sensible
    default over a setting. Messages are one line and dismiss themselves.
 5. **Clear requirements.** What a raid needs (keys, items to bring) is shown before the raid, unprompted, and next
@@ -1510,7 +1511,7 @@ quoting it anywhere new.
    **One thing the player may tell Shturmap about progress, and is never asked for: that an objective is done**
    (owner, 2026-10-04: "Tick an objective done by hand makes sense"). The logs say when a quest starts, completes or
    fails, never when one of its objectives is done, so a quest that takes several raids kept leading to places
-   already dealt with. A tick on the quest's card takes that objective out ("Quest cards", *Ticks*). The quest's own
+   already dealt with. A tick on the quest's details takes that objective out ("Quest cards", *Ticks*). The quest's own
    state still comes from the logs alone: a quest with every objective ticked is active until the log says
    otherwise. Editing a quest's state by hand stays declined (owner, 2026-10-04); the code for it is gone, and rows a
    database may still hold from it are ignored like the Tasks-scan and import rows (§8, "Quest progress").
@@ -1602,7 +1603,8 @@ quoting it anywhere new.
    ("CURR" or "PAST", the two raid times 12 h apart) isn't shown: the clock formula checks out against the
    screenshots' raid clocks, but which of the two times each name means couldn't be checked without a group raid
    with a screenshot; the study log now records both to settle it. What a quest needs is also beside its name wherever
-   it is listed for a map (Plan cards, the raid card): up to three tiny inventory cells with the items' icons,
+   it is listed for a map in Plan (a raid's rows have the distance there): up to three tiny inventory cells with the
+   items' icons,
    "+N" for more (owner, 2026-10-01: BRING alone didn't show which item is for which quest), and "×3" right after a
    cell where the quest needs several (owner, 2026-10-05: "If multiple of the same, it should say so with a number";
    beside, since a figure inside an 18 px cell would hide the item). Each quest's cell says its own number, a map's
@@ -1610,10 +1612,12 @@ quoting it anywhere new.
    nothing shows no cell (owner, 2026-10-04: the empty, dashed cell of 2026-10-01 stood on most rows and said no
    more than its absence; the Plan cards' rank numbers "1", "2" went the same day, the order says it). ANY MAP rows show no cells:
    bringing doesn't apply there.
-10. **Two clicks, two meanings.** A click on a quest keeps its card open. Its **pen** (on the row while the quest is
-    pointed at or picked, and always on its card) picks it for the coming raid: lit on the
-    map and first in the rail, several at once ("Picks"; owner, 2026-10-01: one click doing both was misleading; the
-    study log had the player toggling quests on and off and losing held cards on the way to the map).
+10. **The left lists, the right shows, pointing glances** (owner, 2026-12-22; it replaces "two clicks, two meanings"
+    of 2026-10-01, whose reason stays: one click doing two things misled, and the study log had quests toggled on and
+    off on the way to the map). A click on a quest, in a list, on the map or on a tab, shows it in the pane at the
+    right and does nothing else. Marking it for the coming raid is a control of its own, on the row and in the pane,
+    and the only one ("Picks"). Resting the pointer on it opens a short card that asks for nothing. The same in Plan
+    and in a raid; docs/QUESTVIEW.md §8 and §15 bind until built.
 11. **Show when the view changes by itself.** When Shturmap changes its view without being asked (a raid
     loading, a transit, a Scav raid starting, the raid over, loading cancelled, the group picking a raid, an extract
     list read), a cue holds the middle of the map for 5 s (owner, 2026-10-01; first 2.8 s, then longer, sharper and
@@ -1769,9 +1773,9 @@ quoting it anywhere new.
     at start.
 12. **Point, don't navigate.** Pointing at a quest, an item or an extract anywhere (or at a trader in the strip
     under the MAP list: their quests) lights up every other place it appears (rail rows, cards, map markers) and, for a
-    quest, shows its card. Details come to the pointer; there are no detail pages to open. Finished quests appear
-    nowhere. The pointer says as much as it is on: on one objective of a quest (its line in the raid card, its row on
-    the quest's card, one of its places on the map) the quest stays lit and that objective is marked within it; on a
+    quest, shows its short card; a click shows all of it at the right (principle 10). Finished quests appear
+    nowhere. The pointer says as much as it is on: on one objective of a quest (its row in the pane,
+    NEXT, one of its places on the map) the quest stays lit and that objective is marked within it; on a
     need cell beside a quest's name, or on the gold line that names one key, it is that item (the review of
     2026-10-04; "Visual language", linked highlight).
 13. **Up and down, never sideways** (owner, 2026-12-18). A mouse wheel scrolls up and down, so nothing the player
@@ -1883,8 +1887,8 @@ from 1.2 s over 1.2 s, eased in and out as the tour's moves, and from 1.6 s each
 then 0.9 s, 0.16 s apart); with six extracts the last lands at 5.1 s, the title goes from 6.6 s and the rings end at
 about 7.2 s ("Map drawing", *The player's extracts this raid*); the daily and weekly tasks read (§1's fifth exception)
 stand as QUEST COMPLETE does, 5 s after the last reading of the run joined, 12 s at most, their rows rising in as the
-roll call's, 0.1 s apart from 0.5 s, each over 0.3 s by 8 DIP, eased out; the raid card's time doesn't move: at a
-new minute its figure and rule just change (owner, 2026-10-09: its
+roll call's, 0.1 s apart from 0.5 s, each over 0.3 s by 8 DIP, eased out; the raid's time doesn't move: at a
+new minute its figure just changes (owner, 2026-10-09: its
 figure decoded and a dark notch ran along its rule at each minute until then); a list the pointer on the map lights a
 row in, out of view, scrolls to it with the scroll view's own short animation (owner, 2026-11-01; "Quest cards", *The
 lit row comes into view*). With Windows' animation effects off
@@ -2009,7 +2013,7 @@ No stock Windows look (no Mica, no rounded Fluent controls, no pills).
 
 Colours and their one meaning each: the token table in "Design system" above (gold for quests, green / teal /
 khaki for extracts by side, violet for transits, red for bosses, sand for the player, `Pick1` to `Pick8` for the
-picked quests, one each ("Picks", *A colour per pick*), muted for what happens after the raid). Cyan (`Kept`) is
+marked quests, one each ("Picks", *A colour per pick*), muted for what happens after the raid). Cyan (`Kept`) is
 the dev build's icon only: it was every pick's colour until 2026-10-04.
 On the stash desk (owner, 2026-10-19, from a panel: B1 · C1 · D2; "Screen anatomy", *The stash desk*) amber also says
 "keep for a quest" (the keep notch) and stays the figures' gold; ink is a hideout module's need; a price's rise or fall
@@ -2044,7 +2048,10 @@ same day, by rendering them side by side:
   the flea market there, as on item cards. **The pin's tab** (step C, 2026-10-19; owner: "It is also not possible to
   'pin' items to the side view"): a short amber bar on a desk cell's top edge says its card is pinned in the rail; the
   pin at a desk card's head is the same tab over a cell's outline, amber while pinned, muted while not. Not the pushpin:
-  `E840` stays the Place quest type, the reason the quest card's pin went on 2026-10-03. A pinned card is framed in amber,
+  `E840` stays the Place quest type, the reason the quest card's pin went on 2026-10-03, and quests aren't pinned
+  anywhere (owner, 2026-12-22): the word and the marks of pinning are the desk's alone. **Shown and marked**
+  (2026-12-22): the quest shown at the right is `Ink`, a bar on its row, a line under its tab, square brackets around
+  its places on the map; a marked quest is its own colour, never `Ink`. A pinned card is framed in amber,
   1.5 DIP, as a held card is. **A region's place** (owner, 2026-10-25, the layout round's decision 1; "Screen anatomy",
   *The stash desk*, *What it mirrors*): a dashed `LineStrong` frame with "NOT IN A SCREENSHOT YET" in it is a region no
   screenshot has shown yet, standing where the game has it; a region drawn faint (25 %), its figures not shown, with a
@@ -2088,7 +2095,7 @@ static look, a ring on each lit collar and a bar at each lit row's left (between
 been the same gold, so a set stopped standing out between them). **A row lit in full stands at full strength** (owner,
 2026-11-01: "when you already have crossed off items those can be a bit tough to distinguish from the currently
 mouse-overed one. Solve this."; "Quest cards"): its words in ink and its type glyph in amber where they are muted at rest
-(a ticked objective's row on its card, a done or after-the-raid line in the raid card), and the whole row at full
+(a ticked or after-the-raid objective's row in the pane), and the whole row at full
 opacity where a trader's focus steps it back to 30 % (its tint stepped back with it, so a row the map lit there showed
 hardly any); back as it was when the light leaves. Muted keeps its meaning at rest, grey still means done, and no new
 colour or tint is added (`Linked.LitBrush`). A pulse, a breath or a ping draws the
@@ -2101,27 +2108,29 @@ time lights at once, so moving from one row to the next switches the highlight s
 out the row and every marker for a moment (owner, 2026-11-01: "When you move the mouse between the objectives, since
 the mouse briefly goes over through this only a few pixels high "border", the highlight gets briefly interrupted,
 making the view seem so "flicker""; `Rules.LinkGrace`). A lost focus is a leave: out of a row into the one around it
-(a card's body, a quest's block in the raid card) or into nothing, or off a place on the map; when the wait is over,
+(a card's body) or into nothing, or off a place on the map; when the wait is over,
 what the pointer is in then lights (its quest, or nothing). Until 2026-11-01 only the map waited, and the rows let go
 at once: between two objective rows on a card, 2 DIP apart, the pointer stood on the card's body, whose focus is the
 quest without the objective, so the row's tint went, the map's pulse spread to all the quest's places, and both came
 back a few milliseconds later; skimming the rail did the same between its rows. The gap between rows stays. The wait
 is the highlight's only: the cards keep their own times (*Quest cards*), and the study log's hover line is written once,
 as the pointer leaves what it rested on, never for the wait. The focus is the pointer's, and it lets go when the
-pointer can't be said to be there any more: a row that is rebuilt under it (a pen click, a snapshot that changes what
+pointer can't be said to be there any more: a row that is rebuilt under it (a click on its marker, a snapshot that
+changes what
 it says; review of 2026-10-09: until then every snapshot, `RowLists`) lets go as it leaves, after the same wait, and
 when Shturmap's window isn't the active one any more the focus is dropped at once, so the map doesn't draw its pulse
 behind the game for a whole raid (2026-10-04); pointing at something lights it again, in an active window or not.
 **Inside one another** (the review of 2026-10-04): linked things may lie inside a linked row, and the innermost one
 around the pointer is the one pointed at; leaving it gives the pointer back to the row around it, which it never
 left (`PointerNest`; before, the highlight knew one element, and leaving an inner one let go of everything). So
-the highlight goes **down to the objective**: an objective's line under its quest in the raid card, its row on the
-quest's card and the glance's NEXT name their objective. Pointing at one keeps the whole quest lit as before and
-marks the objective: its own line takes the tint (in the raid card once more, over its quest's), and on the map
+the highlight goes **down to the objective**: an objective's row in the pane and the glance's NEXT name their
+objective. Pointing at one keeps the whole quest lit as before and
+marks the objective: its own row takes the tint, and on the map
 only that objective's places pulse, take the pointed-at name, and get the chevrons; the quest's other
 places stay at full strength and hold still (no symbol grows when pointed at since 2026-10-05), and the doors of its keys keep their pointed-at
 look without the pulse (`MapScene.FocusObjective`). It works the other way too: pointing at one of an objective's
-places on the map lights its line in the raid card and its row on the quest's card. An objective with no place on
+places on the map lights its row in the pane, where its quest is shown, and its quest's row in the rail. An objective
+with no place on
 the shown map leaves its quest lit and nothing pulsing. Three smaller things link as well: a **need cell** beside
 a quest's name is its item (its card, its BRING row, the item's other cells, its locks and loose spots; the tint
 lies over the cell), the **gold "Key: …" line** under a raid objective is that key when it names exactly one (with
@@ -2410,7 +2419,7 @@ through the same timer and player, at its real volume.
   own size was lost each time. A maximised window sent to another monitor comes back maximised there. The window is
   never smaller than 900×560 (at the monitor's scale): the status bar's lights and three buttons stay in view, and in a
   narrow window the lights' words go first, then its last word, the last fix, trims (see "Status bar"). The minimum is
-  for what must stay readable, the status bar and the rail's glance (the raid card's head, NEXT, EXIT); at that size the
+  for what must stay readable, the status bar and the rail's glance (the raid's head, NEXT, EXIT); at that size the
   map is for a laptop beside the game, not for reading from a metre away on a second monitor (owner, 2026-10-09).
   At a larger text size the smallest window is taller, so that glance stays in view (owner, 2026-10-19; *Text size*,
   below).
@@ -2557,8 +2566,8 @@ through the same timer and player, at its real volume.
     specific unlocks of these traders. Currently there are no good ways in the app to account for that, you can only
     select by map and not by trader. I at the same time want to keep the UI footprint lean"; from a panel of three: B, a
     trader strip; `Rules.TraderFocus`, `MainWindow.Traders`). One row under the MAP list, outside what scrolls, in every
-    state: above the update band between raids, and above the raid card's head in a raid, since the head meets its body
-    without a seam and nothing may come between them. For each trader with an active quest, in the game's trader order
+    state: above the update band between raids, and above the raid's head in a raid. For each trader with an active
+    quest, in the game's trader order
     (tarkov.dev's list, as Plan's order takes it), the trader's portrait in its thin frame (`Controls.Picture`, 20 DIP)
     and beside it the count of their active quests in the figures' gold (`FigureText`), "4": every quest the log shows
     active for that trader, with work on a map or not. No heading and no words: a portrait's tooltip says them. No
@@ -2580,7 +2589,7 @@ through the same timer and player, at its real volume.
       card's border), and until it is let go the MAP list's counts and NEXT RAID's rows' counts are that trader's quests
       on each map ("STREETS OF TARKOV · Ragman 2", `PlanList.Count`). A row with none of them steps back, its name and
       cells at 30 % and no count: "Ragman 0" on every other row would be words to read for nothing. In the rows, the map
-      rows' glyphs, the open card's PICKED, COMPLETE and PROGRESS, ANY MAP and BRING, the other traders' quests and the
+      rows' glyphs, the open card's MARKED, COMPLETE and PROGRESS, ANY MAP and BRING, the other traders' quests and the
       BRING rows that serve none of the trader's quests step back to 30 % (the map's labels' measure in a set's static
       look, "Map drawing", "Stepping back"; 45 % until 2026-10-17, *Motion*, the linked set breathes), never hidden; a
       pick never steps back, as on the map; the trader's own quests' rows carry the static look's 3 DIP gold bar at
@@ -2673,8 +2682,9 @@ through the same timer and player, at its real volume.
     2026-10-11) `stash`, the SEEN IN YOUR STASH cue with example items (three keys and three items of the data's
     quests, the same for every player), `stash-card` and `stash-given`, an item card on the plate with a made-up
     STASH line of today's date, from a screenshot with NOT ANY MORE or from the game's log; and for quest notes (0.6.0)
-    `notes`, a quest card on the plate, held so its field and each note's × show, with two made-up notes written today,
-    under A QUEST CARD, WITH EXAMPLE NOTES and beside AN EXAMPLE, NOT YOUR NOTES: Ballet Lover (where the data has none
+    `notes`, a quest's details as the pane shows them on the plate, scrolled to their notes, with two made-up notes
+    written today, under A QUEST'S NOTES, WITH EXAMPLES and beside AN EXAMPLE, NOT YOUR NOTES: Ballet Lover (where the
+    data has none
     by that name, the first quest by name with a place on a map), active whatever the player's is; and for 0.7.0's
     features (D4 B, `MainWindow.WhatsNewPreviews`) `desk`, the made-up desk's first reading (`Rules.DeskExample`) as a
     page on the plate over the dimmed map, laid out at the map's size, the desk's own place, and drawn smaller: its cells
@@ -2766,24 +2776,26 @@ through the same timer and player, at its real volume.
     "Praetorian" (private testing)`, `eng\publish-release.ps1`) and the release notes' first line. Not in tags, file
     names, the installer or the updater: those stay the version alone. The preview label keeps the version only.
   - *Plan*: last raid in one line, with **REPLAY** at its right while the raid can be replayed (the play symbol `E768`
-    and the word, in the status words' style, as CLEAR PICKS stands beside NEXT RAID; owner, 2026-10-07: "Replay link:
+    and the word, in the status words' style, as UNMARK ALL stands beside MARKED; owner, 2026-10-07: "Replay link:
     ii"; "Map drawing", *The raid replay*); **Next raid**: every map your quests have work on, ranked by what can be
     done there, as a list of rows (owner, 2026-10-09: all of them; until then the planner's best four, so the list
     stayed short above the open card; the rail scrolls, and the card now starts lower with many maps), then the open
     map's card: its line in words ("Complete 7 quests · progress 2 more") with
-    PICKED, the daily and weekly tasks' OPERATIONAL (2026-10-19, *Operational tasks*), COMPLETE, PROGRESS and BRING (keys,
-    items to bring). A row of the list is the map's name and its counts
+    MARKED, the daily and weekly tasks' OPERATIONAL (2026-10-19, *Operational tasks*), COMPLETE, PROGRESS and BRING
+    (keys, items to bring). A row of the list is the map's name and its counts
     ("Complete 5 · progress 1"); the open map's row is marked with a gold bar, and with one suggested map that is
     on screen there is no list (review of 2026-10-04, H4: the open card is some 840 px tall, and the other maps'
     folded cards sat under it, below the fold). **The open card is the map on screen's** (owner, 2026-10-08, with the
     MAP list's "A"; `Rules.PlanList.Open`): its row's card; a map none of your quests is on has no row, and its card
     comes after the rows: the map's name, "None of your quests is on Factory" in muted ink, and its raid
     length and bosses (`PlanCard.CardOnly`). Only with no map on screen yet is it the best suggestion's. Until then a
-    map that wasn't suggested left the best suggestion's card open and its row marked. The pen and CLEAR PICKS act on
+    map that wasn't suggested left the best suggestion's card open and its row marked. The marker and UNMARK ALL act on
     the open card's map, so on the map on screen. Each quest row in the card is the quest's name, then a quiet line of what it asks on
     that map in a few words, at most two lines and then "…" ("Ballet Lover" over "Find balletmeister's apartment ·
-    Survive and extract"; see §5, "Quest synopsis"). The raid card keeps names only: its objective lines already
-    say what to do. COMPLETE and PROGRESS are each in effort order, with a thin hairline where a later group starts
+    Survive and extract"; see §5, "Quest synopsis"), its need cells and trader, and at the right end the marker that
+    marks it for the raid ("Picks"). A click on the row shows the quest in the pane at the right (principle 10;
+    docs/QUESTVIEW.md §15), and the row says so. COMPLETE and PROGRESS are each in effort order, with a thin hairline
+    where a later group starts
     and no headings (§7, "Plan order"); the raid card stays nearest first. Pointing at another map's row previews
     it on the map; clicking it opens its card and shows it; that click is optional.
     Every row carries enough to compare the maps without opening them (the study log: ten card
@@ -2792,8 +2804,8 @@ through the same timer and player, at its real volume.
     (owner, 2026-10-04: "when you click on one of the icons to highlight a quest, this map is selected and all the
     icons disappear that were currently seen before because the map is now the selected one. This is a cognitive
     dissonance"). Until then the open map's row was its name and counts alone, its card below saying the rest: a
-    click on a glyph holds its quest's card and, the row being a button, shows its map, and the glyph clicked was
-    gone. With every row the same, what was clicked is still there with its card held beside it, the open map can
+    click on a glyph shows its quest and, the row being a button, its map, and the glyph clicked was
+    gone. With every row the same, what was clicked is still there, the open map can
     be compared with the others glyph for glyph, and no row changes height when the map changes, so nothing moves
     under the pointer.
     **PROGRESS is not less important** (owner, 2026-10-03: muted PROGRESS rows "suggest less importance", while
@@ -2811,9 +2823,9 @@ through the same timer and player, at its real volume.
     aside the same way while a cue (principle 11) or What's New's plate shows, and is back when that goes (QA pass,
     2026-10-15: at 900×560 it lay over the end of SEEN IN YOUR STASH's and RAID LOADING's titles and over the right edge
     of the item card on the plate; `MainWindow.ShowFloors`).
-    **Only a row switches the map** (`PlanList`; review of 2026-10-04, "two clicks, two meanings"). The open map's
+    **Only a row switches the map** (`PlanList`; review of 2026-10-04). The open map's
     card was one button until then: when its map wasn't the one on screen (another picked in the MAP list), a click
-    on a quest's row or its pen inside the card also switched the map. The card is no button now; a click in it is
+    on a quest's row or its marker inside the card also switched the map. The card is no button now; a click in it is
     a click on what is under the pointer. Resting on it still previews its map while another is on screen. So that
     there is always a row to click, the list is also there for one suggested map while another map is on screen.
   - *Operational tasks* (owner, 2026-10-17: "Add dailies and weeklies via screenshot"; from a panel of four,
@@ -2828,8 +2840,8 @@ through the same timer and player, at its real volume.
     mindful of multiple missions started at the same time, we might want to have them in one animation included"):
     the section stands on top of the cards' quest lists, the task that ends soonest first, and a reading that brings
     new tasks calls a cue, one for all of them (principle 11, DAILIES AND WEEKLIES). The planner's order and score
-    stay untouched (the panel's B). **Under PICKED, above COMPLETE** (owner, 2026-10-19, later the same day:
-    "Ordering - under picked."): in the open card and the raid card the section stands under the picks and above the
+    stay untouched (the panel's B). **Under MARKED, above COMPLETE** (owner, 2026-10-19, later the same day): in the
+    open card and in the raid the section stands under the marked quests and above the
     planner's COMPLETE and PROGRESS, no longer above the picks.
     - **A NEXT RAID row** shows its map's tasks as glyphs after its quests' glyphs, behind a hairline, each framed (the
       frame means "operational", *Visual language*), the one that ends soonest first, as its card's rows; never the
@@ -2839,9 +2851,8 @@ through the same timer and player, at its real volume.
       said, in the card. A map with operational work and none of your quests joins the list's end, by name, without
       counts, and its card says, muted, that none of your quests is on it. The planner's order and score are unchanged
       (§7).
-    - **The open card** gets OPERATIONAL under PICKED, above COMPLETE (owner, 2026-10-19: "Ordering - under picked.";
-      that morning, after trying the dev build, first, above PICKED: "sorted on top of the list always as they are
-      time-sensitive"; until then after PROGRESS, before BRING): the eyebrow, with "As of 14:02" at its right
+    - **The open card** gets OPERATIONAL under MARKED, above COMPLETE (owner, 2026-10-19): the eyebrow, with "As of
+      14:02" at its right
       in the eyebrow's style (the date too when read on an earlier day; the last table screenshot's time, which a
       trader's task view doesn't move, and nothing while only trader's views brought tasks: owner, 2026-10-25, §2);
       one row per task: its glyph, its synopsis in
@@ -2863,8 +2874,8 @@ through the same timer and player, at its real volume.
       a hairline, in every map's card (§7's exception), each group **the one that ends soonest first** (owner,
       2026-10-19: "time-sensitive"; a task whose countdown wasn't taken after the others, tasks that end in the same
       minute, as the dailies the game gives together do, in the table's order; `OperationalRail.Soonest`). No
-      portrait (the trader isn't read), no pen, no card of its own, no click: pointing at an item cell opens its card,
-      as anywhere. With a trader's focus held they step back with
+      portrait (the trader isn't read), no marker, no card of its own, no click: pointing at an item cell opens its
+      card, as anywhere. With a trader's focus held they step back with
       the other traders' quests.
     - **Ended:** while tasks ran out since the last table screenshot, under the eyebrow, muted: "1 ended at 22:35.
       Screenshot your tasks for the new one." (in every card's section, until the next table screenshot, a day at
@@ -2873,7 +2884,8 @@ through the same timer and player, at its real volume.
       ran out while the cue was up still said "WOODS · 1 MIN LEFT" while the rail said "1 ended at …"): a row's time
       left stays as read, and a row whose task runs out while the cue is up says ENDED (German ABGELAUFEN) in muted
       capitals in place of it, at that moment ("WOODS · ENDED"; `OperationalCueWords.Line`, `MainWindow.WatchTasksEnds`).
-    - **The raid card** has the same section under its picks, above COMPLETE and PROGRESS (owner, 2026-10-19, as the
+    - **The raid's rail** has the same section under the marked quests, above COMPLETE and PROGRESS (owner,
+      2026-10-19, as the
       open card's; that morning first, before its picks), the one that ends soonest first, for the raid's map's tasks
       and the any-map ones, without "As of": ANYWHERE stands where a quest row has its distance, for an any-map task,
       and its muted line then says no "any map" (one place says it; QA, 2026-10-19); a hand-over says "HAND OVER AFTER
@@ -2895,124 +2907,57 @@ through the same timer and player, at its real volume.
     cell pointed at, then the pinned ones newest on top, at the rail's foot while a cell is pointed at (step C,
     2026-10-19; the UI QA passes of 2026-10-19), PLAN | DESK at its head above the MAP list (*The stash desk*, below).
     Plan's rows, its hint and ANY MAP stand aside meanwhile; the update band pinned under MAP stays.
-  - **Quest view in a raid** (owner, 2026-12-12, layout A from a mock-up of four): the rail is 440 px for the whole
-    raid, so the map keeps one width; while the quest view's details are open (by themselves at the raid's start),
-    they take the place of the raid card's lists under its head, NEXT and EXIT, and closing them brings the lists
-    back. Each quest's head in the raid card gets a book button that pins the quest's details; its name still holds the
-    quest card.
-    docs/QUESTVIEW.md §8 binds until built.
-  - *Raid*: **the map's Plan card, live** (owner, 2026-10-01: the raid view must not be a different screen with a
-    different logic). THIS RAID holds one card in the expanded Plan card's look: the map's name, the same summary
-    line ("Complete 5 quests · progress 1 more"), the bosses with their spawn chances, and, right under the map's name,
-    **the raid's time as the card's largest figure** (below; until 2026-10-05 a line of its own, "12 min in · 28 min
-    left", in ink and the summary's size)
-    (owner, 2026-10-04, in the evening: "In the raid we do not care when the start time was and all this info, we
-    typically want to see how much time we're in the raid and how much time is left. This is crucial
-    information". It replaces the same day's "40 min raid · started 21:02" with the game's time of day, made when
-    the review called "N min left" a figure the game never states. The owner wants it back, so it is back, said
-    honestly: the time in the raid counts from the raid's start line in the log, the time left is the map's raid
-    length from tarkov.dev minus that, the tooltip says so and that a reconnect can throw it off; past the raid's
-    length it says "47 min in · past the raid's 40 min", never a time left below one; a Scav, who joins a raid
-    under way, gets "7 min in · time left not known"; a map without a raid length in the data gets the time in
-    alone (`Rules.RaidTime`). While the raid loads, "40 min raid" stands with the bosses, as in Plan.)
-    **The card's head stays at the top of the rail** (owner, 2026-10-08: "the remaining time is crucial information
-    and when scrolling down in the quest window it gets pushed outside of view. It should always stay on top"): THIS
-    RAID, the map's name with the side, and the readout stand under the MAP list (and the trader strip's held portrait,
-    when a focus is held), outside what scrolls (the row the update band has between raids), and the rest of the card
-    scrolls under them. The card is drawn in two parts that meet without a seam, the head open at its foot and
-    the body open at its top, so unscrolled it looks as before; once anything has scrolled under it, the head closes at
-    its foot with the card's edge. The rail's hint stands above THIS RAID in a raid. A copy
-    of the readout pinned only once the card has scrolled away was considered and not built: it would cover the top of
-    what scrolls (the ways out ALL 15 ↓ brings up), and the card would show two clocks.
-    **The readout** (owner, 2026-10-05: "The remaining time is a crucial piece of information and should be more
-    visible. I would make it a prominent item in the UI and maybe even have a cool animation that is in-line with the
-    style of the app. It should not be too crazy though to not steer away the attention through its movement";
-    `Controls.RaidClock`). The minutes left stand in 44 px, semi-condensed semibold, in ink: the largest type on the
-    card, twice the glance's distances. Beside its foot "MIN LEFT", and at the right "27 MIN IN", muted, both in the
-    status words' style. Under them a rule of the raid's length, 4 px: the time gone in the hairline's colour, the time
-    left in ink, a mark where now is, and a tick every ten minutes (and at both ends), so it reads as a scale like the
-    map's. **The last ten minutes are red** (figure, words, the rule's light part), the colour of danger and what the
-    game's own timer does (the owner's screenshots: white at 0:33:47, red at 0:08:34). Where no time left is known
-    the figure is the time in the raid, said as "MIN IN": a Scav's ("TIME LEFT NOT KNOWN" at the right, no rule), a
-    map without a raid length (no rule), and past the raid's length ("PAST THE RAID'S 40 MIN" in red, the rule all
-    gone). The tooltip says how the figures are made, as before. **It doesn't move** (principle 2): at a new minute
-    the figure and the rule just change, so it never pulls at the eye from the second monitor (a mark that breathes
-    all raid was considered and left out for the reason picks hold still). The linked highlight's breath (*Motion*,
-    owner, 2026-10-17) keeps to this: it runs on hover only, while the pointer is on a linked set, stops after 6 s of a
-    still pointer, and never in a held focus, which lasts through a raid. Until 2026-10-09 the figure decoded at
-    each new minute as the big cue's title does and one dark notch ran along what was left of the rule; the owner had
-    both removed in the pre-release review. The time left is still the map's raid
-    length minus the time since the start line: reading the game's own timer from a screenshot was looked at the
-    same day and not built (§2).
-    and, when the distances aren't from a fresh screenshot, where they are from. **No loading progress** (owner,
-    2026-10-04: "we really don't need the loading progress bar in the upper left, the game already shows a loading
-    progress bar"): the line and the segments described next were shown from 2026-10-02 until then, and the
-    tracker still keeps the steps for the study log. What was shown: while the raid loads, one quiet
-    line under the raid line names the last loading step the game's log reported ("LOADING · MAP", then "MAP
-    LOADED", "RAID PREPARED", "RAID CREATED", "PLAYER SPAWNED", "GAME POOLED", "GAME RUNNING"), over six thin
-    segments, one per step, each gold only once its own step is in the log (owner, 2026-10-02: loading takes
-    60–130 s and showed nothing; and nothing estimated, only what the log says, so a skipped step stays dark and no
-    rule creeps by typical times). No time estimate. While it loads, CHECK YOUR KIT follows (the kit reminder, UX
-    principle 9), and BRING waits below until the raid starts. Then **the glance**, two rows in
-    big type between hairlines: NEXT, the nearest objective with a place (its text, its quest, the distance and
-    direction), and EXIT, the nearest extract for your side (and what it takes), never a transit (owner, 2026-10-05:
-    "It counts transits as exfils. I would show primarily exfils"; a transit leads to another map, not out; until then
-    EXIT was the nearest way out of either kind; `Rules.ExitsNote.Exit`). The game opens only some extracts in each raid,
-    by where the player started, and neither its logs nor tarkov.dev's data say which, so at a raid's start the
-    nearest is usually not one of the player's (owner, 2026-10-04: say it in the row; a transit is open to everyone and
-    gets no note). **Checked or not is said** (owner, 2026-10-05: "Since the app shows the nearest exit upon placing a
-    marker it should also be visible if the exfils [are] not verified yet"; `Rules.ExitsNote`). Until a screenshot
-    showed the game's own list (§2; *The extract list*, below) the row says "NEAREST · NOT CHECKED AGAINST YOUR
-    LIST", muted, its tooltip saying how to check; with the reading unticked, or on a Windows without text
-    recognition, the words of 2026-10-04, "NEAREST · CHECK YOUR LIST IN GAME". Once the list was read, EXIT is the
-    nearest extract that is on it, never one it leaves out, and says "ON YOUR LIST THIS RAID" in
-    the way out's colour, or "ON YOUR LIST · ??? IN GAME" for one the game marks "??:??:??". Under the
-    direction, a small gold "ALL 15 ↓" brings the whole list of ways out, which stands under the card, to the top of
-    the rail (the review of 2026-10-04, H5: with several quests that list is a long way down, and it is the one to
-    read when the nearest exit isn't the player's). **OR** (owner, 2026-10-05: "also show the next one you sure is
-    open and where you don't need to bring extra things or do extra things - where you can simply exfil"): under EXIT,
-    a smaller row with the nearest extract the list names without "??:??:??" that takes nothing (no item, money,
-    flare, climbing gear, switch or second player: an empty `ExtractRules.Needs`), "NOTHING NEEDED · ON YOUR LIST", in
-    its kind's colour, with its distance and direction (`Rules.ExitsNote.Plain`). Only once the list was read (nothing
-    is sure to be open before), never a transit, and not where EXIT is that one already. Both notes take a second line
-    where the direction beside them leaves too little room, with "…" only past that (review of 2026-10-09: a Scav's
-    "BEHIND-LEFT" cut EXIT's note off mid-word, without an ellipsis). The labels NEXT, EXIT and OR share one column,
-    as wide as the longest of them in the language in use and the 10 px after it, never under 48 px, so the names
-    beside them line up (review of 2026-10-10: German "EXTRACT" filled the fixed 48 px and ran into the extract's name;
-    `Controls.Columns.Glance`, which the tour's example card takes too). At a larger text size, where that column and
-    the figures would leave a name fewer than eight of its own ems (German at 150 %: about 130 DIP, "Markiere den /
-    Stryker mit / einem / MS2000 …"), each label stands above its name, which then runs under it as well, the figures
-    still at the right, the three rows alike (`Rules.GlanceFold`, `MainWindow.FitGlance`; 2026-10-19; German at 125 %
-    takes it too). The glance's rows hide with
-    `FallbackValue=Collapsed`: x:Bind didn't call `ShownIfSet` again when its value went to null, and an emptied row
-    stood on with what it said before. In a raid the app gets
-    glances, median 3.9 s in the study log, and these are what a glance is for. Then PICKED, OPERATIONAL (2026-10-19,
-    under the picks, *Operational tasks*), COMPLETE, PROGRESS and BRING
-    as in Plan, except that each quest line carries its objectives on this map under it: text, the key or item it
-    needs (gold), and on the right the distance, direction and floor hint (the words keep at least half of the line:
-    where a hand-over's mark and a long direction would take more, the direction wraps under the distance between its
-    parts, the height under the direction; review of 2026-10-10: German "HINTEN LINKS · 5 M TIEFER" beside a hand-over
-    left tarkov.dev's sentence a word or two a line; `Controls.ObjectiveLine`); "anywhere" for kills and finds with no
-    fixed place, "after the raid" (muted) for a hand-over of its own (one that gives what another line gets is a
-    handshake after that line's words, "Quest cards", *Hand-overs*). The text is the objective in a few words, in these lines
-    and in NEXT: its phrase from the quest's synopsis ("Mark Stryker" for "Locate and mark the Stryker with an
-    MS2000 Marker"; §5, "Quest synopsis"; `Planning.ObjectiveSynopses`), since the card is read in seconds; the
-    quest's own card keeps tarkov.dev's sentence, and so do these lines when the data isn't in English (review of
-    2026-10-04, C1: three full sentences were the card's longest part). The need stays on every line, also when
-    three lines in a row say "Bring: MS2000 Marker": each place needs one of its own (owner, 2026-10-04: "keep the
-    item with each sub-item so it's clear that one is needed"; saying it once under the quest's name was tried and
-    declined). Objectives inside a quest go nearest first, and quests
-    by their nearest objective, so the top of the list is still where to go next. An objective the player ticked
-    as done ("Quest cards", *Ticks*) comes after the quest's open lines, muted, with "DONE" where its distance was
-    and without its needs; NEXT and the guide line pass it by, and a quest with nothing open on this map isn't
-    listed. **Sources differ in a raid** (owner, 2026-12-18, approved from the third version of a clickable mock-up;
-    "Quest cards", *Sources differ*): an objective's line carries its fact's mark and line in the card's words, style
-    and sizes, under its text and need, across the line's width (under the distance too), both always shown: no
-    chevron, no click, nothing to open (principle 2). NEXT and EXIT carry no mark, as they carry no hand-over's. A
-    prerequisite's mark never shows in a raid, since a locked quest has no line there; a hand-over only the wiki has
-    shows on the line of the find that gets its item. Below the card, extracts and
-    transits for your side, each with what it takes to leave there and, muted, what is so of it (see "Extract
-    requirements").
+  - *Raid* (owner, 2026-12-22; principle 10; docs/QUESTVIEW.md §8 and
+    §15 bind until built, and git keeps the card this replaces): **Plan's lists, live, beside the map, and the quest
+    that comes next in the pane at the right.** The raid is Plan's screen gone live (owner, 2026-10-01), so the rail
+    keeps Plan's width, 384 DIP, and Plan's rows, and never turns into something else. From the top:
+    - **The head**, outside what scrolls (owner, 2026-10-08: the time left always in view): the map's name with the
+      side, and at the right **the readout** (`Controls.RaidClock`): the minutes left in 44 px, semi-condensed
+      semibold, in ink, the largest type on the rail, and MIN LEFT beside its foot. One line, without the minutes gone
+      and the raid's rule *(build ruling, 2026-12-22)*: beside the pane they had already given way, and the lists get
+      their room. **The last ten minutes are red**, the colour of danger and what the game's own timer does. The time
+      left is the map's raid length from tarkov.dev minus the time since the raid's start line in the log; the tooltip
+      says so, and that a reconnect can throw it off (`Rules.RaidTime`). Where no time left is known the figure is the
+      time in the raid, said as MIN IN: a Scav's (TIME LEFT NOT KNOWN), a map without a raid length, and past the
+      raid's length (PAST THE RAID'S 40 MIN, in red), never a time left below one. **It doesn't move** (principle 2):
+      at a new minute the figure just changes. Reading the game's own timer from a screenshot was looked at and not
+      built (§2). While the raid loads, "40 min raid" stands there; no loading progress is shown (owner, 2026-10-04),
+      and the tracker keeps the steps for the study log.
+    - **The glance**, outside what scrolls too (2026-12-22; until then it could scroll away), in big type over a
+      hairline: NEXT, EXIT and OR. In a raid the app gets glances, median 3.9 s in the study log, and these are what a
+      glance is for. **NEXT** is the nearest open objective with a place among the marked quests, else among all of
+      the raid's: its phrase from the synopsis (`Planning.ObjectiveSynopses`; tarkov.dev's sentence when the data
+      isn't in English), its quest, the distance and direction. It keeps its objective until another is at least 15 m
+      and 15 % nearer, and it is the one decision behind the pane and the guide line (QUESTVIEW §8). It carries no
+      hand-over's and no source's mark. **EXIT** is the nearest extract for your side (and what it takes), never a
+      transit (owner, 2026-10-05; `Rules.ExitsNote.Exit`): a transit leads to another map, not out. The game opens
+      only some extracts in each raid, and neither its logs nor tarkov.dev's data say which, so **checked or not is
+      said** (owner, 2026-10-05; `Rules.ExitsNote`): until a screenshot showed the game's own list (§2; *The extract
+      list*, below) the row says "NEAREST · NOT CHECKED AGAINST YOUR LIST", muted, its tooltip saying how to check;
+      with the reading unticked, or on a Windows without text recognition, "NEAREST · CHECK YOUR LIST IN GAME". Once
+      the list was read, EXIT is the nearest extract that is on it, never one it leaves out, and says "ON YOUR LIST
+      THIS RAID" in the way out's colour, or "ON YOUR LIST · ??? IN GAME" for one the game marks "??:??:??". Under the
+      direction a small gold "ALL 15 ↓" brings the ways out to the top of the lists. **OR** (owner, 2026-10-05), a
+      smaller row: the nearest extract the list names without "??:??:??" that takes nothing (no item, money, flare,
+      climbing gear, switch or second player: an empty `ExtractRules.Needs`), "NOTHING NEEDED · ON YOUR LIST", in its
+      kind's colour (`Rules.ExitsNote.Plain`). Only once the list was read, never a transit, and not where EXIT is
+      that one already. Both notes take a second line where the direction beside them leaves too little room, with "…"
+      only past that. The labels share one column, as wide as the longest in the language in use and the 10 px after
+      it, never under 48 px (`Controls.Columns.Glance`, which the tour's example takes too); at a larger text size,
+      where that column and the figures would leave a name fewer than eight of its own ems, each label stands above
+      its name, the rows alike (`Rules.GlanceFold`, `MainWindow.FitGlance`).
+    - **The lists**, which scroll: MARKED, OPERATIONAL (*Operational tasks*), COMPLETE, PROGRESS, BRING, the ways out,
+      ANY MAP, and at the foot the bosses with their spawn chances and the MAP list. While the raid loads, CHECK YOUR
+      KIT comes first (the kit reminder, UX principle 9) and BRING waits in its place. **A quest's row** is Plan's,
+      its name over a line of what is still open on this map, with the distance and direction of its nearest open
+      place at the right in place of the need cells, and the marker. Quests go by that distance in each group, so the
+      top of a list is still where to go next. A quest with nothing open on this map isn't listed; one an objective of
+      which needs no place says "anywhere". Single objectives with their needs, hand-over marks and *Sources differ*
+      lines stand in the pane (principle 2: until 2026-12-22 the rail repeated all of them under every quest).
+    - **The pane** at the right shows one quest: the one NEXT names, by itself, or the one clicked, which then stays;
+      a line under its tabs says which. It closes with its × and gives the map its room.
+    Below the lists' quests, extracts and transits for your side, each with what it takes to leave there and, muted,
+    what is so of it (see "Extract requirements").
     **The extract list** (owner, 2026-10-05). Under the heading one line in the note style says where things stand:
     "Not checked against your list yet. Screenshot the game's extract list (raid start, or O twice) to check.", then
     "Your list this raid: 6 of 12 extracts (screenshot at 16:40)." (or that this Windows has no text recognition
@@ -3040,7 +2985,7 @@ through the same timer and player, at its real volume.
     is unchecked again when the raid ends or a transit loads the next map. A way out wears
     the colour of its kind here as on the map, in EXIT's label and distance and in each row's distance: a PMC
     extract green, a Scav's teal, one for both sides khaki, a transit violet (2026-10-04: every way out was green
-    in the rail, the PMC extract's colour on the map). ANY MAP closes the rail in both states.
+    in the rail, the PMC extract's colour on the map). ANY MAP follows them in the rail.
   - *The raid's map is not the map on screen* (review of 2026-10-04: a map picked in the MAP list during a raid
     took the raid with it; the next position, the status bar, the raid card and RAID OVER went to the picked map).
     The raid, its card, the status words, the cues and the last-raid line are about the raid's own map, as the
@@ -3055,10 +3000,11 @@ through the same timer and player, at its real volume.
     never taken for the raid's. A map tarkov.dev gives no scene for (Ground Zero 21+) is named by the match
     setup's or the transit line's location a moment after the scene line, and its RAID LOADING cue comes with that
     line.
-  - *Scav raid* (owner, 2026-10-01: a Scav needs a different view): the same card, with SCAV beside the map's
+  - *Scav raid* (owner, 2026-10-01: a Scav needs a different view): the same rail, with SCAV beside the map's
     name (PMC in a PMC raid; nothing when the logs can't tell). Quest objectives only count for the PMC, but items
-    found in raid count whoever found them, so the card's summary is "Find items for 4 quests" and its one
-    section is FIND IN RAID: the items your active quests need found in raid (find/hand-over objectives marked
+    found in raid count whoever found them, so there is no NEXT, no marker and no quest pane (docs/QUESTVIEW.md §8),
+    and the rail's one section is FIND IN RAID, "Find items for 4 quests" under it: the items your active quests need
+    found in raid (find/hand-over objectives marked
     found-in-raid), as BRING rows with icon, count and quests, the ones lying loose on this map first ("Loose
     here · 3 spots"; pointing at a row draws the spots), at most eight and one line for the rest. One note line
     says why. The raid line says "joined 21:02" in place of the raid's length and start (a Scav joins under way; the logs don't
@@ -3119,7 +3065,10 @@ through the same timer and player, at its real volume.
       fake game's screenshots, and its script step `choose <folder> | game | auto` chooses a folder, or finds the
       game automatically again (with `--no-game` that is the no-game state).
 - **Map** (rest): artwork, quest markers with type glyphs, extracts, transits, spawn zones (see "Map drawing"),
-  player, trail, guide line to the nearest place of the picks. Map controls bottom-right (follow my position, show my
+  player, trail, guide line to the place NEXT names among the picks, square brackets around every open place of the
+  quest in the pane. **A map shown whole stays whole** as the pane opens, closes or changes its width (owner,
+  2026-12-22); one the player zoomed or moved keeps its zoom and middle (docs/QUESTVIEW.md §15). `‹ Quest details`
+  stands at the top right while the pane is closed. Map controls bottom-right (follow my position, show my
   position, show the whole map, zoom in, zoom out), with the floor picker above them on maps with floors;
   one-line notices top-centre; bottom-left a WIKI MAP link (the map's interactive map on the EFT wiki, for loot,
   containers and the rest Shturmap doesn't draw) above the attribution. A map's scene goes into the view once its
@@ -4085,8 +4034,9 @@ through the same timer and player, at its real volume.
   (B), with first-time lines (E); `MainWindow.Tour`, `Rules.Tour`). Seven chapters over the real window, about a minute
   and a half: WHAT IT READS (what is read, what is never done, the risk in the README's words; review of 2026-10-09:
   its first title used a word §2 keeps off Shturmap), IT FOLLOWS THE GAME (Plan
-  and Raid), NEXT RAID (Plan's rows, one resting under a drawn pointer previews its map), PICK AND POINT (an example
-  quest picked, another pointed at), YOUR SCREENSHOT KEY (the one habit Shturmap needs: the key pressed large, the file
+  and Raid), NEXT RAID (Plan's rows, one resting under a drawn pointer previews its map), MARK AND POINT (an example
+  quest marked, another pointed at; PICK AND POINT until the build of 2026-12-22's change), YOUR SCREENSHOT KEY (the
+  one habit Shturmap needs: the key pressed large, the file
   name decoding, the position pinging; then the extract list as its own cause and effect: an example of the game's
   list, in Shturmap's look, decodes in the map's top right under "IN THE GAME: O TWICE, THEN PRTSC" (under the label
   where the two would share the map's columns, at the smallest window; whole above the band: where its room is too
@@ -4104,7 +4054,7 @@ through the same timer and player, at its real volume.
   points; principle 11); the view's move is the roll call's, at 1.2 s; when the cue has gone the frame goes to the
   listed extracts and the position; with the effects off, and in a snapshot, the chapter's end: the view on them, simply lit, no cue); the chapter's map is a
   PMC raid's, without the Scav extracts, as What's New's `extracts` preview is), IN THE RAID (RAID LOADING with an
-  example kit, then the raid card's head with example values; a PMC raid's map too, while PICK AND POINT's, in the
+  example kit, then the raid's head with example values; a PMC raid's map too, while PICK AND POINT's, in the
   menus, has both sides' extracts, as Plan's map has) and HELP AND FEEDBACK (the story chapters aren't shown yet,
   anything else missing goes through the feedback button, F1; the three buttons named; owner, 2026-10-09: "GOOD TO
   KNOW" wasn't "really expressive").
@@ -4757,7 +4707,7 @@ spawns below).
   label ("Killa 75% · 20% here"), as all were until then: while the boss is pointed at (its name in the raid line or
   under the map's name in Plan, "A boss's name is its spawn zones", or one of its zones on the map), the rest of the map
   stepping back by kind as for anything pointed at; and while a picked quest, or one pointed at (its row, a marker of
-  it or its card, held or not: the quest's focus, which lights its own places), has a kill objective still open that
+  it, its tab: the quest's focus, which lights its own places), has a kill objective still open that
   targets it, on this map or on any (`MapContent.QuestBosses`: the objective's targets, read from
   before translation, name the boss's id, `bossKilla`, or its name; an objective for any boss lists, and lights, them
   all; a guard, `followerBully`, is not its boss). A pick lights them as it lights its doors, stepping nothing back,
@@ -4959,16 +4909,18 @@ spawns below).
   a soft dark hairline where the tab leaves the disc so the disc still reads as one; in the tab "×" a little smaller than
   its figure, both dark as the glyph. A tab, not the corner count: that one is a cluster's, places of one objective
   that part as the view zooms in, where these stay one spot. The name stands after the tab; the floor arrow moves
-  above it; the tab is the marker for the pointer, and pointing at any of its objectives (a row on the card, a line in
-  the raid card) points at the spot. A ticked objective leaves the count: with one left open the marker is a plain disc,
+  above it; the tab is the marker for the pointer, and pointing at any of its objectives (a row in the
+  pane) points at the spot. A ticked objective leaves the count: with one left open the marker is a plain disc,
   with none a done one. "Maybe here" places don't join: a "?" couldn't say which objective is only maybe there.
   Also drawn and rejected (the panel, `shturmap-cli join-panel`, removed with the choice): each objective on its own
   disc set apart on leaders to the one spot (as before); a pile of discs; the glyphs side by side in one wider shape;
   the pile with the things' names in the label.
-- **Places out of view.** While quests are picked, or one is pointed at, their places outside the view are shown
+- **Places out of view.** While quests are picked, or one is shown in the pane or pointed at, their places outside the
+  view are shown
   as small chevrons 18 px in from the edge, toward them from the middle of the view, one per direction (places
   whose edge points lie within 56 px merge) with how many lie that way, in the quest's colour (its pick's colour
-  when picked, gold when pointed at). Done objectives don't count. Same vocabulary as the player's edge badge, smaller and
+  when picked, `Ink` when only shown in the pane, gold when pointed at). Done objectives don't count. Same vocabulary
+  as the player's edge badge, smaller and
   without a plate: the player is level 1. Nothing is drawn when nothing is highlighted.
 - **The grid** (owner, 2026-10-26, from a panel of five: E, the squad grid; §1's last exception; docs/NEXT.md). Squads
   tell each other where they are, so the map carries a grid to say it with: (1) the player knows their own reference
@@ -5213,24 +5165,25 @@ Unknown and not-started parts contribute no active work. Marks need a correction
 matched screenshot words supply objective text and the part title after its chapter name, with typed wording as fallback
 and a small provenance note. Chapter filters under Quests' Story cell wrap and remain keyboard reachable (QUESTVIEW §3).
 
-One card per quest, the same everywhere: trader portrait, type glyph and name; trader, level and Kappa /
-Lightkeeper; the state and where it came from ("Active · from the game log, 25 Sep"); every objective with its
-glyph, where it is, the item it is about and, in a raid on its map, how far and which way it is from the last fix
-("69 m · AHEAD-LEFT · 8 M UP": the raid card's style, the figure as it is and the direction and height in capitals;
-until 2026-10-09 in small letters, beside the raid card's capitals); BRING (keys and items, with icons and maps);
-UNLOCKS (the quests it opens); a link to the wiki page; NOTES, the player's own words (*Notes*, below). Nothing else:
-no rewards, no guides. An operational task (a daily or weekly) gets no card: the data has nothing of it, its trader
-isn't read, and its rewards are never read (owner, 2026-10-19; "Screen anatomy", *Operational tasks*).
-**Quest view** (owner, 2026-12-11; approved 2026-12-12): the card's foot adds "In the quest web →" after the wiki link,
-opening the quest view at that quest; the card itself stays as above. The quest view's details (not the card) also
-show a quest's trader unlocks and its raid brief. docs/QUESTVIEW.md §2 and §7 bind until built.
-**One quest's details everywhere** (owner, 2026-12-19, from the quest details mock-up v2): the card becomes one size of
-the quest details element, with the details' content and order (the brief, Needs and the pictures join it; ticks and
-notes stay), shown on hover as today; out of a raid a click on a quest (a rail row, a map marker, a row or tile in the
-quest view) pins it into a pane at the right of Plan and of the quest view instead of holding its card, a click on the
-pinned quest unpins it, and a click on a card still holds the card; in a raid the raid's rail is the element, a click still holds a card (item 2 below), and a quest pinned there (the
-rail's Pin, a book, a strip tab) opens the same pane at the map's right (owner, 2026-12-20). A quest's pictures open all at once over the map's place. docs/QUESTVIEW.md
-§15 and §16 bind until built.
+**A quest has one place for everything about it, the pane at the right, and a short card for a glance** (owner,
+2026-12-22; docs/QUESTVIEW.md §15 binds until built, and until then the app's full card holds the pane's content).
+Where other sections of this document say "the quest card" or "a quest's card" they mean the pane's details, and "the
+raid card" is the raid's rail, whose single objectives, with their needs and marks, the pane now shows.
+
+**The pane** holds: trader portrait, type glyph and name; trader, level and Kappa / Lightkeeper; the state and where
+it came from ("Active · from the game log, 25 Sep") with `Mark for raid` beside it; the raid brief; every objective
+with its glyph, where it is, the item it is about, its pictures and, in a raid on its map, how far and which way it is
+from the last fix ("69 m" over "AHEAD-LEFT · 8 M UP": the figure as it is, the direction and height in capitals);
+BRING (keys and items, with icons and maps); the quests it needs and opens, with trader unlocks; NOTES, the player's
+own words (*Notes*, below); links to the wiki page and the quest view. Nothing else: no rewards, no guides. An
+operational task (a daily or weekly) has neither pane nor card: the data has nothing of it, its trader isn't read, and
+its rewards are never read (owner, 2026-10-19; "Screen anatomy", *Operational tasks*). A quest's pictures open all at
+once over the map's place (QUESTVIEW §16).
+
+**The short card** opens where the pointer rests on a quest: name, trader, what is still open in a few words, in a
+raid with distances, what to bring, and how many pictures there are. No pictures, no controls; it can't be held
+(below, *Cards*).
+
 The state line is in the accent while the quest is active ("on") and muted for every other state. It was green,
 which on the map and in the rail is a PMC extract (one colour, one meaning; the review of 2026-10-04, B2).
 An objective says where it is once (the review, C2): the line of map names under its text is left out when the
@@ -5243,11 +5196,11 @@ Shoreline") and "nach", "aus" and "von" where to or from; in another game langua
 own language").
 **The map's "?" in words** (owner, 2026-10-06: "It should be displayed in the raid tooltip to explain"): an objective
 whose thing can be at several places has a line under its map names, the "?" as the map draws it (a small dark plate
-with a gold hairline) and "One of 4 places it can be", on every card, held or on hover in a raid
+with a gold hairline) and "One of 4 places it can be", in the pane, in a raid too
 (`CardObjective.Possible`); its distance is to the nearest of them. A done one has no such line.
 **Sources differ** (owner, 2026-12-18, approved from the third version of a clickable mock-up; built with the
-corrections file, docs/QUESTVIEW.md §11). Where tarkov.dev and the wiki give a quest fact different values, the card
-says so beside the fact, names the wiki's value, and opens a line with both values and which one is shown. The fact
+corrections file, docs/QUESTVIEW.md §11). Where tarkov.dev and the wiki give a quest fact different values, the
+pane says so beside the fact, names the wiki's value, and says both values and which one is shown. The fact
 shows the wiki's value where the corrections file applies it, tarkov.dev's where the file only marks the difference
 (the app's data can't hold it: an "or" between prerequisites, a hand-over only the wiki has); the mark is the same.
 - **Where.** The mark closes the block of its fact. On an objective it stands under the objective's lines (its text,
@@ -5255,14 +5208,12 @@ shows the wiki's value where the corrections file applies it, tarkov.dev's where
   a prerequisite, under the state line in the header. One mark per fact; nothing for a fact the sources agree on.
 - **The mark.** `Sources differ · The wiki says {value}`, in the status words' style (`StatusText`: 12, Bahnschrift
   semi-condensed semibold, uppercase, 0.08 em) in `Ink`, in a 1 DIP `LineStrong` frame with square corners, padded 2
-  DIP above and below, 7 at the left and 6 at the right, 5 DIP under the line above it. A chevron (10 DIP, `Ink`, 6 DIP
-  after the words) points down while closed and up while open. A long mark wraps inside its frame, never past the
-  card's edge. Under the pointer the frame turns `Amber`; open, the mark stands on `Raised`, as anything expanded does;
-  with the keyboard's focus it wears the app's focus ring. It names the wiki's value also where that value is the one
-  shown.
-- **The line.** A click on the mark opens one line under it, 4 DIP below, in the note style (`NoteText`, 12.5,
-  `Muted`), 8 DIP in from a 1 DIP `LineStrong` hairline at its left; another click closes it. It says both values and
-  which is shown, and nothing more: a difference only marked ends "showing tarkov.dev's", without a reason.
+  DIP above and below, 7 at the left and 6 at the right, 5 DIP under the line above it. A long mark wraps inside its
+  frame, never past the pane's edge. It names the wiki's value also where that value is the one shown.
+- **The line** stands under it, always *(build ruling, 2026-12-22: the pane has the room the hover card lacked, so
+  nothing opens and closes)*, 4 DIP below, in the note style (`NoteText`, 12.5, `Muted`), 8 DIP in from a 1 DIP
+  `LineStrong` hairline at its left. It says both values and which is shown, and nothing more: a difference only
+  marked ends "showing tarkov.dev's", without a reason.
 - **The words** (English; the texts files and their translations come with the build). The mark is
   `Sources differ · The wiki says {value}`. The line is `Wiki {value} · tarkov.dev {value} · showing the wiki's` for a
   number, and `Wiki: {value} · tarkov.dev: {value} · showing the wiki's` for words, quests, items and maps; either ends
@@ -5281,13 +5232,10 @@ shows the wiki's value where the corrections file applies it, tarkov.dev's where
   asks for it. Its mark stands on the objective that gets the same item, where a hand-over folds (*Hand-overs*, below),
   and no arrow or portrait is drawn: the data has no hand-over. Where no objective gets that item, its place is still
   open.
-- **Behaviour.** On a hover card the mark shows closed, and a click on it holds the card and opens the line at once. On
-  a held card a click toggles the line, as do Enter and Space with the keyboard's focus on the mark (Tab reaches it as
-  the card's other controls). Esc keeps its meaning and closes the card. A card opens with every line closed, and an
-  opened line stays open while the card is held. Tooltip: "Show what each source says", "Hide what each source says";
-  the accessible name is the mark's words with its state, expanded or collapsed. Pointing at the mark is pointing at
-  its objective (the linked highlight). A card opened in a raid behaves the same; the raid card has its own rule
-  ("Screen anatomy", *Raid*).
+- **Behaviour.** The mark is no control. Pointing at it is pointing at its objective (the linked highlight); its
+  accessible name is the mark's words and the line's. The rail and the short card carry no mark, and NEXT and EXIT
+  none: which source is right is no question for a glance. In a raid the pane's objectives carry it like Plan's, under
+  the distance too, across the row's width; a prerequisite's stands with Needs, in the raid's fold.
 - **Not designed yet:** the player's own games deciding a fact, a fact not yet decided, places and zones from the
   game's files, and quests only the wiki has.
 - Sizes are DIP and grow with the text size. They are judged at a typical window; in the smallest window nothing is
@@ -5295,10 +5243,11 @@ shows the wiki's value where the corrections file applies it, tarkov.dev's where
 
 **Ticks: an objective the player says is done** (owner, 2026-10-04; UX principle 7). The game's logs never say that
 a single objective is done, so a quest that takes several raids kept leading to places already dealt with.
-- **Where.** Each objective's row on an active quest's card (hover or held) ends in a small square box, the
+- **Where.** Each objective's row in the pane, for an active quest, ends in a small square box, the
   look of the ticks in settings (hairline; amber with a check when ticked). One click ticks, another unticks. Its
-  tooltip says what it does and that the logs don't say it. Nothing is asked, and the rail has no tick: it stays
-  calm, and the card is one point away. A tick can be set any time, also in a raid, but nothing ever needs it.
+  tooltip says what it does and that the logs don't say it. Nothing is asked, and neither the rail nor
+  the short card has a tick: they stay calm, and the pane is one click away. A tick can be set any time, also in a
+  raid, but nothing ever needs it.
 - **Says why.** A ticked objective is muted, as done things are on the map, and where its distance stood it says
   "Done · ticked by you, 4 Oct" (the day of the tick). The quest's state line is untouched: it is the log's.
 - **Kept.** Per game mode, in the settings beside the picks (`ticks.<mode>`, each with its day; `ObjectiveTicks`).
@@ -5306,28 +5255,28 @@ a single objective is done, so a quest that takes several raids kept leading to 
   know stays. Only an active quest's objective can be ticked; a tick can always be taken back.
 - **What follows**, all from the one set of ticked objectives: the map draws the objective's markers and zones as
   done (the small muted disc with a check, at its rest size and without a name, also while the quest is picked or
-  pointed at); its places leave the guide line, the chevrons and NEXT; the raid card mutes its line ("Screen
-  anatomy"); the planner sees the quest without it (§7), so COMPLETE and PROGRESS, the summary, the synopsis, the
-  progress note, the need cells, BRING, the kit and the effort order all speak of what is left; the quest card's
+  pointed at); its places leave the guide line, the chevrons and NEXT; the pane folds it under the done objectives;
+  the planner sees the quest without it (§7), so COMPLETE and PROGRESS, the summary, the synopsis, the progress note,
+  the need cells, BRING, the kit and the effort order all speak of what is left; the pane's
   BRING and the item card's uses list only what open objectives need; a Scav raid's FIND IN RAID drops what a ticked
   objective asked for. A quest with no raid work left appears on no map. Its type glyph stays the whole quest's.
 - Developer builds: the study log records `tick` and `untick` (objective, quest, how: card, done, dev); the
-  developer script's `tick <quest> <n>` sets one for the session only, and `show <quest>` holds a card for a snapshot.
+  developer script's `tick <quest> <n>` sets one for the session only, and `show <quest>` shows a quest in the pane
+  for a snapshot.
 
 **Notes: the player's own words on a quest** (owner, 2026-10-15). What the player wants to remember of a quest for the
-next raid ("Behind the bar, ground floor"), on its card, where they look for it.
-- **Where.** NOTES, the card's last section, after the wiki link: every note, newest first, its stamp over its words. The
+next raid ("Behind the bar, ground floor"), with the quest, where they look for it.
+- **Where.** NOTES, the pane's section after UNLOCKS (in a raid in its last fold): every note, newest first, its stamp
+  over its words. The
   stamp is when it was written, "1 Jan 15:40", the day as the tick's is written and the time (`QuestCards.NoteStamp`,
   in this PC's time; German "1. Jan., 15:40"), in the note style; the words in the body's, wrapping, their line breaks
-  kept. A held card adds a field under them, the Report dialog's text box, one line to start with ("Add a note…"), and
-  a × at the end of each note (a notice's, "Delete this note"). A hover card shows the notes alone, and no section when
-  there are none: it leaves with the pointer, no place to type or to delete in (a click holds it, and the field is
-  there). A held card without notes shows the heading and the field. A card that grows long scrolls inside, as any card
-  does (below).
+  kept. Under them stands the field, the Report dialog's text box, one line to start with ("Add a note…"), and at the
+  end of each note a × (a notice's, "Delete this note"). Without notes the heading and the field show alone. The short
+  card shows no notes.
 - **Add and delete only, no editing**: the stamp always says when the words were written. Enter adds the note and
   empties the field, Shift+Enter breaks the line, Esc clears the field; the × deletes at once, without asking. A note
   is trimmed and cut at 500 characters (the field takes no more).
-- **Never needed.** A note can be written any time, also in a raid (on a card held then), but nothing asks for one and
+- **Never needed.** A note can be written any time, also in a raid, but nothing asks for one and
   nothing reads one: the map, the rail, the plan and the cues don't know them.
 - **The keys are the field's.** While it has the focus none of the window's shortcuts fires, Esc included ("Keyboard"):
   typing a note never moves the map or changes the picks.
@@ -5361,9 +5310,8 @@ detectable from the quest text or layout itself").
   after the cell of what the objective gets: its count when more than one ("×4", as after a need cell; a find's text
   from the data doesn't say it), a small solid arrow in muted (Phosphor's "arrow-right") and the portrait of the
   trader it goes to, the quest's: "battery ×4 → Therapist". No symbol to learn, and the portrait says to whom. On a
-  quest card (hover or held) it follows the objective's 30 px cell, with a 22 px portrait; in the raid
-  card the line gets the item's 20 px cell with the mark, a 20 px portrait, between its words and its distance (the
-  cell is that item, as a need cell is). The tooltip says it in words: "Hand over ×3 to Therapist after the raid".
+  quest's details it follows the objective's 30 px cell, with a 22 px portrait, in a raid too. The tooltip says it in
+  words: "Hand over ×3 to Therapist after the raid".
   NEXT has none (a glance is for where to go). A ticked line keeps its mark: what was got still goes to the trader.
   Before it: the handshake alone, 12 px and muted, in the corner of the item's cell, "barely visible and you cannot
   tell what that actually is nor what it means" (owner, 2026-10-05); then a tag with the handshake and the words
@@ -5371,8 +5319,9 @@ detectable from the quest text or layout itself").
   rejected (the panel, `shturmap-cli handover-panel`, removed with the choice): a tab on the cell's right or left
   with a hand passing something up (Phosphor's "hand-arrow-up", bold), and the tab with a forward arrow; a new
   symbol to learn, where the portrait needs none.
-- **What follows.** The quest card and the raid card lose the hand-over's line; a quest whose lines on this map are
-  all ticked leaves the raid card (the hand-over line used to keep it there, "after the raid", with nothing to do in
+- **What follows.** The quest's details and the raid's lists lose the hand-over's line; a quest whose objectives on
+  this map are all ticked leaves the raid's lists (the hand-over line used to keep it there, "after the raid", with
+  nothing to do in
   the raid). The item card says it once, "Pick up, then hand over · Ground Zero", "Find in raid ×3, then hand over";
   once the find is ticked, the hand-over is what is left and says so itself ("Hand over ×3, found in raid"). Plan
   never listed hand-overs (it counts in-raid work only), and FIND IN RAID already counted a find and its hand-over
@@ -5412,7 +5361,8 @@ to bring, but it is one you actually have to collect first as part of the missio
 one before (Hobby Club's handguard, from Fair Price - Part 2). On pickup it goes to the quest items, and from there into
 every raid by itself (the game asks "You have quest items in your inventory! Proceed?"; it is lost only with a death, or
 left behind when parked in the quest items stash): there is nothing to pack. So it is in no BRING row, need cell or kit,
-and the item card says "Stash · Woods", not "Bring, to plant". The raid card's line says where it comes from instead,
+and the item card says "Stash · Woods", not "Bring, to plant". The objective's row in a raid says where it comes from
+instead,
 in the place of a "Bring:" line: "With: Lab journal, found on Factory", "With: AK-50 handguard, from Fair Price - Part 2"
 (`Planning.QuestItemFrom`), each map once as the card's map lines name it (2026-10-13: it read "found on Factory or
 Night Factory" for One Less Loose End and Health Care Privacy - Part 6, and named both Ground Zeros for The Tarkov
@@ -5459,10 +5409,10 @@ keeps one row shape (icon, what, what for and for which quests, where to get it)
   Labyrinth's, Icebreaker's marine repair kit; owner, 2026-10-03, from the map audit). It is the first row of the Plan
   card's BRING and the raid card's, the first of the map card's need cells, and shows with no quest picked or none
   there, since every raid there needs it (a Plan that ranked The Lab first never said it takes a keycard).
-- **Gear a kill forbids** (`notWearing`) is nothing to bring, so no row: a note on the objective's line in the raid
-  card, "Without: armor, headwear" (the item categories it spans; before they load, the items).
-- One row per weapon set, mod set or exit item, listing every quest it serves; the quest rows' need cells, the raid
-  card's objective lines ("Use: …", "Fit: …"), the quest card's BRING and the item card ("Use, for kills", "Fit, for
+- **Gear a kill forbids** (`notWearing`) is nothing to bring, so no row: a note on the objective's row in the
+  pane in a raid, "Without: armor, headwear" (the item categories it spans; before they load, the items).
+- One row per weapon set, mod set or exit item, listing every quest it serves; the quest rows' need cells, the pane's
+  objectives in a raid ("Use: …", "Fit: …"), its BRING and the item card ("Use, for kills", "Fit, for
   kills", "Bring, to leave through …") say the same. Only what the data says, and never "you have it": a row may carry
   a mark saying where Shturmap learned the item was had and when ("What you have", below). `shturmap-cli bring
   [mode]` lists every map's rows (a row of things to use up for several quests with each one's own count where it
@@ -5522,9 +5472,14 @@ Shturmap, and a full pass over the stash is the reset for those. The surface:
   2026-11-01 CLEAR THE DESK, which forgets the stash desk's page and leaves the marks (*The stash desk*, *Clearing the
   page in settings*); FORGET ALL MARKS leaves the desk's page.
 
-Cards behave like the nested tooltips in Crusader Kings III:
+**A quest's short card** (owner, 2026-12-22) opens after the pointer rests 0.65 s on a quest's row, marker, name or
+chip, and goes as it leaves. It is a look, not a place: the pointer passes through it, a click shows the quest in the
+pane and closes it, and nothing holds it. The quest in the pane opens none. Being small and out of reach it needs none
+of the rules below.
 
-1. **Hover**: rest the pointer on a quest, key or item for 0.65 s on a rail row or map marker (the study log: 62 %
+**Item cards** behave like the nested tooltips in Crusader Kings III (until 2026-12-22 quests' cards did too; the
+reasons below come from both):
+1. **Hover**: rest the pointer on a key or item for 0.65 s on a rail row or map marker (the study log: 62 %
    of cards opened from lists closed within a second, opened by a pointer passing over), 0.4 s on a row on a card,
    and its card appears beside it, solid (owner, 2026-11-01: "we currently have the semi-opaque mode and then when
    clicking it turns entirely opaque. It should be opaque right away to improve readability"; until then it was
@@ -5541,10 +5496,11 @@ Cards behave like the nested tooltips in Crusader Kings III:
    the card, the card was still there 0.2 s later and the other quest's 0.6 s after that; not heading, it had
    swapped within 0.2 s; left into a gap and still heading, it was there after 0.45 s, where a resting pointer
    had lost it.
-2. **Held**: a click holds it: on the quest (row or marker), or anywhere on the card. Out of a raid the click on the
-   quest pins it into the details pane instead (owner, 2026-12-19; docs/QUESTVIEW.md §15). A held card has an amber border
-   (until 2026-11-01 it was also the one card that was solid) and stays while the pointer is near it. It closes on a
-   click on nothing in particular (bare rail or map), Esc, another click on its quest, a full rest on something else that opens a card in its place (0.65 s
+2. **Held**: a click holds it: on the item's row or cell, or anywhere on the card. In the pane a click on an item
+   opens it there as a step instead (docs/QUESTVIEW.md §15). A held card has an amber border (until 2026-11-01 it was
+   also the one card that was solid) and stays while the pointer is near it. It closes on a
+   click on nothing in particular (bare rail or map), Esc, another click on its item, a full rest on something else
+   that opens a card in its place (0.65 s
    from the rail or the map, 0.4 s on a card), or the pointer moving more than 240 px away from both the card and
    what it was opened from, its row or its marker (`CardReach`; 2026-10-04: measured from the card alone, a click on
    the left of a row held a card that closed with the next move of the mouse). Nothing holds by itself (owner,
@@ -5552,16 +5508,17 @@ Cards behave like the nested tooltips in Crusader Kings III:
    it begins to load and when it starts (`WhileInRaid`; review of 2026-10-04: a card held in Plan stayed over the
    map through the loading and the whole raid, with nobody at the mouse to click it away). A card opened during
    the raid stays as any held card does.
-3. **Nested**: on a card, rest on a key, an item or a quest (UNLOCKS, NEEDED FOR) and that one's card opens beside
-   it, and so on; a click holds it too. Moving back to an earlier card closes the unheld later ones.
+3. **Nested**: on a card, rest on a key or an item and that one's card opens beside it, and so on; a click holds it
+   too. Moving back to an earlier card closes the unheld later ones. A quest on it (NEEDED FOR) opens its short card,
+   and a click shows it in the pane.
 
-Popped-out cards were removed on 2026-10-09 (owner): picks put the chosen quests first in the raid card, with live
+Popped-out cards were removed on 2026-10-09 (owner): marks put the chosen quests first in the raid's lists, with live
 distances, in the window already on the second monitor. The `pinned.cards` row an older database holds is no longer
 read.
 
-A card is never taller than the room there is in the window. A longer card (Collector, a quest with many
-objectives at 150 % scaling) scrolls inside, so UNLOCKS and the wiki link stay in reach (2026-10-04: it was cut at
-the window's edge). **Where a card opens** (owner, 2026-10-15: "When selecting a quest at the lower border of the
+A card is never taller than the room there is in the window. A longer item card scrolls inside, so its last lines stay
+in reach (2026-10-04: a card was cut at the window's edge); a short card is at most 260 DIP high. **Where a card
+opens** (owner, 2026-10-15: "When selecting a quest at the lower border of the
 screen it gets cut off"; `Rules.CardPlace`): beside its row, its top 10 DIP above the row's, and up as far as its whole
 height needs to stay inside the room with 8 DIP to spare, never above the room's top; at most the room's height less
 16 (its MaxHeight), past which it scrolls inside. A card that grows while it is open (held, with its NOTES field; a
@@ -5572,34 +5529,30 @@ its cards in sight. In quiet runs at 900×560 and 1600×900, in English and Germ
 the rail (Insomnia at the foot of Streets' card, held, on hover, and held with five notes) already stood inside the
 window before this; the one cut that rule could leave was the screen's, so that is the change (a guess at the owner's
 window, which was not seen).
-**The lit row comes into view** (owner, 2026-11-01: "Sometimes when there are too many tasks to fit on the screen (like
-the 'is this a reference') it should scroll to the corresponding entry that corresponds to position that is currently a
-mouse-over"; `Rules.LitRowScroll`). When the pointer on the map (a quest's place, a padlock, an extract, a boss's zone)
-lights a row that stands out of view in a list that scrolls, the list scrolls just far enough to show it: a long card's
-objectives (Is This a Reference? has 27, on eight maps; its card at 900×560 shows about seven), and the rail (in Plan
-the open map's card stands below the MAP list, at 900×560 wholly below the fold; in a raid, the raid card's quests and
-ways out). A lit row in view moves nothing; one above the view comes to its top and one below to its foot, 12 DIP to
-spare; a row taller than the view shows its top; an objective's line in the raid card brings its quest's name along
-where the two fit; of several lit rows in one list, the one the least scrolling shows (a small thing among others, a
-need cell or a glyph on a folded Plan card, is not a row: its row is). A card that opens beside the place pointed at
-(its hover card) opens with the row already in view, without motion; a card already open, and the rail, scroll with
-the scroll view's own short animation, at once with Windows' animation effects off. Only the pointer on the map moves a
-list: in a list or on a card it moves none, since a list never moves under the pointer, and the rail or a card moving
-beside the row being read would lose the reader's place. When the light goes, the list stays where it took it, but for
-the rail in a raid: there, as the light from the map goes out (the pointer off the map's places, nothing lit from the
-map any more), the rail goes back to where it stood before the light moved it, so the raid card's glance, NEXT and EXIT,
-stands in view again (principle 2; a UI check of 2026-11-01 found the rail left scrolled past them once the pointer had
-left the map; `Rules.LitRowReturn`). Nothing here keeps the rail still on hover in a raid, and the card's head with the
-clock stands above what scrolls; at each step into a raid (`WhileInRaid`) the rail goes back to its top, so the raid
-card opens with its glance in view wherever Plan's rail was scrolled (its offset meant nothing in the raid card anyway),
-and a light from the map on at that step brings it back to the top as it goes out, not to Plan's offset.
+**The lit row comes into view** (owner, 2026-11-01: "Sometimes when there are too many tasks to fit on the screen
+(like the 'is this a reference') it should scroll to the corresponding entry that corresponds to position that is
+currently a mouse-over"; `Rules.LitRowScroll`). When the pointer on the map (a quest's place, a padlock, an extract, a
+boss's zone) lights a row that stands out of view in a list that scrolls, the list scrolls just far enough to show it:
+the pane's objectives (Is This a Reference? has 27, on eight maps), and the rail (in Plan the open map's card stands
+below the MAP list, at 900×560 wholly below the fold; in a raid, its quests and ways out). A lit row in view moves
+nothing; one above the view comes to its top and one below to its foot, 12 DIP to spare; a row taller than the view
+shows its top; of several lit rows in one list, the one the least scrolling shows (a small thing among others, a need
+cell or a glyph on a folded Plan card, is not a row: its row is). The pane and the rail scroll with the scroll view's
+own short animation, at once with Windows' animation effects off. Only the pointer on the map moves a list: in a list
+or in the pane it moves none, since a list never moves under the pointer, and one moving beside the row being read
+would lose the reader's place. When the light goes, the list stays where it took it, but for the rail in a raid:
+there, as the light from the map goes out (the pointer off the map's places, nothing lit from the map any more), the
+rail goes back to where it stood before the light moved it, so the nearest quests are at its top again (principle 2;
+`Rules.LitRowReturn`); NEXT and EXIT stand outside the scroller. At each step into a raid (`WhileInRaid`) the rail
+goes back to its top, wherever Plan's was scrolled, and a light from the map on at that step brings it back to the top
+as it goes out, not to Plan's offset.
 
-Rows on a card take part in linked highlighting (pointing at a key lights it up in BRING and the quest on the map),
-but don't light up for their own card's quest, or the whole card would glow. The card's body keeps its subject in
-focus all the same, without a tint: the quest on a quest's card, the item and its quests on an item's card
-("Visual language", linked highlight; 2026-10-04). A BRING row that stands for several items is each of them. An objective's row is its objective:
-pointing at it marks that objective within the quest (on the map only its places pulse; in the raid card its line
-takes the tint), and the row lights up when one of its places on the map, or its line in the raid card, is pointed
+Rows in the pane and on a card take part in linked highlighting (pointing at a key lights it up in BRING and the quest
+on the map), but don't light up for their own quest, or everything would glow. An item card's body keeps its subject
+in focus all the same, without a tint: the item and its quests ("Visual language", linked highlight; 2026-10-04). A
+BRING row that stands for several items is each of them. An objective's row is its objective: pointing at it marks
+that objective within the quest (on the map only its places pulse), and the row lights up when one of its places on
+the map is pointed
 at (the review of 2026-10-04). Rows that show the same item still light together, as before.
 **Across the gap between two rows** (owner, 2026-11-01: "When you go to a tooltip that is opened due to a mouse over, you
 get the individual objectives shown. The objectives are separated by a small space, which I think is good. When you move
@@ -5608,8 +5561,8 @@ highlight gets briefly interrupted, making the view seem so "flicker""; `Rules.L
 highlight): the rows keep their small gap, and the row the pointer leaves stays lit, with its places on the map, for
 0.25 s; the next row entered in that time lights at once, so from row to row nothing goes dark, on the card or on the map.
 Left for good, after the wait the card's body keeps its quest lit (the quest's places all pulse, no row tinted), and off
-the card nothing is lit. The same holds in every list of linked rows (the rail's quest rows, the raid card's objective
-lines, BRING rows and need cells) and for the map's places. The card keeps its own times (items 1–3 above): crossing a
+the card nothing is lit. The same holds in every list of linked rows (the rail's quest rows, the pane's objectives,
+BRING rows and need cells) and for the map's places. The card keeps its own times (items 1–3 above): crossing a
 gap only stops a card about to open from the row left and starts the cards' settling again, which the next row does
 anyway, so no card opens or closes for it.
 **The lit row at full strength** (owner, 2026-11-01: "when you already have crossed off items those can be a bit tough
@@ -5621,39 +5574,42 @@ a lit done row was the tint alone behind the same muted words and glyph as the d
 dark panel (about 1.4:1 against it), and the hover card's 80 % thinned even that; an open row lit among done ones read
 plainly. So the words and glyph, not the tint, were the weak part, and the tint stays as it is.
 
-### Picks: the quests for the coming raid
+### Picks: the quests marked for the coming raid
 
-Pointing highlights for as long as the pointer stays; the quest's pen (on its rail rows and its card) **picks** it
-for the coming raid (owner, 2026-10-03: "you typically bring items for specific quest or want to run a specific
-quest. Therefore you likely want to have something like the current 'mark quest' thing, but for all the quest you
-want to tackle in the map. Still it should show all other quest markers."). It grew out of the single "kept"
-quest (owner, 2026-10-01: keep a quest's markers easy to find while you look away): the same pen, the same look,
-now for as many quests as you like, and the pen keeps its one meaning, "keep lit". A click on the quest itself
-still only keeps its card open (two clicks, two meanings).
+The player reads one word for this, *marked* (owner, 2026-12-22): `Mark for raid`, `Marked`, `Unmark all`. "Picks" and
+"picked", here, in the code, the settings and the study log, are the same thing under its older name; no text of the
+app says them. Neither is "pinned" (docs/QUESTVIEW.md §15).
 
-- **One click per quest while planning, none in the raid.** Picks hold from Plan through loading into the raid
-  and across restarts (the settings, `picks.<mode>`; PvE and PvP keep their own, `QuestPicks`).
+Pointing highlights for as long as the pointer stays; the **marker** on a quest's row, always there, and the labelled
+button in the pane's head mark the quest for the coming raid (owner, 2026-10-03: as many as you like, every other
+quest still drawn; owner, 2026-12-22: one control in two places, never hidden until pointed at, and the only way to
+mark). It keeps the glyph (`E7E6`) and the look of the pen it was. Showing a quest never marks it, and marking never
+changes the quest shown (principle 10).
+
+- **One click per quest while planning, none in the raid** (one can mark in a raid too). Picks hold from Plan through
+  loading into the raid and across restarts (the settings, `picks.<mode>`; PvE and PvP keep their own, `QuestPicks`).
 - **Picks belong to a map** (owner, 2026-10-04: "Store the selected quests per map and persistent between
   sessions"). A pick is "this quest, on this map": what is picked for Customs waits there while Streets is planned
   with picks of its own, and comes back when Customs is shown or loads. Until then picks were one set for all
   maps: a quest with work on five maps was picked on all five and brought all five to the top of Plan, and the
   colours of one map's picks were used up by another's. Now:
-  - *The pen picks for the map the rail's quests are of*: the map whose card is open in Plan (the map shown; the
+  - *The marker marks for the map the rail's quests are of*: the map whose card is open in Plan (the map shown; the
     best suggested one when the map shown isn't among them), in a raid the raid's map. One click as before; there
-    is no map to choose. A quest with work on several maps is picked where the player picked it, and its pen is
-    lit only there.
+    is no map to choose. A quest with work on several maps is picked where the player picked it, and its marker is
+    lit only there. A quest in the pane without a row on that map has no button to mark it.
   - *Each map shows its own*: its picks first in its card and in its row of Plan's list, the map draws the picks
     of the map drawn, and a map counts for Plan's order only the picks made on it.
   - *Each map hands out the colours from the first* ("A colour per pick", below), so a map's two or three picks
     always get the four colours that are easiest to tell apart, however many quests are picked elsewhere.
-  - *CLEAR PICKS clears the map shown*; other maps keep theirs.
+  - *UNMARK ALL clears the map shown*; other maps keep theirs.
   - *A map and its variants share their picks* (Ground Zero and Ground Zero 21+, Factory by day and by night:
     `Planning.PickKey`, the map as the player picks it in the game).
   - *Kept as one setting per mode*, `picks.<mode>`: "map|quest:colour" entries. Picks saved before 2026-10-04 had
     no map: each becomes a pick on every map its quest has work on, as it was shown until then, once the data is
     loaded (`QuestPicks.Adopt`); one whose quest is no longer active is let go.
 - **No upkeep.** A pick stays until the log reports the quest completed or failed (it leaves every map's picks by
-  itself), its pen is clicked again, or CLEAR PICKS (beside NEXT RAID, outside raids). Picks don't clear at raid end: a quest often
+  itself), its marker is clicked again, or UNMARK ALL (beside MARKED on the open card, outside raids). Picks don't
+  clear at raid end: a quest often
   takes several raids, and a plan that empties itself would have to be made again each time. Esc never touches
   picks (it closes the cards): a key that throws a plan away would be too easy to hit. Only an active quest can be
   picked; a quest whose state the log doesn't tell stays picked.
@@ -5664,8 +5620,8 @@ still only keeps its card open (two clicks, two meanings).
   markers take it, at their rest size, inside a steady ring of it on a dark band that lies under every symbol
   (until 2026-10-05 they grew to 14 px, and what was pointed at to 12, over neighbours set apart for 10; "Map
   drawing", *Symbols that cover each other*), their zones take it, and a dashed line runs from your last fix to the
-  nearest place of any pick, in that pick's colour, with the distance on its plate (the raid card's NEXT names the
-  same objective). Their places
+  place NEXT names, in that pick's colour, with the distance on its plate (one decision for both, with NEXT's 15 m
+  and 15 % margin: "Screen anatomy", *Raid*; 2026-12-22, until then each worked out its own). Their places
   out of view get chevrons. Picks hold still: a marker pulsing all raid would be motion at the edge of the
   player's eye; what the pointer is on pulses.
 - **A colour per pick** (owner, 2026-10-04: with several picks "it is then, however, difficult to distinguish on a
@@ -5687,20 +5643,20 @@ still only keeps its card open (two clicks, two meanings).
   to four picks, the usual number, get the best of it. Everything of a pick has its colour: marker, ring, the badges at its
   corners (floor, count, "OPT", "?"), its name, its zone, its chevron at the edge, the padlock of a door it needs a
   key for (the first pick's, where several need it), the guide line and plate when they lead to it; and in the
-  rail the tint of its row and of the BRING rows that serve it, its pen, its glyph in a map's row, and the frame
-  of its items in the loading cue. A pick keeps its colour until it is unpicked, across restarts
+  rail the tint of its row and of the BRING rows that serve it, its marker, its glyph in a map's row, its tab in the
+  pane, and the frame of its items in the loading cue. A pick keeps its colour until it is unpicked, across restarts
   (`QuestPicks.Slots`, kept with the pick): unpicking one quest recolours none of the others on its map, and the
   next pick takes the colour that came free. The other ways on the panel: a number per pick (one colour keeps one
   meaning, but it must be read), a line joining a pick's places (reads as a route nobody knows), the names alone
   in colours (markers without a name get nothing), and numbers in coloured circles. What it costs: no single
-  colour means "picked" any more (the heading PICKED is in the headings' grey, and the dev icon keeps the old
+  colour means "picked" any more (the heading MARKED is in the headings' grey, and the dev icon keeps the old
   cyan, `Kept`), soft colours stand out less from the map than the strong cyan did, and with red-green colour
   blindness several of the eight look alike: the names, and the rows' order, still tell them apart.
 - **Nothing else steps back for picks.** Every other quest marker stays at full strength (the owner's "Still it
   should show all other quest markers"); only pointing at something steps the rest back ("Stepping back"), and
   then picks don't step back either: they are the plan for this raid, as much as the ways out.
 - **The rail.** A map's card shows its picks first of its quests (the daily and weekly tasks' OPERATIONAL under them,
-  above COMPLETE, since 2026-10-19, §4, *Operational tasks*), as a group of their own headed PICKED (in the headings'
+  above COMPLETE, since 2026-10-19, §4, *Operational tasks*), as a group of their own headed MARKED (in the headings'
   grey), then COMPLETE and PROGRESS without them, with the effort hairlines drawn anew (`Planning.Sections`). A pick that only
   progresses here keeps its note ("2 of 5 objectives here"). Compared on 2026-10-03 with picks sorted first inside
   COMPLETE and PROGRESS: there they scattered over two sections (a progress-only pick ended up at the bottom), while
@@ -5709,11 +5665,12 @@ still only keeps its card open (two clicks, two meanings).
   before the planner's. That holds whatever the map's rank: the maps with picks all come first, then every other
   map with work on it in the planner's order (`RaidPlanner.Rank`; until 2026-10-09 the planner's best filled up to
   four, and until 2026-10-04 the list was cut to four first, so a pick on the map ranked fifth never showed). A folded card
-  shows its picks' glyphs first, each in its pick's colour, then a hairline. The raid card starts its quests with PICKED
+  shows its picks' glyphs first, each in its pick's colour, then a hairline. The raid's lists start with MARKED
   (OPERATIONAL under it, as in the open card), nearest first, and
-  NEXT is the nearest objective among the picks.
-- **Zero picks is the app as it was:** no PICKED group, no reordering, no line on the map.
-- The study log records `pick` and `unpick` (with how: pen, done, …) and `picks.clear`, when it is on.
+  NEXT is the nearest objective among the picks. The pane has a tab for each, in the order they were marked.
+- **Zero picks:** no reordering and no line on the map. In Plan the MARKED group stands with one line that says how to
+  mark (2026-12-22); in a raid there is no group.
+- The study log records `pick` and `unpick` (with how: row, pane, hotkey, done, …) and `picks.clear`, when it is on.
 
 ### Extract requirements
 
@@ -5863,7 +5820,7 @@ underscores, not anywhere in it: Customs' "Sniper Roadblock" is an ordinary exit
 | 0 | show the whole map (following stays on, and the whole map stays whole through new positions until you change the view, as three screenshot taps' does; owner, 2026-11-04: "Yes, like the taps") |
 | the game's screenshot key, 2 or 3 times | in a raid, screenshot taps (*Screenshot taps*): 2 the close-up (settings' Close-up) ↔ area, 3 the whole map. The game's key, not Shturmap's: it works while the game has the focus |
 | PgUp / PgDn | show the floor above / below |
-| Esc | close the cards (it never drops picks); with no card open, the stash desk back to Plan, its pinned cards kept (*The stash desk*); then let go of a trader's held focus (*The trader strip*) |
+| Esc | close the cards (it never drops picks), then a quest's pictures, then a step in the pane; it never closes the pane; with none of them open, the stash desk back to Plan, its pinned cards kept (*The stash desk*); then let go of a trader's held focus (*The trader strip*) |
 | F1 or ? | help |
 | Ctrl+, | settings |
 | → or Space, ←, Esc | while the tour is up (*The tour*): the next chapter (Enter too), the one before, end it. Every other key does nothing then; with the tour closed, Enter is the focused button's |
@@ -5875,7 +5832,7 @@ one's key as a tooltip over the whole window. "+" is a key of its own on some ke
 others (US); both are one virtual key, and a shortcut without Shift never saw the second, so "+" didn't zoom on a
 US keyboard (`ZoomKeys`; review of 2026-10-04).
 
-**A text box has the keys** (owner, 2026-10-15, with the quest card's notes). While one has the focus, a held card's
+**A text box has the keys** (owner, 2026-10-15, with the quests' notes). While one has the focus, the pane's
 note field, none of these shortcuts fires: its keys are text, and Esc is the field's (it clears it). The Report dialog
 already kept its keys this way (Esc closes it there). Every shortcut is an accelerator on the window's root or its
 one `CharacterReceived` ("?"), and each lets a key go on, unhandled, while a text box has the focus
@@ -5883,7 +5840,9 @@ one `CharacterReceived` ("?"), and each lets a key go on, unhandled, while a tex
 
 **The rail's rows by keyboard** (Down and Up through the rows, Enter as a click on one, P as its pen; the review of
 2026-10-04, E6: the linked highlight needed a pointer) were removed on 2026-10-09 (owner): this section itself said
-nothing in the app needed them. The tour keeps Enter as its next chapter, and Up and Down do nothing while it is up;
+nothing in the app needed them. (Since 2026-12-22 a list of quest rows is a Tab stop with arrows inside it, because a
+click on a row is the way to a quest's details: docs/QUESTVIEW.md §15; no key works on the rows from elsewhere.) The
+tour keeps Enter as its next chapter, and Up and Down do nothing while it is up;
 otherwise those keys go to whatever has the focus (a focused MAP list switches the map with its arrows, as a list
 does).
 
@@ -5891,7 +5850,8 @@ Mouse: drag to pan (following stays on: the next position brings the view back),
 (following with the view on the player, about the player), double-click to
 zoom in, point at anything to see what belongs to
 it (with the grid, the square under the pointer lights and the readout at the map's top left says it: "Map drawing",
-*The grid*, *Under the pointer*), click a quest (in the list or on the map) to pin it into the details pane (out of a raid; docs/QUESTVIEW.md §15), click its pen to pick it for the coming raid,
+*The grid*, *Under the pointer*), click a quest (in the list or on the map) to see it in the pane at the right, click
+its marker to mark it for the coming raid,
 click the edge badge to show your position.
 
 **Screenshot taps** (owner, 2026-11-04, decision page: D2 A): the one way to change the map's view without the window's
@@ -5902,7 +5862,7 @@ WINDOW HAS FOCUS", UI QA pass of 2026-11-04), and the whole-map button's tooltip
 settings' Close-up (*Screenshot taps*, "The close-up").
 
 **Global hotkeys, optional** (owner, 2026-12-19; §2): off unless switched on in settings, seven combinations work
-while the game has the focus (Ctrl+Alt+K and J for the previous and next quest in the raid's details, P pin or unpin,
+while the game has the focus (Ctrl+Alt+K and J for the previous and next quest in the raid's pane, P mark or unmark,
 O pictures, D details, Page Up and Page Down zoom); docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
 
 ## 5. Quest taxonomy
@@ -6735,7 +6695,24 @@ defines `DEVTOOLS` on its own, and that a Release build on the PC holds no devel
   name> [look]` (with look, the map only shown, as a pick in the MAP list shows it: in a raid, a look), `side pmc|scav`,
   `hosting server|local`, `group` (the group's leader picks the current map), `load`, `steps`,
   `start`, `end`, `cancel` (matching cancelled), `transit <normalized name>`, `quest start|complete|fail <id or name>`,
-  `quest here [<n>]` (starts the first n, 8 without one, of the shown map's quests by level), `pick <id or name>` (picks or unpicks a quest, as its pen does), `trader [<name or id>]` (holds that trader's focus, as a click on its portrait in the strip under the MAP list does, and as `--trader-focus <name>` does for a snapshot, `tools\fake-raid.ps1 -TraderFocus`; alone, lets go of it; owner, 2026-10-17), `tick <id or name> <n>` (ticks or unticks its n-th objective as done, for the session only), `show <name> [at row]` (its card held, for a snapshot; with `at row`, held at the quest's own row in the rail as a click on the row holds it, the row scrolled into view first, so a card from a row near the window's foot can be pictured; owner, 2026-10-15, D10), `focus help|feedback|settings|map|rail|<x:Name>` (the keyboard focus on that control, or on the first control inside it that takes it, as Tab moves it there, so a `snapshot` after it shows the focus ring; QA pass, 2026-10-15), `point [<id or name> [<n>] [card] | item <id or name>]` (points at the quest, at its n-th objective or at an item as the pointer on one of its places on the map would, and holds it for a snapshot: its rows lit, and a list one of them stands in out of view scrolled to it; with `card`, the quest's hover card opens too, beside the map's middle, as a rest on the place opens it, so a snapshot shows the card opened at the lit row; owner, 2026-11-01; alone, at nothing again, as the pointer leaving the map's places does: in a raid the rail goes back where it stood, a UI check of 2026-11-01), `hover [<id or name> [<n> | cell | key]]` (the pointer on the quest's block in the lists and, inside it, on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's own events call; alone, it leaves the innermost of them, so a script can check what a mouse does with things that lie inside one another), `place <fx> <fy>
+  `quest here [<n>]` (starts the first n, 8 without one, of the shown map's quests by level), `pick <id or name>`
+  (marks or unmarks a quest, as its marker does), `trader [<name or id>]` (holds that trader's focus, as a click on
+  its portrait in the strip under the MAP list does, and as `--trader-focus <name>` does for a snapshot,
+  `tools\fake-raid.ps1 -TraderFocus`; alone, lets go of it; owner, 2026-10-17), `tick <id or name> <n>` (ticks or
+  unticks its n-th objective as done, for the session only), `show <name> [at row]` (its card held, for a snapshot;
+  with `at row`, held at the quest's own row in the rail as a click on the row holds it, the row scrolled into view
+  first, so a card from a row near the window's foot can be pictured; owner, 2026-10-15, D10), `focus
+  help|feedback|settings|map|rail|<x:Name>` (the keyboard focus on that control, or on the first control inside it
+  that takes it, as Tab moves it there, so a `snapshot` after it shows the focus ring; QA pass, 2026-10-15), `point
+  [<id or name> [<n>] [card] | item <id or name>]` (points at the quest, at its n-th objective or at an item as the
+  pointer on one of its places on the map would, and holds it for a snapshot: its rows lit, and a list one of them
+  stands in out of view scrolled to it; with `card`, the quest's hover card opens too, beside the map's middle, as a
+  rest on the place opens it, so a snapshot shows the card opened at the lit row; owner, 2026-11-01; alone, at nothing
+  again, as the pointer leaving the map's places does: in a raid the rail goes back where it stood, a UI check of
+  2026-11-01), `hover [<id or name> [<n> | cell | key]]` (the pointer on the quest's block in the lists and, inside
+  it, on its n-th objective's line, its first need cell or a gold line that is a key, through the code the pointer's
+  own events call; alone, it leaves the innermost of them, so a script can check what a mouse does with things that
+  lie inside one another), `place <fx> <fy>
   [<fx> <fy>]`, `pointer <fx> <fy> | leave` (the mouse moved onto the map at those fractions of its size, through the code its own moves call, so a `snapshot` after it shows the grid's square under it lit and its reference in the readout, and the app log names the square; `leave`, off the map, as leaving does; 2026-10-26, "Map drawing", *The grid*, *Under the pointer*; the replay `tools\qa\grid-pointer.devscript`), `trail <x> <y> [<x> <y> ...]` (where the pointer has been in the main window, for the cards to tell where it is heading), `cards` (the open cards' titles into the app log, with its time), `lit` (what the linked highlight lights into the app log, with its time, and whether a lost focus is still waiting: the wait is 0.25 s, a `snapshot` takes longer; 2026-11-01, "Quest cards", `Rules.LinkGrace`), `deco spider|stone [<n>]|cross [<n>]|pumpkin hover|click | hits` (Halloween's figure under the pointer or clicked, through the code the pointer's own events call, the n-th tombstone or cross standing from the left, 1 without a number, what it did into the app log with its time: the reaction, or why nothing, and a still taken about 0.1 s after the step; `hits`, what the window's own hit test finds at places of the decoration, the map or a figure, on the web, the thread, the spider, the tape, the mound, the fog, the tree, the glow and each figure; owner, 2026-11-01, "Halloween", *The reactions*; the replay `tools\qa\deco-reactions.devscript`), `pos <x> <y> <z> [yaw]`, `exits <name> [<name> ...] | all` (the game's extract list as a screenshot taken now shows it, taken by the session from where text recognition hands its reading over, so the window calls it out as a real one; names with spaces "quoted", a name ending in `?` marked "??:??:??", `all` every extract of the raid's map for the side; 2026-10-15, for the roll call's replay), `repeat`, `taps [<n>] [<seconds>]` (screenshot taps: n screenshots at the last position, that far apart, 2 and 0.2 s without them, each written then; 2026-11-04, "Screen anatomy", *Screenshot taps*; the replay `tools\qa\screenshot-taps.devscript`), `age <min>`, `walk <s>`, `trigger report|crash|update|offline|404|503|nogame|reload|notice`, `choose <folder> | game | auto` ("Choose game folder…" with that folder, with the view's fake game, or FIND AUTOMATICALLY), `whatsnew [<version>] [<n>]` (the newest version's What's New card, as help's link shows it, or with a version, `0.4.0`, that version's card alone, so a script reaches an older version's lines, 0.4.0's `extracts` preview among them; owner, 2026-10-15, D10; with n, the pointer on its n-th line, so its preview starts; alone, off it), `whatsnew [<version>] click <n>` (the pointer onto its n-th line and a tap there, through the code the pointer's own events call, so a line about the tour opens it there), `whatsnew leave` (the pointer off the line it is on, as leaving the card does, or the tour's layer coming over it), `replay` (the made-up raid of What's New's preview replayed on Customs, as at a raid's end), `stash` (the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it), `tasks [<n>] [ended]` (the Tasks screen's OPERATIONAL table as a screenshot taken now shows it, from where the reading hands its rows over on: n made-up tasks, 3 without a number and at most 9, a survival on Streets of Tarkov ending in 25 minutes, a kill with its condition on Customs, a weekly's two hand-overs on any map, a kill without a countdown on Shoreline, a line of no known kind on Woods, then a survival on Interchange, a kill on Lighthouse, a weekly's kill on Reserve (seven to nine reach the cue's "+N"; QA pass of 2026-10-19, F3) and a kill on Ground Zero at 0 % with no single count, the rail's "0%" (UI QA re-check of 94591a5, F3); with `ended` one more that runs out 3 s later; the operational tasks' file isn't written that run; owner, 2026-10-19, B; it calls the cue of the tasks read as a real reading does, and a second `tasks` in the run counts its countdowns down from the first, so the same table again is the same tasks and calls none), `desk [<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> | rule match|under:<n>|over:<n> | plan | show [<n>] | prices | probe <n> | clear` (`clear` settings opened as the gear opens it and its CLEAR THE DESK clicked through the code the click calls, which closes settings: the mode's page forgotten, or the made-up desk let go, which counts as a page for the link and comes back with the notice's UNDO, and the notice "Desk cleared." with UNDO for 8 s; the app log says where the notice and its UNDO stand in the window and whether settings, a popup no still of the window shows, still stands over them; design review of 0.7.5, 2026-11-01, when it found settings over the notice; until 2026-10-27 `desk clear` and `desk undo` were the desk's own CLEAR and its UNDO, which went; `prices` the made-up desk's flea prices a tenth up, the same reading, as the session's new prices bring them when tarkov.dev's next file comes in, and `probe <n>` its reading n, each saying in its line how many of the page's pictures the frame before and the first frame after drew, of how many in view, a cell coming in counted apart: `DeskBoard.PicturesDrawnAsync`, 2026-10-26, the replay `tools\qa\desk-prices.devscript`; step C, 2026-10-19: `pin` a cell right-clicked, its card pinned in the rail or unpinned; `copy` a cell clicked, its flash, decode and notice, the clipboard left alone in a script, the app log saying what would have been copied; `unpin` a pinned card's pin clicked, `all` or nothing named every pin; `pick` a "?" cell's n-th candidate, from 1, clicked on its card; `rule` the copy's rule as the card's − and + set it, saved in the session's settings; a slot by its key, "desk pin loadout headwear"; the made-up stash desk of `-Desk`, its reading n as a reading in the menus brings it, 1 to 4 (`open <region>`, a folded region's name clicked, went with the fold, 2026-10-25); `point` the pointer on a region's cell at that grid place, or its first cell, as the pointer's events do, so a still shows a window's light and the rail's card; `plan` and `show` PLAN and DESK at the rail's head, `show <n>` the n-th pinned line in the rail's foot clicked, from the top (UI QA pass of the desk's second round, F3, 2026-10-19); step B, 2026-10-19; the replay `tools\qa\desk.devscript`), `quests [show] | plan | choose <id or name> | card <id or name> | search [<text>] | chip active|done|kappa | trader [<name or id>] | story | open|close <id or name> | scroll top|end|<dip> | details top|end|<dip> | tile <id or name> | focus <id or name> | web left|right|top|end|<x> <y> | esc | pointer on|off` (the quest view, docs/QUESTVIEW.md, through the code the player's clicks, keys and typing call: QUESTS or PLAN at the rail's head, a row clicked, a quest card's IN THE QUEST WEB → clicked, words typed into the search, a filter chip or a portrait clicked, the list's or the details' scroller moved, Esc as the window takes it, the pointer onto the list or off it; each line says the view, the chosen quest, the filters and how many rows show; slice 1, 2026-12-18; `tile` a tile in the web clicked, `focus` a tile given the keyboard's focus as Tab brings it there and into view, `web` the web's scroller at its left or right end, its top or foot, or at that many DIP across and down; each line then also says the web's columns as depth:tiles shown, + what a summary stands for, its size, its place's and where it is scrolled; slice 2, 2026-12-18; `chip couldstart`, `map <name>|all` (the map menu's choice), `filters clear` (Clear filters), `ask needs|opens [<quest>]`, `ask kappa`, `ask unlock [<n>]` (a question asked: for the quest or the chosen one, Kappa's What's left?, the n-th unlock row's), `answer clear`, `later` (Show or Hide later quests), `done` (the graph's done quests shown or folded) and `graph first|goal` (First steps, Go to goal →), each line then also saying the answer's question, groups as id:rows, count and graph, and the goal graph's tiles, steps, tiles a row and size; slice 3, 2026-12-18; `picture <n>|close`, the details' n-th picture thumbnail clicked, the quest's pictures over the middle, or the pictures closed, docs/QUESTVIEW.md §16; `story`, the Story button clicked, and `open|close <chapter>`, a story chapter opened or closed as Right and Left on its row do, docs/QUESTVIEW.md §3; `pin <id or name>`, a click on the quest as a row's, a marker's or a tile's, which pins it or unpins the pinned one, and `unpin`, the pane's Unpin, docs/QUESTVIEW.md §15), `pane width <dip> | step <quest or item> | back | crumb <n> | unpin | items [<n>]` (the pinned quest's pane in Plan or Quests, docs/QUESTVIEW.md §15: the splitter dragged to that width and let go, kept in `details.width`; a quest chip or an item in the pane clicked, opened as a step; ← Back; the breadcrumb's n-th part, 0 the pinned quest; Unpin; the details' n-th Show the items clicked, docs/QUESTVIEW.md §7; each line says the pin, the steps, the widths and Quests' middle), `hotkey on|off|<action>|refuse <action>|start|record <action> [<combination>]|reset <action>|game [<key> ...]|settings [close]` (the optional global hotkeys, docs/QUESTVIEW.md §17, never asked of Windows in a script: every combination counts as registered but those refused; settings' tick; an action run as a press of its combination runs it; a refusal from then on; a start's registration with its notice; a row's box clicked, or a combination pressed in it; Reset; the game's bindings made up; settings opened for a still), `raid pin|book <id or name> | tab <n> | unpin | close | esc | open | done | picture <n>|close` (the raid's quest details, docs/QUESTVIEW.md §8, through the code the player's clicks call: Pin, the raid card's book, the strip's n-th tab, Unpin, Close details, Esc, Quest details on the map, the done objectives' row, a landmark clicked, its quest's pictures over the map's room; each line says whether they are open and pinned), `pictures open <id or name> [<k>] | grid | large <k> | next | previous | close` (a quest's pictures over the middle, docs/QUESTVIEW.md §16: its k-th picture's thumbnail clicked, out of a raid pinning the quest first; All pictures; the k-th picture clicked; Right and Left in One large; ← Back; each line says the quest, where, the view and the picture), `wiki demo <id or name> | active [...] | pictures shown|loading|failed|offline|mixed | off` (made-up raid briefs and pictures, drawn by the app and never the wiki's or the game's, for those quests or every active one in place of the corrections file's, docs/QUESTVIEW.md §9, §10; `pictures`, their state; `off`, the corrections file's again), `story words <chapter> <part>` (a made-up matched reading, with fixed test objective lines kept through the ordinary consumer), `quests chapter <chapter>` (the chapter filter chip), `story read <chapter> [done <n>...] [active <n>...] [unread <n>...] | fail | age <days> | undo` (a made-up reading of the game's story chapter screen, as a screenshot taken now would give it, handed to the consumer the story reader will feed: the parts named done, active or unread by number or range from 1, the others not started, a chapter the data doesn't have told as one that couldn't be read; `fail` a story screen that couldn't be read at all; `age` every reading of the mode that many days older; `undo` the standing notice's UNDO clicked; docs/QUESTVIEW.md §19, before the reader exists; the replay `tools\qa\story-progress.devscript`), `glance [<n>]` (the made-up in-raid glance's reading n, 1 a drawer, 2 a body, as a raid screenshot of an inventory screen brings it, in a raid only: its plate at the top of the map's column for 6 s, or waiting while a cue is up; 2026-10-19; the replay `tools\qa\glance.devscript`), `tour end` (ends the tour as Esc does), `textsize normal|larger|largest` (settings' Text size chosen as its row chooses it and saved in the session's settings; the window's text, the map and the smallest window follow at once, so a `snapshot` before and after pictures the change while Shturmap runs; under `--text-scale` the run's factor stands whatever the step; UI QA pass of 2026-10-19, F4), `language <culture>` (settings' Language for the run, chosen as its row chooses it and not saved: `en-US`, `de-DE`, `qps-ploc`; the window's texts, the desk's page and cards among them, follow at once and the game data in the new language a moment later, so a `snapshot` before and after pictures a switch with the desk's cards up, which the layout check's `-SwitchCheck` can't; release QA pass of 2026-10-19, F1), `wait <s>`,
   `snapshot <folder>`, `exit`, `note <id or name> <text>` (adds a note to the quest as the field on its card does, for
   the session only; the quest one word or quoted, `\n` in the text a line break), `review open [<data folder>] | demo |
