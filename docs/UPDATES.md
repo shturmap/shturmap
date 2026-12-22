@@ -120,6 +120,9 @@ of the pages changed since they were read (`--offline` leaves that out). For an 
 
 - `quest-run judge export` asks a model for a brief or for the objective a picture belongs to; `judge import <file>
   --model <name>` takes the answers. After a brief that says less than its page, `judge reask <key> --why <reason>`.
+- A new brief's line takes its `maps` from a map its words or its headings name. In a brief of several maps read them
+  through: a line that goes on about the place before it needs that map too, and a transit is on the map it leaves
+  from. Put them right in the file itself; later runs keep them while the line's words stay (build ruling, 2026-12-22).
 - What takes judgement is one JSON object a line, for `quest-run wiki-review <file>`: `{"page":<page id>,"section":"<anchor>",…}`
   with `"quests":["<id>"]` (the parts a section tells of) or `"reason":"<reason>"` (with `"file"`, `"files"`, `"item"`,
   `"key"` or `"map"` for that one thing, else for the section's words); `{"page":<page id>,"objective":"<id>",…}` with

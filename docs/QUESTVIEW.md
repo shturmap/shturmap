@@ -2114,8 +2114,9 @@ that may be missing here without a reason *(build ruling, 2026-12-22)*.
 - *Other maps folded in a raid* *(build ruling, 2026-12-22)*: the brief's lines that name only other maps stand behind
   one row at its end, `Other maps`, and so do an objective's pictures of other maps, under its own of this one. The row
   works as `Done objectives` (§8): closed at first, a click or Enter opens it, and it stays as set while the quest shows.
-  A line or picture without a map is general and never folded. Where the brief has no line of this map, or the objective
-  no picture of it, nothing is folded. The brief's source marks count on through the fold, and the pictures' credit names
+  A line or picture without a map is general and never folded; a line that goes on about the map before it carries that
+  map, and one naming what to carry in for a later map of the same raid carries the maps it is taken along on too.
+  Where the brief has no line of this map, or the objective no picture of it, nothing is folded. The brief's source marks count on through the fold, and the pictures' credit names
   only those that show. Out of a raid there is no fold.
 - *Keys in a raid* *(build ruling, 2026-12-22)*: of keys any of which will do, an objective's line and `Keep for this
   quest` name those of this map first and count only them (`{key} or {n} others`), then, quieter, those that would do on

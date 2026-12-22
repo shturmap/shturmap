@@ -84,6 +84,7 @@ internal static class QuestRunCorrections
         var book = QuestRunJudge.Read(manifest);
         var (site, credits) = QuestRunPictures.Credits(manifest);
         var briefs = QuestRunBriefs.Records(wikiQuests, book, site, mapNames);
+        QuestRunBriefs.KeepMaps(briefs, published is not null && File.Exists(published) ? File.ReadAllText(published) : null);
         var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book, mapNames), site, credits);
         var keys = QuestRunKeys.Corrections(wikiQuests, loaded, QuestRunPictures.ItemNames(manifest), read);
         // What was read by hand on the pages, while its sections stay as they were.
