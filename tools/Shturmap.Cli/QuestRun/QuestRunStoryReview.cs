@@ -23,9 +23,8 @@ internal static class QuestRunStoryReview
     /// loyalty, another quest) are done nowhere on a map.</summary>
     public const string PlaceKind = "CompletableItem";
 
-    /// <summary>Why an objective has no map: on any map; made in the hideout; got from a trader; got in the story from
-    /// someone else; unpacked from another item; or no source says.</summary>
-    public static readonly IReadOnlyList<string> Reasons = ["anywhere", "made", "given", "story", "unpacked", "unknown"];
+    /// <summary>Why an objective has no map.</summary>
+    public static readonly IReadOnlyList<string> Reasons = NoMapReason.All;
 
     public sealed record Moved(long Page, string? Title, long Read, long? Now, IReadOnlyList<string> Names);
 

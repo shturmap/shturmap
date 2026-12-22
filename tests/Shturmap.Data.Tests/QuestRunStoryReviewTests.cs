@@ -100,8 +100,8 @@ public sealed class QuestRunStoryReviewTests
         // The app: the maps are the objective's, and any map is known to do for the kills.
         var tasks = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), json, GameMode.Pve).Tasks;
         Assert.Equal([Yard], tasks[Part].Objectives![0].Maps!);
-        Assert.False(tasks[Part].Objectives![0].AnyMap);
-        Assert.True(tasks[Other].Objectives![0].AnyMap);
+        Assert.Null(tasks[Part].Objectives![0].NoMap);
+        Assert.Equal(NoMapReason.Anywhere, tasks[Other].Objectives![0].NoMap);
     }
 
     [Theory]

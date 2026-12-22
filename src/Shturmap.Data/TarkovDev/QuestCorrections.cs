@@ -283,7 +283,7 @@ public static class QuestCorrections
                 ?? document.Quests.FirstOrDefault(q => q["id"]?.GetValue<string>() == quest["chapter"]?.GetValue<string>())?["wiki"] as JsonObject);
             done.Add(new(quest, "added"));
         }
-        return new(result, done, document.Run) 
+        return new(result, done, document.Run)
         {
             Briefs = document.Briefs, Pictures = document.Pictures,
             ItemNames = document.ItemNames.GroupBy(i => i["item"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.First()["name"]!.GetValue<string>(), StringComparer.Ordinal),
@@ -324,7 +324,7 @@ public static class QuestCorrections
             ConditionFacts: o["target"] is null && o["value"] is null ? null : new ApiConditionFacts(o["target"]?.GetValue<string>(),
                 o["value"]?.GetValue<double>(), o["above"]?.GetValue<bool>() == true, o["states"] is JsonArray states ? Strings(states) : []),
             WordHashes: o["wordHashes"] is JsonArray hashes ? Strings(hashes) : [],
-            AnyMap: (o["review"] as JsonObject)?["reason"]?.GetValue<string>() == "anywhere");
+            NoMap: (o["review"] as JsonObject)?["reason"]?.GetValue<string>());
     }
 
     private static string[] States(string state) => state switch

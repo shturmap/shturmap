@@ -256,11 +256,14 @@ public sealed partial class MainWindow
             }
             // With no place on this map: hand-overs after the raid, this map's kills and finds anywhere, another map by
             // its name (§11, 2026-12-13).
-            var maps = data.Tasks[questId].Objectives?.FirstOrDefault(t => t.Id == o.ObjectiveId)?.Maps ?? [];
-            var instead = distance.Length > 0 ? ""
-                : o.Kind == ObjectiveKind.Trader ? ViewTexts.RaidDetailsAfterRaid
-                : maps.Count == 0 || here is not null || s.RaidMap is { } raidMap && maps.Contains(raidMap.Id) ? ViewTexts.RaidDetailsAnywhere
-                : string.Join(", ", maps.Select(m => data.Maps.GetValueOrDefault(m)?.Name).OfType<string>().Distinct());
+            var objective = data.Tasks[questId].Objectives?.FirstOrDefault(t => t.Id == o.ObjectiveId);
+            var instead = distance.Length > 0 ? "" : Shturmap.Session.RaidDetails.Instead(data.Tasks[questId], objective, o.Kind, here is not null, s.RaidMap?.Id) switch
+            {
+                RaidInstead.AfterRaid => ViewTexts.RaidDetailsAfterRaid,
+                RaidInstead.Anywhere => ViewTexts.RaidDetailsAnywhere,
+                RaidInstead.OtherMaps => string.Join(", ", (objective?.Maps ?? []).Select(m => data.Maps.GetValueOrDefault(m)?.Name).OfType<string>().Distinct()),
+                _ => "",
+            };
             rows.Add(new RaidObjectiveRow(o.ObjectiveId, o.Kind, o.Text, o.Where, distance, direction, instead)
             {
                 Differences = differences.Where(d => d.Objective == o.ObjectiveId).ToList(),

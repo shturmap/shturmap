@@ -1,3 +1,6 @@
+using Shturmap.Core.Quests;
+using Shturmap.Data.TarkovDev;
+
 namespace Shturmap.Session;
 
 /// <summary>An open objective with a place on the raid's map, measured from the raid-map fix (docs/QUESTVIEW.md §8).</summary>
@@ -19,6 +22,22 @@ public enum RaidTabLabel
 /// <param name="PickSlot">Its pick colour's slot, or null for an unpicked quest (Amber).</param>
 public sealed record RaidTab(string QuestId, RaidTabLabel Label, int? PickSlot);
 
+/// <summary>What stands in place of the distance of an objective without a place on the raid's map (§8, §11).</summary>
+public enum RaidInstead
+{
+    /// <summary>Done with a trader or in the hideout, once out of the raid.</summary>
+    AfterRaid,
+
+    /// <summary>Anywhere on this map.</summary>
+    Anywhere,
+
+    /// <summary>On other maps: their names.</summary>
+    OtherMaps,
+
+    /// <summary>Nothing: no map is known for it or it isn't got on one; the line under it says so.</summary>
+    Nothing,
+}
+
 /// <summary>
 /// Which quest the raid's details show (docs/QUESTVIEW.md §8, *Which quest: Nearest and Pinned*; owner, 2026-12-12) and
 /// whether they are open, for one raid. Nearest is the default: the quest of the nearest open objective with a place on
@@ -31,6 +50,22 @@ public sealed class RaidDetails
 {
     /// <summary>The margin's floor in metres, and its share of the shown objective's distance.</summary>
     public const double MarginMetres = 15, MarginShare = 0.15;
+
+    /// <summary>
+    /// What an open objective without a distance says instead. A story objective without a map is never "Anywhere" unless
+    /// it was read to be, and a note to get is no hand-over for after the raid.
+    /// </summary>
+    /// <param name="here">Whether the raid's map lists it.</param>
+    public static RaidInstead Instead(ApiTask task, ApiObjective? objective, ObjectiveKind kind, bool here, string? raidMap)
+    {
+        var note = objective is { Type: "condition" } && !QuestCards.Placeless(objective);
+        if (kind == ObjectiveKind.Trader && !note)
+            return RaidInstead.AfterRaid;
+        var maps = objective?.Maps ?? [];
+        if (task.Story is not null && objective is not null && maps.Count == 0 && !here)
+            return objective.NoMap == NoMapReason.Anywhere ? RaidInstead.Anywhere : RaidInstead.Nothing;
+        return maps.Count == 0 || here || raidMap is not null && maps.Contains(raidMap) ? RaidInstead.Anywhere : RaidInstead.OtherMaps;
+    }
 
     private (string Quest, string Objective)? _incumbent;
 
