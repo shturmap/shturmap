@@ -161,7 +161,7 @@ public sealed partial class MainWindow
                 var direction = fresh && here.Direction is { } r ? Bearing.Describe(r) : here.MapBearing is { } b ? Bearing.Compass(b) : "";
                 return new PaneReadout(Distance(d), WithHeight(direction, here.HeightDifference), "", takes, here.NeedKey);
             }
-            // With no place on this map: hand-overs after the raid, this map's kills and finds anywhere, another map by its
+            // With no place on this map: hand-overs after the raid, this map's kills anywhere, what has its spot on it, another map by its
             // name. One with a place says nothing until there is a position.
             var task = data.Tasks.GetValueOrDefault(quest);
             var objective = task?.Objectives?.FirstOrDefault(t => t.Id == card.ObjectiveId);
@@ -169,6 +169,7 @@ public sealed partial class MainWindow
             {
                 RaidInstead.AfterRaid => ViewTexts.RaidDetailsAfterRaid,
                 RaidInstead.Anywhere => ViewTexts.RaidDetailsAnywhere,
+                RaidInstead.OnThisMap => ViewTexts.RaidDetailsOnThisMap,
                 RaidInstead.OtherMaps => string.Join(", ", (objective?.Maps ?? []).Select(m => data.Maps.GetValueOrDefault(m)?.Name).OfType<string>().Distinct()),
                 _ => "",
             };

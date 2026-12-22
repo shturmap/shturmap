@@ -785,8 +785,8 @@ quest is shown. Outside what scrolls, from the top:
   this raid's next step)*. The summary line and the RAID heading go: the lists say it.
 - **A quest's row** is Plan's row (DESIGN.md, "Design system"): type glyph, name (14 semibold when shown), a line of
   what is still open here in a few words (12.5 `Muted`, at most two lines), then at the right the nearest open place's
-  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). `Anywhere` stands for a distance where
-  an open objective needs no place. No need cells, portrait, ticks or single objectives in the rail: the pane has
+  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). Without a known place `On this
+  map` or `Anywhere` stands for the distance (§11), `On this map` first where both hold. No need cells, portrait, ticks or single objectives in the rail: the pane has
   them. Marked quests first in their own group, each group nearest first; the row that is shown and the rows that are
   marked look as §15 says. Rows change place only at a new position, a tick, a mark or a log event, and at once,
   without motion.
@@ -875,7 +875,7 @@ what is left:
 3. `Open objectives`, at the head's right `Position {age} ago` (`Muted`, as the status bar's age ticks). First those
    with a place on this map, nearest first: glyph, text, `{map} · {place}` as today's line, the distance (22, `Amber`)
    over its direction (relative to the facing for 45 s after a fix, then map directions; height where known; principle
-   8), and the tick box. Then the others in the quest's order, `Muted`, with `Anywhere`, another map's name or `After
+   8), and the tick box. Then the others in the quest's order, `Muted`, with `On this map`, `Anywhere`, another map's name or `After
    raid` where the distance stands. Each with its several-places line, what it takes in today's words where the raid
    card said it (`Bring: …`, `With: …`, `Without: …`, `Use: …`), hand-over mark, item cells and Sources differ line,
    and its pictures under it;
@@ -1032,8 +1032,12 @@ with it (owner, 2026-12-12): the one place in the repository that holds wiki-der
   chosen; §8).
 - The pane's tabs wrap to a second row when they don't fit; nothing scrolls sideways (owner, 2026-12-18, in
   place of 2026-12-13's one row scrolling sideways; §15).
-- A raid's details show every open objective, labelled: this map's with distance and direction, `Anywhere`, another
-  map by its name, and hand-overs `After the raid`.
+- A raid's details show every open objective, labelled: this map's with distance and direction, another map by its name,
+  and hand-overs `After the raid`. One of this map without a known place says `Anywhere` only where the spot doesn't
+  matter: a kill (also one that counts on this map alone), a raid survived, an item found on any map; whatever has its
+  spot here says `On this map`: to visit, to pick up, to leave or plant, a note or tape to read, an item to find that
+  names this map (owner, 2026-12-22, in place of 2026-12-13's `Anywhere` for all of them). Rows, the pane and what a
+  screen reader says are alike.
 - Where the app's language has no reviewed raid brief, the English brief shows, with its credit.
 - Pictures are fetched at the address the wiki's API gives for them 1,600 px wide (owner, 2026-12-18, in place of
   640 px thumbnails), the request naming the wiki page the picture belongs to and Shturmap by its own name, once per
@@ -1173,7 +1177,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | the pane's button and × | ‹ Quest details · Close the quest details |
 | marking | Mark for raid · Marked · tooltips: Gives it a colour, a tab here and the top of the list · Click to take the mark off · on a row: Mark for raid · Marked for the raid. Click to take the mark off. · accessible names: Mark for raid: {quest} · Marked for raid: {quest} · item statuses: Shown · Marked |
 | the marked quests' group | Marked · Unmark all · tooltip: Takes the mark off every quest on this map · Nothing marked. The marker on a quest's row marks it for the raid. |
-| the quest in a raid | Open objectives · Position {age} ago · Anywhere · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
+| the quest in a raid | Open objectives · Position {age} ago · Anywhere · On this map · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
 | the short card | and {count} more · {count, plural, one {# picture} other {# pictures}} |
 
 `{date}` as today's texts write it ("1 Jan"); `{age}` as the status bar's last fix says it.
@@ -1219,7 +1223,7 @@ German line for the current English text again once German is back in `UiLanguag
 | change, `SessionTexts` | `SettingsFileSetAside`, `SettingsFileNotKept`: "marks" for "picks" |
 | change, so "marks" means one thing | `SettingsForgetMarks` FORGET STASH MARKS, `SettingsForgetMarksTip` Takes back every mark for something seen in your stash, from screenshots and the game's log; the next screenshot marks again · `SessionTexts.StashForgotten` Forgot {count, plural, one {# stash mark} other {# stash marks}}. The next menu screenshot or log message marks again. |
 | remove | `RaidDetailsNearest`, `NearestTip`, `Pinned`, `PinnedTip`, `Pin`, `PinTip`, `Unpin`, `UnpinTip`, `Close`, `TabShown`, `TabAfter`, `TabPicked`, `TabTip`, `StripName`, `BookTip`, `BookName`, `LineActive`, `LineDone`, `Landmarks`, `Empty`, `EmptyNote` (all `RaidDetails…`) · `PaneEyebrow`, `PaneUnpin` · `QuestsPinned`, `QuestsDetailsCardTip` · `AppTexts.PickTip`, `PickPickedTip` (their places take the marking row's texts) |
-| keep | `RaidDetailsOpenObjectives`, `AfterRaid`, `Anywhere`, `NoGear`, `Done`, `Waiting`, `Handoff`, `Hotkeys` · `PaneBack`, `PaneName`, `PaneWidthName` · `AppTexts.CueGroupPicked` (the game's group picking a map) · the desk's own pins (`DeskPinTip`, `DeskUnpinTip`, `DeskRailHint`), which keep their word |
+| keep | `RaidDetailsOpenObjectives`, `AfterRaid`, `Anywhere`, `OnThisMap`, `NoGear`, `Done`, `Waiting`, `Handoff`, `Hotkeys` · `PaneBack`, `PaneName`, `PaneWidthName` · `AppTexts.CueGroupPicked` (the game's group picking a map) · the desk's own pins (`DeskPinTip`, `DeskUnpinTip`, `DeskRailHint`), which keep their word |
 
 ## 14. What the mock-up fakes
 

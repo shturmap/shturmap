@@ -32,8 +32,11 @@ public enum RaidInstead
     /// <summary>Done with a trader or in the hideout, once out of the raid.</summary>
     AfterRaid,
 
-    /// <summary>Anywhere on this map.</summary>
+    /// <summary>The spot doesn't matter: a kill, a raid survived, an item found on any map.</summary>
     Anywhere,
+
+    /// <summary>At a spot on this map that isn't known.</summary>
+    OnThisMap,
 
     /// <summary>On other maps: their names.</summary>
     OtherMaps,
@@ -63,8 +66,9 @@ public sealed class RaidDetails
         details.Mark is QuestMark.Done or QuestMark.Failed ? [] : details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList();
 
     /// <summary>
-    /// What an open objective without a distance says instead. A story objective without a map is never "Anywhere" unless
-    /// it was read to be, and a note to get is no hand-over for after the raid.
+    /// What an open objective without a distance says instead (§11; owner, 2026-12-22): "Anywhere" only where the spot
+    /// doesn't matter. A story objective without a map says it only where it was read to be so, and a note to get is no
+    /// hand-over for after the raid.
     /// </summary>
     /// <param name="here">Whether the raid's map lists it.</param>
     public static RaidInstead Instead(ApiTask task, ApiObjective? objective, ObjectiveKind kind, bool here, string? raidMap)
@@ -75,7 +79,11 @@ public sealed class RaidDetails
         var maps = objective?.Maps ?? [];
         if (task.Story is not null && objective is not null && maps.Count == 0 && !here)
             return objective.NoMap == NoMapReason.Anywhere ? RaidInstead.Anywhere : RaidInstead.Nothing;
-        return maps.Count == 0 || here || raidMap is not null && maps.Contains(raidMap) ? RaidInstead.Anywhere : RaidInstead.OtherMaps;
+        if (maps.Count > 0 && !here && !(raidMap is not null && maps.Contains(raidMap)))
+            return RaidInstead.OtherMaps;
+        return kind is ObjectiveKind.Elimination or ObjectiveKind.Survive || kind == ObjectiveKind.FindInRaid && maps.Count == 0 ? RaidInstead.Anywhere
+            : here || maps.Count > 0 ? RaidInstead.OnThisMap
+            : RaidInstead.Nothing;
     }
 
     private (string Quest, string Objective)? _next;

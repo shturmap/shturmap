@@ -440,7 +440,7 @@ public static class MapChoiceView
 
 /// <summary>A quest's row in a raid's lists (docs/QUESTVIEW.md §8; Session.RaidRows).</summary>
 /// <param name="Open">What is still open here in a few words.</param>
-/// <param name="Instead">Anywhere in the distance's place, or empty.</param>
+/// <param name="Instead">Anywhere or On this map in the distance's place, or empty.</param>
 public sealed record RaidQuest(string QuestId, ObjectiveKind Kind, string Name, string Open, string Distance, string Direction, string Instead)
 {
     /// <summary>Its trader, whom the row doesn't picture, for a screen reader.</summary>

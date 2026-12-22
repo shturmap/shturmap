@@ -7,7 +7,7 @@ namespace Shturmap.App.Controls;
 
 /// <summary>How far an objective is in a raid (docs/QUESTVIEW.md §8, *The quest's contents in a raid*).</summary>
 /// <param name="Direction">The words under the distance, the height last ("ahead-left · 5 m down").</param>
-/// <param name="Instead">What stands in the distance's place without one here: Anywhere, After raid, another map's name.</param>
+/// <param name="Instead">What stands in the distance's place without one here: Anywhere, On this map, After raid, another map's name.</param>
 /// <param name="Takes">What it takes: "Bring: … · Without: …".</param>
 /// <param name="KeyId">The one key that line names, to light with it.</param>
 public sealed record PaneReadout(string Distance, string Direction, string Instead, string Takes, string? KeyId);

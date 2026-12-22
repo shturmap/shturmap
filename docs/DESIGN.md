@@ -2964,7 +2964,7 @@ through the same timer and player, at its real volume.
       its name over a line of what is still open on this map, with the distance and direction of its nearest open
       place at the right in place of the need cells, and the marker. Quests go by that distance in each group, so the
       top of a list is still where to go next. A quest with nothing open on this map isn't listed; one an objective of
-      which needs no place says "anywhere". Single objectives with their needs, hand-over marks and *Sources differ*
+      which needs no place says "Anywhere", one whose spot here isn't known "On this map" (owner, 2026-12-22). Single objectives with their needs, hand-over marks and *Sources differ*
       lines stand in the pane (principle 2: until 2026-12-22 the rail repeated all of them under every quest).
     - **The pane** at the right shows one quest: the one NEXT names, by itself, or the one clicked, which then stays;
       a line under its tabs says which. It closes with its × and gives the map its room.

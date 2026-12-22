@@ -26,7 +26,7 @@ pane.
 - `raid-waiting`: the minutes left; the pane on the first marked quest with work here, `WAITING FOR YOUR POSITION` under its
   tabs, no distances.
 - `raid-next`: NEXT, EXIT and OR under the head; the pane's `Next` tab, `FOLLOWING NEXT` and why; NEXT's quest, its placed
-  objectives first with their distances, the others `Anywhere`, `After the raid` or their maps' names.
+  objectives first with their distances, the others `Anywhere`, `On this map`, `After the raid` or their maps' names.
 - `raid-foot`: both folds open, the pane at its foot.
 - `raid-held`: `STAYS ON THIS QUEST`; the Next tab offers the way back. `raid-objective`: the first objective's place pointed
   at, its row lit.
