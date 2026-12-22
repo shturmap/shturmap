@@ -822,7 +822,7 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
             case "cards":
                 // Which cards are open in the main window, written to the app log with its time: a snapshot takes
                 // too long to catch what holds for a tenth of a second.
-                var open = window.DevCards();
+                var open = window.DevCards(step.Arg(0).ToLowerInvariant(), (int)step.Number(1, 1));
                 Say("cards: " + open);
                 AppLog.Info("Developer view: cards: " + open);
                 break;

@@ -3,7 +3,8 @@ namespace Shturmap.App.Controls;
 /// <summary>What a card is about: a quest or an item.</summary>
 public abstract record CardKey
 {
-    public sealed record Quest(string Id) : CardKey
+    /// <param name="Objective">The objective pointed at, where it is one's place or row: its card names it.</param>
+    public sealed record Quest(string Id, string? Objective = null) : CardKey
     {
         public override string ToString() => "quest:" + Id;
     }
@@ -26,7 +27,7 @@ public enum CardMode
     Held,
 }
 
-/// <summary>A card a <see cref="CardStack"/> can show: the quest card or the item card.</summary>
+/// <summary>A card a <see cref="CardStack"/> can show: a quest's short card or an item's card.</summary>
 public interface ICard
 {
     CardKey Key { get; }
@@ -35,6 +36,9 @@ public interface ICard
     string Title { get; }
 
     CardMode Mode { get; }
+
+    /// <summary>Whether a click holds it; a quest's short card nothing holds.</summary>
+    bool CanHold => true;
 
     void SetMode(CardMode mode);
 }

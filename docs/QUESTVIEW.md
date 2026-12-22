@@ -1217,7 +1217,7 @@ German line for the current English text again once German is back in `UiLanguag
 | --- | --- |
 | add | the rows of the table above from `raid, NEXT with nothing left` to `the short card`, and `a quest's picture credit` |
 | change | `RaidDetailsFixAge` Position {age} ago · `RaidDetailsOpen` ‹ Quest details · `CardPicked` MARKED · `PlanClearPicks` UNMARK ALL, `PlanClearPicksTip` Takes the mark off every quest on this map · `HotkeyPin` Mark or unmark |
-| change, help | `HelpNextRaid` Between raids: where to go, what you can complete, what to bring. In a raid: the same lists, with distances and directions; the quest NEXT names stands at the right by itself. · `HelpPointAtQuest` Point at a quest: a short card says what is open and what to bring, and the quest lights up everywhere. Click it to see all of it at the right. · `HelpPicks` Mark a quest for the coming raid with the marker on its row, or with Mark for raid at the right; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked. · `HelpTicks` Done an objective? Tick its box at the right (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid. · `HelpNotes` A quest at the right ends in NOTES: your own words on it, each with the time you wrote it; add or delete, no editing. Any time, also in a raid, but nothing needs them; they stay on this PC. |
+| change, help | `HelpNextRaid` Between raids: where to go, what you can complete, what to bring. In a raid: the same lists, with distances and directions; the quest NEXT names stands at the right by itself. · `HelpPointAtQuest` Point at a quest: a small card says what is open and what to bring, and the quest lights up everywhere. Move onto the card to tick an objective. Click the quest to see all of it at the right. · `HelpPicks` Mark a quest for the coming raid with the marker on its row, or with Mark for raid at the right; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked. · `HelpTicks` Done an objective? Tick its box at the right (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid. · `HelpNotes` A quest at the right ends in NOTES: your own words on it, each with the time you wrote it; add or delete, no editing. Any time, also in a raid, but nothing needs them; they stay on this PC. |
 | change, `AppTexts` | `HelpKeyMouseAction` Drag to pan, double-click to zoom in. Click a quest to see it at the right; its marker marks it for the raid · `WhatsNewPaneExample` A QUEST'S DETAILS, WITH AN EXAMPLE QUEST · `WhatsNewNotesExample` A QUEST'S NOTES, WITH EXAMPLES |
 | change, `MapTexts` | `LegendKeptQuest` A marked quest: ringed, in its mark's colour. · `LegendGuide` To the next marked place: dashed line in the mark's colour, with the distance. · `LegendOutOfView` Marked places out of view: chevron in the mark's colour, with a count. · `LegendKeptLock` A door a marked quest needs a key for: padlock in its colour, with the key's name. · new: The quest shown at the right: square brackets around its places. |
 | change, `SessionTexts` | `SettingsFileSetAside`, `SettingsFileNotKept`: "marks" for "picks" |
@@ -1318,15 +1318,25 @@ it and this text differ, this text wins.
   today's tick box (DESIGN.md, "Quest cards", *Ticks*), NOTES lists the notes and holds the field. The view never sets
   a tick by itself.
 - **Pointing: the short card** (owner, 2026-12-22, in place of the full card with every picture): resting the pointer
-  on a quest for 0.4 s, anywhere a quest stands, opens a small card beside it: portrait, name, trader; for a quest
-  that isn't active its state line; up to five open objectives in a few words (six or more: four and `and {count}
-  more`), in a raid each with its distance and direction; what to bring as cells with their counts; `{n} pictures` as
-  words. A story chapter shows its current part's. 330 DIP wide, at most 260 high at 100 % text; larger text shows
-  fewer objectives rather than a taller card. It has no pictures, brief, notes, ticks, marks or links, and can't be
-  clicked or held: the pointer passes through it. It goes as the pointer leaves the quest, and at once on a click. The
-  quest shown in the pane opens none: its rows, places and names light up as always. The rest was 0.65 s in
-  lists and on the map until 2026-12-22; an item's card keeps that (owner, 2026-12-22). *(Build ruling)*: the card is placed as cards are
-  today (DESIGN.md, `Rules.CardPlace`), never over the row or marker it belongs to.
+  on a quest for 0.4 s, wherever a quest or an objective of one stands, in Plan and in a raid alike (the lists, NEXT,
+  the map's marks, a name on an item's card), opens a small card beside it: portrait, name, trader, `Marked` in the
+  mark's colour, `{n} pictures` as words; for a quest that isn't active its state line; up to five open objectives in a
+  few words (six or more: four and `and {count} more`), in a raid each with its distance and direction or what the pane
+  says in their place (§8); what to bring as cells, one or two with their names, more with their counts alone, in a raid
+  what is still needed (§8, *Keep for this quest*). A story chapter shows its current part's. Pointing at one
+  objective, its row or its place, puts that one among those shown, never under `and {count} more`; another place of
+  the same quest makes the card anew. 330 DIP wide, at most 260 high: larger text drops the names of what to bring,
+  then objectives, rather than making a taller card.
+  **Ticks** (owner, 2026-12-22): each objective has the pane's tick box and does what that does. Ticked, it stays where it
+  is, struck through, and another click takes the tick off; no objective moves up in its place until the card closes.
+  **It can be entered** (owner, 2026-12-22): the pointer may go onto it, by the rules item cards have (DESIGN.md,
+  `CardAim`), and it stays while the pointer is on it or on what opened it. It has no pictures, brief, notes, marks or
+  links, a click beside a box does nothing, and nothing holds it. It goes as the pointer leaves both, and at once on a
+  click on the quest. The quest shown in the pane opens none: its rows, places and names light up as always. The rest was
+  0.65 s in lists and on the map until 2026-12-22; an item's card keeps that (owner, 2026-12-22). *(Build ruling)*: the
+  card is placed as cards are today (DESIGN.md, `Rules.CardPlace`), beside the whole of the lists for a row and clear of
+  the mark for a place on the map, never over what it belongs to. Nothing on it takes the keyboard's focus: the
+  keyboard ticks in the pane.
 - **Item cards stay as they are** (DESIGN.md, "Quest cards", items 1 to 3: the rests, `CardAim`, a click holding,
   `CardReach`, nested cards): on BRING rows, cells and the desk. A quest named on one opens the short card when
   pointed at; a click on it shows that quest in the pane and closes the cards *(build ruling)*, on the desk in Quests

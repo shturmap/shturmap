@@ -21,13 +21,6 @@ public sealed partial class MainWindow
 
     private void InstallPictures()
     {
-        QuestCard.PicturesAsked += (quest, picture, thumb) => AskPictures(quest, picture, thumb, "card");
-        QuestCard.Asked += (question, quest) =>
-        {
-            Ask(question == QuestQuestion.Opens ? QuestAsk.Opens(quest) : QuestAsk.Needs(quest), "card");
-            if (!_questsChosen)
-                SetQuests(true, "card");
-        };
         PlanPictures.BackClicked += () => ClosePictures("back");
         QuestPictures.BackClicked += () => ClosePictures("back");
     }

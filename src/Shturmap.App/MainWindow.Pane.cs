@@ -231,6 +231,15 @@ public sealed partial class MainWindow
             if (key is CardKey.Quest && IsInside(element, QuestListRows))
                 return;
         }
+        // A quest named on an item's card is shown at the right, on the desk in Quests (§15).
+        if (key is CardKey.Quest named && _cards.Contains(element))
+        {
+            if (_deskChosen)
+                OpenQuestsFor(named.Id, "card");
+            else if (!ViewModel.InRaid || RaidShowsQuests)
+                ShowInPane(named.Id, "card");
+            return;
+        }
         CardStack.For(element.XamlRoot)?.Click(element, key);
     }
 

@@ -6,7 +6,7 @@ Built into the app. One section per version, newest first, up to five lines each
 on an example raid), `extracts` (an example extract list), `clock` (the raid card's clock with example times), `joined`
 (Gratitude's two objectives on one spot), `leaders` (symbols set apart at Streets' Scav Checkpoint), `stash` (the SEEN
 IN YOUR STASH cue with example items), `stash-card` (an item card with an example mark from a screenshot and NOT ANY
-MORE), `stash-given` (one with an example mark from the game's log), `notes` (a held quest card with two example
+MORE), `stash-given` (one with an example mark from the game's log), `notes` (a quest at the right with two example
 notes), and from 0.7.0 on, a feature's own key, its picture drawn by the app beside the line (owner, 2026-10-27, D4 B:
 "each feature should have a icon and a appropriate picture or even animation"): `desk` (a made-up desk page coming in
 on a plate, its prices counting up, a copy), `tasks` (the cue of three made-up dailies and weeklies read, each on its

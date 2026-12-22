@@ -8,7 +8,7 @@ namespace Shturmap.App.Controls;
 /// player updates the stash … give proper feedback"; docs/DESIGN.md §4, "What you have"): a gold copy of the mark's
 /// line, or a gold bar under a need cell, lies over the ink one and fades out over a second, so the gold eases to
 /// ink; and the row flashes once, faintly. With Windows' animation effects off nothing of it shows: the mark stands,
-/// in ink. The overlays are in the templates (MainWindow.xaml's RequirementTemplate, QuestCard.xaml's BRING rows),
+/// in ink. The overlays are in the templates (MainWindow.xaml's RequirementTemplate, QuestDetailsPane.xaml's BRING rows),
 /// shown only for a fresh mark, and start fading as they load.
 /// </summary>
 internal static class Glow

@@ -1,0 +1,103 @@
+# QA replay of a quest's short card (owner, 2026-12-22; docs/QUESTVIEW.md §15, *Pointing: the short card*): in Plan, on the
+# map, of a long quest, and in a raid with the pane closed: the pointer goes from a row onto the card, ticks, unticks, leaves.
+# The quests are tarkov.dev's; their states are made up through the fake game's log. How to run it, and what the log and each
+# still must show: short-card.md beside this file. Times are in seconds.
+
+tour end
+map customs
+wait 7
+quest complete 5936d90786f7742b1420ba5b
+quest start 5936da9e86f7742d65037edf
+quest start 597a0f5686f774273b74f676
+quest start Golden Swag
+quest start The Extortionist
+quest start Is This a Reference?
+wait 7
+pick Golden Swag
+pick 5936da9e86f7742d65037edf
+wait 1
+# Plan: after 0.4 s, not before.
+hover Golden Swag
+wait 0.2
+cards
+wait 0.6
+cards
+snapshot %TEMP%\shturmap-qa\short-card\plan-row
+cards enter
+wait 1
+cards
+cards leave
+hover
+wait 1
+cards
+# The map: a place of one objective, then of another one of the same quest; the seventh of many.
+point Golden Swag 2 card
+wait 1
+cards
+snapshot %TEMP%\shturmap-qa\short-card\plan-map
+point
+wait 1
+point Is This a Reference? 7 card
+wait 1
+cards
+snapshot %TEMP%\shturmap-qa\short-card\plan-many
+point
+wait 1
+# The quest shown opens none.
+pane show Golden Swag
+wait 1
+hover Golden Swag
+wait 1
+cards
+hover
+hotkey on
+hotkey details
+hotkey off
+
+# In a raid, the pane closed.
+load
+steps
+wait 12
+start
+wait 12
+pos -220.21 1.07 -141.94 90
+wait 5
+hotkey on
+hotkey details
+hotkey off
+wait 1
+hover Golden Swag
+wait 1
+cards
+snapshot %TEMP%\shturmap-qa\short-card\raid-row
+cards enter
+hover
+wait 1
+cards
+cards tick 1
+wait 1
+cards
+snapshot %TEMP%\shturmap-qa\short-card\raid-ticked
+cards tick 1
+wait 1
+cards
+snapshot %TEMP%\shturmap-qa\short-card\raid-unticked
+cards tick 2
+wait 1
+cards leave
+wait 1
+cards
+hover Golden Swag
+wait 1
+cards
+snapshot %TEMP%\shturmap-qa\short-card\raid-after
+hover
+wait 1
+point 5936da9e86f7742d65037edf 1 card
+wait 1
+cards
+snapshot %TEMP%\shturmap-qa\short-card\raid-map
+point
+end
+wait 2
+exit

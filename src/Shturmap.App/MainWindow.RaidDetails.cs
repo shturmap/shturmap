@@ -159,7 +159,7 @@ public sealed partial class MainWindow
             if (here is { HasPlace: true, Distance: { } d })
             {
                 var direction = fresh && here.Direction is { } r ? Bearing.Describe(r) : here.MapBearing is { } b ? Bearing.Compass(b) : "";
-                return new PaneReadout(Distance(d), WithHeight(direction, here.HeightDifference), "", takes, here.NeedKey);
+                return new PaneReadout(Distance(d), WithHeight(direction, here.HeightDifference), "", takes, here.NeedKey) { Way = direction };
             }
             // With no place on this map: hand-overs after the raid, this map's kills anywhere, what has its spot on it, another map by its
             // name. One with a place says nothing until there is a position.
