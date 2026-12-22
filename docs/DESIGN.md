@@ -3692,9 +3692,10 @@ through the same timer and player, at its real volume.
     - **The picture** is the item's grid image, a gun's its default preset's (§3), and the short name it prints never shows
       in a cell with its figure (2026-12-22; `DeskCells.Art`; a stepped-back cell, which has no band, shows it faint). An
       image of its cell's shape fills the cell, its name under the figure's band. Of any other the strip with the name isn't
-      drawn: one turned a quarter with its cell fills it without the strip, which ran down its side; a gun's preset of
+      drawn: one turned a quarter with its cell stands in it without the strip, which ran down its side; a gun's preset of
       another footprint than the cell read (the player's own is folded or has other parts), and a slot's item of another
-      shape, stand in the room under the band. An image one row high has its item in that strip too, so in a slot of another
+      shape, stand in the room under the band. In a grid's cell the room left beside such an image has the image's own ground, with its
+      frame round the cell (UI QA pass, 2026-12-22: a graphics card turned a quarter stood between two grey strips). An image one row high has its item in that strip too, so in a slot of another
       shape the item's square icon, which prints no name, stands instead: a pistol in the holster's box, a face cover, the
       armband; not a long rifle's, less than two fifths as wide there. The cell keeps the screenshot's footprint. The in-raid
       glance's slots follow the same rule since 2026-12-22; until then they had the icon always, a rifle a sliver in it.
