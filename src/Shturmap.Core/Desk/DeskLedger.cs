@@ -93,8 +93,31 @@ public sealed class DeskLedger
         return had;
     }
 
-    /// <summary>Puts a page back as the mode's, exactly as it was (the UNDO of a new page after a raid's notice, and of
-    /// settings' CLEAR THE DESK): its regions, cells, picks and reading times.</summary>
+    /// <summary>
+    /// Takes one container window off the mode's page (owner, 2026-12-22: the × at its head): its contents leave the totals
+    /// and the file with it (<see cref="Without"/>). Only a reading that shows it open brings it back. The page as it was,
+    /// for the notice's UNDO (<see cref="Restore"/>); null where the page has no such window (every other region stays).
+    /// </summary>
+    public DeskPage? Remove(GameMode mode, string window)
+    {
+        if (Page(mode) is not { } had || had.Region(window) is not { Kind: DeskRegionKind.ContainerWindow })
+            return null;
+        // Its last region gone, the mode has no page, as before its first reading (Held).
+        if (Without(had, window) is { Regions.Count: > 0 } left)
+            _pages[mode] = left;
+        else
+            _pages.Remove(mode);
+        Dirty = true;
+        return had;
+    }
+
+    /// <summary>A page without one of its regions: the windows opened from it are attached anew without it, and count on
+    /// where they did (<see cref="DeskRegion.LastIn"/>).</summary>
+    public static DeskPage Without(DeskPage page, string region) =>
+        Attach(page with { Regions = page.Regions.Where(r => r.Key != region).ToList() });
+
+    /// <summary>Puts a page back as the mode's, exactly as it was (the UNDO of a new page after a raid's notice, of
+    /// settings' CLEAR THE DESK, and of a window taken off): its regions, cells, picks and reading times.</summary>
     public void Restore(GameMode mode, DeskPage page)
     {
         _pages[mode] = page;
