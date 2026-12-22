@@ -3144,7 +3144,7 @@ through the same timer and player, at its real volume.
   2026-12-22); one the player zoomed or moved keeps its zoom and middle (docs/QUESTVIEW.md §15). `‹ Quest details`
   stands at the top right while the pane is closed. Map controls bottom-right (follow my position, show my
   position, show the whole map, zoom in, zoom out), with the floor picker above them on maps with floors;
-  one-line notices top-centre; bottom-left a WIKI MAP link (the map's interactive map on the EFT wiki, for loot,
+  one-line notices top-centre (over the stash desk at its foot, §4, *Its place*); bottom-left a WIKI MAP link (the map's interactive map on the EFT wiki, for loot,
   containers and the rest Shturmap doesn't draw) above the attribution. A map's scene goes into the view once its
   artwork has arrived, and a snapshot is written only into the scene of its own map (`SceneGate`; review of
   2026-10-04: the map counted as shown from the moment it was asked for, so a snapshot that came before the artwork
@@ -3374,7 +3374,10 @@ through the same timer and player, at its real volume.
     more than a DIP of what the page holds lies under the desk's foot (the room under the page not counted), gone once
     the page is scrolled to its end, and on a page that fits. It takes no pointer (the cells under the fade are pointed
     at through it) and shows and goes at once, without motion ("Design system", *Motion*). The wheel and PgUp and PgDn
-    scroll the page, as before. Measured on the made-up desk: at 900×560 and 1600×900 it stands at the page's top, at
+    scroll the page, as before. **The notices stand at the desk's foot** while it is up, centred (UI QA pass, 2026-12-22: at
+    the top centre, their place over the map, "Zhuk removed from the desk." lay over the next window's head and its ×;
+    `DeskPageRules.NoticeFoot`): 16 DIP over the foot, or higher where a window's head or "MORE BELOW ▾" stands there. In
+    the tour and under What's New's preview label they keep the top. Measured on the made-up desk: at 900×560 and 1600×900 it stands at the page's top, at
     a 2560 monitor's desk the page fits and it doesn't. Measured on the layout rule
     (`DeskPageRulesTests`) and the snapshots of 2026-10-25: the owner's page of 2026-10-19 (the rig 5 × 4, the pockets
     4 × 2, the special slots 3 × 2, the backpack 5 × 6, the pouch 3 × 3, the stash 10 × 13, the Keys window 11 × 7) at

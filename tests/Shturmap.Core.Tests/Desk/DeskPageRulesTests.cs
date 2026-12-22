@@ -509,6 +509,20 @@ public class DeskPageRulesTests
         Assert.Equal(cell, DeskPageRules.WindowCell(cols, size, column, free));
     }
 
+    // The notices over the desk stand at its foot, clear of the windows' heads and "MORE BELOW" (UI QA pass, 2026-12-22: at the
+    // top centre one lay over the next window's name and ×).
+    [Fact]
+    public void A_notice_over_the_desk_covers_no_windows_head()
+    {
+        double Foot(params (double, double, double, double)[] heads) => DeskPageRules.NoticeFoot(800, 400, 700, 40, heads);
+        Assert.Equal(784, Foot());
+        Assert.Equal(784, Foot((650, 60, 900, 84), (100, 760, 250, 780))); // one over it, one left of it
+        Assert.Equal(754, Foot((650, 760, 900, 784)));
+        Assert.Equal(694, Foot((650, 760, 900, 784), (500, 700, 900, 724))); // just over the one, it would lie on the next
+        Assert.Equal(754, Foot((650, 760, 900, 784), (500, 680, 900, 704)));
+        Assert.Equal(84, DeskPageRules.NoticeFoot(100, 400, 700, 40, [(650, 50, 900, 84)])); // no room higher up
+    }
+
     // A head takes the room of its dated form from the first reading (UI QA pass of step 2, F1: after reading 2 at 40 DIP
     // SPECIAL SLOTS' head, dated, wrapped to a second line and everything under POCKETS and SPECIAL SLOTS moved 13 px down):
     // its lines are those of its name with the longest date the language writes, however it is dated, so a date comes into

@@ -609,6 +609,30 @@ public static class DeskPageRules
         : first ? keys.ToHashSet(StringComparer.Ordinal)
         : keys.Where(changed.Contains).ToHashSet(StringComparer.Ordinal);
 
+    /// <summary>
+    /// Where the notices stand while the desk is up (UI QA pass, 2026-12-22: at the top centre, as over the map, "Zhuk removed
+    /// from the desk." lay over the next window's head and its ×): at the desk's foot, their lowest edge
+    /// <see cref="NoticeMargin"/> over it, or higher where a window's head or the scroll mark's words stand there, just over the
+    /// highest in the way. Where that leaves no room under the head line, at the foot all the same.
+    /// </summary>
+    /// <param name="deskHeight">The desk's height, and the notices' left, right and height.</param>
+    /// <param name="keepClear">What they may not cover: the windows' heads with their ×, "MORE BELOW ▾".</param>
+    /// <returns>Their lowest edge, in DIP from the desk's top.</returns>
+    public static double NoticeFoot(double deskHeight, double left, double right, double height,
+        IEnumerable<(double Left, double Top, double Right, double Bottom)> keepClear)
+    {
+        var foot = deskHeight - NoticeMargin;
+        foreach (var (l, t, r, b) in keepClear.OrderByDescending(k => k.Bottom))
+        {
+            if (l < right && r > left && t < foot + NoticeGap && b > foot - height - NoticeGap)
+                foot = t - NoticeGap;
+        }
+        return foot - height >= 2 * NoticeMargin ? foot : deskHeight - NoticeMargin;
+    }
+
+    /// <summary>The notices' margin from the desk's foot, and from what they keep clear of.</summary>
+    public const double NoticeMargin = 16, NoticeGap = 6;
+
     // ---- the page's scroll ----
 
     /// <summary>

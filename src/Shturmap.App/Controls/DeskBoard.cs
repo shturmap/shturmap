@@ -48,6 +48,10 @@ public sealed partial class DeskBoard : Grid
     /// nobody listens to, What's New's previews, draws none.</summary>
     public event Action<DeskRegion>? WindowRemoved;
 
+    /// <summary>The page was laid out anew, or a folded window opened or closed on it: its heads may stand elsewhere
+    /// (<see cref="NoticeFoot"/>).</summary>
+    public event Action? LaidOut;
+
     // The windows' × on the page, by region, top first.
     private readonly List<(string Region, Button Close)> _closes = [];
 
@@ -180,7 +184,10 @@ public sealed partial class DeskBoard : Grid
         _page.LayoutUpdated += (_, _) =>
         {
             if (_stemsDue && _page.ActualWidth > 0)
+            {
                 DrawStems();
+                LaidOut?.Invoke();
+            }
         };
         _countUp = DispatcherQueue.CreateTimer();
         _countUp.Interval = TimeSpan.FromMilliseconds(33);
@@ -545,6 +552,7 @@ public sealed partial class DeskBoard : Grid
         var focused = _closes.FindIndex(c => c.Close.FocusState == FocusState.Keyboard);
         var focusedRegion = focused < 0 ? null : _closes[focused].Region;
         _closes.Clear();
+        _windowHeads.Clear();
         _columns.Children.Clear();
         _columns.ColumnDefinitions.Clear();
         _stems.Children.Clear();
@@ -701,6 +709,8 @@ public sealed partial class DeskBoard : Grid
             row.Children.Add(CloseOf(region, size));
             drawn = row;
         }
+        if (region.Kind == DeskRegionKind.ContainerWindow)
+            _windowHeads.Add(drawn);
         block.Children.Add(HeadCell(folds ? DeskPageRules.Head(region, page) + FoldedMark : DeskPageRules.Head(region, page), drawn, size, headWidth));
         var firstCell = _cellViews.Count;
         if (!reading && DeskPageRules.NotAttached(sheet) is { } line)
@@ -849,6 +859,24 @@ public sealed partial class DeskBoard : Grid
         close.Click += (_, _) => WindowRemoved?.Invoke(region);
         _closes.Add((region.Key, close));
         return close;
+    }
+
+    // The windows' heads as drawn, each with its ×: what a notice over the desk may not cover.
+    private readonly List<FrameworkElement> _windowHeads = [];
+
+    /// <summary>Where the notices of this size stand over the desk, centred: their lowest edge, in DIP from the desk's top, clear
+    /// of the windows' heads and the scroll mark's words (<see cref="DeskPageRules.NoticeFoot"/>).</summary>
+    internal double NoticeFoot(double width, double height)
+    {
+        var left = (ActualWidth - width) / 2;
+        var clear = _windowHeads.Where(h => h.XamlRoot is not null && h.ActualHeight > 0);
+        if (_moreWords is { ActualHeight: > 0 } words && _more.Visibility == Visibility.Visible)
+            clear = clear.Append(words);
+        return DeskPageRules.NoticeFoot(ActualHeight, left, left + width, height, clear.Select(e =>
+        {
+            var r = e.TransformToVisual(this).TransformBounds(new Rect(0, 0, e.ActualWidth, e.ActualHeight));
+            return (r.Left, r.Top, r.Right, r.Bottom);
+        }).ToList());
     }
 
     /// <summary>Clicks a window's × as the pointer does (the developer script's "desk remove"), or with

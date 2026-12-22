@@ -188,8 +188,8 @@ $app.WaitForExit()
 - **close** (owner, 2026-12-22): the page of `first`; right of the ZHUK and the WZ window's words a small muted ×, level
   with them, the WZ's with the keyboard's focus ring; no × at any other head.
 - **removed**: the WZ window gone, the page otherwise as before and both totals too (the wallets are split between ON YOU
-  and the stash, so their window counted in neither); the notice "WZ removed from the desk." with UNDO, the focus ring on
-  the ZHUK's ×. The app log's
+  and the stash, so their window counted in neither); the notice "WZ removed from the desk." with UNDO at the desk's foot,
+  over no window's head, the focus ring on the ZHUK's ×. The app log's
   line says the page's scroll before and after, the same.
 - **removed-folded**: the page scrolled to its windows, the Zhuk's folded line with its ×, the WZ's line gone; the notice
   as in `removed`; the scroll the same before and after, unless the shorter page ends above it.
