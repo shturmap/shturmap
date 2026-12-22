@@ -329,7 +329,12 @@ grids with each item's prices, so it has to name every cell, not only the ones B
 levels from the quest dependency tree, NOW (an active quest's BRING needs the item), NEXT (a quest the active ones
 unlock needs it) and LATER (further down the tree), plus a hideout module's need, regardless of the hideout's progress
 (the logs don't say its level, and hideout tracking stays a not-goal, §1), each with its found-in-raid flag (owner,
-2026-10-19: the keep mark's levels, not a planner screen of their own; docs/NEXT.md). The page in hand is kept in
+2026-10-19: the keep mark's levels, not a planner screen of their own; docs/NEXT.md). Once the player's story
+screenshots show which ending of a chapter they are on, the desk keeps nothing for the other endings; before that it
+keeps for all (owner, 2026-12-22). *(build rulings, 2026-12-22)* An ending proved closed counts at once, not only when
+one is left; what any ending still open, another quest or the hideout needs stays. For The Ticket's Survivor the
+activated keycard's parts stay too, as the wiki contradicts itself on them. What proves an ending closed:
+docs/QUESTVIEW.md §19, *Which endings are closed*. The page in hand is kept in
 `desk.json` and priced from tarkov.dev's item file, asked for again when tarkov.dev's next file is due, as a reading
 arrives and while the desk is on screen (owner, 2026-10-19: "Accept, once an hour"; then, after trying the desk the same
 day: "Maybe we need to fetch the prices more often then?"; 2026-10-26: "When finding prices in the stash it's important

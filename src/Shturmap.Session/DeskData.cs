@@ -138,15 +138,19 @@ public static class DeskData
     /// The keep levels (docs/DESIGN.md §2, "For the stash desk"): each quest's item needs from its objectives (what it
     /// takes at a hand-over or a find, a plant, a marker, items to use, keys, gear to wear and mods to fit, as BRING lists
     /// them; a find whose hand-over folds into it once, Handovers), the quest tree from <c>taskRequirements</c>, the
-    /// quests' states from the logs, and every hideout level's needs.
+    /// quests' states from the logs, and every hideout level's needs. What only closed endings of a story chapter need is
+    /// left out, once the player's story screenshots (<paramref name="story"/>) prove them closed (owner, 2026-12-22).
     /// </summary>
-    public static DeskKeep Keep(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ItemSources? sources)
+    public static DeskKeep Keep(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ItemSources? sources,
+        IReadOnlyDictionary<string, StoryRecord>? story = null)
     {
         var active = quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToHashSet(StringComparer.Ordinal);
         var done = quests.Values.Where(q => q.State is QuestState.Completed or QuestState.Failed).Select(q => q.QuestId).ToHashSet(StringComparer.Ordinal);
         // A story part only the wiki tells of belongs to one ending: it keeps nothing before the player's screenshot shows it
         // (build ruling, 2026-12-22).
         var needs = data.Tasks.Values.Where(t => t.Story?.WikiLicence is null || active.Contains(t.Id)).Select(QuestNeeds).ToList();
+        if (story is { Count: > 0 } && StoryWays.Closed(data, story) is { Count: > 0 } closed)
+            needs = needs.Select(n => closed.TryGetValue(n.QuestId, out var still) ? n with { Items = n.Items.Where(i => still.Contains(i.ItemId)).ToList() } : n).ToList();
         var hideout = (sources?.HideoutNeeds ?? []).Select(n => new DeskHideoutNeed(n.StationId, n.Level, n.ItemId, n.Count, n.FoundInRaid));
         return DeskKeep.Of(needs, active, done, hideout);
     }

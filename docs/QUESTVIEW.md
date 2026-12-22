@@ -1677,7 +1677,8 @@ the game wrote and updates that chapter. It never shows a story state as certain
 - *Which endings are closed* *(build ruling, 2026-12-22)*: only the player's own story screenshots tell. A part read as
   active or done leaves open the endings on whose way it lies; a choice read as done or failed, those its side names. It counts only
   where a line of the part was read, never a state worked out from other parts or *Probably started*, and only by words
-  no part of another way says too. Readings that contradict each other close nothing. The logs close nothing.
+  no part of another way says too. Readings that contradict each other close nothing. The logs close nothing. The desk then
+  keeps nothing for what only closed endings need (owner, 2026-12-22; docs/DESIGN.md §2, *For the stash desk*).
 - *Freshness*: a story-related log event includes a start, completion or failure of the chapter's own parts and of the
   chapter itself. The raids are those whose end the logs show, live or read back at start, a load cancelled before its
   raid not. With no raid since, the line possibly out of date is `From your screenshot · {age}`. `{age}` is the status
