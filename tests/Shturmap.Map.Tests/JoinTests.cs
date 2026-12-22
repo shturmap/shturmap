@@ -54,6 +54,29 @@ public class JoinTests
         Assert.Equal(2, Shown(Stash("shemagh", 0, 0), Stash("raybench", 0, 0, MarkerKind.PossibleLocation)).Count);
     }
 
+    // A note to find and to read at the same possible places (build ruling, 2026-12-22): one marker a place, its "?" for both.
+    [Fact]
+    public void Maybe_places_of_two_objectives_on_one_spot_are_one_marker()
+    {
+        MapMarker Place(string objective, int n, double x, MarkerKind kind = MarkerKind.PossibleLocation) =>
+            Stash(objective, x, 0, kind) with { Id = $"objective:{objective}:{n}" };
+        Assert.Equal((MarkerKind.PossibleLocation, 2), Assert.Single(Shown(Place("find", 1, 0), Place("read", 1, 0.5))) is var one ? (one.Marker.Kind, MapRenderer.OpenAt(one)) : default);
+
+        // Two places far apart: a marker each, each for both objectives.
+        var apart = Shown(Place("find", 1, -40), Place("find", 2, 40), Place("read", 1, -40), Place("read", 2, 40));
+        Assert.Equal([(1, 2), (1, 2)], apart.Select(m => (m.Count, MapRenderer.OpenAt(m))));
+
+        // Close together they are one marker with its places' count, not one an objective.
+        var close = Assert.Single(Shown(Place("find", 1, 0), Place("find", 2, 2), Place("read", 1, 0), Place("read", 2, 2)));
+        Assert.Equal(2, close.Count);
+
+        // One of the two done: a plain "?" is left.
+        var left = Assert.Single(Shown(Place("find", 1, 0, MarkerKind.ObjectiveDone), Place("read", 1, 0)));
+        Assert.Equal((MarkerKind.PossibleLocation, 1, "objective:read:1"), (left.Marker.Kind, MapRenderer.OpenAt(left), left.Marker.Id));
+        // A place both sure and maybe keeps both marks.
+        Assert.Equal(2, Shown(Place("find", 1, 0), Place("read", 1, 0), Stash("stash", 0, 0)).Count);
+    }
+
     [Fact]
     public void One_ticked_done_leaves_a_plain_marker_and_all_done_a_done_one()
     {

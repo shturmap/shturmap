@@ -38,6 +38,7 @@ public sealed partial class QuestDetailsPane : UserControl
         _raid = raid;
         Take(details, inAnswer, chain);
         InitializeComponent();
+        StartPictures.Tag = QuestWiki.Start;
         Scroller.SizeChanged += (_, _) => FitBody();
         if (InRaid)
             LayRaid();
@@ -90,12 +91,12 @@ public sealed partial class QuestDetailsPane : UserControl
     private PaneRaid? _raid;
 
     // A raid's order (§8): done in a section of its own under the open ones; needs, unlocks, notes and links in the fold,
-    // without the questions, which lead to another view.
+    // without the questions, which lead to another view; first in it where a chapter that has begun starts.
     private void LayRaid()
     {
         ObjectivesSection.Children.Remove(DonePanel);
         Body.Children.Insert(Body.Children.IndexOf(ObjectivesSection) + 1, DonePanel);
-        foreach (var part in new UIElement[] { NeedsSection, UnlocksSection, NotesSection, LinksRow })
+        foreach (var part in (UIElement[])[.. Details.Begun ? [StartSection] : (UIElement[])[], NeedsSection, UnlocksSection, NotesSection, LinksRow])
         {
             Body.Children.Remove(part);
             MorePanel.Children.Add(part);
@@ -124,14 +125,67 @@ public sealed partial class QuestDetailsPane : UserControl
         if (differences.SequenceEqual(_differences))
             return;
         _differences = differences;
-        TakeWiki(_brief, _shelf);
+        TakeWiki(_brief, _given);
     }
 
     /// <summary>Whether the loading sweep moves (§12): off with Windows' animation effects off and in a still.</summary>
     public bool Motion { get; set; } = true;
 
     private RaidBrief? _brief;
+    private PictureShelf _given = PictureShelf.None;
     private PictureShelf _shelf = PictureShelf.None;
+
+    // Each picture once, under the first objective whose row shows it: those open first, in the quest's order whatever the
+    // distances in a raid (§10).
+    private PictureShelf Once(PictureShelf shelf)
+    {
+        var done = DoneObjectives.Select(o => o.Card.ObjectiveId).ToHashSet(StringComparer.Ordinal);
+        return QuestPictureShelf.Once(shelf, Details.Card.Objectives.Select(o => o.ObjectiveId).OrderBy(done.Contains).ToList());
+    }
+
+    private bool _startOpen;
+
+    // Where the chapter starts (§10): its pictures under their heading; once it has begun, behind a row.
+    private void ShowStart()
+    {
+        var open = !Details.Begun || _startOpen;
+        StartSection.Visibility = _shelf.Sets.Any(s => s.Set.Objective == QuestWiki.Start) ? Visibility.Visible : Visibility.Collapsed;
+        StartHead.Visibility = Details.Begun ? Visibility.Collapsed : Visibility.Visible;
+        StartRow.Visibility = Details.Begun ? Visibility.Visible : Visibility.Collapsed;
+        StartPictures.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetItemStatus(StartRow, open ? "Expanded" : "Collapsed");
+        StartChevron.Glyph = open ? "\uE70D" : "\uE76C";
+    }
+
+    private void OnStartClick(object sender, RoutedEventArgs e) => ToggleStart();
+
+    /// <summary>The start's pictures of a chapter that has begun unfolded or folded again.</summary>
+    internal void ToggleStart()
+    {
+        _startOpen = !_startOpen;
+        ShowStart();
+        ShowCredits();
+    }
+
+    // The folds of other maps the player opened (§23), kept as the brief and the slots are made again: the brief's by "",
+    // an objective's by its id.
+    private readonly HashSet<string> _otherMaps = new(StringComparer.Ordinal);
+
+    private void OtherMapsChanged(string of, bool open)
+    {
+        if (open)
+            _otherMaps.Add(of);
+        else
+            _otherMaps.Remove(of);
+        ShowCredits();
+    }
+
+    /// <summary>The developer script's "raid maps": every fold of other maps opened or closed.</summary>
+    internal void ToggleOtherMaps()
+    {
+        foreach (var fold in Descendants<OtherMapsFold>(this).ToList())
+            fold.Toggle();
+    }
 
     // The objectives' picture slots as their rows are made; filled again when the shelf changes.
     private readonly List<StackPanel> _slots = [];
@@ -143,7 +197,7 @@ public sealed partial class QuestDetailsPane : UserControl
     /// <summary>The brief and the pictures again: a picture loaded, failed, or the connection went.</summary>
     public void ShowWiki(RaidBrief? brief, PictureShelf shelf)
     {
-        if (Equals(brief, _brief) && SameShelf(shelf, _shelf))
+        if (Equals(brief, _brief) && SameShelf(Once(shelf), _shelf))
             return;
         TakeWiki(brief, shelf);
     }
@@ -162,14 +216,16 @@ public sealed partial class QuestDetailsPane : UserControl
         if (focused is not null && (focusedFrame is not null || _slots.Any(slot => Within(focused, slot)) || Within(focused, BriefHost)))
             Scroller.Focus(FocusState.Programmatic);
         _brief = brief;
-        _shelf = shelf;
-        BriefHost.Child = brief is null ? null : new BriefView(brief);
+        _given = shelf;
+        _shelf = Once(shelf);
+        BriefHost.Child = brief is null ? null : new BriefView(brief, _otherMaps.Contains(""), open => OtherMapsChanged("", open));
         BriefHost.Visibility = brief is null ? Visibility.Collapsed : Visibility.Visible;
         PicturesOffline.Text = shelf.OfflineLine ?? "";
         PicturesOffline.Visibility = shelf.OfflineLine is null ? Visibility.Collapsed : Visibility.Visible;
         _slots.RemoveAll(slot => !slot.IsLoaded);
         foreach (var slot in _slots)
             Fill(slot);
+        ShowStart();
         ShowCredits();
         // The quest's own differences close Needs; one whose objective isn't shown stands after the objectives.
         var shown = Details.Card.Objectives.Select(o => o.ObjectiveId).ToHashSet(StringComparer.Ordinal);
@@ -217,11 +273,13 @@ public sealed partial class QuestDetailsPane : UserControl
     {
         if (OpenCredits is null)
             return;
-        bool Pictured(string objective) => _shelf.Sets.Any(s => s.Set.Objective == objective);
+        // Those behind a closed fold of other maps don't show either (§23).
+        var shelf = _shelf with { Sets = _shelf.Sets.Where(s => !s.Set.Elsewhere || _otherMaps.Contains(s.Set.Objective)).ToList() };
+        bool Pictured(string objective) => shelf.Sets.Any(s => s.Set.Objective == objective);
         var open = OpenObjectives.Concat(Parts.SelectMany(p => p.Objectives)).Select(o => o.Card.ObjectiveId).Where(Pictured).ToList();
         var done = DoneRows.Visibility == Visibility.Visible ? DoneObjectives.Select(o => o.Card.ObjectiveId).Where(Pictured).ToList() : [];
-        IReadOnlyList<string> shown = [.. open, .. done];
-        _credits = QuestPictureShelf.Credits(_shelf, shown);
+        IReadOnlyList<string> shown = [.. StartPictures.Visibility == Visibility.Visible && Pictured(QuestWiki.Start) ? [QuestWiki.Start] : (string[])[], .. open, .. done];
+        _credits = QuestPictureShelf.Credits(shelf, shown);
         _creditUnder = InRaid && open.Count > 0 ? null : shown.LastOrDefault();
         PlaceCredits(_creditUnder is null ? OpenCredits : _slots.LastOrDefault(s => s.IsLoaded && s.Tag as string == _creditUnder));
     }
@@ -260,6 +318,7 @@ public sealed partial class QuestDetailsPane : UserControl
         // Its facts' Sources differ close its block, before its pictures (§7.4).
         foreach (var d in _differences.Where(d => d.Objective == objective))
             slot.Children.Add(new SourcesDifferView(d));
+        var elsewhere = new List<UIElement>();
         foreach (var set in _shelf.Sets.Where(set => set.Set.Objective == objective))
         {
             var frames = set.Frames.Select(f =>
@@ -268,11 +327,21 @@ public sealed partial class QuestDetailsPane : UserControl
                 view.Opened += v => PicturesAsked?.Invoke(Details.Card.QuestId, v.Frame.Picture, v.Thumb!);
                 return view;
             });
-            // Of several places each stands under its name (§23).
+            // Of several places each stands under its name; in a raid other maps' behind one fold (§23).
+            var rows = set.Set.Elsewhere ? elsewhere : null;
+            void Put(UIElement part)
+            {
+                if (rows is null)
+                    slot.Children.Add(part);
+                else
+                    rows.Add(part);
+            }
             if (set.Set.Head is { } head)
-                slot.Children.Add(PlaceHead(head, first: slot.Children.Count == 0));
-            slot.Children.Add(new PictureRows(frames, _widened ? 3 : int.MaxValue));
+                Put(PlaceHead(head, first: (rows?.Count ?? slot.Children.Count) == 0));
+            Put(new PictureRows(frames, _widened ? 3 : int.MaxValue));
         }
+        if (elsewhere.Count > 0)
+            slot.Children.Add(new OtherMapsFold(elsewhere, 8, _otherMaps.Contains(objective), open => OtherMapsChanged(objective, open)));
         if (objective == _creditUnder)
             PlaceCredits(slot);
         slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
@@ -367,7 +436,7 @@ public sealed partial class QuestDetailsPane : UserControl
 
     private void Take(QuestDetails details, bool inAnswer, IReadOnlySet<string>? chain)
     {
-        Details = InRaid ? details with { Card = details.Card with { Needs = RaidDetails.Keep(details) } } : details;
+        Details = details;
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
@@ -386,7 +455,10 @@ public sealed partial class QuestDetailsPane : UserControl
     {
         Take(details, inAnswer, chain);
         Bindings.Update();
+        ShowStart();
         ShowCredits();
+        // An objective done or open again: the pictures it shares stand under another.
+        ShowWiki(_brief, _given);
         ShowNotes();
         ShowMark();
         ShowWays();

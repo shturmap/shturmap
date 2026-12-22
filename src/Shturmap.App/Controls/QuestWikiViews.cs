@@ -61,7 +61,9 @@ public sealed partial class BriefView : Grid
     /// check's layers).</summary>
     public const string MarkName = "BriefSourceMark";
 
-    public BriefView(RaidBrief brief)
+    /// <param name="otherMaps">In a raid, whether the fold of other maps' lines is open (§23).</param>
+    /// <param name="folded">That fold opened (true) or closed.</param>
+    public BriefView(RaidBrief brief, bool otherMaps = false, Action<bool>? folded = null)
     {
         var frame = new Border
         {
@@ -75,11 +77,17 @@ public sealed partial class BriefView : Grid
         head.Text = Caps.Of(head.Text);
         body.Children.Add(head);
         var n = 0;
+        var elsewhere = new List<UIElement>();
         foreach (var line in brief.Lines)
         {
             n++;
-            body.Children.Add(Line(brief, line, n));
+            if (n <= brief.Lines.Count - brief.Elsewhere)
+                body.Children.Add(Line(brief, line, n));
+            else
+                elsewhere.Add(Line(brief, line, n));
         }
+        if (elsewhere.Count > 0)
+            body.Children.Add(new OtherMapsFold(elsewhere, 4, otherMaps, folded));
         body.Children.Add(Wiki.Text(SessionTexts.QuestViewBriefCredit(licence: brief.Licence), 12.5, style: "NoteText"));
         frame.Child = body;
         AutomationProperties.SetName(this, SessionTexts.QuestViewBriefHead);
@@ -112,6 +120,53 @@ public sealed partial class BriefView : Grid
         paragraph.Inlines.Add(new InlineUIContainer { Child = mark });
         block.Blocks.Add(paragraph);
         return block;
+    }
+}
+
+/// <summary>
+/// In a raid what the brief or an objective's pictures say of other maps (docs/QUESTVIEW.md §23): one row that opens or
+/// closes it, as the pane's Done objectives.
+/// </summary>
+public sealed partial class OtherMapsFold : StackPanel
+{
+    private readonly StackPanel _rows;
+    private readonly FontIcon _chevron = new() { FontSize = 9, Foreground = Wiki.Brush("MutedBrush"), VerticalAlignment = VerticalAlignment.Center };
+    private readonly Button _row;
+    private readonly Action<bool>? _changed;
+
+    public OtherMapsFold(IEnumerable<UIElement> rows, double spacing, bool open, Action<bool>? changed)
+    {
+        _changed = changed;
+        _rows = new StackPanel { Spacing = spacing };
+        foreach (var row in rows)
+            _rows.Children.Add(row);
+        var words = Wiki.Text(ViewTexts.RaidDetailsOtherMaps, 12.5, style: "NoteText");
+        words.VerticalAlignment = VerticalAlignment.Center;
+        _row = new Button
+        {
+            Style = Wiki.Style("BareRowButton"),
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, MinHeight = 28, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), Children = { _chevron, words } },
+        };
+        AutomationProperties.SetName(_row, words.Text);
+        _row.Click += (_, _) => Toggle();
+        Children.Add(_row);
+        Children.Add(_rows);
+        Show(open);
+    }
+
+    /// <summary>Opened or closed again.</summary>
+    internal void Toggle()
+    {
+        var open = _rows.Visibility != Visibility.Visible;
+        Show(open);
+        _changed?.Invoke(open);
+    }
+
+    private void Show(bool open)
+    {
+        _rows.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetItemStatus(_row, open ? "Expanded" : "Collapsed");
+        _chevron.Glyph = open ? "\uE70D" : "\uE76C";
     }
 }
 

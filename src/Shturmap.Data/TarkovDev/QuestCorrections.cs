@@ -55,6 +55,10 @@ public static class QuestCorrections
     /// <summary>The file's section with the facts of the kind "keys".</summary>
     public const string ObjectiveKeys = "objectiveKeys";
 
+    /// <summary>The section with the pictures of where a story chapter starts, on its first part: none of its objectives'
+    /// places, and in a section an older app reads past (build ruling, 2026-12-22).</summary>
+    public const string StartPictures = "startPictures";
+
     public static Document Parse(string json)
     {
         try
@@ -98,7 +102,7 @@ public static class QuestCorrections
             {
                 Quests = quests.Select(ValidateQuest).ToList(),
                 Briefs = QuestWiki.ReadBriefs(root["briefs"]),
-                Pictures = QuestWiki.ReadPictures(root["pictures"]),
+                Pictures = [.. QuestWiki.ReadPictures(root[StartPictures], start: true), .. QuestWiki.ReadPictures(root["pictures"])],
                 ItemNames = (root["itemNames"] as JsonArray ?? []).Select(ValidateItemName).ToList(),
                 WikiParts = (root["wikiParts"] as JsonArray ?? []).Select(ValidateWikiPart).ToList(),
                 StoryEndings = (root["storyEndings"] as JsonArray ?? []).Select(ValidateEndings).ToList(),

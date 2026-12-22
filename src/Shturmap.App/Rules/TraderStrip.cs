@@ -3,7 +3,8 @@ namespace Shturmap.App.Rules;
 /// <summary>
 /// How the trader strip under the MAP list lays its portraits out (owner, 2026-10-17, after trying it: "I like this, but
 /// I do not like that the layout has two rows where Ref falls exactly on the last line"). It never wraps: one row, the
-/// cells sharing the rail's inner width, each (width − gaps) / n. A cell holds the portrait and the count beside it,
+/// cells sharing the rail's inner width, each (width − gaps) / n in whole DIP, so that rounding to the screen's pixels
+/// never carries the last one past the row. A cell holds the portrait and the count beside it,
 /// at 20 DIP and 15 px while they fit, both scaling down with the cell; the portrait stops at 16 DIP, the count goes on
 /// down to 10 px. Where even that doesn't fit (ten traders or more in the rail's 351 DIP), the count moves onto the
 /// portrait as a small badge at its lower right, in the map's count-badge style, and the cells are portraits only.
@@ -40,7 +41,7 @@ public static class TraderStrip
     public const double BadgeCount = 10;
 
     /// <summary>One cell's size and what it holds.</summary>
-    /// <param name="Width">The cell's width: every cell's, so they fill the row with the gaps.</param>
+    /// <param name="Width">The cell's width: every cell's, whole, so with the gaps they fill the row but for less than a DIP each.</param>
     /// <param name="Portrait">The portrait's size, DIP.</param>
     /// <param name="Count">The count's type size beside the portrait, px; <see cref="BadgeCount"/> on a badge.</param>
     /// <param name="Badge">The count stands on the portrait as a badge, not beside it.</param>
@@ -52,7 +53,7 @@ public static class TraderStrip
     public static Cells Layout(int traders, double width, double twoDigits)
     {
         var n = Math.Max(1, traders);
-        var cell = (width - Gap * (n - 1)) / n;
+        var cell = Down((width - Gap * (n - 1)) / n);
         // What the portrait and the count beside it have between them.
         var room = cell - 2 * Pad - CountGap;
         var scale = Math.Min(1, room / (FullPortrait + twoDigits));

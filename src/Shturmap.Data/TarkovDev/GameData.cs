@@ -96,9 +96,15 @@ public sealed class GameData
     public Wiki.RaidBrief? RaidBrief(string quest, string language) =>
         Wiki.QuestWiki.BriefOf(QuestCorrections?.Briefs ?? [], quest, language);
 
-    /// <summary>The wiki's pictures of the quest's objectives' places, a set per objective and place (docs/QUESTVIEW.md §10).</summary>
-    public IReadOnlyList<Wiki.QuestPictureSet> PictureSets(string quest) =>
-        Wiki.QuestWiki.SetsOf(QuestCorrections?.Pictures ?? [], quest);
+    /// <summary>The wiki's pictures of the quest's objectives' places, a set per objective and place (docs/QUESTVIEW.md §10);
+    /// before them, of where a story chapter starts (<see cref="Wiki.QuestWiki.Start"/>), on its first part and on the
+    /// chapter itself.</summary>
+    public IReadOnlyList<Wiki.QuestPictureSet> PictureSets(string quest)
+    {
+        var pictures = QuestCorrections?.Pictures ?? [];
+        return Wiki.QuestWiki.SetsOf(Tasks.GetValueOrDefault(quest)?.Story?.Steps is { } steps
+            ? pictures.Where(p => p.Objective == Wiki.QuestWiki.Start && steps.Contains(p.Quest)).Select(p => p with { Quest = quest }) : pictures, quest);
+    }
 
     private Dictionary<string, string>? _extractsFrom;
 

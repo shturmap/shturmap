@@ -412,6 +412,10 @@
     <value>Key: {keys}</value>
     <comment>Raid card, under an objective: the keys it needs (in gold). {keys}: key names ('A or B'), comma-separated.</comment>
   </data>
+  <data name="NeedKeyOtherMaps" xml:space="preserve">
+    <value>{here} (other maps: {others})</value>
+    <comment>In a raid, in the line NeedKey says: any of these keys will do, those for this map named first. {here}: this map's keys ('A or B'); {others}: the keys that would do on other maps ('C or D').</comment>
+  </data>
   <data name="NeedBring" xml:space="preserve">
     <value>Bring: {items}</value>
     <comment>Raid card, under an objective: what to bring. {items}: item names, each with ×count from two up, comma-separated.</comment>
@@ -507,6 +511,10 @@
   <data name="HandoverTo" xml:space="preserve">
     <value>{count, plural, =1 {Hand over to {trader}} other {Hand over ×# to {trader}}}</value>
     <comment>Quest card and raid card, the hand-over mark's tooltip: what the objective gets goes to the trader after the raid. {count}: how many; {trader}: the trader's name.</comment>
+  </data>
+  <data name="QuestNeedOtherMaps" xml:space="preserve">
+    <value>other maps: {keys}</value>
+    <comment>Quest details in a raid, Keep for this quest, last in a key's quiet words: 'key · on Reserve · other maps: Dorm room 314 marked key'. {keys}: the keys that would do instead on other maps ('A or B').</comment>
   </data>
   <data name="QuestNeedOn" xml:space="preserve">
     <value>on {maps}</value>

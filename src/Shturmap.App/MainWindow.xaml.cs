@@ -511,12 +511,7 @@ public sealed partial class MainWindow : Window
     // it; it looks like the uninstall question's tick.
     private void AddStudySwitch()
     {
-        var check = new FontIcon { Glyph = "", FontSize = 9, Foreground = Resource("GroundBrush") };
-        var box = new Border
-        {
-            Width = 13, Height = 13, BorderThickness = new Thickness(1), BorderBrush = Resource("AmberBrush"),
-            VerticalAlignment = VerticalAlignment.Center, Child = check,
-        };
+        var box = new Controls.TickMark();
         var toggle = new Microsoft.UI.Xaml.Controls.Primitives.ToggleButton
         {
             Style = (Style)Application.Current.Resources["TickToggle"],
@@ -532,8 +527,7 @@ public sealed partial class MainWindow : Window
         {
             var on = ViewModel.StudyLogOn;
             toggle.IsChecked = on;
-            box.Background = StudyBoxBrush(on);
-            check.Visibility = ShownIfTrue(on);
+            box.On = on;
         }
         Show();
         ViewModel.PropertyChanged += (_, e) =>
@@ -551,9 +545,6 @@ public sealed partial class MainWindow : Window
         StudySwitch.Visibility = Visibility.Visible;
     }
 #endif
-
-    // The study switch's and the uninstall question's box: filled gold with a check when on, an empty gold square when off.
-    public Brush StudyBoxBrush(bool on) => on ? Resource("AmberBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
     // "Delete screenshots after reading" in settings (owner, 2026-10-04): the one thing Shturmap changes outside its own
     // folders, so it is off unless ticked and its note says what goes and what stays.
@@ -887,8 +878,11 @@ public sealed partial class MainWindow : Window
         // the rows, a pick never; each map counts the trader's quests there (TraderFocus, PlanList.Count).
         var trader = HeldTraderName(s);
         var inRaid = s.Raid.Phase != RaidPhase.Menu;
-        QuestLine Line(PlanQuestView q, IReadOnlySet<string> picks) => new(q.QuestId, q.Kind, q.Name, q.TraderId, s.Data?.TraderName(q.TraderId) ?? "")
+        bool Story(string quest) => s.Data?.Tasks.GetValueOrDefault(quest)?.Story is not null;
+        QuestLine Line(PlanQuestView q, IReadOnlySet<string> picks) => new(q.QuestId, q.Kind, q.Name, q.TraderId,
+            Story(q.QuestId) ? SessionTexts.QuestViewStory : s.Data?.TraderName(q.TraderId) ?? "")
         {
+            Story = Story(q.QuestId),
             Synopsis = q.Synopsis,
             Waiting = q.Waiting,
             SteppedBack = TraderFocus.StepsBack(_heldTrader, inRaid, q.TraderId, picks.Contains(q.QuestId)),

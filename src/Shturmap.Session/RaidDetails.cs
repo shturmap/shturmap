@@ -61,9 +61,16 @@ public sealed class RaidDetails
 
     /// <summary>What the player must not drop (docs/QUESTVIEW.md §8; owner, 2026-12-22): what the shown quest's open objectives
     /// still need, which is what its BRING lists (<see cref="QuestCards"/> leaves out a ticked objective's), and nothing once
-    /// it is done or failed. Without what an item costs or where it lies: that is for planning.</summary>
-    public static IReadOnlyList<CardNeed> Keep(QuestDetails details) =>
-        details.Mark is QuestMark.Done or QuestMark.Failed ? [] : details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList();
+    /// it is done or failed. Without what an item costs or where it lies: that is for planning. Its keys by the raid's map
+    /// (<see cref="RaidKeys"/>).</summary>
+    /// <param name="mapIds">The raid's map with its variants; empty where the data doesn't know it.</param>
+    public static IReadOnlyList<CardNeed> Keep(QuestDetails details, GameData data, IReadOnlySet<string> mapIds)
+    {
+        if (details.Mark is QuestMark.Done or QuestMark.Failed)
+            return [];
+        var needs = details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList();
+        return mapIds.Count == 0 ? needs : RaidKeys.Sorted(data, needs, mapIds);
+    }
 
     /// <summary>
     /// What an open objective without a distance says instead (§11; owner, 2026-12-22): "Anywhere" only where the spot

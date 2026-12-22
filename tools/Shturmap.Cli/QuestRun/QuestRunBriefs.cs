@@ -184,6 +184,30 @@ internal static partial class QuestRunBriefs
         return records;
     }
 
+    /// <summary>
+    /// Takes the maps of the published file's brief lines over where the quest, the section and the words are still the
+    /// same: they were put right by reading, and a name in a line isn't always its place ("the transit to Woods" is on
+    /// Reserve; build ruling, 2026-12-22). A new or reworded line keeps the ones found for it.
+    /// </summary>
+    /// <param name="published">The published corrections file; null outside a checkout.</param>
+    public static void KeepMaps(IEnumerable<JsonObject> briefs, string? published)
+    {
+        static string Key(JsonObject brief, JsonObject line) => string.Join('\n', brief["quest"], brief["lang"], line["anchor"], line["text"]);
+        static IEnumerable<JsonObject> Lines(JsonObject brief) => (brief["lines"] as JsonArray ?? []).OfType<JsonObject>();
+        if (published is null)
+            return;
+        var had = (JsonNode.Parse(published)?["briefs"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(b => Lines(b).Select(l => (Key: Key(b, l), Line: l)))
+            .DistinctBy(x => x.Key).ToDictionary(x => x.Key, x => x.Line["maps"], StringComparer.Ordinal);
+        foreach (var brief in briefs)
+            foreach (var line in Lines(brief))
+                if (had.TryGetValue(Key(brief, line), out var maps))
+                {
+                    line.Remove("maps");
+                    if (maps is not null)
+                        line["maps"] = maps.DeepClone();
+                }
+    }
+
     /// <summary>A line with the maps it tells of, by id: those its words name, else those of the headings over it. A line
     /// with none is told on every map.</summary>
     private static JsonNode WithMaps(JsonObject line, IReadOnlyList<WikiSection> sections, WikiMapNames? maps)

@@ -1338,6 +1338,7 @@ public static partial class MapRenderer
             .Where(s => view.Contains(s.Shown.At))
             .Where(s => !IsLandmark(s.Shown.Marker.Kind) || s.Shown.Selected || (landmarks && s.Shown.Floor == 0))
             .ToList();
+        JoinSpots(shown, possible: true);
         var result = new List<(int Index, ShownMarker Shown)>();
         foreach (var group in shown.GroupBy(s => ObjectiveOf(s.Shown.Marker) is { } objective ? $"{objective}|{s.Shown.Marker.Kind}" : "#" + s.Index))
         {
@@ -1356,7 +1357,7 @@ public static partial class MapRenderer
             }
         }
         // In the data's order, not the drawing order below: which of two goes left must not turn on what is pointed at.
-        JoinSpots(result, ui);
+        JoinSpots(result, possible: false);
         result.Sort((a, b) => a.Index.CompareTo(b.Index));
         var (places, led) = SetApart(camera, scene, result.Select(r => r.Shown).ToList(), ui, now ?? DateTime.Now);
         return result
@@ -2978,7 +2979,7 @@ public static partial class MapRenderer
 
         switch (marker.Kind)
         {
-            case MarkerKind.Objective when HasTab(shown):
+            case MarkerKind.Objective or MarkerKind.PossibleLocation when HasTab(shown):
                 DrawTabbed(canvas, shown, ui);
                 break;
             case MarkerKind.Objective or MarkerKind.PossibleLocation when marker.Objective is { } kind:

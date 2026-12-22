@@ -23,7 +23,9 @@ public class TraderStripTests
     public void The_strip_is_one_row_and_every_cell_holds_what_it_shows(int traders)
     {
         var cells = TraderStrip.Layout(traders, Rail, TwoDigits);
-        Assert.Equal(Rail, traders * cells.Width + TraderStrip.Gap * (traders - 1), 6);
+        // Whole DIP each: a fraction rounded up at every cell carried the last one 2 DIP past the row.
+        Assert.Equal(Math.Floor(cells.Width), cells.Width);
+        Assert.InRange(traders * cells.Width + TraderStrip.Gap * (traders - 1), Rail - traders, Rail);
         Assert.True(TraderStrip.ContentWidth(cells, TwoDigits) <= cells.Width, $"{traders}: {TraderStrip.ContentWidth(cells, TwoDigits)} in {cells.Width}");
         Assert.True(cells.Portrait <= TraderStrip.FullPortrait && cells.Count <= TraderStrip.FullCount);
         // The row is 28 DIP: the portrait, its padding and a badge standing out below it.

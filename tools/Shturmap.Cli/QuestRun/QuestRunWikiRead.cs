@@ -13,7 +13,8 @@ namespace Shturmap.Cli.QuestRun;
 /// the page and the revision read, the section by its anchor and its fingerprint (<see cref="WikiSection.Hash"/>: a
 /// changed section is read again), and says one of these:
 /// <c>quests</c>, the story parts the section tells of; <c>reason</c> with <c>unit</c> (<c>text</c>, a picture's
-/// "File:…", an items table's "item:…" a needed "key:…" or a named "map:…"), why that is not in the data (<see cref="WikiLeftOut"/>); <c>objective</c> with a <c>reason</c> of
+/// "File:…", an items table's "item:…" a needed "key:…" or a named "map:…"), why that is not in the data (<see cref="WikiLeftOut"/>); <c>objectives</c> with a picture's <c>unit</c>, those whose place it
+/// shows, over any answer; <c>objective</c> with a <c>reason</c> of
 /// <see cref="ObjectiveReasons"/>, why an objective has no brief, picture or place, or with the <c>keys</c> it needs, or
 /// with <c>spotsOf</c>, the objectives at the same place, whose known spots are its own too (<see cref="QuestRunSpots"/>); the
 /// section is then the page's whole guide.
@@ -59,7 +60,12 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
 
     /// <summary>The reviewed reason a unit of the section is left out for.</summary>
     public string? ReasonOf(long page, WikiSection section, string unit) => Records.Where(r => r["unit"]?.GetValue<string>() == unit && Is(r, page, section))
-        .Select(r => r["reason"]!.GetValue<string>()).FirstOrDefault();
+        .Select(r => r["reason"]?.GetValue<string>()).FirstOrDefault(r => r is not null);
+
+    /// <summary>The pictures of these sections a review gave their objectives by hand, by file ("File:…").</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> PicturesOf(long page, IReadOnlyList<WikiSection> sections) => Records
+        .Where(r => r["objectives"] is not null && sections.Any(s => Is(r, page, s))).GroupBy(r => r["unit"]!.GetValue<string>(), StringComparer.Ordinal)
+        .ToDictionary(g => g.Key, g => (IReadOnlyList<string>)[.. g.First()["objectives"]!.AsArray().Select(o => o!.GetValue<string>())], StringComparer.Ordinal);
 
     /// <summary>The reviewed reason an objective has nothing that says where, while the page's guide stays (<see cref="GuideHash"/>).</summary>
     public string? ReasonOf(string objective, string guide) => Records.Where(r => r["objective"]?.GetValue<string>() == objective && r["hash"]!.GetValue<string>() == guide)
@@ -97,7 +103,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
     /// <summary>
     /// Applies a file of reviews, one JSON object a line, to a corrections file and gives it the next run number. A line has
     /// <c>page</c>; <c>section</c> with <c>quests</c>, or with <c>reason</c> and, for a picture, <c>file</c> (several:
-    /// <c>files</c>), for a row of an items table <c>item</c>, for a key its words require <c>key</c>, or for a map it names <c>map</c>; or <c>objective</c>
+    /// <c>files</c>), for a row of an items table <c>item</c>, for a key its words require <c>key</c>, or for a map it names <c>map</c>; <c>section</c> with <c>file</c> or <c>files</c> and <c>objectives</c>, whose place they show; or <c>objective</c>
     /// with <c>reason</c>, with the <c>keys</c> it needs (sets, one key of each), or with <c>spotsOf</c>, the objectives at the
     /// same place. The revision and the fingerprint come from the page as the run
     /// read it. The same target again replaces its record; a line with <c>"reason": null</c> takes it away. Any bad line
@@ -107,6 +113,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
     {
         var known = QuestCorrections.Parse(corrections);
         var parts = known.Quests.Concat(known.WikiParts).Select(q => q["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        var objectivesOf = known.Quests.Concat(known.WikiParts).SelectMany(q => (q["objectives"] as JsonArray ?? []).Select(o => o!["id"]!.GetValue<string>())).ToHashSet(StringComparer.Ordinal);
         var records = Of(corrections).Records.ToDictionary(Key, StringComparer.Ordinal);
         var (number, changed) = (0, 0);
         foreach (var line in reviews)
@@ -118,7 +125,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
             try
             {
                 var review = JsonNode.Parse(line) as JsonObject ?? throw Bad("not an object");
-                if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("page" or "section" or "quests" or "reason" or "file" or "files" or "item" or "key" or "map" or "keys" or "spotsOf" or "objective")) is { } odd)
+                if (review.Select(kv => kv.Key).FirstOrDefault(k => k is not ("page" or "section" or "quests" or "reason" or "file" or "files" or "item" or "key" or "map" or "keys" or "spotsOf" or "objective" or "objectives")) is { } odd)
                     throw Bad($"unknown field {odd}");
                 if (review["page"]?.GetValue<long>() is not { } id || !pages.TryGetValue(id, out var page))
                     throw Bad("no such page in the newest run");
@@ -171,10 +178,16 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
                             files = QuestRunKeys.Needed(section).Contains(key) ? ["key:" + key] : throw Bad($"the section needs no {key}");
                         if (review["map"]?.GetValue<string>() is { } map)
                             files = section.Body.Contains(map, StringComparison.Ordinal) ? ["map:" + map] : throw Bad($"the section names no {map}");
+                        var places = review["objectives"] as JsonArray;
+                        if (places is not null && (reason is not null || files is null || files.Any(f => !f.StartsWith("File:", StringComparison.Ordinal)) || places.Count == 0
+                            || places.Any(o => !objectivesOf.Contains(o!.GetValue<string>()))))
+                            throw Bad("objectives are ids of story objectives, for pictures, without a reason");
                         foreach (var unit in files ?? [Text])
                         {
                             var record = Head(anchor, section.Hash);
                             record["unit"] = unit;
+                            if (places is not null)
+                                record["objectives"] = places.DeepClone();
                             made.Add(record);
                         }
                     }
@@ -183,7 +196,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
                 {
                     if (reason is not null)
                         record["reason"] = reason;
-                    if (reason is null && record["quests"] is null && record["keys"] is null && record["spotsOf"] is null)
+                    if (reason is null && record["quests"] is null && record["keys"] is null && record["spotsOf"] is null && record["objectives"] is null)
                         records.Remove(Key(record));
                     else
                         records[Key(record)] = record;

@@ -999,13 +999,28 @@ changes the floor or moves the view. With the grid on, the button stands under i
   developer check offers every objective, including those without a map, with its type, maps and matched wiki text
   where known. Heading, caption or the depicted place, item or route ties a picture to its objective; a map picture
   belongs to each objective whose place it marks. A picture that serves several objectives can be answered with
-  a JSON array of two or more distinct candidate ids. The draft repeats its association under each objective, and
-  the app shows it under each, with one download per file. Picture prompt version 4 keeps unchanged version-3
+  a JSON array of two or more distinct candidate ids. The draft repeats its association under each objective; the app
+  downloads the file once and shows it once (below). Picture prompt version 4 keeps unchanged version-3
   answers; only unsure picture answers are listed in the reask queue for another model. Curated picture checks
   remain in `known.txt` even while their questions are pending; their answers do not resolve the queue.
   A combined story guide heading can supply pictures to every part whose matched objective words it covers,
   in any order; ambiguous repeated lines supply no section. Readable SPT
   objective text stays out of the questions and delivered records.
+- *An objective shows its own place only* *(build ruling, 2026-12-22)*: a picture is under an objective because its
+  section of the page tells of that objective, and an objective whose place the wiki has no free picture of shows none.
+  Where the page's sections and a model's answer part, a review names the picture's objectives (`wikiRead`, a picture
+  with `objectives`) and stands over the answer while the section stays as it was. What is done at a place on one map
+  has its pictures on that map, whatever map their caption or heading names ("transit to Shoreline").
+- *A picture several objectives share stands once* *(build ruling, 2026-12-22)*: under the first open one that has it;
+  as that one is done and folds away, under the next. One behind an objective's `Other maps` (§23) gives way to one
+  that shows it at once.
+- *Where a chapter starts* *(build ruling, 2026-12-22)*: a chapter's Requirements on the wiki say where to go to be given
+  it, which is no objective's place. Their pictures stand under a heading of their own, `To start this chapter`, over the
+  objectives, on the chapter and on its first part, each under its map. Once the part has begun (for the chapter, any
+  part) they fold into a row with the same words, closed at first; in a raid that row stands first in the last fold.
+  Among all pictures (§16) they come last. Requirements that a part's own section sends the reader to, or that show
+  the item its objective wants, are that part's place as any other section. In the file they are the section
+  `startPictures`, records as in `pictures` without an objective, which 0.9.0-beta.1 and beta.1.1 read past.
 
 - *A loading frame* is not a button; a failed frame's own link is the way to the wiki. Only a shown picture opens larger.
 
@@ -1172,6 +1187,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | a source mark | [{n}] · tooltip: Wiki: {section} · accessible name: Source for line {n}: wiki, {section} |
 | a picture's own credit, in the large view | Picture: {uploader}, Escape from Tarkov Wiki · {licence} · without a licence: Picture: {uploader}, Escape from Tarkov Wiki |
 | a quest's picture credit | Pictures: {uploaders}, Escape from Tarkov Wiki · {licence} ↗ · without a licence: Pictures: {uploaders}, Escape from Tarkov Wiki ↗ · tooltip: Open the quest's wiki page |
+| where a chapter starts *(build ruling, 2026-12-22; English only while German is paused)* | To start this chapter (in capitals as a heading; as written on its row once the chapter has begun) |
 | a picture | Loading picture… · Picture didn't load. · Open on the wiki ↗ |
 | pictures offline | Pictures need the internet; everything else here works without them. · in a raid: No pictures: they were fetched before the raid only where there was a connection. |
 
@@ -1183,7 +1199,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | the pane's button and × | ‹ Quest details · Close the quest details |
 | marking | Mark for raid · Marked · tooltips: Gives it a colour, a tab here and the top of the list · Click to take the mark off · on a row: Mark for raid · Marked for the raid. Click to take the mark off. · accessible names: Mark for raid: {quest} · Marked for raid: {quest} · item statuses: Shown · Marked |
 | the marked quests' group | Marked · Unmark all · tooltip: Takes the mark off every quest on this map · Nothing marked. The marker on a quest's row marks it for the raid. |
-| the quest in a raid | Open objectives · Position {age} ago · Anywhere · On this map · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
+| the quest in a raid | Open objectives · Position {age} ago · Anywhere · On this map · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Other maps · {here} (other maps: {others}) · Waiting for your position |
 | the short card | and {count} more · {count, plural, one {# picture} other {# pictures}} |
 
 `{date}` as today's texts write it ("1 Jan"); `{age}` as the status bar's last fix says it.
@@ -1752,7 +1768,9 @@ the game wrote and updates that chapter. It never shows a story state as certain
   `unpacked` `Unpacked from another item`. What is done nowhere on a map has no map line (owner, 2026-12-22): a
   condition such as a level, a loyalty, a standing, another quest or one the game keeps to itself, and a hand-over
   (build ruling, 2026-12-22). It is told by the condition's kind, never by a missing map: a note or tape to get and read
-  (`CompletableItem`) lies somewhere, so without a map it says so. A condition that belongs to a map keeps it. Every
+  (`CompletableItem`) lies somewhere, so without a map it says so, and on a map it is a pick-up like any other: in the
+  map's lists and in Plan, with the hand, marked and ticked as one *(build ruling, 2026-12-22)*. One that waits for
+  another quest or part stays out of them whatever map its words name. A condition that belongs to a map keeps it. Every
   objective done at a place has a map or a reason (docs/UPDATES.md, step 1). In a raid the details keep every objective
   of the part shown; one without a map says nothing where the distance stands, unless any map will do or it waits for
   after the raid. Item spawn alternatives use the existing possible-location marks.
@@ -2111,6 +2129,18 @@ that may be missing here without a reason *(build ruling, 2026-12-22)*.
   objective with one place has no such line.
 - *In a raid* the raid's map comes first, in the brief and among the pictures; the variants of a map (Factory by
   night, Ground Zero from level 21) count as that map.
+- *Other maps folded in a raid* *(build ruling, 2026-12-22)*: the brief's lines that name only other maps stand behind
+  one row at its end, `Other maps`, and so do an objective's pictures of other maps, under its own of this one. The row
+  works as `Done objectives` (§8): closed at first, a click or Enter opens it, and it stays as set while the quest shows.
+  A line or picture without a map is general and never folded; a line that goes on about the map before it carries that
+  map, and one naming what to carry in for a later map of the same raid carries the maps it is taken along on too.
+  Where the brief has no line of this map, or the objective no picture of it, nothing is folded. The brief's source marks count on through the fold, and the pictures' credit names
+  only those that show. Out of a raid there is no fold.
+- *Keys in a raid* *(build ruling, 2026-12-22)*: of keys any of which will do, an objective's line and `Keep for this
+  quest` name those of this map first and count only them (`{key} or {n} others`), then, quieter, those that would do on
+  other maps. In `Keep for this quest` a key needed on other maps only stands last. A key is of the map whose locks it opens, by
+  tarkov.dev's lock list; one that no lock there names may be needed here and stays with this map's. Out of a raid keys
+  read as the quest lists them.
 - *The large view* (§16) says under the caption where the picture was taken; where the page doesn't say, the objective's maps.
 - *Spots*: a place gets a spot on the map only from a known coordinate: the objective's own box in the game, the lock
   of the key it needs, or another objective's one known place that the same picture shows, at most 15 m apart. Only on
