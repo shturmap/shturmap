@@ -23,6 +23,8 @@ public static class Palette
     // Text.
     public const string Ink = "#D9D5C4";
     public const string Muted = "#8A8778";
+    /// <summary>Muted words on a marked quest's row: as light as the lightest mark needs for 4.5:1.</summary>
+    public const string MutedOnMark = "#A4A190";
 
     // The one accent: quests, objectives, distances, "on". Its lighter steps for hover and focus, its darker one for
     // pressed (Windows' accent ramp in App.xaml).

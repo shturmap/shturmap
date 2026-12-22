@@ -1860,6 +1860,7 @@ a new hue may not. Each kind colour has one meaning (owner, 2026-10-03: one symb
 | `Cell` | `#1A1B18` | the inventory cell behind item icons | CellColor · — · — |
 | `Ink` | `#D9D5C4` | text; on the map every label, and the symbols that are neither a quest's nor the player's (spawn rings, padlocks, switches, an item's loose spots) | InkColor · labels, Ink · `--ink` |
 | `Muted` | `#8A8778` | secondary text; what happens after the raid or at a trader; done objectives | MutedColor · Muted · `--muted` |
+| `MutedOnMark` | `#A4A190` | `Muted` on a marked quest's row (owner, 2026-12-22) | MutedOnMarkColor · — · — |
 | `Amber` | `#C9AD62` | the one accent: quests, objectives, distances, "on"; on the stash desk, keep for a quest (2026-10-19) | AmberColor, SystemAccentColor · Amber · `--amber` |
 | `AmberHover` | `#D6BE7E` | the accent under the pointer | SystemAccentColorLight1 · — · `--amber-hover` |
 | `AmberHi` | `#E2CF9C` | focus rings (a `Ground` line inside), link hover on the web | SystemAccentColorLight2, SystemControlFocusVisualPrimaryBrush (QA pass, 2026-10-15; WinUI's white ring until then) · — · `--amber-hi` |
@@ -2019,8 +2020,10 @@ end at once. The website follows the reader's "reduce motion": what moves only w
 **Grain and the worn sign** (owner, 2026-12-22). Two still things of our own drawing give the grounds some material; both are
 off in a Windows contrast theme, take no pointer and are nothing to a screen reader (`Atmosphere`).
 - *Film grain* (`Rules.FilmGrain`, `Grain`) on `Rail` and `Ground`: the rail, the status bar, the shortcuts' strip, the
-  quest pane and Quests' head and middle. Never on the map, its controls, a picture, a field, a button or a raised card; a
-  tinted row lets it through. One square of 512 × 512 dots, a dot one pixel of the screen at any scaling, laid side by
+  quest pane and Quests' head and middle. Never on the map, its controls, a picture, a field, a button or a raised card, and
+  not behind a marked quest's row: its tint is one solid colour, worked out on the ground the row lies on
+  (`Rules.MarkGround`), and its muted words are `MutedOnMark`, at least 4.5:1 on every mark's colour
+  (`DesignTokenTests`). One square of 512 × 512 dots, a dot one pixel of the screen at any scaling, laid side by
   side without a seam, never stretched. Its strength is one standard deviation of 5 levels of 255, cut at 2.5
   deviations; the limit is `Muted` at 4.5:1 against the lightest dot on `Rail`, which 6 levels would reach
   (`FilmGrainTests`).

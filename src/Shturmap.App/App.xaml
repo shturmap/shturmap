@@ -23,6 +23,7 @@
       <Color x:Key="CellColor">#1A1B18</Color>
       <Color x:Key="InkColor">#D9D5C4</Color>
       <Color x:Key="MutedColor">#8A8778</Color>
+      <Color x:Key="MutedOnMarkColor">#A4A190</Color>
       <Color x:Key="AmberColor">#C9AD62</Color>
       <Color x:Key="TealColor">#6F9A94</Color>
       <Color x:Key="GreenColor">#8DA65E</Color>
@@ -41,6 +42,7 @@
       <SolidColorBrush x:Key="LineStrongBrush" Color="{StaticResource LineStrongColor}" />
       <SolidColorBrush x:Key="InkBrush" Color="{StaticResource InkColor}" />
       <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource MutedColor}" />
+      <SolidColorBrush x:Key="MutedOnMarkBrush" Color="{StaticResource MutedOnMarkColor}" />
       <SolidColorBrush x:Key="AmberBrush" Color="{StaticResource AmberColor}" />
       <SolidColorBrush x:Key="TealBrush" Color="{StaticResource TealColor}" />
       <SolidColorBrush x:Key="GreenBrush" Color="{StaticResource GreenColor}" />

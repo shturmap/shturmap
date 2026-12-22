@@ -1299,7 +1299,7 @@ it and this text differ, this text wins.
   `LineStrong` frame with a 4 DIP bar at its left, its name semibold, in a raid a small nub at the rail's edge towards
   the pane; the tab with a 3 DIP line at its foot; on the map square brackets around each of its places and its name
   in `Ink`. *Marked* is always the mark's colour: the row's tint (11 %), its marker, the bar of its tab, the ring on
-  the map. A quest can be both. Pointing keeps today's amber fill, 18 %.
+  the map. A quest can be both: its row then keeps the mark's tint, on `Raised`. Pointing keeps today's amber fill, 18 %.
 - **The tabs** stand at the pane's top, on `Rail`: in a raid `Next` first, with its glyph, the quest it follows under
   it in `Muted` and that quest's colour as its bar; then one tab per marked quest of the map, in the order they were
   marked, a 3 DIP bar in its colour and its name (12.5; the small line under it 11); last, where the quest shown isn't marked, its own tab with a hollow
