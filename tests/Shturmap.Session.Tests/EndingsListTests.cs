@@ -54,6 +54,8 @@ public class EndingsListTests
     {
         { "", null, "Your next step | Not read yet. Open The Ticket in the game's story screen and take a screenshot. / First decision | Who gets the armored case? | In Falling Skies, part 13 · Changes only the price" },
         { Kept + "5 6A", null, "Your next step | Find the signal jammer | Part 6 · Active / Next decision | Take Kerman's offer? | 4 parts from here · Decides the ending" },
+        // Falling Skies not read: its decision is behind the player all the same.
+        { "1 5 6A", null, "Your next step | Find the signal jammer | Part 6 · Active / Next decision | Take Kerman's offer? | 4 parts from here · Decides the ending" },
         { Kept + Card + "7A", null, "Decide now · it can't be undone | Take Kerman's offer? | Accept: closes Survivor for good. Refuse: closes Savior, Debtor and Fallen for good." },
         { Kept + Card + "7A", "debtor", "Decide now · it can't be undone | Take Kerman's offer? | For Debtor: accept. | Accept: closes Survivor for good. Refuse: closes Savior, Debtor and Fallen for good." },
         { Kept + Card + Helped + "16 17 42 18 19 20A", null, "Your next step | Fence standing 4.0 | Part 20 · Active / Next decision | BTR Driver or Skier? | 1 part from here · Can close Savior, at any time" },
@@ -90,6 +92,8 @@ public class EndingsListTests
         { Kept + "5 6A", "savior", "24 parts to go, 4 decisions ahead", "now after goal" },
         { Kept + Card + "7A", "debtor", "17 parts to go, 3 decisions ahead", "now after goal" },
         { Kept + Card + Helped + "16 17 42 18 19 20A", "debtor", "Closed when you went on after two pieces of evidence. This is what its way would be.", "order goal" },
+        { "1 " + Card + "7A", "savior", "20 parts to go, 4 decisions ahead", "now after goal" },
+        { "1 " + Card + "7A", "survivor", "5 or 6 parts to go, 2 decisions ahead", "now after goal" },
         { Kept + Card + "7F 26 49 50A", "survivor", "3 parts to go, 1 decision ahead", "now after goal" },
         { Kept + Card + "7F 26 49 50 52 28", "survivor", "You reached this ending.", "goal" },
     };
@@ -122,6 +126,10 @@ public class EndingsListTests
         // The parts after a time limit missed stand under their head, those in both cases under theirs.
         var after = Way(Kept + Card + "7F 26 49 50A", "survivor").Groups.Single(g => g.Id == QuestAnswers.After).Rows;
         Assert.Equal(["Only if you were too late", "In both cases", ""], after.Select(r => string.Concat(r.Row.Way!.Over)));
+        // The armored case's answer not known: not ahead any more, but what it still changes says so in its place.
+        after = Way("1 " + Card + "7A", "survivor").Groups.Single(g => g.Id == QuestAnswers.After).Rows;
+        Assert.Equal(["", "If you gave him the case", "If you kept the case", "", "Only if you were too late", "In both cases", ""], after.Select(r => string.Concat(r.Row.Way!.Over)));
+        Assert.Equal("Falling Skies · part 13 · Not known yet", Chapter("1 5 6A").Single(r => r.Way?.Key == "fork:armoredCase").Way!.Line);
     }
 
     private static IReadOnlyList<QuestRow> Chapter(string steps, QuestFilter? filter = null, GameData? data = null) =>

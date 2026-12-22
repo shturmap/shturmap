@@ -64,7 +64,7 @@ public static class EndingsList
         var state = path.State(ending);
         var way = path.Way(ending);
         // What comes up only sometimes goes once what follows it is done.
-        way = way.Where((p, i) => p is not StoryStep { Optional: true } || way.Skip(i).FirstOrDefault(n => n is not StoryStep { Optional: true }) is { } next && !StoryPath.IsDone(next)).ToList();
+        way = way.Where((p, i) => p is not StoryStep { Optional: true } || way.Skip(i).FirstOrDefault(n => n is not StoryStep { Optional: true }) is { } next && !StoryPath.IsBehind(next)).ToList();
         List<QuestAnswerRow> Rows(IEnumerable<StoryPlace> places)
         {
             var rows = new List<QuestAnswerRow>();
@@ -77,6 +77,7 @@ public static class EndingsList
             return rows;
         }
         var groups = new List<QuestAnswerGroup>();
+        // What is behind the player without being known as done stands in neither: it isn't to do any more.
         var done = way.Where(StoryPath.IsDone).ToList();
         void Add(string id, string head, IEnumerable<StoryPlace> places)
         {
@@ -95,7 +96,7 @@ public static class EndingsList
         {
             var next = path.Next(ending);
             Add(QuestAnswers.Now, SessionTexts.EndingsNextStep, way.Where(p => ReferenceEquals(p, next) || p == next).Take(1));
-            Add(QuestAnswers.After, SessionTexts.EndingsAfterThat, way.Where(p => p != next && !StoryPath.IsDone(p)));
+            Add(QuestAnswers.After, SessionTexts.EndingsAfterThat, way.Where(p => p != next && !StoryPath.IsBehind(p)));
         }
         groups.Add(new QuestAnswerGroup(QuestAnswers.Goal, SessionTexts.EndingsTheEnding, [new QuestAnswerRow(End(path, ending), 0, "", false, null, [])]));
         var title = SessionTexts.EndingsWayTo(ending: path.Ending(ending).Name);
@@ -112,7 +113,8 @@ public static class EndingsList
         var ahead = path.Ahead(ending);
         return state == EndingState.NotRead
             ? ahead.Parts == ahead.Most ? SessionTexts.EndingsAll(parts: ahead.Parts, decisions: ahead.Decisions) : SessionTexts.EndingsAllCase(least: ahead.Parts, most: ahead.Most, decisions: ahead.Decisions)
-            : ahead.Parts == ahead.Most ? SessionTexts.EndingsAhead(parts: ahead.Parts, decisions: ahead.Decisions) : SessionTexts.EndingsAheadCase(least: ahead.Parts, most: ahead.Most, decisions: ahead.Decisions);
+            : ahead.Parts == ahead.Most ? SessionTexts.EndingsAhead(parts: ahead.Parts, decisions: ahead.Decisions)
+            : ahead.Passed ? SessionTexts.EndingsAheadEither(least: ahead.Parts, most: ahead.Most, decisions: ahead.Decisions) : SessionTexts.EndingsAheadCase(least: ahead.Parts, most: ahead.Most, decisions: ahead.Decisions);
     }
 
     // A part or a decision as a row; toward an ending a decision says the answer that one needs.
@@ -124,12 +126,12 @@ public static class EndingsList
             var said = EndingsGraph.Row(path, step);
             return row with
             {
-                Name = step.Title, Mark = Mark(step.Done, step.Now, path.Read), Progress = null, Notes = [],
+                Name = step.Title, Kind = step.Kind, Mark = Mark(step.Done, step.Now, path.Read), Progress = null, Notes = [],
                 Way = new QuestWay(said.Key, over, said.Name) { Step = said },
             };
         }
         var choice = (StoryChoice)place;
-        var word = choice.Taken is { } taken ? choice.Words.Sides[taken].Done
+        var word = choice.Taken is { } taken ? choice.Words.Sides[taken].Done : choice.Passed ? SessionTexts.EndingsNotKnown
             : ending is not null && choice.Words.Decides ? path.Needs(ending, choice.Id) is { } side
                 ? choice.Words.AnyTime ? choice.Words.Sides[side].Word : SessionTexts.EndingsForAnswer(ending: path.Ending(ending).Name, answer: EndingsGraph.Inside(choice.Words, side)) : null
             : choice.Words.Timed ? SessionTexts.EndingsInTime : choice.Words.Decides ? null : SessionTexts.EndingsEitherWay;
@@ -138,7 +140,7 @@ public static class EndingsList
         return row with
         {
             Name = choice.Words.Question, Mark = Mark(choice.Taken is not null, now, path.Read), Progress = null, Notes = [],
-            Way = new QuestWay("fork:" + choice.Id, over, EndingsGraph.Sentences(choice.Words.Question, line, now ? choice.Words.Timed ? SessionTexts.EndingsRunningNow : SessionTexts.EndingsDecideNow : null))
+            Way = new QuestWay("fork:" + choice.Id, over, EndingsGraph.Sentences(choice.Words.Question, line, now ? choice.Words.Timed ? SessionTexts.EndingsRunningNow : SessionTexts.EndingsDecideNow : EndingsGraph.Settles(path, choice)))
                 { Decides = choice.Words.Decides, Line = line },
         };
     }

@@ -17,7 +17,7 @@ internal static class QuestRunStoryEndings
         var story = StoryEndings.Read(endings, null);
         if (quests.All(q => Text(q, "id") != story.Chapter || q["steps"] is null))
             return "no such chapter";
-        if (endings.Any(f => f.Key is not ("chapter" or "wiki" or "sources" or "endings" or "forks" or "parts" or "words")))
+        if (endings.Any(f => f.Key is not ("chapter" or "wiki" or "sources" or "endings" or "forks" or "parts" or "kinds" or "words")))
             return "unknown field in the endings";
         var parts = Parts(quests, story.Chapter);
         if (story.Parts.Select(p => p.Part).Concat(story.Parts.SelectMany(p => p.After)).Concat(story.Endings.Select(e => e.Last)).FirstOrDefault(p => !parts.Contains(p)) is { } unknown)

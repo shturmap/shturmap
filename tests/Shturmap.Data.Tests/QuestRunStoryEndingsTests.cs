@@ -110,6 +110,18 @@ public sealed class QuestRunStoryEndingsTests
         Assert.Empty(pvp.Words.Stretches);
     }
 
+    // What the player goes out to do in a part stands beside the words, where an older build passes over it.
+    [Fact]
+    public void A_part_may_say_what_the_player_goes_out_to_do()
+    {
+        string With(string part, string kind) => Words.Replace(",\"words\":{", $",\"kinds\":[{{\"part\":\"{part}\",\"kind\":\"{kind}\"}}],\"words\":{{", StringComparison.Ordinal);
+        var story = In(QuestRunStoryReview.Apply(File, [Dues, With(Part, "exploration")]).Json, GameMode.Pve);
+        Assert.Equal((Part, Core.Quests.ObjectiveKind.Exploration), (Assert.Single(story.Kinds).Key, story.Kinds[Part]));
+        Assert.NotNull(story.Words);
+        Assert.ThrowsAny<JsonException>(() => QuestRunStoryReview.Apply(File, [Dues, With("wiki:road:nowhere", "exploration")]));
+        Assert.ThrowsAny<JsonException>(() => QuestRunStoryReview.Apply(File, [Dues, With(Part, "2")]));
+    }
+
     [Theory]
     [InlineData("\"order\":[\"sea\",\"home\"]", "\"order\":[\"sea\"]", "leave out ending home")]
     [InlineData("\"order\":[\"sea\",\"home\"]", "\"order\":[\"sea\",\"home\",\"hill\"]", "unknown ending: hill")]

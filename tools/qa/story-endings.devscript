@@ -26,6 +26,17 @@ wait 1
 snapshot %TEMP%\shturmap-qa\story-endings\nothing-read-survivor
 quests endings all
 
+# The Ticket read alone, Falling Skies not: the case is decided, but nothing says how.
+story read 68da33fe00868edcb6025ac4 done 1 5 active 6
+wait 9
+snapshot %TEMP%\shturmap-qa\story-endings\alone
+quests endings card:survivor
+wait 1
+quests endings fork:armoredCase
+wait 1
+snapshot %TEMP%\shturmap-qa\story-endings\alone-case
+quests endings all
+
 # Early, part 6 active: nothing chosen, Savior chosen, its details' end, a decision from them, back, and Esc.
 story read "falling skies" done 1-12 14-15 failed 13
 story read 68da33fe00868edcb6025ac4 done 1 31 5 active 6

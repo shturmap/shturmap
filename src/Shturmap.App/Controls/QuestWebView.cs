@@ -51,7 +51,7 @@ internal sealed partial class QuestWebView : Grid
             VerticalScrollMode = ScrollMode.Enabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             ZoomMode = ZoomMode.Disabled,
-            IsTabStop = true,
+            IsTabStop = false,
             UseSystemFocusVisuals = true,
             FontFamily = (FontFamily)Application.Current.Resources["UiFont"],
             Foreground = Res("InkBrush"),
@@ -100,6 +100,7 @@ internal sealed partial class QuestWebView : Grid
         var selectionChanged = _graph?.Chosen != graph?.Chosen;
         _graph = graph is null ? null : QuestWeb.Select(_goal is null ? _graph : null, graph);
         _goal = null;
+        Reach();
         _matching = matching;
         if (retained && _layout is not null)
         {
@@ -110,6 +111,14 @@ internal sealed partial class QuestWebView : Grid
             return;
         }
         Lay(motion, centre);
+    }
+
+    // With nothing drawn, or another view in its place, it takes no focus and isn't read out.
+    private void Reach()
+    {
+        var drawn = _graph is not null || _goal is not null;
+        _scroll.IsTabStop = drawn;
+        AutomationProperties.SetAccessibilityView(_scroll, drawn ? Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Content : Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
     }
 
     // No measuring, placement or scroll change when choosing a tile already in the drawing.
@@ -151,6 +160,7 @@ internal sealed partial class QuestWebView : Grid
         _goal = graph;
         _goalChosen = chosen;
         _graph = null;
+        Reach();
         _matching = matching;
         if (retained && selectionChanged && !top)
         {

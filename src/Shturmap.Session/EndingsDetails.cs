@@ -82,7 +82,7 @@ public static partial class EndingsDetails
         var quest = details.Card.QuestId;
         // A part named in the details by its short title too; one with other words behind its name keeps them.
         QuestLink Short(QuestLink link) => path.Words.Titles.TryGetValue(link.QuestId, out var brief) && link.Text == path.Label(link.QuestId)
-            ? link with { Text = brief, Number = path.Number(link.QuestId) } : link;
+            ? link with { Text = brief, Kind = path.Kind(link.QuestId), Number = path.Number(link.QuestId) } : link;
         if (quest == path.Endings.Chapter)
             return details with
             {
@@ -96,7 +96,7 @@ public static partial class EndingsDetails
         var fork = path.Words.Forks.FirstOrDefault(f => f.Value.Part == quest).Key;
         return details with
         {
-            Name = title,
+            Name = title, Card = details.Card with { Kind = path.Kind(quest) },
             Needs = details.Needs.Select(Short).ToList(),
             Opens = details.Opens.Select(Short).ToList(),
             Facts = path.Label(quest),
@@ -133,7 +133,7 @@ public static partial class EndingsDetails
         var taken = path.Known.Answers.GetValueOrDefault(id);
         var now = choice.Now && taken is null;
         var state = !path.Read ? SessionTexts.StoryNotRead : taken is not null ? words.Sides[taken].Done
-            : now ? words.Timed ? SessionTexts.EndingsRunningNow : SessionTexts.EndingsDecideNow : SessionTexts.EndingsStillAhead;
+            : now ? words.Timed ? SessionTexts.EndingsRunningNow : SessionTexts.EndingsDecideNow : choice.Passed ? SessionTexts.EndingsNotKnown : SessionTexts.EndingsStillAhead;
         var answers = choice.Fork.Sides.Select(side =>
         {
             var said = words.Sides[side.Id];
@@ -146,7 +146,8 @@ public static partial class EndingsDetails
             path.Elsewhere(words.Part) is { } other ? SessionTexts.EndingsDecidedIn(chapter: other.Chapter, number: other.Number) : path.Label(words.Part),
             state, now, Credit(path), path.WikiLink, words.Decides, words.Tag,
             EndingsGraph.Sentences(words.About ?? (words.Decides ? SessionTexts.EndingsClosesOne : SessionTexts.EndingsClosesNone), words.Timed ? null : SessionTexts.EndingsNoUndo),
-            words.Timed ? SessionTexts.EndingsHowItGoes : SessionTexts.EndingsTwoAnswers, answers, words.Note, Part(path, words.Part));
+            words.Timed ? SessionTexts.EndingsHowItGoes : SessionTexts.EndingsTwoAnswers, answers,
+            EndingsGraph.Sentences(EndingsGraph.Settles(path, choice), words.Note) is { Length: > 0 } note ? note : null, Part(path, words.Part));
     }
 
     // A decision on the way to an ending: what that one needs of it, or the answer given.
@@ -183,7 +184,7 @@ public static partial class EndingsDetails
     private static EndingsPart Part(StoryPath path, string part)
     {
         var row = path.Row(part);
-        return new EndingsPart(part, path.Words.Titles[part], path.Number(part), row.Kind, row.Mark == QuestMark.Done);
+        return new EndingsPart(part, path.Words.Titles[part], path.Number(part), path.Kind(part), row.Mark == QuestMark.Done);
     }
 
     // "$40,000 · 320,000 EXP · 8 cases".

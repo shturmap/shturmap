@@ -75,7 +75,11 @@ public sealed record EndingsStretchBox(string Id, string Title, string Count, st
 /// <param name="Word">"Decide now", "Running now"; null while it isn't due.</param>
 /// <param name="Answers">Its answers inside the box, where no way splits at it; else empty.</param>
 public sealed record EndingsForkBox(string Fork, bool Decides, string Question, string Where, string Tag, string? Word, IReadOnlyList<EndingsAnswer> Answers, IReadOnlyList<string> Endings)
-    : EndingsBox("fork:" + Fork, Endings);
+    : EndingsBox("fork:" + Fork, Endings)
+{
+    /// <summary>"A screenshot of Falling Skies settles it.", where it is behind the player and his answer isn't known; else null.</summary>
+    public string? Settles { get; init; }
+}
 
 /// <summary>An answer at the head of its way.</summary>
 public sealed record EndingsAnswerBox(EndingsAnswer Answer, bool Decides, IReadOnlyList<string> Endings) : EndingsBox($"answer:{Answer.Fork}.{Answer.Side}", Endings);
@@ -165,6 +169,11 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
     /// <summary>"In Falling Skies, part 13" for another chapter's part, else "Part 7".</summary>
     public static string Where(StoryPath path, string part) => path.Elsewhere(part) is { } other ? SessionTexts.EndingsInChapter(chapter: other.Chapter, number: other.Number) : path.Number(part);
 
+    /// <summary>What settles a decision that is behind the player with his answer not known; null for any other, and for a time
+    /// limit, which no screenshot of its own shows.</summary>
+    public static string? Settles(StoryPath path, StoryChoice choice) =>
+        choice is { Passed: true, Taken: null, Words.Timed: false } ? SessionTexts.EndingsSettles(chapter: path.Elsewhere(choice.Part)?.Chapter ?? path.ChapterName) : null;
+
     /// <summary>What a decision decides, or that it comes up only on one answer to an earlier one.</summary>
     public static string Tag(StoryPath path, StoryChoice choice) => choice.Head is { } head && path.Words.Heads.GetValueOrDefault(head) is { } only ? only : choice.Words.Tag;
 
@@ -237,7 +246,7 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
         {
             var shown = path.Words.Order.Where(e => _all || path.IsOpen(e)).ToList();
             var items = Items(path.Nodes, shown, fold: !doneShown);
-            if (doneShown && Items(path.Nodes, shown, fold: true) is [EndingsBoxItem { Box: EndingsPastBox }, ..])
+            if (doneShown && Items(path.Nodes, shown, fold: true).Any(i => i is EndingsBoxItem { Box: EndingsPastBox }))
                 items.Insert(0, new EndingsBoxItem(Lit(new EndingsUnfoldedBox(shown) { Name = Sentences(SessionTexts.EndingsAllShown, SessionTexts.EndingsFold) })));
             return new EndingsGraph(items, shown);
         }
@@ -251,25 +260,17 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
         {
             var nodes = from.ToList();
             var items = new List<EndingsItem>();
-            var gone = new List<StoryNode>();
-            // What is done folds into one box, down to the first place where two ways still show.
-            while (fold && nodes.Count > 0 && Done(nodes[0]) && !(nodes[0] is StoryForkNode { Ways.Count: > 0 } split && Shown(split, endings).Count > 1))
-            {
-                gone.Add(nodes[0]);
-                nodes.RemoveAt(0);
-                if (gone[^1] is StoryForkNode { Ways.Count: > 0 } on)
-                    nodes.InsertRange(0, on.Ways[Shown(on, endings)[0].Id]);
-            }
-            var parts = gone.Sum(n => n is StoryPartsNode p ? p.Steps.Count(s => !s.Optional) : 1);
-            if (parts > 1)
-            {
-                var made = gone.OfType<StoryForkNode>().Select(f => Made(path, f.Choice)).ToList();
-                var count = SessionTexts.EndingsParts(count: parts);
-                items.Add(new EndingsBoxItem(Lit(new EndingsPastBox(count, made, endings) { Name = Sentences(SessionTexts.EndingsDoneSoFar, count) })));
-            }
-            else if (gone.Count > 0)
-                return Items(from, endings, fold: false);
             for (var i = 0; i < nodes.Count; i++)
+            {
+                if (fold)
+                {
+                    if (Fold(nodes, i, endings) is { } past)
+                        items.Add(new EndingsBoxItem(Lit(items.Any(b => b is EndingsBoxItem { Box: EndingsPastBox }) ? past with { Key = $"past:{i}" } : past)));
+                    if (i == nodes.Count)
+                        break;
+                    // A decision behind the player that nothing read settles stands in its place, and folding goes on after it.
+                    fold = Done(nodes[i]) || nodes[i] is StoryForkNode { Choice.Passed: true };
+                }
                 switch (nodes[i])
                 {
                     case StoryPartsNode node:
@@ -300,7 +301,30 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
                             nodes.InsertRange(i + 1, way);
                         break;
                 }
+            }
             return items;
+        }
+
+        // What is done folds into one box, down to the first place where two ways still show, and leaves the nodes; null for
+        // less than two parts, which stay.
+        private EndingsPastBox? Fold(List<StoryNode> nodes, int at, IReadOnlyList<string> endings)
+        {
+            var gone = new List<StoryNode>();
+            var rest = nodes[at..];
+            while (rest.Count > 0 && Done(rest[0]) && !(rest[0] is StoryForkNode { Ways.Count: > 0 } split && Shown(split, endings).Count > 1))
+            {
+                gone.Add(rest[0]);
+                rest.RemoveAt(0);
+                if (gone[^1] is StoryForkNode { Ways.Count: > 0 } on)
+                    rest.InsertRange(0, on.Ways[Shown(on, endings)[0].Id]);
+            }
+            var parts = gone.Sum(n => n is StoryPartsNode p ? p.Steps.Count(s => !s.Optional) : 1);
+            if (parts < 2)
+                return null;
+            nodes.RemoveRange(at, nodes.Count - at);
+            nodes.AddRange(rest);
+            var count = SessionTexts.EndingsParts(count: parts);
+            return new EndingsPastBox(count, gone.OfType<StoryForkNode>().Select(f => Made(path, f.Choice)).ToList(), endings) { Name = Sentences(SessionTexts.EndingsDoneSoFar, count) };
         }
 
         // The answers that still show: the one given, or with a closed ending chosen every one; of a deciding one only those
@@ -331,7 +355,9 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
             var now = steps.FirstOrDefault(s => s.Now);
             var hidden = isOpen && !all && !open.Contains("done:" + stretch.Id) ? done : 0;
             var rows = isOpen ? Rows(path, node.Steps.Where(s => hidden == 0 || !s.Done)) : now is null ? [] : [Row(path, now)];
-            var count = all && done > 0 ? SessionTexts.EndingsPartsDone(count: done) : done > 0 ? SessionTexts.EndingsDoneOf(done: done, all: steps.Count) : Parts(path.Count(steps.Select(s => s.Part)));
+            // Those behind the player that aren't known as done count neither as done nor as open.
+            var of = steps.Count(s => s.State != StoryStepState.Behind);
+            var count = all && done > 0 ? SessionTexts.EndingsPartsDone(count: done) : done > 0 && done < of ? SessionTexts.EndingsDoneOf(done: done, all: of) : Parts(path.Count(steps.Select(s => s.Part)));
             var cost = stretch.Costs.FirstOrDefault(path.Holds)?.Text;
             return new EndingsStretchBox(stretch.Id, stretch.Title, count, cost, isOpen, all, hidden, rows, endings) { Now = now is not null, Name = Sentences(stretch.Title, count, cost) };
         }
@@ -358,10 +384,11 @@ public sealed record EndingsGraph(IReadOnlyList<EndingsItem> Items, IReadOnlyLis
             var where = Where(path, choice.Part);
             var tag = Tag(path, choice);
             var word = choice.Taken is null && choice.Now ? choice.Words.Timed ? SessionTexts.EndingsRunningNow : SessionTexts.EndingsDecideNow : null;
+            var settles = Settles(path, choice);
             return new EndingsForkBox(choice.Id, choice.Words.Decides, choice.Words.Question, where, tag, word,
                 inside ? choice.Fork.Sides.Select(s => Answer(choice, s, endings)).ToList() : [], endings)
             {
-                Now = choice.Now && choice.Taken is null, Name = Sentences(choice.Words.Question, where, tag, word),
+                Now = choice.Now && choice.Taken is null, Name = Sentences(choice.Words.Question, where, tag, word, settles), Settles = settles,
             };
         }
 

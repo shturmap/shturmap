@@ -104,6 +104,8 @@ public class EndingsDetailsTests
         Assert.Equal(("Decided in Falling Skies, part 13", "Not read yet", "Every ending that is open stays open. This can't be undone."), (armoredCase.Under, armoredCase.State, armoredCase.About));
         Assert.All(armoredCase.Answers, a => Assert.True(a is { Lines.Count: 4, Leads.Count: 0, Closes: null }));
         Assert.NotNull(armoredCase.Note);
+        var unknown = Decision("1 5 6A", "armoredCase");
+        Assert.Equal(("Not known yet", false, "A screenshot of Falling Skies settles it. " + armoredCase.Note), (unknown.State, unknown.Lit, unknown.Note));
         var hours = Decision(Kept + Card + "7F 26 49 50A", "praporTasks");
         Assert.Equal(("Running now", "How it can go", "Every ending that is open stays open."), (hours.State, hours.AnswersHead, hours.About));
         var skier = Decision(Kept + "5 6A", "btrOrSkier");

@@ -424,7 +424,7 @@ internal sealed partial class EndingsView : Grid
             Canvas.SetTop(drawn, line.Y);
             Canvas.SetZIndex(drawn, line.Light == EndingsLight.Way ? 1 : 0);
             Fade((SolidColorBrush)drawn.Fill, Colour(line.Light == EndingsLight.Way ? way : "LineStrongBrush"), motion);
-            var opacity = line.Light != EndingsLight.Dim ? 1 : line.Across ? DimAcross : DimBox;
+            var opacity = line.Light != EndingsLight.Dim ? 1 : line.Across ? DimAcross : DimLine;
             if (motion && Math.Abs(drawn.Opacity - opacity) > 0.01)
                 QuestMotion.Run(drawn, null, null, opacity, 180, QuestMotion.Out);
             else

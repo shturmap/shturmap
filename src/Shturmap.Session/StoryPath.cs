@@ -25,6 +25,10 @@ public enum StoryStepState
 {
     NotRead,
     NotStarted,
+
+    /// <summary>The player is past it, but whether his way led through it only an answer not known tells: no tick, and not
+    /// ahead of him either.</summary>
+    Behind,
     Active,
     Done,
 }
@@ -53,7 +57,11 @@ public sealed record StoryStep(string Part, string Title, ObjectiveKind Kind, St
 /// <summary>A decision on the way.</summary>
 /// <param name="Taken">The side known as taken; null while it is open.</param>
 /// <param name="Now">Its part is active.</param>
-public sealed record StoryChoice(string Id, string Part, StoryForkWords Words, StoryFork Fork, string? Taken, bool Now) : StoryPlace(Part);
+public sealed record StoryChoice(string Id, string Part, StoryForkWords Words, StoryFork Fork, string? Taken, bool Now) : StoryPlace(Part)
+{
+    /// <summary>The player is past it, but nothing read says which answer he gave.</summary>
+    public bool Passed { get; init; }
+}
 
 /// <summary>A node of the graph of decisions (§21, <i>The graph</i>), in play order.</summary>
 public abstract record StoryNode;
@@ -71,7 +79,11 @@ public sealed record StoryEndNode(StoryEnding Ending, StoryStep Last) : StoryNod
 
 /// <summary>What is still ahead on the way to an ending, or all of it where nothing is read.</summary>
 /// <param name="Most">More parts than <paramref name="Parts"/> where a decision not made yet changes how many; else the same.</param>
-public sealed record StoryAhead(int Parts, int Most, int Decisions);
+public sealed record StoryAhead(int Parts, int Most, int Decisions)
+{
+    /// <summary>A decision behind the player whose answer isn't known is what changes how many.</summary>
+    public bool Passed { get; init; }
+}
 
 /// <summary>
 /// The ways through a story chapter with endings, as far as the player's screenshots and the log tell where he stands
@@ -83,7 +95,7 @@ public sealed class StoryPath
     private readonly StoryView _story;
     private readonly IReadOnlyDictionary<string, QuestStatus> _quests;
     private readonly Dictionary<string, StoryStepState> _states = new(StringComparer.Ordinal);
-    private readonly bool _begun;
+    private readonly HashSet<string> _passed;
 
     private StoryPath(GameData data, StoryView story, IReadOnlyDictionary<string, QuestStatus> quests, StoryEndings endings)
     {
@@ -93,12 +105,21 @@ public sealed class StoryPath
         Known = StoryWays.Known(data, endings, story.Chapters.Where(c => c.Value.Record is not null).ToDictionary(c => c.Key, c => c.Value.Record!, StringComparer.Ordinal), quests);
         foreach (var part in Words.Titles.Keys)
             _states[part] = StateOf(part);
+        var behind = Behind();
+        _passed = endings.Forks.Where(f => !Known.Answers.ContainsKey(f.Id) && (behind.Contains(Words.Forks[f.Id].Part)
+            || endings.Parts.All(p => p.Part != Words.Forks[f.Id].Part) && endings.Parts.Any(p => p.On.ContainsKey(f.Id) && (behind.Contains(p.Part) || Begun(p.Part)))))
+            .Select(f => f.Id).ToHashSet(StringComparer.Ordinal);
+        // Another chapter's part lies before this one's: with one of these begun it is behind the player.
+        if (endings.Parts.Any(p => Begun(p.Part)))
+            behind.UnionWith(Words.Titles.Keys.Where(t => endings.Parts.All(p => p.Part != t)));
+        var stand = Words.Titles.Keys.ToDictionary(p => p, p => Standing(p, behind.Contains(p)), StringComparer.Ordinal);
+        foreach (var (part, state) in stand)
+            _states[part] = state;
         // Where nothing is surely active, what probably started is where the player is.
         if (Read && endings.Parts.All(p => _states[p.Part] != StoryStepState.Active))
             foreach (var part in endings.Parts.Where(p => Chapter.Record!.Parts.GetValueOrDefault(p.Part) == StoryPartState.ProbablyStarted
-                && _quests.GetValueOrDefault(p.Part) is { CanBeWorkedOn: true }))
+                && _states[p.Part] == StoryStepState.NotStarted && _quests.GetValueOrDefault(p.Part) is { CanBeWorkedOn: true }))
                 _states[part.Part] = StoryStepState.Active;
-        _begun = endings.Parts.Any(p => _states[p.Part] is StoryStepState.Active or StoryStepState.Done);
         Nodes = Tree(Known.Answers);
     }
 
@@ -125,7 +146,7 @@ public sealed class StoryPath
 
     /// <summary>A decision as it stands, wherever the answers given leave it.</summary>
     public StoryChoice Choice(string fork) => Words.Order.SelectMany(Way).OfType<StoryChoice>().FirstOrDefault(c => c.Id == fork)
-        ?? new StoryChoice(fork, Words.Forks[fork].Part, Words.Forks[fork], Endings.Forks.First(f => f.Id == fork), Known.Answers.GetValueOrDefault(fork), false);
+        ?? new StoryChoice(fork, Words.Forks[fork].Part, Words.Forks[fork], Endings.Forks.First(f => f.Id == fork), Known.Answers.GetValueOrDefault(fork), false) { Passed = _passed.Contains(fork) };
 
     public string ChapterName => _data.Tasks[Endings.Chapter].Name;
 
@@ -217,10 +238,14 @@ public sealed class StoryPath
     /// <summary>What is still ahead on the way to an ending, its last raid included.</summary>
     public StoryAhead Ahead(string ending)
     {
-        var way = Way(ending).Where(p => !IsDone(p) && p is not StoryStep { Optional: true }).ToList();
+        var whole = Way(ending);
+        var way = whole.Where(p => !IsBehind(p) && p is not StoryStep { Optional: true }).ToList();
         // Parts of the chapter itself, once each.
         var own = Endings.Parts.Select(p => p.Part).ToHashSet(StringComparer.Ordinal);
-        return Count(way.Select(p => p.Part).Where(own.Contains).Distinct()) with { Decisions = way.Count(p => p is StoryChoice) };
+        return Count(way.Select(p => p.Part).Where(own.Contains).Distinct()) with
+        {
+            Decisions = way.Count(p => p is StoryChoice), Passed = whole.Any(p => p is StoryChoice { Passed: true }),
+        };
     }
 
     /// <summary>How many of these parts the player will have: fewer and more where an answer not given yet changes it. What
@@ -242,14 +267,17 @@ public sealed class StoryPath
 
     public static bool IsDone(StoryPlace place) => place is StoryStep { Done: true } or StoryChoice { Taken: not null };
 
+    /// <summary>It is behind the player, known as done or not.</summary>
+    public static bool IsBehind(StoryPlace place) => IsDone(place) || place is StoryStep { State: StoryStepState.Behind } or StoryChoice { Passed: true };
+
     /// <summary>The ending the next steps lead to: the one chosen while it is open, else the first open one.</summary>
     public string Toward(string? chosen) => chosen is not null && IsOpen(chosen) ? chosen : Words.Order.First(IsOpen);
 
-    /// <summary>The next step on a way: the first part or decision that is active, else the first one not done; null at the end.</summary>
+    /// <summary>The next step on a way: the first part or decision that is active, else the first one not behind the player; null at the end.</summary>
     public StoryPlace? Next(string ending)
     {
         var way = Way(ending).Where(p => p is not StoryStep { Optional: true }).ToList();
-        return way.FirstOrDefault(p => p is StoryStep { Now: true } or StoryChoice { Now: true, Taken: null }) ?? way.FirstOrDefault(p => !IsDone(p));
+        return way.FirstOrDefault(p => p is StoryStep { Now: true } or StoryChoice { Now: true, Taken: null }) ?? way.FirstOrDefault(p => !IsBehind(p));
     }
 
     /// <summary>The next decision on a way not made yet, and how many parts lie before it from where the player is.</summary>
@@ -258,10 +286,13 @@ public sealed class StoryPath
         var way = Way(ending);
         var from = Read && Next(ending) is { } next ? way.ToList().IndexOf(next) : 0;
         for (var i = Math.Max(0, from); i < way.Count; i++)
-            if (way[i] is StoryChoice { Taken: null } choice)
-                return (choice, way.Skip(from).Take(i - from).Where(p => p is StoryStep { Optional: false, Done: false }).Select(p => p.Part).Distinct().Count());
+            if (way[i] is StoryChoice { Taken: null, Passed: false } choice)
+                return (choice, way.Skip(from).Take(i - from).Where(p => p is StoryStep { Optional: false } && !IsBehind(p) && Together(p.Part, choice.Part)).Select(p => p.Part).Distinct().Count());
         return null;
     }
+
+    // Both can lie on one way: no decision puts them on different answers.
+    private bool Together(string part, string other) => Sides(part) is var a && Sides(other) is var b && a.All(s => b.GetValueOrDefault(s.Key, s.Value) == s.Value);
 
     /// <summary>The first decision to make now, on an open ending's way; null while none is.</summary>
     public StoryChoice? DecideNow(string? chosen) =>
@@ -297,6 +328,9 @@ public sealed class StoryPath
     /// <summary>The endings a part leads to; every one for another chapter's.</summary>
     public IReadOnlyList<string> On(StoryStep step) => Endings.Parts.FirstOrDefault(p => p.Part == step.Part)?.Endings is { } own ? Words.Order.Where(own.Contains).ToList() : Words.Order;
 
+    /// <summary>What the player goes out to do in a part: as the record says, else as its objectives do.</summary>
+    public ObjectiveKind Kind(string part) => Endings.Kinds.TryGetValue(part, out var kind) ? kind : _data.Tasks.TryGetValue(part, out var task) ? QuestCards.KindOf(task) : ObjectiveKind.Trader;
+
     /// <summary>Only the wiki tells of the part.</summary>
     public bool IsFromWiki(string part) => _data.Tasks.GetValueOrDefault(part)?.Story?.WikiLicence is not null;
 
@@ -327,6 +361,64 @@ public sealed class StoryPath
         return Read ? StoryStepState.NotStarted : StoryStepState.NotRead;
     }
 
+    // The answers a part lies on alone, by decision: for another chapter's part the one it shows.
+    private IReadOnlyDictionary<string, string> Sides(string part) => Endings.Parts.FirstOrDefault(p => p.Part == part)?.On
+        ?? Endings.Forks.Select(f => (f.Id, Sides: f.Sides.Where(s => s.When.Any(w => w.Quest == part)).Select(s => s.Id).ToList())).Where(f => f.Sides.Count == 1)
+            .ToDictionary(f => f.Id, f => f.Sides[0], StringComparer.Ordinal);
+
+    // Every ending still open needs it: only such a part tells where the player is. One of an ending among several open is
+    // one the game shows on another way too.
+    private bool OnEveryWay(string part) => Endings.Parts.FirstOrDefault(p => p.Part == part) is { } own && Known.Open.IsSubsetOf(own.Endings);
+
+    private bool Begun(string part) => _states[part] is StoryStepState.Active or StoryStepState.Done;
+
+    // The parts that lie before one the player has reached: by what each needs, and all of an ending's before its last raid.
+    // Of a decision not known that is both answers' parts.
+    private HashSet<string> Behind()
+    {
+        var own = Endings.Parts.ToDictionary(p => p.Part, StringComparer.Ordinal);
+        var behind = new HashSet<string>(StringComparer.Ordinal);
+        var reached = own.Keys.Where(p => Begun(p) && OnEveryWay(p)).ToList();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        var from = new Stack<string>(reached);
+        while (from.TryPop(out var part))
+        {
+            if (!seen.Add(part))
+                continue;
+            IEnumerable<string> needs = _data.Tasks.TryGetValue(part, out var task) ? (task.TaskRequirements ?? []).Where(r => r.Status?.Contains("active") != true).Select(r => r.Task) : [];
+            foreach (var need in needs.Concat(own[part].After).Where(own.ContainsKey))
+            {
+                // One that goes on behind a decision isn't over at that decision.
+                if (!Words.FirstTitles.ContainsKey(need) || Words.Forks.Values.All(f => f.Part != part))
+                    behind.Add(need);
+                from.Push(need);
+            }
+        }
+        foreach (var ending in Endings.Endings.Where(e => reached.Contains(e.Last)))
+            behind.UnionWith(own.Values.Where(p => !p.Aside && p.Part != ending.Last && p.Endings.Contains(ending.Id)).Select(p => p.Part));
+        return behind;
+    }
+
+    // A part's state with what the rest of the chapter tells of it. Done is what was read as done, or what lies behind the
+    // player on every way that is still possible.
+    private StoryStepState Standing(string part, bool behind)
+    {
+        var state = _states[part];
+        var own = Endings.Parts.Any(p => p.Part == part);
+        // Worked out from a later part that two ways share, it may lie on the other one.
+        if (state == StoryStepState.Done && own && !OnEveryWay(part) && !WasSeen(part))
+            state = Read ? StoryStepState.NotStarted : StoryStepState.NotRead;
+        var sides = Sides(part);
+        if (sides.Keys.Where(f => !Known.Answers.ContainsKey(f)).ToList() is { Count: > 0 } open)
+            return state == StoryStepState.Active ? state
+                : state == StoryStepState.Done || (own ? behind : open.Any(_passed.Contains)) ? StoryStepState.Behind : state;
+        return behind && (state != StoryStepState.Active || !own && sides.Count > 0) && sides.All(s => Known.Answers[s.Key] == s.Value) ? StoryStepState.Done : state;
+    }
+
+    // The log names it, or a line of it was read on the screen.
+    private bool WasSeen(string part) => _quests.GetValueOrDefault(part)?.State is QuestState.Completed or QuestState.Failed
+        || Chapter.Record is { } record && _data.Tasks.TryGetValue(part, out var task) && (task.Objectives ?? []).Any(o => record.ObjectiveWords.ContainsKey(o.Id));
+
     private StoryStep Step(string part, string? title, bool continued, bool optional)
     {
         var state = _states.GetValueOrDefault(part);
@@ -337,20 +429,18 @@ public sealed class StoryPath
             var past = Known.Answers.ContainsKey(fork) || _states.GetValueOrDefault(next.Value.Part) is StoryStepState.Active or StoryStepState.Done;
             state = continued ? Known.Answers.ContainsKey(fork) ? state : StoryStepState.NotStarted : past ? StoryStepState.Done : state;
         }
-        // Another chapter's part lies before this one's: with one of these begun it is behind the player.
-        if (_begun && Endings.Parts.All(p => p.Part != part))
-            state = StoryStepState.Done;
         var word = state switch
         {
-            StoryStepState.Done => _states.GetValueOrDefault(part) == StoryStepState.Done && _data.Tasks.TryGetValue(part, out var t) && _story.Note(_data, _quests, t)?.Part is { } said ? said : SessionTexts.QuestViewDone,
+            StoryStepState.Done => StateOf(part) == StoryStepState.Done && _data.Tasks.TryGetValue(part, out var t) && _story.Note(_data, _quests, t)?.Part is { } said ? said : SessionTexts.QuestViewDone,
             StoryStepState.NotRead => SessionTexts.StoryNotRead,
             StoryStepState.Active => _data.Tasks.TryGetValue(part, out var t) ? _story.Note(_data, _quests, t)?.Part ?? SessionTexts.QuestActive : SessionTexts.QuestActive,
+            StoryStepState.Behind => null,
             // Not started says nothing; what probably started, or waits for another part, does.
             _ => _states.GetValueOrDefault(part) == state && Chapter.Record?.Parts.GetValueOrDefault(part) == StoryPartState.ProbablyStarted
                 && _data.Tasks.TryGetValue(part, out var t) ? _story.Note(_data, _quests, t)?.Part : null,
         };
         return new StoryStep(part, title ?? (continued ? null : Words.FirstTitles.GetValueOrDefault(part)) ?? Words.Titles[part],
-            _data.Tasks.TryGetValue(part, out var task) ? QuestCards.KindOf(task) : ObjectiveKind.Trader, state, continued, optional) { Word = word };
+            Kind(part), state, continued, optional) { Word = word };
     }
 
     // ---- the graph, from the record alone ----
@@ -365,7 +455,7 @@ public sealed class StoryPath
         string? HeadOf(StoryWayPart part) => Endings.Forks.Where(f => part.On.ContainsKey(f.Id) && !answers.ContainsKey(f.Id)).Select(f => StoryWords.Head(f.Id, part.On[f.Id])).LastOrDefault();
         var choices = Words.Forks.ToDictionary(f => f.Value.Part, f => f.Key, StringComparer.Ordinal);
         StoryForkNode Fork(string id) => new(new StoryChoice(id, Words.Forks[id].Part, Words.Forks[id], Endings.Forks.First(f => f.Id == id), answers.GetValueOrDefault(id),
-            _states.GetValueOrDefault(Words.Forks[id].Part) == StoryStepState.Active), new Dictionary<string, IReadOnlyList<StoryNode>>());
+            !_passed.Contains(id) && _states.GetValueOrDefault(Words.Forks[id].Part) == StoryStepState.Active) { Passed = _passed.Contains(id) }, new Dictionary<string, IReadOnlyList<StoryNode>>());
 
         var units = new List<Unit>();
         var placed = new HashSet<string>(StringComparer.Ordinal);
