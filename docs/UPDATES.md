@@ -101,7 +101,8 @@ repository: `{"objective":"<id>","maps":["<map id>"],"page":<page id>,"rev":<rev
 `"reason"` in place of `"maps"`: `anywhere` (any map), `made` (crafted in the hideout), `given` (from a trader: a
 reward, bought or sent), `story` (from someone else in the story), `unpacked` (from another item), `unknown` (no
 source says). `"items":"game"` puts the game's own item back where the wiki's line named another, `"count":"game"` its
-own count, and `"maps":[]` takes away a map a hand-over's line only speaks of. A guide template a chapter's page takes
+own count, and `"maps":[]` takes away a map a hand-over's line only speaks of. A `reason` takes the stead of a map only
+the wiki's line speaks of, where the game gives none (`other.maps` is empty). A guide template a chapter's page takes
 in is watched once named. `"keys":[["<item id>"]]` beside the maps are the keys needed. A quest item's name from its
 wiki page (the page's `node` is the item's id) is `{"item":"<id>","name":"<name>","page":<id>,"rev":<revision>}`; the
 app uses it while tarkov.dev has none. A whole part the game's data lacks and the wiki's objective list states clearly is
@@ -125,7 +126,9 @@ of the pages changed since they were read (`--offline` leaves that out). For an 
   from. Put them right in the file itself; later runs keep them while the line's words stay (build ruling, 2026-12-22).
 - What takes judgement is one JSON object a line, for `quest-run wiki-review <file>`: `{"page":<page id>,"section":"<anchor>",…}`
   with `"quests":["<id>"]` (the parts a section tells of) or `"reason":"<reason>"` (with `"file"`, `"files"`, `"item"`,
-  `"key"` or `"map"` for that one thing, else for the section's words); `{"page":<page id>,"objective":"<id>",…}` with
+  `"key"` or `"map"` for that one thing, else for the section's words) or, with `"file"` or `"files"`,
+  `"objectives":["<id>"]` (the story objectives whose place the pictures show, over a model's answer). `Requirements`
+  given to a chapter's first part by `"quests"` are where the chapter starts, not an objective's place; `{"page":<page id>,"objective":"<id>",…}` with
   `"reason"`, `"keys":[["<item id>"]]` or `"spotsOf":["<objective id>"]` (the objectives at the same place).
   `quest-run wiki-left-out --sections <page id>` lists a page's sections and whose they are.
 - Then `quest-run --offline`, `quest-run publish` and `wiki-left-out` again.
@@ -242,7 +245,7 @@ QA pass runs").
 | Payloads at `json.tarkov.dev/<mode>/…` with `data.maps`, `data.tasks`, `data.mobs`, `data.questItems`; traders as `data` itself | `GameDataLoader`, `GameData.Slug` | ⚠ a section with a new shape loads as empty: maps or quests vanish | `data` counts; `PlanOrderTests` |
 | Translations: keys plus a `translations` path list, item names under `<id> Name` / `ShortName`, transit conditions translated by hand | `JsonTranslator`, `GameDataLoader` | raw keys or "Unknown item" on screen | `bring` UNKNOWN ITEM; `data pve de` |
 | The game's language codes map to the common ones (`ge→de`, `cz→cs`, `jp→ja`, …), one table for tarkov.dev's files, the extract list's text recognition and Automatic's choice of the app's language | `GameLanguage.Common`; its callers `GameDataLoader.ApiLanguage`, `ExitListReader.WindowsLanguage`, `UiLanguage.Choose` | a 404, then English data; the extract list read in English; Automatic takes Windows' language instead of the game's | `GameLanguageTests` pins the table only; `LoaderLanguageTests`: tarkov.dev's code (English for none), and against a fake tarkov.dev that a German game asks for `_de` and a language it lacks loads in English |
-| Objective types are the known ones | `QuestTaxonomy.Classify`, `QuestEffort` | ⚠ a new type is classed as Trader: off the map and out of Plan | `effort` "Unknown objective types" |
+| Objective types are the known ones | `QuestTaxonomy.Classify` (read as `ApiObjective.Kind`), `QuestEffort` | ⚠ a new type is classed as Trader: off the map and out of Plan | `effort` "Unknown objective types" |
 | Kill targets: `Savage`, `Marksman`, `assaultGroup`, `Any` are Scavs; prefixes `boss`, `follower`, `sectant`, `infected` | `QuestEffort` | an unknown target counts as a fight (the safe side) | `effort` UNKNOWN TARGET |
 | The exit status `ExpBonusSurvived` means "survive" | `QuestEffort` | ⚠ every extract objective falls to "Go there" | `effort` group totals against the last run |
 | Raw objective fields: `targetNames`, `exitStatus`, `exitName`, `usingWeapon`, `usingWeaponMods`, `bodyParts`, `distance`, `wearing`, `notWearing`, time and health conditions, `zones` | `GameDataLoader` (ObjectiveFacts) | ⚠ a renamed field drops a condition: conditional kills move groups | `PlanOrderTests` catches a total loss only |

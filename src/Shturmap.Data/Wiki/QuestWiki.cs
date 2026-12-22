@@ -89,6 +89,9 @@ public static class QuestWiki
 {
     public const string Host = "escapefromtarkov.fandom.com";
 
+    /// <summary>In an objective's stead on the pictures of where a story chapter starts (§10).</summary>
+    public const string Start = "start";
+
     /// <summary>A wiki page's address, with its section's anchor where given.</summary>
     public static Uri PageUrl(string title, string? anchor = null)
     {
@@ -121,12 +124,13 @@ public static class QuestWiki
         return briefs;
     }
 
-    public static IReadOnlyList<QuestPicture> ReadPictures(JsonNode? node)
+    /// <param name="start">The pictures of where the chapters start: they have no objective.</param>
+    public static IReadOnlyList<QuestPicture> ReadPictures(JsonNode? node, bool start = false)
     {
         var pictures = new List<QuestPicture>();
         foreach (var entry in (node as JsonArray ?? []).OfType<JsonObject>())
         {
-            if (Text(entry["quest"]) is not { } quest || Text(entry["objective"]) is not { } objective || Text(entry["page"]) is not { } page
+            if (Text(entry["quest"]) is not { } quest || (start ? Start : Text(entry["objective"])) is not { } objective || Text(entry["page"]) is not { } page
                 || Text(entry["file"]) is not { Length: > 5 } file || !file.StartsWith("File:", StringComparison.Ordinal)
                 || !Uri.TryCreate(Text(entry["filePage"]), UriKind.Absolute, out var filePage) || !IsFilePage(filePage)
                 || Text(entry["uploader"]) is not { } uploader || Text(entry["licence"]) is not { } licence)

@@ -307,6 +307,9 @@ public sealed partial class MainWindow
             case "done":
                 _questDetails?.ToggleDone();
                 break;
+            case "start":
+                _questDetails?.ToggleStart();
+                break;
             case "items":
                 var lists = (_questDetails?.ItemChoices() ?? []).ToList();
                 var nth = arg.Length == 0 ? 1 : int.Parse(arg, CultureInfo.InvariantCulture);

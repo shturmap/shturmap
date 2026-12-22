@@ -7,7 +7,6 @@ using Shturmap.App.Controls;
 using Shturmap.App.Dev.Review;
 using Shturmap.Core;
 using Shturmap.Core.Maps;
-using Shturmap.Core.Quests;
 using Shturmap.Data.TarkovDev;
 using Shturmap.Map;
 using Shturmap.Session;
@@ -246,7 +245,7 @@ internal sealed partial class ReviewWindow
         _markerPlaces = places.ToDictionary(MarkerId);
         scene.Markers = places.Select(p => new MapMarker(MarkerId(p),
             p.State == PlaceState.Wrong ? MarkerKind.ObjectiveDone : p.Place is { Possible: true } ? MarkerKind.PossibleLocation : MarkerKind.Objective,
-            PositionOf(p), quest.Name, quest.Id, QuestTaxonomy.Classify(p.Objective.Type), p.Objective.Optional)).ToList();
+            PositionOf(p), quest.Name, quest.Id, p.Objective.Kind, p.Objective.Optional)).ToList();
         scene.Zones = places.Where(p => p.State == PlaceState.AsGiven && p.Key != _selKey && p.Place?.Outline is not null)
             .Select(p => new MapZone($"zone:{p.Objective.Id}:{p.Place!.Number}", MarkerKind.Objective, p.Place.Outline!, quest.Id)).ToList();
         scene.DevMoves = places.Where(p => p.Old is { } old && PositionOf(p).HorizontalDistanceTo(old) > 0.05).Select(p => (p.Old!.Value, PositionOf(p))).ToList();
