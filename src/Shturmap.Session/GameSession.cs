@@ -2322,7 +2322,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 objectives.Add(new ObjectiveView(o.Quest.Id, QuestList.Named(_data, o.Quest, story), o.Quest.Story is null ? _data.TraderName(o.Quest.Trader) : SessionTexts.QuestViewStory, o.Objective.Id,
                     story.Words(_data, o.Quest, o.Objective.Id) ?? ObjectiveText(o.Objective, optional, _data, o.Quest),
                     o.Done, o.Places.Count > 0, distance, direction, height,
-                    QuestTaxonomy.Classify(o.Objective.Type), Planning.Needs(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0, _sources, inRaid),
+                    o.Objective.Kind, Planning.Needs(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0, _sources, inRaid),
                     bearing, o.Quest.Trader, Planning.NeedKey(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0))
                 {
                     Short = story.Words(_data, o.Quest, o.Objective.Id) ?? (shorts.GetValueOrDefault(o.Objective.Id)?.Text is { } few ? (optional ? SessionTexts.ObjectiveOptional(objective: few) : few) : null),

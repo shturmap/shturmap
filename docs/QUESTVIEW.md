@@ -1752,7 +1752,9 @@ the game wrote and updates that chapter. It never shows a story state as certain
   `unpacked` `Unpacked from another item`. What is done nowhere on a map has no map line (owner, 2026-12-22): a
   condition such as a level, a loyalty, a standing, another quest or one the game keeps to itself, and a hand-over
   (build ruling, 2026-12-22). It is told by the condition's kind, never by a missing map: a note or tape to get and read
-  (`CompletableItem`) lies somewhere, so without a map it says so. A condition that belongs to a map keeps it. Every
+  (`CompletableItem`) lies somewhere, so without a map it says so, and on a map it is a pick-up like any other: in the
+  map's lists and in Plan, with the hand, marked and ticked as one *(build ruling, 2026-12-22)*. One that waits for
+  another quest or part stays out of them whatever map its words name. A condition that belongs to a map keeps it. Every
   objective done at a place has a map or a reason (docs/UPDATES.md, step 1). In a raid the details keep every objective
   of the part shown; one without a map says nothing where the distance stands, unless any map will do or it waits for
   after the raid. Item spawn alternatives use the existing possible-location marks.

@@ -6028,17 +6028,19 @@ docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
 Every objective gets one type, from tarkov.dev's objective `type`. The game gives each quest one hand-assigned
 type on its Tasks screen (Elimination, Pickup, Exploration, Discovery, Completion, …); that type is not in any
 public data and can't be derived reliably (a check against the wiki matched 62.5 %), so Shturmap types objectives
-instead and borrows the game's names and look where one fits, so the labels feel familiar:
+instead and borrows the game's names and look where one fits, so the labels feel familiar. A story part's `condition`
+also needs the game's kind of it and whether it is on a map; one classification reads all three, and every list, mark,
+count and glyph goes by it (`ApiObjective.Kind`; build ruling, 2026-12-22):
 
 | type | glyph | objective types | in raid? |
 | --- | --- | --- | --- |
 | **Elimination** | crosshair (the game uses a skull) | `shoot` | yes |
 | **Exploration** | magnifier (as in the game) | `visit` | yes, at a place |
-| **Pickup** | open hand (the game has a hand) | `findQuestItem` | yes, at a place |
+| **Pickup** | open hand (the game has a hand) | `findQuestItem`; a story part's item, note or tape to get (`condition`, `CompletableItem`) that is on a map | yes, at a place |
 | **Place** | push pin | `plantItem`, `plantQuestItem`, `mark`, `useItem` | yes, at a place; needs an item |
 | **Find in raid** | box | `findItem` | yes, anywhere; found in raid (FIR) only where the data's `foundInRaid` says so |
 | **Survive** | runner | `extract`, `experience` (an in-raid health condition, not XP) | yes |
-| **Trader** | handshake | `giveItem`, `giveQuestItem`, `sellItem`, `buildWeapon`, `traderLevel`, `traderStanding`, `playerLevel`, `skill`, `taskStatus`, `dialogue`, `globalVariable`, anything new | no |
+| **Trader** | handshake | `giveItem`, `giveQuestItem`, `sellItem`, `buildWeapon`, `traderLevel`, `traderStanding`, `playerLevel`, `skill`, `taskStatus`, `dialogue`, `globalVariable`, a story part's other conditions, anything new | no |
 
 A quest's type is that of its most common in-raid objective type (ties: Elimination, Pickup, Place, Exploration,
 Survive, Find in raid); a quest with no in-raid objectives is a Trader quest. This is derived, not the game's own

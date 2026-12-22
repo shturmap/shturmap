@@ -206,7 +206,8 @@ internal static class QuestRunStoryReview
                         throw Bad($"no story objective is on map {map}; is the id right?");
                     if (reason is not null && !Reasons.Contains(reason))
                         throw Bad($"unknown reason {reason}");
-                    if (reason is not null && HasMaps(x.Objective))
+                    // A map the wiki's line only speaks of, which the game doesn't give, gives way to how the thing is got.
+                    if (reason is not null && HasMaps(x.Objective) && (x.Objective["other"] as JsonObject)?["maps"] is not JsonArray { Count: 0 })
                         throw Bad("it has a map");
                     if (review["page"]?.GetValue<long>() is not > 0 || review["rev"]?.GetValue<long>() is not > 0)
                         throw Bad("no wiki page and revision");

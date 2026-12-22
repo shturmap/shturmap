@@ -197,7 +197,7 @@ public static partial class QuestCards
     internal static CardQuest Reference(GameData data, ApiTask task, StoryView? story = null) => new(task.Id, task.Story is null ? task.Name : (story ?? StoryView.None).Name(data, task), KindOf(task), task.Trader);
 
     internal static ObjectiveKind KindOf(ApiTask task) =>
-        QuestTaxonomy.QuestKind((task.Objectives ?? []).Select(o => QuestTaxonomy.Classify(o.Type)));
+        QuestTaxonomy.QuestKind((task.Objectives ?? []).Select(o => o.Kind));
 
     private static string StatusText(QuestStatus? status)
     {
@@ -234,7 +234,7 @@ public static partial class QuestCards
     private static CardObjective Objective(GameData data, ApiTask task, ApiObjective o, string live, bool active, IReadOnlyDictionary<string, DateOnly>? ticks,
         ItemSources? sources)
     {
-        var kind = QuestTaxonomy.Classify(o.Type);
+        var kind = o.Kind;
         var where = MapNames(data, MapIds(o));
         if (where.Length == 0 && QuestTaxonomy.WorksAnywhere(kind))
             where = SessionTexts.QuestAnyMap;

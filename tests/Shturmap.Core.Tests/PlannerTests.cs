@@ -21,6 +21,19 @@ public class TaxonomyTests
     public void Classifies_tarkov_dev_objective_types(string type, ObjectiveKind expected) =>
         Assert.Equal(expected, QuestTaxonomy.Classify(type));
 
+    // A story part's thing to get is picked up where it is on a map; without one it is made or given. Other conditions
+    // wait for something reached elsewhere, whatever map their words name.
+    [Theory]
+    [InlineData("condition", "CompletableItem", true, ObjectiveKind.Pickup)]
+    [InlineData("condition", "CompletableItem", false, ObjectiveKind.Trader)]
+    [InlineData("condition", "Quest", true, ObjectiveKind.Trader)]
+    [InlineData("condition", "HideoutArea", true, ObjectiveKind.Trader)]
+    [InlineData("condition", null, true, ObjectiveKind.Trader)]
+    [InlineData("giveItem", null, true, ObjectiveKind.Trader)]
+    [InlineData("visit", null, true, ObjectiveKind.Exploration)]
+    public void Classifies_a_condition_by_what_it_asks_and_whether_it_is_on_a_map(string type, string? condition, bool onMap, ObjectiveKind expected) =>
+        Assert.Equal(expected, QuestTaxonomy.Classify(type, condition, onMap));
+
     [Fact]
     public void Quest_kind_is_its_most_common_in_raid_objective()
     {
