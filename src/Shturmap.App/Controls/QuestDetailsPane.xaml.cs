@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.ObjectModel;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
@@ -17,27 +18,65 @@ public sealed record QuestChipItem(QuestLink Link, bool OnChain, string State = 
 
 /// <summary>A story chapter's part in its details: the step's chip over its objectives' rows, or the line that the game
 /// keeps its conditions to itself.</summary>
-public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<CardObjective> Objectives, string Unseen, string State = "", string MapNote = "");
+public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<PaneObjective> Objectives, string Unseen, string State = "", string MapNote = "");
 
 /// <summary>
 /// The shown quest's details (docs/QUESTVIEW.md §7, §15): its head with the state, where it came from and Mark for raid,
 /// its raid brief (§9), its objectives with the wiki's pictures of their places (§10), those done folded under them, what
 /// to bring, what it needs and unlocks, each with its question (§6), the player's notes and its links. A picture
-/// thumbnail opens the quest's pictures over the middle (§16).
+/// thumbnail opens the quest's pictures over the middle (§16). In a raid (§8) its open objectives stand nearest first with
+/// their distances, those done under what to bring, and the rest in one fold.
 /// </summary>
 public sealed partial class QuestDetailsPane : UserControl
 {
     public QuestDetailsPane(QuestDetails details, bool inAnswer = false, IReadOnlySet<string>? chain = null, RaidBrief? brief = null,
-        PictureShelf? shelf = null, IReadOnlyList<SourcesDifference>? differences = null)
+        PictureShelf? shelf = null, IReadOnlyList<SourcesDifference>? differences = null, PaneRaid? raid = null)
     {
+        InRaid = raid is not null;
+        _raid = raid;
         Take(details, inAnswer, chain);
         InitializeComponent();
+        Scroller.SizeChanged += (_, _) => FitBody();
+        if (InRaid)
+            LayRaid();
         // No longer than the session keeps: it would cut the rest (QuestNotes).
         NoteField.MaxLength = QuestNotes.MaxLength;
         ShowNotes();
         _differences = differences ?? [];
         TakeWiki(brief, shelf ?? PictureShelf.None);
     }
+
+    /// <summary>Whether it shows a raid's quest: its order and readouts (§8).</summary>
+    public bool InRaid { get; }
+
+    private PaneRaid? _raid;
+
+    // A raid's order (§8): done under what to bring; needs, unlocks, notes and links in the fold, without the questions, which
+    // lead to another view.
+    private void LayRaid()
+    {
+        ObjectivesSection.Children.Remove(DonePanel);
+        Body.Children.Insert(Body.Children.IndexOf(BringSection) + 1, DonePanel);
+        foreach (var part in new UIElement[] { NeedsSection, UnlocksSection, NotesSection, LinksRow })
+        {
+            Body.Children.Remove(part);
+            MorePanel.Children.Add(part);
+        }
+        MoreSection.Visibility = Visibility.Visible;
+        NeedsAsk.Visibility = OpensAsk.Visibility = Visibility.Collapsed;
+        ShowAge(_raid?.Age ?? "");
+    }
+
+    /// <summary>A new position, or its age: the distances, their order and the age, in place.</summary>
+    public void ShowRaid(PaneRaid raid)
+    {
+        _raid = raid;
+        FillObjectives();
+        ShowAge(raid.Age);
+    }
+
+    /// <summary>How old the position is, at the right of OPEN OBJECTIVES; ticks with the status bar's.</summary>
+    public void ShowAge(string age) => PositionAge.Text = age;
 
     private IReadOnlyList<SourcesDifference> _differences = [];
 
@@ -86,7 +125,7 @@ public sealed partial class QuestDetailsPane : UserControl
             Scroller.Focus(FocusState.Programmatic);
         _brief = brief;
         _shelf = shelf;
-        BriefHost.Child = brief is null ? null : new BriefView(brief, inRaid: false, compact: false);
+        BriefHost.Child = brief is null ? null : new BriefView(brief);
         BriefHost.Visibility = brief is null ? Visibility.Collapsed : Visibility.Visible;
         PicturesOffline.Text = shelf.OfflineLine ?? "";
         PicturesOffline.Visibility = shelf.OfflineLine is null ? Visibility.Collapsed : Visibility.Visible;
@@ -193,22 +232,52 @@ public sealed partial class QuestDetailsPane : UserControl
     public IReadOnlyList<QuestPartItem> Parts { get; private set; } = [];
 
     /// <summary>The objectives still open, then those done, which stand folded under them (§15).</summary>
-    public IReadOnlyList<CardObjective> OpenObjectives { get; private set; } = [];
+    public ObservableCollection<PaneObjective> OpenObjectives { get; } = [];
 
-    public IReadOnlyList<CardObjective> DoneObjectives { get; private set; } = [];
+    public ObservableCollection<PaneObjective> DoneObjectives { get; } = [];
+
+    // A finished quest folds all its objectives in a raid (§8, *Finished while it is held*). Nearest first there.
+    private void FillObjectives()
+    {
+        var over = InRaid && Details.Mark == QuestMark.Done;
+        var cards = Details.Card.Objectives.Select(o => o with { Live = "" }).ToList();
+        var open = cards.Where(o => !o.Done && !over);
+        if (_raid is { } raid)
+            open = open.OrderBy(o => raid.Order.ToList().IndexOf(o.ObjectiveId) is var at and >= 0 ? at : int.MaxValue);
+        Fill(OpenObjectives, open.ToList());
+        Fill(DoneObjectives, cards.Where(o => o.Done || over).ToList());
+        foreach (var row in OpenObjectives)
+            row.Readout = _raid?.Readouts.GetValueOrDefault(row.Card.ObjectiveId);
+    }
+
+    // The rows that say the same stay, moved where the order changed.
+    private void Fill(ObservableCollection<PaneObjective> rows, IReadOnlyList<CardObjective> cards)
+    {
+        var want = cards.Select(c => rows.FirstOrDefault(r => CardObjective.Same(r.Card, c)) ?? new PaneObjective(c, InRaid)).ToList();
+        foreach (var gone in rows.Except(want).ToList())
+            rows.Remove(gone);
+        for (var i = 0; i < want.Count; i++)
+        {
+            var at = rows.IndexOf(want[i]);
+            if (at < 0)
+                rows.Insert(i, want[i]);
+            else if (at != i)
+                rows.Move(at, i);
+        }
+    }
 
     /// <summary>What do I still need? at Needs or What does it open? at Unlocks: the question and its quest.</summary>
     public event Action<QuestQuestion, string>? Asked;
 
     private void Take(QuestDetails details, bool inAnswer, IReadOnlySet<string>? chain)
     {
-        Details = details;
+        // A raid needs what to bring, not what it costs or where it lies (§8).
+        Details = InRaid ? details with { Card = details.Card with { Needs = details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList() } } : details;
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
-        OpenObjectives = details.Card.Objectives.Where(o => !o.Done).ToList();
-        DoneObjectives = details.Card.Objectives.Where(o => o.Done).ToList();
-        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true, p.State), p.Objectives, p.Unseen, p.State, p.MapNote)).ToList();
+        FillObjectives();
+        Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true, p.State), p.Objectives.Select(o => new PaneObjective(o, InRaid)).ToList(), p.Unseen, p.State, p.MapNote)).ToList();
     }
 
     /// <summary>The details' scroller: a new quest starts at its top, the same one keeps where it stood.</summary>
@@ -258,9 +327,26 @@ public sealed partial class QuestDetailsPane : UserControl
         DoneChevron.Glyph = open ? "\uE70D" : "\uE76C";
     }
 
-    public string DoneWords(IReadOnlyList<CardObjective> done) => ViewTexts.RaidDetailsDone(n: done.Count);
+    private void OnMoreClick(object sender, RoutedEventArgs e) => ToggleMore();
+
+    /// <summary>A raid's fold of needs, unlocks, notes and links opened or closed.</summary>
+    internal void ToggleMore()
+    {
+        var open = MorePanel.Visibility != Visibility.Visible;
+        MorePanel.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetItemStatus(MoreRow, open ? "Expanded" : "Collapsed");
+        MoreChevron.Glyph = open ? "\uE70D" : "\uE76C";
+    }
+
+    public string ObjectivesHead => Caps.Of(InRaid ? ViewTexts.RaidDetailsOpenObjectives : ViewTexts.QuestsDetailsObjectives);
+
+    public string DoneWords(IReadOnlyCollection<PaneObjective> done) => ViewTexts.RaidDetailsDone(n: done.Count);
 
     private bool _widened;
+
+    // As wide as the pane lets it, whatever the quest's words need: the ticks and the distances stand at one place for every
+    // quest.
+    private void FitBody() => Body.Width = Scroller.ActualWidth > 0 ? Math.Min(Body.MaxWidth, Scroller.ActualWidth) : double.NaN;
 
     /// <summary>
     /// Widened into Quests' middle for a quest with no quest links (docs/QUESTVIEW.md §15, *The middle in Quests*): one
@@ -277,6 +363,7 @@ public sealed partial class QuestDetailsPane : UserControl
             _widened = value;
             Body.MaxWidth = value ? 900 : 720;
             Body.HorizontalAlignment = value ? HorizontalAlignment.Center : HorizontalAlignment.Left;
+            FitBody();
             _slots.RemoveAll(slot => !slot.IsLoaded);
             foreach (var slot in _slots)
                 Fill(slot);
@@ -398,7 +485,7 @@ public sealed partial class QuestDetailsPane : UserControl
 
     /// <summary>OBJECTIVES shows where there are rows, a chapter's parts or the line in their place.</summary>
     public Visibility ShownIfObjectives(QuestDetails details) =>
-        details.Card.Objectives.Count > 0 || details.Parts.Count > 0 || details.Unseen.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        (InRaid ? OpenObjectives.Count : details.Card.Objectives.Count) > 0 || details.Parts.Count > 0 || details.Unseen.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>BRING shows its rows, or that nothing special is needed, which only an active quest whose conditions are
     /// all known can say.</summary>

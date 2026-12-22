@@ -63,10 +63,9 @@ day): the left side lists quests and never turns into details; the right side sh
 in a raid alike; pointing at a quest gives a short look. A click shows a quest and does nothing else; marking for the
 raid is a control of its own; *pinning* is gone as a word and as an action. §8, §15 and §17 are written anew for it,
 and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **Built so far** *(build ruling, 2026-12-22)*: the guide line to NEXT,
-the marker on every row, and out of a raid the pane with its tabs, × and `‹ Quest details`, Mark for raid and what
-says a row's quest is shown. **Not built yet**: until its parts land, the app still has the raid rail with the nearest
-quest's details, a quest pinned beside it in a raid, and the full quest card; their text is this file's before
-2026-12-22. What was built for them and stays, stays by name below.
+the marker on every row, the pane with its tabs, × and `‹ Quest details`, Mark for raid, what says a row's quest is
+shown, and the raid's rail and pane (§8). **Not built yet**: until its part lands, pointing at a quest still opens the
+full quest card; its text is this file's before 2026-12-22. What was built for them and stays, stays by name below.
 
 **Built of the raid's details, the briefs and the pictures** *(build ruling, 2026-12-18)*: §9's briefs and §10's
 pictures with their credits and offline lines, the details' Sources differ marks (§7), a shown quest keeping its last
@@ -858,6 +857,10 @@ what is left:
   the new map, and no position of an earlier map supplies a distance.
 - **A map looked at during the raid** (DESIGN.md, *The raid's map is not the map on screen*): the rail, NEXT and the
   pane stay the raid's. The other map draws its own marks, and a click on a quest's marker there shows that quest.
+- **While the raid loads and for a Scav** *(build ruling, 2026-12-22)*: there is no pane, so a click on a quest opens its
+  card, as it did.
+- **Held before the first position** *(build ruling, 2026-12-22)*: the line under the tabs says `Stays on this quest`, not
+  `Waiting for your position`: it says what the pane does, and the row for NEXT is missing as before.
 
 **The quest's contents in a raid**, §7's sections in this order:
 

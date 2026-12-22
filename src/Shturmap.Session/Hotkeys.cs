@@ -130,7 +130,7 @@ public interface IKeyboardLayout
 
 /// <summary>
 /// The optional global hotkeys' rules (docs/QUESTVIEW.md §17; DESIGN.md §2): the actions' defaults and settings, a
-/// combination another action has, a clash with the game's bindings, and the raid's nearest order for previous and next.
+/// combination another action has, and a clash with the game's bindings.
 /// Pure: the app registers, records and dispatches (GlobalHotkeys, MainWindow.Hotkeys).
 /// </summary>
 public static class Hotkeys
@@ -212,34 +212,4 @@ public static class Hotkeys
         !on ? "off"
             : "on; " + string.Join(", ", Actions.Select(a => $"{Setting(a)["hotkeys.".Length..]} {map[a]} "
                 + (registered.TryGetValue(a, out var taken) ? taken ? "registered" : "refused" : "not asked")));
-
-    /// <summary>
-    /// The raid's quests in nearest order (§17, build ruling): the strip's quests, each by its nearest open placed
-    /// objective's distance from the last fix; those without one after them in the strip's order. Before a first fix
-    /// there are no candidates and the strip's order stands alone.
-    /// </summary>
-    /// <param name="strip">The quests the strip offers, in its order.</param>
-    /// <param name="candidates">Open placed objectives measured from the fix, as Nearest has them.</param>
-    public static IReadOnlyList<string> NearestOrder(IReadOnlyList<string> strip, IReadOnlyList<RaidCandidate> candidates)
-    {
-        var nearest = candidates.GroupBy(c => c.QuestId, StringComparer.Ordinal)
-            .ToDictionary(g => g.Key, g => g.Min(c => c.Distance), StringComparer.Ordinal);
-        return strip.Select((quest, i) => (quest, i))
-            .OrderBy(p => nearest.ContainsKey(p.quest) ? 0 : 1)
-            .ThenBy(p => nearest.GetValueOrDefault(p.quest))
-            .ThenBy(p => p.i)
-            .Select(p => p.quest)
-            .ToList();
-    }
-
-    /// <summary>The quest before or after <paramref name="shown"/> in <paramref name="order"/>, wrapping round at the
-    /// ends; from the first (or last) where none is shown. Null where there is nothing to go to.</summary>
-    public static string? Step(IReadOnlyList<string> order, string? shown, bool forward)
-    {
-        if (order.Count == 0)
-            return null;
-        var at = shown is null ? -1 : order.ToList().IndexOf(shown);
-        var to = at < 0 ? (forward ? order[0] : order[^1]) : order[((at + (forward ? 1 : -1)) % order.Count + order.Count) % order.Count];
-        return to == shown ? null : to;
-    }
 }

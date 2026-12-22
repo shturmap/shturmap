@@ -316,10 +316,6 @@
     <value>MAP</value>
     <comment>en: MAP</comment>
   </data>
-  <data name="RaidHeading" xml:space="preserve">
-    <value>DIESER RAID</value>
-    <comment>en: THIS RAID</comment>
-  </data>
   <data name="RaidSideTip" xml:space="preserve">
     <value>Deine Seite in diesem Raid, aus dem Log des Spiels</value>
     <comment>en: The side you play this raid, from the game's log</comment>

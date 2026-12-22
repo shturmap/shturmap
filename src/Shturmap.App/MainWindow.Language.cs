@@ -160,6 +160,7 @@ public sealed partial class MainWindow
         vm.RaidPicks = [];
         vm.RaidComplete = [];
         vm.RaidProgress = [];
+        vm.RaidAnyMap = [];
         vm.RaidKit = [];
         vm.RaidKitMore = [];
         vm.RaidBring = [];

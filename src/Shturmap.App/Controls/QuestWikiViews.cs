@@ -46,8 +46,7 @@ internal static class Wiki
 
 /// <summary>
 /// A quest's raid brief (docs/QUESTVIEW.md §9): on Panel with a 3 DIP LineStrong bar at its left, its head, its lines in
-/// body type with a source mark after each that opens the wiki at the line's section, and the credit under them. In a raid's
-/// compact form (below 1100 DIP of width, §8) only its first line stands, with its mark and the credit.
+/// body type with a source mark after each that opens the wiki at the line's section, and the credit under them.
 /// </summary>
 public sealed partial class BriefView : Grid
 {
@@ -55,25 +54,24 @@ public sealed partial class BriefView : Grid
     /// check's layers).</summary>
     public const string MarkName = "BriefSourceMark";
 
-    public BriefView(RaidBrief brief, bool inRaid, bool compact)
+    public BriefView(RaidBrief brief)
     {
         var frame = new Border
         {
             Background = Wiki.Brush("CardBrush"), BorderBrush = Wiki.Brush("LineStrongBrush"), BorderThickness = new Thickness(3, 0, 0, 0),
-            Padding = compact ? new Thickness(8, 4, 8, 4) : new Thickness(10, 8, 10, 8),
+            Padding = new Thickness(10, 8, 10, 8),
         };
         Children.Add(frame);
-        var body = new StackPanel { Spacing = compact ? 2 : 4 };
+        var body = new StackPanel { Spacing = 4 };
         var head = Wiki.Text(SessionTexts.QuestViewBriefHead, 11, style: "EyebrowText");
         head.Margin = new Thickness(0);
         head.Text = Caps.Of(head.Text);
         body.Children.Add(head);
-        var lines = compact ? brief.Lines.Take(1) : brief.Lines;
         var n = 0;
-        foreach (var line in lines)
+        foreach (var line in brief.Lines)
         {
             n++;
-            body.Children.Add(Line(brief, line, n, inRaid));
+            body.Children.Add(Line(brief, line, n));
         }
         body.Children.Add(Wiki.Text(SessionTexts.QuestViewBriefCredit(licence: brief.Licence), 12.5, style: "NoteText"));
         frame.Child = body;
@@ -81,8 +79,8 @@ public sealed partial class BriefView : Grid
     }
 
     // The line in body type 13 at 1.4, its source mark after its last word: [n] in Amber 11, underlined under the pointer, a
-    // hit box of at least 26 × 26 DIP (22 × 20 in a raid).
-    private static RichTextBlock Line(RaidBrief brief, RaidBriefLine line, int n, bool inRaid)
+    // hit box of at least 26 × 26 DIP.
+    private static RichTextBlock Line(RaidBrief brief, RaidBriefLine line, int n)
     {
         var block = new RichTextBlock
         {
@@ -97,7 +95,7 @@ public sealed partial class BriefView : Grid
         var mark = new HyperlinkButton
         {
             Name = MarkName, Content = words, NavigateUri = brief.SourceOf(line), Padding = new Thickness(2, 0, 2, 0),
-            MinWidth = inRaid ? 22 : 26, MinHeight = inRaid ? 20 : 26, Margin = new Thickness(0, inRaid ? -6 : -9, 0, inRaid ? -6 : -9),
+            MinWidth = 26, MinHeight = 26, Margin = new Thickness(0, -9, 0, -9),
             HorizontalContentAlignment = HorizontalAlignment.Center, VerticalContentAlignment = VerticalAlignment.Center,
         };
         ToolTipService.SetToolTip(mark, SessionTexts.QuestViewBriefSourceTip(section: line.Section));

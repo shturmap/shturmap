@@ -1,7 +1,7 @@
 # QA replay of the optional global hotkeys (owner, 2026-12-19; docs/QUESTVIEW.md §17, DESIGN.md §2): Settings' GLOBAL
 # HOTKEYS section off, on, with a refusal, a box recording, a combination another action has, a clash with made-up game
 # bindings and a combination that types a character; the start's notice for a refused combination; the key hints in Plan's
-# pane, on the map's buttons, on the pictures' back button and in the raid's rail; each action run as a press of its
+# pane, on the map's buttons, on the pictures' back button and in the raid's pane; each action run as a press of its
 # combination runs it. A script never asks Windows (`hotkey`): every combination counts as registered but those it refuses,
 # so real registration, and a game in the foreground, are checked by hand on the PC. The quests are tarkov.dev's, by their
 # ids; their states are made up through the fake game's log. The raid is played twice: first with the corrections file's
@@ -75,8 +75,8 @@ hotkey zoomin
 pane close
 wait 1
 
-# A raid on Customs with the real briefs and pictures: the rail's details, Ctrl+Alt+K / Ctrl+Alt+J after NEAREST
-# and Ctrl+Alt+D under Close details (raid-hints); Next: the next quest in nearest order pinned (raid-next);
+# A raid on Customs with the real briefs and pictures: the pane following NEXT, Ctrl+Alt+K / Ctrl+Alt+J at the end of the
+# line under its tabs (raid-hints); Next: the tab after it, held (raid-next);
 # Pictures: its pictures over the map's room (raid-pictures); closed; Details: closed, Ctrl+Alt+D under Quest details on
 # the map (raid-closed); again: open.
 load
@@ -107,8 +107,8 @@ wait 1
 end
 wait 3
 
-# The same raid with made-up briefs and pictures (wiki demo): the hints in the rail (demo-raid-hints), Previous from
-# Nearest's quest (demo-raid-previous), its pictures (demo-raid-pictures).
+# The same raid with made-up briefs and pictures (wiki demo): the hints in the pane (demo-raid-hints), Previous from
+# Next (demo-raid-previous), its pictures (demo-raid-pictures).
 wiki demo active
 load
 steps

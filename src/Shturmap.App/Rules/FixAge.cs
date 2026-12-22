@@ -1,8 +1,8 @@
 namespace Shturmap.App.Rules;
 
 /// <summary>
-/// How old the last position is, in the words the window uses for it: the status bar ("Fix 4 min ago") and the raid
-/// card's line on where its distances come from say the same age, and both count with the clock (2026-10-04: the
+/// How old the last position is, in the words the window uses for it: the status bar ("Fix 4 min ago") and the
+/// raid's quest at the right ("Position 4 min ago") say the same age, and both count with the clock (2026-10-04: the
 /// raid card's line was set only when a snapshot arrived, said "1 min ago" from 45 s on and stayed there while the
 /// status bar counted on).
 /// </summary>
@@ -26,16 +26,4 @@ public static class FixAge
         age.TotalSeconds < 60 ? RuleTexts.AgeSeconds(seconds: Math.Max(0, (int)age.TotalSeconds))
         : age.TotalMinutes < 60 ? RuleTexts.AgeMinutes(minutes: (int)age.TotalMinutes)
         : RuleTexts.AgeHours(hours: (int)age.TotalHours);
-
-    /// <summary>
-    /// The raid card's line under the raid line: nothing while the position is fresh (the distances are as good as
-    /// they get), then how old the screenshot they are measured from is; without a position, how to get one.
-    /// </summary>
-    /// <param name="keys">The game's screenshot keys, as help names them ("PrtSc or Home").</param>
-    public static string Note(TimeSpan? age, string keys) => age switch
-    {
-        null => RuleTexts.FixNoneYet(keys: keys),
-        { } a when a < Fresh => "",
-        { } a => RuleTexts.FixDistancesFrom(age: Text(a)),
-    };
 }

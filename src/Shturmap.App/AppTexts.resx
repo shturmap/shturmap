@@ -208,10 +208,6 @@
     <value>SCAV</value>
     <comment>Raid card, beside its title: the raid is played as a Scav (the game's word). Capitals.</comment>
   </data>
-  <data name="RaidObjectiveDone" xml:space="preserve">
-    <value>done</value>
-    <comment>Raid card, an objective ticked as done: in place of its distance. Lower case.</comment>
-  </data>
   <data name="ExtractKindPmc" xml:space="preserve">
     <value>PMC extract</value>
     <comment>Rail, EXTRACTS AND TRANSITS: the kind of a way out, a PMC's extract.</comment>
@@ -244,10 +240,6 @@
     <value>{count, plural, =0 {The game's logs show no active quests.} one {Your active quest has no objective left on this map.} other {None of your # active quests has an objective left on this map.}}</value>
     <comment>The raid card's hint when nothing is left to do on the raid's map. {count}: your active quests, 0 when the game's logs show none.</comment>
   </data>
-  <data name="ScavFindItems" xml:space="preserve">
-    <value>Find items for {count, plural, one {# quest} other {# quests}}</value>
-    <comment>The raid card's summary in a Scav raid: {count}, the quests that need items found in raid.</comment>
-  </data>
   <data name="ScavNoteLoading" xml:space="preserve">
     <value>Scav: quest objectives don't count, so nothing to bring; found-in-raid items do.</value>
     <comment>The raid card's note while a Scav raid loads.</comment>
@@ -267,10 +259,6 @@
   <data name="ScavLootMore" xml:space="preserve">
     <value>And {count, plural, other {# more items}} your quests need found in raid.</value>
     <comment>The raid card in a Scav raid, under the list when it is cut short. {count}: the items not listed.</comment>
-  </data>
-  <data name="ObjectiveAfterRaid" xml:space="preserve">
-    <value>after the raid</value>
-    <comment>Raid card, an objective done at the trader after the raid: in place of its distance. Lower case.</comment>
   </data>
   <data name="ObjectiveAnywhere" xml:space="preserve">
     <value>anywhere</value>
@@ -695,10 +683,6 @@
   <data name="ClockMinLeft" xml:space="preserve">
     <value>MIN LEFT</value>
     <comment>Raid card's clock, under the large figure when it is the minutes left. Capitals.</comment>
-  </data>
-  <data name="ClockMinutesIn" xml:space="preserve">
-    <value>{minutes} MIN IN</value>
-    <comment>Raid card's clock, beside the minutes left: the minutes since the raid started. Capitals.</comment>
   </data>
   <data name="ClockPastLength" xml:space="preserve">
     <value>PAST THE RAID'S {minutes} MIN</value>

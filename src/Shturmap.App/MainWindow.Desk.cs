@@ -262,9 +262,10 @@ public sealed partial class MainWindow
             SetQuests(false, how);
     }
 
-    // The rail's scrolling part: 20 DIP under what scrolls in Plan and a raid; on the desk the cards carry them, so the card
+    // The rail's scrolling part: 20 DIP under what scrolls in Plan; a raid's lists keep their own at the sides, since
+    // the shown row's frame and nub reach past them and the scroller cuts at its padding; on the desk the cards carry them, so the card
     // in view runs on to the pins' foot (UI QA pass of the second round, F1: at 900×560 the room above the foot is small).
-    public Thickness RailPadding(bool deskUp) => new(16, 0, 16, deskUp ? 0 : 20);
+    public Thickness RailPadding(bool deskUp, bool inRaid) => inRaid ? new(0, 0, 0, 12) : new(16, 0, 16, deskUp ? 0 : 20);
 
     // ---- the rail: the card of the cell pointed at, then the pinned cards ----
 

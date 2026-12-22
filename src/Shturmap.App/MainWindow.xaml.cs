@@ -179,12 +179,6 @@ public sealed partial class MainWindow : Window
         WhatsNewPlateStack.SizeChanged += (_, _) => PlaceWhatsNewPlate();
         // The status bar gives way in a narrow window (FitStatusBar): looked at when its size or its words' change.
         StatusBar.SizeChanged += (_, _) => FitStatusBar();
-        // The raid's quest details take their compact form below 1100 DIP of width (docs/QUESTVIEW.md §8).
-        StatusBar.SizeChanged += (_, e) =>
-        {
-            if (_raidPaneUp && (e.NewSize.Width < CompactBelow) != (e.PreviousSize.Width < CompactBelow))
-                UpdateRaidDetails(_snapshot);
-        };
         RaidWord.SizeChanged += (_, _) => FitStatusBar();
         StatusRight.SizeChanged += (_, _) => FitStatusBar();
 
@@ -436,30 +430,16 @@ public sealed partial class MainWindow : Window
 
     public Visibility ShownIfNot(bool value) => value ? Visibility.Collapsed : Visibility.Visible;
 
-    public Visibility ShownIfFirstNotSecond(bool first, bool second) => first && !second ? Visibility.Visible : Visibility.Collapsed;
-
-    /// <summary>The raid card's book button's name for a screen reader: "Pin {quest} details".</summary>
-    public static string BookName(string quest) => ViewTexts.RaidDetailsBookName(quest: quest);
-
     public Visibility ShownIfAny(IEnumerable? items) => items?.GetEnumerator().MoveNext() == true ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ShownIfLink(Uri? link) => link is null ? Visibility.Collapsed : Visibility.Visible;
 
     public Visibility ShownIfSet(object? value) => value is null ? Visibility.Collapsed : Visibility.Visible;
 
-    /// <summary>The glance's EXIT shares NEXT's hairline, right under it; without NEXT (a Scav raid, no objective) it is
-    /// the glance's first row and stands 12 DIP under what is above it, as NEXT does (a UI check of 2026-11-01: with the
-    /// raid card's empty lists collapsed, nothing else kept it off the summary's last line).</summary>
-    public Thickness GlanceExitMargin(ObjectiveItem? next) => new(-6, next is null ? 12 : 0, -6, 0);
+    /// <summary>The rail's hint, at the top of what scrolls.</summary>
+    public Visibility HintShown(string? hint, bool deskUp) => !deskUp && !string.IsNullOrEmpty(hint) ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>The rail's hint stands above the raid card's head in a raid (the head stays at the top of the rail and
-    /// the rest of the card scrolls under it), and at the top of what scrolls otherwise.</summary>
-    public Visibility HintInRaid(string? hint, bool inRaid) => inRaid && !string.IsNullOrEmpty(hint) ? Visibility.Visible : Visibility.Collapsed;
-
-    // ANY MAP: in Plan and a PMC raid; not in a Scav's (its kills don't count), nor while the stash desk is up.
-    public Visibility AnyMapShown(bool scavRaid, bool deskUp) => scavRaid || deskUp ? Visibility.Collapsed : Visibility.Visible;
-
-    public Visibility HintOutsideRaid(string? hint, bool inRaid, bool deskUp) => !inRaid && !deskUp && !string.IsNullOrEmpty(hint) ? Visibility.Visible : Visibility.Collapsed;
+    public Thickness HintMargin(bool inRaid) => inRaid ? new(14, 12, 14, 0) : new(0, 16, 0, 0);
 
     private void OnWikiMapClick(object sender, RoutedEventArgs e) => Study.Ui("wiki.map", ("url", ViewModel.WikiMap?.ToString()));
 
@@ -648,8 +628,7 @@ public sealed partial class MainWindow : Window
         vm.ModeDetail = s.ModeReading.Tooltip(gameFound: s.Locations is null || s.Locations.Install is not null, DateTime.Now);
         ApplyGameState(s);
         vm.InRaid = s.Raid.Phase != RaidPhase.Menu;
-        // The rail is 440 DIP for the whole raid, open or closed (docs/QUESTVIEW.md §8), before anything measures it.
-        RailColumn.Width = new GridLength(vm.InRaid ? RaidRailWidth : RailWidth);
+        LayRail();
         vm.RaidHoldsBack = WhileInRaid.Waits(s.Raid.Phase);
         vm.LogsText = s.Logs.Text;
         vm.LogsOk = s.Logs.Ok;
@@ -753,30 +732,28 @@ public sealed partial class MainWindow : Window
         // the game's time of day, and no time left (the same day's review: a figure the game never states). It is
         // back on the owner's word, with its tooltip saying how it is made; a Scav gets none (Rules.RaidTime).
         var inRaid = s.Raid.Phase == RaidPhase.InRaid;
-        var time = Rules.RaidTime.Of(inRaid, s.Raid.Side == RaidSide.Scav, s.Raid.RaidStartedAt, s.RaidInfo?.RaidMinutes ?? 0, DateTime.Now);
+        var now = DateTime.Now;
+#if DEVTOOLS
+        now += _devClock;
+#endif
+        var time = Rules.RaidTime.Of(inRaid, s.Raid.Side == RaidSide.Scav, s.Raid.RaidStartedAt, s.RaidInfo?.RaidMinutes ?? 0, now);
         ViewModel.RaidClock = time;
-        var parts = new List<string>();
-        // Before the raid runs (it loads) the map's raid length stands in the facts; once it runs, the line above says more.
-        if (s.RaidInfo is { RaidMinutes: > 0 } info && time is null && !(inRaid && s.Raid.Side == RaidSide.Scav))
-            parts.Add(AppTexts.RaidLength(minutes: info.RaidMinutes));
+        // Before the raid runs (it loads) the map's raid length stands in the clock's place.
+        ViewModel.RaidLength = s.RaidInfo is { RaidMinutes: > 0 } info && time is null && !(inRaid && s.Raid.Side == RaidSide.Scav)
+            ? AppTexts.RaidLength(minutes: info.RaidMinutes) : "";
         // The bosses are parts of their own: each is linked to its spawn zones on the map.
-        var raidParts = LinePart.Line(parts.Select(p => new LinePart(p)).Concat(BossParts(s, s.RaidMap?.NormalizedName, s.RaidInfo?.Bosses ?? [])));
+        var raidParts = LinePart.Line(BossParts(s, s.RaidMap?.NormalizedName, s.RaidInfo?.Bosses ?? []));
         ViewModel.RaidLine = string.Join(" · ", raidParts.Select(p => p.Text));
         if (!LinePart.Same(ViewModel.RaidLineParts, raidParts))
             ViewModel.RaidLineParts = raidParts;
 
-        // The position's age, in the status bar and in the raid card's line on where its distances come from: both
-        // with the clock, so they never say two ages (FixAge).
+        // The position's age, in the status bar and in the raid's pane: both with the clock, so they never say two ages (FixAge).
         var age = s.RaidFix is { } at ? FixAge.Of(at.At, DateTime.Now) : (TimeSpan?)null;
-        // While the raid loads there is nothing to press for yet: "No position yet" comes with the raid itself, as in
-        // the status bar.
-        ViewModel.RaidFixNote = age is null && s.Raid.Phase != RaidPhase.InRaid ? "" : FixAge.Note(age, ViewModel.HelpKeys);
         ViewModel.FixText = s.RaidFix is { } fix && age is { } old
             ? AppTexts.StatusFix(age: FixAge.Text(old), floor: s.RaidFloor?.Name ?? AppTexts.StatusFloorGround, height: fix.Position.Y.ToString("0", UiLanguage.Culture))
             : StatusBarFit.NoPosition(s.Raid.Phase, ViewModel.HelpKeys);
-        // The raid details' Fix {age} ago says the same, at once (docs/QUESTVIEW.md §8).
-        if (_raidPaneUp)
-            RaidPane.ShowFixAge(age is { } fixAge ? ViewTexts.RaidDetailsFixAge(age: FixAge.Text(fixAge)) : "");
+        if (ViewModel.InRaid)
+            _questDetails?.ShowAge(PositionAge(age));
         FitStatusBar();
     }
 
@@ -944,8 +921,8 @@ public sealed partial class MainWindow : Window
         }).ToList(), PlanCard.Same);
         // The rows are what shows a map (PlanList): one suggested map gets its row only while another map is on screen.
         vm.PlanListShown = PlanList.Shown(vm.Plans.Where(p => !p.CardOnly).Select(p => p.NormalizedName).ToList(), shownKey);
-        // The marked ones stand under MARKED on the open card; the raid card has no group for them yet, so there all of them.
-        vm.AnyMap = RowLists.Keep(vm.AnyMap, s.AnyMap.Where(q => inRaid || !s.Picks.Contains(q.QuestId)).Select(q => Line(q, s.Picks)).ToList(), QuestLine.Same);
+        // The marked ones stand under MARKED on the open card.
+        vm.AnyMap = RowLists.Keep(vm.AnyMap, s.AnyMap.Where(q => !s.Picks.Contains(q.QuestId)).Select(q => Line(q, s.Picks)).ToList(), QuestLine.Same);
     }
 
     /// <summary>BRING: what the picks need first, then a hairline and the rest (Planning.BringOrder). In Plan, with a
@@ -1046,8 +1023,8 @@ public sealed partial class MainWindow : Window
         };
     }
 
-    // The raid card is the plan card for this map, live: the same header and COMPLETE / PROGRESS / BRING sections,
-    // with each quest's objectives here under it, nearest first, and the quests ordered by their nearest objective.
+    // A raid's rail (docs/QUESTVIEW.md §8): its head, NEXT and EXIT, and the lists, each quest a row with its nearest open
+    // place, nearest first (Session.RaidRows).
     private void UpdateRaidLists(SessionSnapshot s)
     {
         var vm = ViewModel;
@@ -1065,34 +1042,14 @@ public sealed partial class MainWindow : Window
         vm.RaidSide = s.Raid.Side switch { RaidSide.Scav => AppTexts.RaidSideScav, RaidSide.Pmc => AppTexts.RaidSidePmc, _ => vm.InRaid ? AppTexts.RaidSidePmc : "" };
         vm.SideSwitchable = vm.InRaid && !s.SideFromLogs;
         vm.ScavRaid = vm.InRaid && s.Raid.Side == RaidSide.Scav;
-        vm.RaidSummary = s.MapPlan is { } plan && plan.Finish.Count + plan.Progress.Count > 0 ? Summary(plan.Finish.Count, plan.Progress.Count) : "";
-        var complete = s.MapPlan?.Finish.Select(q => q.QuestId).ToHashSet() ?? [];
-        var kinds = (s.MapPlan?.Finish ?? []).Concat(s.MapPlan?.Progress ?? []).ToDictionary(q => q.QuestId, q => q.Kind);
-        // A quest whose objectives here are all ticked as done has nothing left to do on this map: it isn't listed.
-        // Otherwise its open lines come first, nearest first, then the ticked ones, muted, with "done" where the
-        // distance was (owner, 2026-10-04).
-        var quests = s.Objectives
-            .GroupBy(o => o.QuestId)
-            .Where(g => g.Any(o => !o.Done))
-            .Select(g =>
-            {
-                var first = g.First();
-                var objectives = g.OrderBy(o => o.Done ? 1 : 0).ThenBy(o => o.HasPlace ? 0 : 1).ThenBy(o => o.Distance ?? double.MaxValue)
-                    .Select(o => ToItem(o, o.Done ? AppTexts.RaidObjectiveDone : o.HasPlace ? Direction(o.Direction, o.MapBearing) : Unplaced(o.Kind), s.RaidMap?.Name, s.Sources))
-                    .ToList();
-                return (Nearest: g.Min(o => o.Distance ?? double.MaxValue), Quest: new RaidQuest(g.Key,
-                    kinds.TryGetValue(g.Key, out var kind) ? kind : QuestTaxonomy.QuestKind(g.Select(o => o.Kind)),
-                    first.QuestName, first.TraderId, first.Trader, objectives, complete.Contains(g.Key), Chips(s, s.MapPlan, g.Key)));
-            })
-            .OrderBy(q => q.Nearest)
-            .ThenBy(q => q.Quest.Name, StringComparer.Create(UiLanguage.Culture, ignoreCase: false))
-            .Select(q => q.Quest)
-            .ToList();
-        // The picks first, nearest first; then COMPLETE and PROGRESS without them. Each list on screen stays while it
-        // says the same (RowLists).
-        vm.RaidPicks = RowLists.Keep(vm.RaidPicks, quests.Where(q => s.Picks.Contains(q.QuestId)).ToList(), RaidQuest.Same);
-        vm.RaidComplete = RowLists.Keep(vm.RaidComplete, quests.Where(q => q.Complete && !s.Picks.Contains(q.QuestId)).ToList(), RaidQuest.Same);
-        vm.RaidProgress = RowLists.Keep(vm.RaidProgress, quests.Where(q => !q.Complete && !s.Picks.Contains(q.QuestId)).ToList(), RaidQuest.Same);
+        // A Scav's raid has none: only a PMC's counts for quests. Each list on screen stays while it says the same (RowLists).
+        RaidQuest Row(RaidRow r) => new(r.QuestId, r.Kind, r.Name, r.Open, Distance(r.Nearest?.Distance),
+            r.Nearest is { } n ? Direction(n.Direction, n.MapBearing) : "", r.Anywhere ? ViewTexts.RaidDetailsAnywhere : "");
+        var rows = RaidRows.Of(s.Objectives, s.MapPlan, s.Picks, s.AnyMap, StringComparer.Create(UiLanguage.Culture, ignoreCase: false));
+        vm.RaidPicks = RowLists.Keep(vm.RaidPicks, rows.Marked.Select(Row).ToList());
+        vm.RaidComplete = RowLists.Keep(vm.RaidComplete, rows.Complete.Select(Row).ToList());
+        vm.RaidProgress = RowLists.Keep(vm.RaidProgress, rows.Progress.Select(Row).ToList());
+        vm.RaidAnyMap = RowLists.Keep(vm.RaidAnyMap, rows.AnyMap.Select(Row).ToList());
         // While the raid loads, the kit comes first, as a last check while matching can still be cancelled; BRING
         // returns to its place below when the raid starts (owner, 2026-10-03).
         var kit = Planning.KitWhileLoading(s.Raid, s.MapPlan, s.Picks);
@@ -1145,7 +1102,7 @@ public sealed partial class MainWindow : Window
         // log: in a raid the app got glances with a median of 3.9 s).
         // NEXT is one decision for this row, the guide line and the details (docs/QUESTVIEW.md §8).
         DecideRaidNext(s);
-        vm.RaidNext = _raidNext is not { } next ? null : ToItem(next, Direction(next.Direction, next.MapBearing), s.RaidMap?.Name, s.Sources);
+        vm.RaidNext = _raidNext is not { } next ? null : ToItem(next, Direction(next.Direction, next.MapBearing), s);
         // The nearest extract, never a transit (Rules.ExitsNote.Exit).
         var exit = Rules.ExitsNote.Exit(vm.Extracts.Select(e => (e.Distance.Length > 0, e.State == ExitState.NotListed, e.Marker == MarkerKind.Transit)).ToList());
         vm.RaidExit = exit is { } at ? vm.Extracts[at] : null;
@@ -1176,8 +1133,6 @@ public sealed partial class MainWindow : Window
     {
         var vm = ViewModel;
         var loot = s is { Data: { } data, Map: { } map } ? ScavRaid.Loot(data, s.Quests, data.MapIdsSharing(map.NormalizedName), s.Done) : [];
-        var quests = loot.SelectMany(l => l.QuestIds).Distinct().Count();
-        vm.RaidSummary = quests switch { 0 => "", _ => AppTexts.ScavFindItems(count: quests) };
         // Loading as a Scav (a server-hosted raid's setup says so early) has no kit to check: nothing counts for quests.
         vm.RaidNote = s.Raid.Phase == RaidPhase.Loading
             ? AppTexts.ScavNoteLoading
@@ -1187,6 +1142,7 @@ public sealed partial class MainWindow : Window
         vm.RaidPicks = [];
         vm.RaidComplete = [];
         vm.RaidProgress = [];
+        vm.RaidAnyMap = [];
         vm.RaidBring = [];
         // After the quests' loot, the operational tasks' hand-over items (owner, 2026-10-19, B): found in raid by a Scav
         // as by a PMC.
@@ -1195,35 +1151,11 @@ public sealed partial class MainWindow : Window
         vm.RaidLootMore = loot.Count > LootShown ? AppTexts.ScavLootMore(count: loot.Count - LootShown) : "";
     }
 
-    // Where an objective without a place on the map is done: kills and finds anywhere on it, hand-overs at the trader.
-    private static string Unplaced(ObjectiveKind kind) => kind switch
-    {
-        ObjectiveKind.Trader => AppTexts.ObjectiveAfterRaid,
-        ObjectiveKind.Survive => "",
-        _ => AppTexts.ObjectiveAnywhere,
-    };
-
-    private static ObjectiveItem ToItem(ObjectiveView o, string direction, string? mapName, ItemSources? sources) =>
-        ToItemOf(o, direction, mapName) with { PictureId = o.ItemId is { } item ? ItemSources.PictureOf(sources, item) : null };
-
-    private static ObjectiveItem ToItemOf(ObjectiveView o, string direction, string? mapName)
-    {
-        if (o.HeightDifference is { } h)
-            direction += (direction.Length > 0 ? " · " : "") + (h > 0 ? AppTexts.HeightUp(metres: Math.Abs(h).ToString("0", UiLanguage.Culture)) : AppTexts.HeightDown(metres: Math.Abs(h).ToString("0", UiLanguage.Culture)));
-        // In a few words where the data allows it (owner, 2026-10-04: the raid card is read in seconds; the quest's
-        // card keeps tarkov.dev's sentence).
-        if (o.Short is { Length: > 0 } few)
-        {
-            return new ObjectiveItem(o.QuestId, few, string.IsNullOrEmpty(o.Trader) ? o.QuestName : $"{o.QuestName} · {o.Trader}",
-                Distance(o.Distance), direction, o.Done, o.Kind, o.Needs ?? "", o.TraderId, o.Trader, o.ObjectiveId, o.NeedKey, o.Handover,
-                o.HandoverCount, o.ItemId);
-        }
-        // "… on Streets of Tarkov" says nothing while on Streets of Tarkov; an optional objective keeps its "(optional)".
-        var text = o.TextOn(mapName);
-        return new ObjectiveItem(o.QuestId, text, string.IsNullOrEmpty(o.Trader) ? o.QuestName : $"{o.QuestName} · {o.Trader}",
-            Distance(o.Distance), direction, o.Done, o.Kind, o.Needs ?? "", o.TraderId, o.Trader, o.ObjectiveId, o.NeedKey, o.Handover,
-            o.HandoverCount, o.ItemId);
-    }
+    // NEXT's words: the objective in a few words where the data allows it (owner, 2026-10-04: the raid's rail is read in
+    // seconds), else its sentence without "… on Streets of Tarkov" while on Streets of Tarkov; its quest, and its mark.
+    private static ObjectiveItem ToItem(ObjectiveView o, string direction, SessionSnapshot s) =>
+        new(o.QuestId, o.ObjectiveId, o.Short is { Length: > 0 } few ? few : o.TextOn(s.RaidMap?.Name), o.QuestName, Distance(o.Distance),
+            WithHeight(direction, o.HeightDifference), s.PickSlots.TryGetValue(o.QuestId, out var slot) ? slot : null);
 
     // The map's guide plate says the same (MapRenderer.DistanceText).
     private static string Distance(double? metres) => metres is { } m ? MapRenderer.DistanceText(m) : "";
@@ -1891,7 +1823,7 @@ public sealed partial class MainWindow : Window
     {
         if (marker is not { Group: { } quest, Objective: not null })
             return;
-        if (!ViewModel.InRaid && !_deskChosen)
+        if (!_deskChosen && (!ViewModel.InRaid || RaidShowsQuests))
         {
             ShowInPane(quest, "marker");
             return;
@@ -3152,9 +3084,6 @@ public sealed partial class MainWindow : Window
 
     private void OnRailScrolled(object? sender, ScrollViewerViewChangedEventArgs e)
     {
-        // The raid card's head stays while the rest scrolls under it: once anything has gone under, the head closes at
-        // its foot; unscrolled it stays open, so head and body read as one card.
-        RaidHead.BorderThickness = RailScroll.VerticalOffset > 0.5 ? new Thickness(1) : new Thickness(1, 1, 1, 0);
         if (!e.IsIntermediate && sender is ScrollViewer scroll)
             Study.Ui("rail.scroll", ("y", scroll.VerticalOffset), ("of", scroll.ScrollableHeight));
     }

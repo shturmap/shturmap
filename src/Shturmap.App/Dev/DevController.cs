@@ -535,10 +535,10 @@ internal sealed class DevController(MainWindow window, GameSession session, Fake
                 Say(await window.DevHotkey(step.Arg(0).ToLowerInvariant(), step.Args.Skip(1).ToList()));
                 break;
             case "raid":
-                // The raid's quest details (docs/QUESTVIEW.md §8): pinned, a tab, Unpin, Close details, Esc, Quest details,
-                // the done objectives, a landmark larger.
+                // The raid's pane (docs/QUESTVIEW.md §8): a quest held, Next, ×, Quest details, the done objectives, the
+                // fold, a picture larger.
                 var raidArg = string.Join(' ', step.Args.Skip(1));
-                var raidQuest = step.Arg(0).ToLowerInvariant() is "pin" or "book" ? QuestNamed(raidArg) : null;
+                var raidQuest = step.Arg(0).ToLowerInvariant() is "show" ? QuestNamed(raidArg) : null;
                 Say(window.DevRaidDetails(step.Arg(0).ToLowerInvariant(), raidArg, raidQuest));
                 break;
             case "wiki":

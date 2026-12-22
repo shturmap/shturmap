@@ -106,8 +106,7 @@ public partial class TranslationTests
         ];
         var problems = Files.Value.Where(f => f.Language is null)
             .SelectMany(f => f.Entries
-                // The raid's details keep their pin until the pane takes their place.
-                .Where(e => !other.Contains(e.Key) && !e.Key.StartsWith("RaidDetails", StringComparison.Ordinal) && MarkingWord().IsMatch(e.Value))
+                .Where(e => !other.Contains(e.Key) && MarkingWord().IsMatch(e.Value))
                 .Select(e => $"{Relative(f.Path)}: {e.Key}: {e.Value}"))
             .ToList();
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine, problems));

@@ -19,9 +19,6 @@ public sealed partial class MainWindow
     // The picture and thumbnail they opened from, for the focus to come back to.
     private (QuestPicture Picture, Button? Thumb) _picturesFrom;
 
-    // The raid rail's quest as last shown (none while the details are closed).
-    private string? _raidShown;
-
     private void InstallPictures()
     {
         QuestCard.PicturesAsked += (quest, picture, thumb) => AskPictures(quest, picture, thumb, "card");
@@ -31,7 +28,6 @@ public sealed partial class MainWindow
             if (!_questsChosen)
                 SetQuests(true, "card");
         };
-        RaidPane.PicturesAsked += (quest, picture, thumb) => AskPictures(quest, picture, thumb, "raid");
         PlanPictures.BackClicked += () => ClosePictures("back");
         QuestPictures.BackClicked += () => ClosePictures("back");
     }
@@ -42,7 +38,7 @@ public sealed partial class MainWindow
     private PicturesPlace? PicturesPlaceNow =>
         ViewModel.InRaid ? PicturesPlace.Raid : _deskChosen ? null : _questsChosen ? PicturesPlace.Quests : PicturesPlace.Plan;
 
-    private string? PicturesUnder => ViewModel.InRaid ? _raidShown : _questChosen;
+    private string? PicturesUnder => PaneQuest;
 
     /// <summary>A thumbnail clicked (§16, *Opening*): out of a raid a thumbnail outside the pane shows its quest there first; the
     /// pictures open at that picture, the focus on the back button.</summary>
@@ -50,7 +46,14 @@ public sealed partial class MainWindow
     {
         if (_snapshot is not { Data: { } data } s || !data.Tasks.ContainsKey(quest))
             return;
-        if (!ViewModel.InRaid)
+        if (ViewModel.InRaid)
+        {
+            if (from == "pane")
+                HoldRaidQuest();
+            else
+                ShowInRaid(quest, "picture");
+        }
+        else
         {
             if (_deskChosen)
                 SetDesk(false, "pictures");
@@ -150,9 +153,9 @@ public sealed partial class MainWindow
         if (focus ?? focusInside)
         {
             var (picture, thumb) = _picturesFrom;
-            var again = open.Place == PicturesPlace.Raid ? RaidPane.ThumbOf(picture) : _questDetails?.ThumbOf(picture);
+            var again = _questDetails?.ThumbOf(picture);
             Control? target = again ?? (thumb is { IsLoaded: true } ? thumb : null);
-            target ??= open.Place == PicturesPlace.Raid ? RaidPane.Scroll : _questDetails?.Scroll;
+            target ??= _questDetails?.Scroll;
             if (target is not null)
             {
                 target.Focus(FocusState.Programmatic);

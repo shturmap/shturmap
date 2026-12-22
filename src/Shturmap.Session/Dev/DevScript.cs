@@ -121,10 +121,10 @@ public static class DevScript
             + "row's box clicked (waiting for a combination) or, with a combination as the game writes keys (LeftControl+LeftAlt+Q), "
             + "that combination pressed in it; reset, its Reset; game, the game's bound keys made up (LeftControl+K K) in place of "
             + "Control.ini's; settings, settings opened for the next snapshot's settings.png, or closed",
-        ["raid"] = "pin|book <quest id or name> | tab <n> | unpin | close | esc | open | done | picture <n>|close: the raid's quest details "
-            + "(docs/QUESTVIEW.md §8) as the player drives them: Pin (or a strip tab, the n-th from 1, or the raid card's book) pins that quest and "
-            + "opens them; unpin, Unpin; close, Close details; esc, Esc as the window takes it; open, Quest details on the map; done, the done "
-            + "objectives' row clicked; picture, the n-th landmark clicked (the quest's pictures over the map's room, §16), or the pictures closed",
+        ["raid"] = "show <quest id or name> | next | close | open | done | more | picture <n>|close | rail top|end | left <minutes>: the raid's "
+            + "pane (docs/QUESTVIEW.md §8) as the player drives it: show, a quest clicked, which holds it; next, the Next tab; close, its ×; open, "
+            + "Quest details on the map; done, the done objectives' row clicked; more, the fold's; picture, the quest's n-th picture clicked (all of "
+            + "them over the map's room, §16), or the pictures closed; rail, the raid's lists scrolled; left, the raid's clock at that many minutes left",
         ["pictures"] = "open <quest id or name> [<k>] | grid | large <k> | next | previous | close: a quest's pictures over the middle "
             + "(docs/QUESTVIEW.md §16): open, its k-th picture's thumbnail clicked (the first without one; out of a raid it pins the quest first); grid, "
             + "All pictures; large, the k-th picture clicked in All pictures; next and previous, Right and Left in One large; close, ← Back",
@@ -233,9 +233,10 @@ public static class DevScript
     /// <summary>Whether a <c>raid</c> step reads: a known act with what it takes.</summary>
     public static bool RaidReads(DevStep step) => step.Arg(0).ToLowerInvariant() switch
     {
-        "pin" or "book" => step.Args.Count >= 2,
-        "tab" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var n) && n >= 1,
-        "unpin" or "close" or "esc" or "open" or "done" => step.Args.Count == 1,
+        "show" => step.Args.Count >= 2,
+        "next" or "close" or "open" or "done" or "more" => step.Args.Count == 1,
+        "rail" => step.Args.Count == 2 && step.Arg(1).ToLowerInvariant() is "top" or "end",
+        "left" => step.Args.Count == 2 && int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out _),
         "picture" => step.Args.Count == 2 && (step.Arg(1).Equals("close", StringComparison.OrdinalIgnoreCase)
             || int.TryParse(step.Arg(1), NumberStyles.None, CultureInfo.InvariantCulture, out var k) && k >= 1),
         _ => false,
@@ -675,7 +676,7 @@ public static class DevScript
             }
             if (verb == "raid" && !RaidReads(step))
             {
-                errors.Add($"line {i + 1}: 'raid' takes pin <quest>, book <quest>, tab <n>, unpin, close, esc, open, done or picture <n>|close");
+                errors.Add($"line {i + 1}: 'raid' takes show <quest>, next, close, open, done, more, picture <n>|close, rail top|end or left <minutes>");
                 continue;
             }
             if (verb == "wiki" && !WikiReads(step))

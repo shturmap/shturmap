@@ -937,6 +937,6 @@ public sealed partial class MainWindow
 
     public Visibility ShownIfNeither(bool a, bool b) => a || b ? Visibility.Collapsed : Visibility.Visible;
 
-    public Visibility PlanStripShown(IReadOnlyList<TraderChip>? traders, bool planRail, bool raidDetails) =>
-        planRail && !raidDetails && traders is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility PlanStripShown(IReadOnlyList<TraderChip>? traders, bool planRail) =>
+        planRail && traders is { Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
 }

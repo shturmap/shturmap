@@ -1,0 +1,101 @@
+# QA replay of the lists at the left and the quest at the right (owner, 2026-12-22; docs/QUESTVIEW.md §8, §15): Plan with
+# nothing marked, with marked quests, one shown, one shown that isn't marked, the pane at its foot. The quests are
+# tarkov.dev's, by their names or ids; their states are made up through the fake game's log. How to run it, and what each
+# still must show: raid-sides.md beside this file. Times are in seconds.
+
+tour end
+map customs
+wait 7
+quest complete 5936d90786f7742b1420ba5b
+quest start 5936da9e86f7742d65037edf
+quest start 59674cd986f7744ab26e32f2
+quest start 597a0f5686f774273b74f676
+quest start Golden Swag
+quest start The Extortionist
+quest start Trust Regain
+wait 7
+snapshot %TEMP%\shturmap-qa\raid-sides\plan-nothing-marked
+pick 597a0f5686f774273b74f676
+pick Golden Swag
+pick 5936da9e86f7742d65037edf
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\plan-rest
+pane show 597a0f5686f774273b74f676
+wait 2
+snapshot %TEMP%\shturmap-qa\raid-sides\plan-shown
+quests details end
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\plan-foot
+pane show The Extortionist
+wait 2
+snapshot %TEMP%\shturmap-qa\raid-sides\plan-unmarked
+# A raid starts while the pane is open: the raid loads without one (raid-loading), then it waits for the first position on
+# the first marked quest with work here (raid-waiting).
+load
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-loading
+steps
+start
+wait 3
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-waiting
+# At a position the pane follows NEXT (raid-next), at its foot with both folds open (raid-foot).
+pos -220.21 1.07 -141.94 90
+wait 2
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-next
+raid more
+quests details end
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-foot
+# A click holds: a marked quest (raid-held), one that isn't marked (raid-held-unmarked), one with nothing placed here
+# (raid-elsewhere), a position further on that leaves the held one (raid-held-moved), Next again (raid-next-again).
+raid show Golden Swag
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-held
+point Golden Swag 1
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-objective
+point
+raid show The Extortionist
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-held-unmarked
+raid show 59674cd986f7744ab26e32f2
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-elsewhere
+raid show Golden Swag
+pos 220 1 -80 200
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-held-moved
+raid next
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-next-again
+# The held quest completes: it stays with its tab's word (raid-done-held); Next takes the pane on.
+raid show 597a0f5686f774273b74f676
+quest complete 597a0f5686f774273b74f676
+wait 7
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-done-held
+raid next
+wait 1
+# × closes the pane for the raid (raid-closed); the last ten minutes (raid-late); the lists at their foot
+# (raid-ways-out).
+raid close
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-closed
+raid left 9
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-late
+raid rail end
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-ways-out
+end
+wait 7
+# A Scav's raid has no pane and no quests (raid-scav).
+side scav
+load
+steps
+start
+wait 3
+pos -220.21 1.07 -141.94 90
+wait 1
+snapshot %TEMP%\shturmap-qa\raid-sides\raid-scav
+exit

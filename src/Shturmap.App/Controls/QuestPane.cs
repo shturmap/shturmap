@@ -4,14 +4,20 @@ using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Shapes;
 using Shturmap.Session;
 
 namespace Shturmap.App.Controls;
 
+/// <summary>What the line under a raid's tabs says (docs/QUESTVIEW.md §8).</summary>
+/// <param name="Held">It stays on its quest: on Raised with a bar of ink.</param>
+/// <param name="Keys">The global hotkeys' combinations of the previous and the next tab, or null while off.</param>
+public sealed record PaneLine(bool Held, string Words, string Note, string? Tip, string? Keys);
+
 /// <summary>
 /// The pane the shown quest's details stand in, at the right of Plan and of the quest view (docs/QUESTVIEW.md §15, *The
 /// tabs*, *The pane*; owner, 2026-12-22): at its top, on <c>Rail</c>, a tab per marked quest and × at the right, or the
-/// words Quest details where there are no tabs; under it, while steps are open, ← Back and the breadcrumb
+/// words Quest details where there are no tabs; in a raid, whether it follows NEXT or stays (§8); under it, while steps are open, ← Back and the breadcrumb
 /// <c>{quest} › {step} › …</c>; then the details (or a step's), which scroll inside. A landmark named <c>Quest
 /// details</c>.
 /// </summary>
@@ -77,6 +83,12 @@ public sealed class QuestPane : Grid
     }
 
     private readonly WrapRow _tabs = new();
+    private readonly Grid _line = new() { MinHeight = 30, Padding = new Thickness(14, 5, 14, 5), ColumnSpacing = 8, Visibility = Visibility.Collapsed };
+    private readonly Rectangle _lineBar = new() { Width = 4, Margin = new Thickness(-14, -5, 0, -5), HorizontalAlignment = HorizontalAlignment.Left, Fill = Res("InkBrush") };
+    private readonly FontIcon _lineGlyph = new() { FontSize = 14, Margin = new Thickness(1, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _lineWords = new() { Style = (Style)Application.Current.Resources["StatusText"], TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _lineNote = new() { Style = (Style)Application.Current.Resources["NoteText"], VerticalAlignment = VerticalAlignment.Center };
+    private readonly TextBlock _lineKeys = new() { Style = (Style)Application.Current.Resources["StatusText"], FontSize = 11, Foreground = Res("MutedBrush"), TextWrapping = TextWrapping.NoWrap };
     private readonly TextBlock _eyebrow;
     private readonly WrapRow _steps;
     private readonly Button _back;
@@ -85,6 +97,7 @@ public sealed class QuestPane : Grid
     public QuestPane()
     {
         Background = Res("GroundBrush");
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -132,6 +145,25 @@ public sealed class QuestPane : Grid
             Child = row,
         });
 
+        // The line under the tabs: a glyph, its words, what they mean, and the keys that go through the tabs.
+        _line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        _line.BorderBrush = Res("LineBrush");
+        _line.BorderThickness = new Thickness(0, 0, 0, 1);
+        AutomationProperties.SetAccessibilityView(_lineGlyph, AccessibilityView.Raw);
+        var said = new WrapRow { HorizontalSpacing = 7, VerticalAlignment = VerticalAlignment.Center };
+        said.Children.Add(_lineWords);
+        said.Children.Add(_lineNote);
+        SetColumn(said, 1);
+        SetColumn(_lineKeys, 2);
+        _line.Children.Add(_lineGlyph);
+        _line.Children.Add(said);
+        _line.Children.Add(_lineKeys);
+        _line.Children.Add(_lineBar);
+        SetRow(_line, 1);
+        Children.Add(_line);
+
         _back = new Button
         {
             Padding = new Thickness(10, 4, 10, 4),
@@ -142,11 +174,11 @@ public sealed class QuestPane : Grid
         };
         _back.Click += (_, _) => BackClicked?.Invoke();
         _steps = new WrapRow { HorizontalSpacing = 6, VerticalSpacing = 2, Margin = new Thickness(14, 8, 14, 0), Visibility = Visibility.Collapsed };
-        SetRow(_steps, 1);
+        SetRow(_steps, 2);
         Children.Add(_steps);
 
         Host = new Grid();
-        SetRow(Host, 2);
+        SetRow(Host, 3);
         Children.Add(Host);
     }
 
@@ -167,8 +199,26 @@ public sealed class QuestPane : Grid
     /// <summary>← Back in the line under the tabs.</summary>
     public event Action? BackClicked;
 
-    /// <summary>A tab clicked: its quest.</summary>
-    public event Action<string>? TabClicked;
+    /// <summary>A tab clicked: its quest, or null for a raid's Next.</summary>
+    public event Action<string?>? TabClicked;
+
+    /// <summary>The line under the tabs, in a raid only (§8): whether the pane changes by itself. Null: none.</summary>
+    public void ShowLine(PaneLine? line)
+    {
+        _line.Visibility = line is null ? Visibility.Collapsed : Visibility.Visible;
+        if (line is null)
+            return;
+        _line.Background = Res(line.Held ? "RaisedBrush" : "GroundBrush");
+        _lineBar.Visibility = line.Held ? Visibility.Visible : Visibility.Collapsed;
+        _lineGlyph.Glyph = line.Held ? "\uE9A6" : "\uE81D";
+        _lineGlyph.Foreground = _lineWords.Foreground = Res(line.Held ? "InkBrush" : "MutedBrush");
+        _lineWords.Text = Caps.Of(line.Words);
+        _lineNote.Text = line.Note;
+        _lineNote.Visibility = line.Note.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+        _lineKeys.Text = line.Keys ?? "";
+        _lineKeys.Visibility = line.Keys is null ? Visibility.Collapsed : Visibility.Visible;
+        ToolTipService.SetToolTip(_line, line.Tip);
+    }
 
     /// <summary>A breadcrumb's earlier part: its index, 0 for the shown quest.</summary>
     public event Action<int>? CrumbClicked;
@@ -178,14 +228,14 @@ public sealed class QuestPane : Grid
     public void ShowTabs(IReadOnlyList<(QuestTab Tab, string Name)> tabs)
     {
         _eyebrow.Visibility = tabs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        var old = _tabs.Children.OfType<QuestTabButton>().ToDictionary(b => b.QuestId, StringComparer.Ordinal);
+        var old = _tabs.Children.OfType<QuestTabButton>().ToDictionary(b => (b.IsNext ? "" : b.QuestId, b.IsNext));
         for (var i = 0; i < tabs.Count; i++)
         {
             var (tab, name) = tabs[i];
-            if (!old.Remove(tab.QuestId, out var button))
+            if (!old.Remove((tab.Next ? "" : tab.QuestId, tab.Next), out var button))
             {
-                button = new QuestTabButton(tab.QuestId);
-                button.Click += (_, _) => TabClicked?.Invoke(button.QuestId);
+                button = new QuestTabButton(tab.QuestId, tab.Next);
+                button.Click += (_, _) => TabClicked?.Invoke(button.IsNext ? null : button.QuestId);
                 _tabs.Children.Insert(i, button);
             }
             else if (!ReferenceEquals(_tabs.Children[i], button))
