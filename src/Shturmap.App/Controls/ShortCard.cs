@@ -52,7 +52,7 @@ public sealed partial class ShortCard : UserControl, ICard
     private readonly TextBlock _facts = Muted();
     private readonly TextBlock _wiki = Muted();
     private readonly TextBlock _name;
-    private readonly KindGlyph _kind = new() { Margin = new Thickness(0, 3, 0, 0) };
+    private readonly KindGlyph _kind = new();
     private readonly Picture _portrait = new() { Size = 34, VerticalAlignment = VerticalAlignment.Top };
     private readonly WrapRow _bring = new() { HorizontalSpacing = 12, VerticalSpacing = 4 };
     private readonly Border _bringPart;
@@ -194,7 +194,7 @@ public sealed partial class ShortCard : UserControl, ICard
             row = new Row
             {
                 Root = root,
-                Glyph = new KindGlyph { Margin = new Thickness(0, 4, 0, 0) },
+                Glyph = new KindGlyph { Margin = new Thickness(0, 1, 0, 0) },
                 Text = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 3) },
                 Far = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, MaxWidth = 140, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 3, 0, 3) },
                 Box = new TickBox { ObjectiveId = line.ObjectiveId },

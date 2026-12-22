@@ -212,7 +212,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,7,0,6" />
+          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,4,0,9" />
           <StackPanel Grid.Column="1" Spacing="1" Margin="0,6">
             <TextBlock x:Name="RowName" Text="{x:Bind Name}" TextWrapping="Wrap" />
             <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" Style="{StaticResource NoteText}"
@@ -238,7 +238,7 @@
             <ColumnDefinition Width="Auto" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,7,0,6" />
+          <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,4,0,9" />
           <StackPanel Grid.Column="1" Spacing="1" Margin="0,6">
             <TextBlock x:Name="RowName" Text="{x:Bind Name}" TextWrapping="Wrap" />
             <TextBlock Text="{x:Bind Open}" Visibility="{x:Bind OpenVisibility}" Style="{StaticResource NoteText}"
@@ -435,7 +435,7 @@
                           <ColumnDefinition Width="{x:Bind controls:Columns.HelpKinds}" />
                           <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
-                        <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,2,0,0" />
+                        <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,-1,0,0" />
                         <TextBlock Grid.Column="1" Text="{x:Bind Label}" FontWeight="SemiBold" />
                         <TextBlock Grid.Column="2" Text="{x:Bind Explanation}" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" />
                       </Grid>

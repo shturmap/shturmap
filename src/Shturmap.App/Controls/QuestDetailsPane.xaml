@@ -48,7 +48,7 @@
           <RowDefinition Height="Auto" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <controls:KindGlyph Kind="{x:Bind Card.Kind}" Brush="{x:Bind GlyphBrush, Mode=OneWay}" Margin="0,2,0,0" />
+        <controls:KindGlyph Kind="{x:Bind Card.Kind}" Brush="{x:Bind GlyphBrush, Mode=OneWay}" Margin="0,-1,0,0" />
         <StackPanel Grid.Column="1">
           <TextBlock Text="{x:Bind Card.Text}" TextWrapping="Wrap" Foreground="{x:Bind TextBrush, Mode=OneWay}" />
           <TextBlock Text="{x:Bind Card.Typed}" Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap"
@@ -123,7 +123,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <controls:KindGlyph Kind="{x:Bind Details.Card.Kind}" Brush="{StaticResource AmberBrush}" Margin="0,3,0,0" />
+              <controls:KindGlyph Kind="{x:Bind Details.Card.Kind}" Brush="{StaticResource AmberBrush}" />
               <TextBlock Grid.Column="1" Text="{x:Bind Details.Name, Mode=OneWay}" Style="{StaticResource TitleText}" />
             </Grid>
             <TextBlock Text="{x:Bind Details.Card.OwnWords, Mode=OneWay}" Style="{StaticResource NoteText}" TextWrapping="Wrap"
