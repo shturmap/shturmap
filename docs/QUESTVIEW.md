@@ -952,7 +952,7 @@ changes the floor or moves the view. With the grid on, the button stands under i
   corrections deliverable: quest id, objective id and supplied place id distinguish the sets, including multiple
   possible places. Do not assign a page's pictures to a place by their incidental page order or by whichever possible
   point is nearest. Require a verified file-page link, image reference, uploader and licence before displaying a set
-  entry; omit entries without them, without manufacturing credits. For a missing caption use the supplied file title
+  entry; omit entries without them, without manufacturing credits. For a missing caption use the supplied file title in words, without its ending
   without `File:`, as in the review window. External links use the existing wiki-link validation. The corrections
   delivery contract supplies these records; this does not settle §11's picture transport/storage question.
 - **Fetched before a raid** (owner, 2026-12-11; approved 2026-12-12): the pictures of active quests are fetched when a
