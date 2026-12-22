@@ -44,17 +44,23 @@ public static class StoryCheckbox
         return fraction is >= 0.08 and <= 0.6 ? true : fraction <= 0.02 ? false : null;
     }
 
-    internal static bool? Read(SKBitmap picture, SKRectI box)
+    internal static bool? Read(SKBitmap picture, SKRectI box) =>
+        Pixels(picture, box, p => Math.Max(p.Red, Math.Max(p.Green, p.Blue))) is { } pixels ? Read(pixels, box.Width, box.Height) : null;
+
+    /// <summary>A failed objective's box: the game draws its frame in a dark red (121, 34, 30) round a cross or a bar in a
+    /// bright one (231, 54, 54). Only pixels at least twice as red as anything else count, which no other box has.</summary>
+    public static bool Failed(SKBitmap picture, SKRectI box) =>
+        Pixels(picture, box, p => p.Red >= 2 * Math.Max(p.Green, p.Blue) ? p.Red : (byte)0) is { } pixels
+        && box is { Width: >= 10, Height: >= 10 } && Read(pixels, box.Width, box.Height, Dimmed) == true;
+
+    private static byte[]? Pixels(SKBitmap picture, SKRectI box, Func<SKColor, byte> level)
     {
         if (box.Left < 0 || box.Top < 0 || box.Right > picture.Width || box.Bottom > picture.Height)
             return null;
         var pixels = new byte[box.Width * box.Height];
         for (var y = 0; y < box.Height; y++)
             for (var x = 0; x < box.Width; x++)
-            {
-                var p = picture.GetPixel(box.Left + x, box.Top + y);
-                pixels[y * box.Width + x] = Math.Max(p.Red, Math.Max(p.Green, p.Blue));
-            }
-        return Read(pixels, box.Width, box.Height);
+                pixels[y * box.Width + x] = level(picture.GetPixel(box.Left + x, box.Top + y));
+        return pixels;
     }
 }
