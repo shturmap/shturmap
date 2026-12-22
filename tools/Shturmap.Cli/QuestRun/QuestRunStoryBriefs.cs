@@ -4,6 +4,7 @@ using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Shturmap.Cli.Wiki;
 using Shturmap.Cli.WikiMaps;
+using Shturmap.Core.Quests;
 
 namespace Shturmap.Cli.QuestRun;
 
@@ -41,8 +42,11 @@ internal static class QuestRunStoryBriefs
     {
         var words = QuestRunStory.TextKey(line).Split(' ', StringSplitOptions.RemoveEmptyEntries);
         var headingWords = QuestRunStory.TextKey(heading).Split(' ', StringSplitOptions.RemoveEmptyEntries).ToHashSet(StringComparer.Ordinal);
-        return words.Length > 0 && (words.All(headingWords.Contains)
-            || words.Length > 1 && words.Skip(1).All(headingWords.Contains));
+        if (words.Length == 0 || words.All(headingWords.Contains))
+            return words.Length > 0;
+        // Another verb for the same thing; where one name is all that is left, no longer heading that only names it too.
+        return words.Length > 1 && words.Skip(1).All(headingWords.Contains)
+            && (words.Skip(1).Count(w => w.Length > 3) > 1 || headingWords.Count <= words.Length);
     }
 
     /// <summary>The possible story gallery files for the credits snapshot, before the cross-check has run.</summary>
@@ -79,9 +83,11 @@ internal static class QuestRunStoryBriefs
             var selected = Matched(lines, sourceSections, matched.Select(m => (m.Fact.Quest, m.Line)).ToList());
             SentOn(page, sourceSections, selected);
             ByItem(sourceSections, selected, steps, items ?? new Dictionary<string, string>());
+            var ours = (read?.Parts ?? []).Where(p => p["wiki"]?["page"]?.GetValue<long>() == page.Page).ToList();
+            ByAnchor(sourceSections, selected, ours);
             foreach (var section in sourceSections)
                 if (read?.PartsOf(page.Page, section) is { } given)
-                    selected[section] = [.. given.Where(id => steps.Any(s => s.Id == id))];
+                    selected[section] = [.. given.Where(id => steps.Any(s => s.Id == id) || ours.Any(p => IdOf(p) == id))];
             var onlyObjectives = !sourceSections.Any(s => Told(s.Root) && s.LeftOut is null && QuestRunBriefs.SectionText(s.Body).Length >= 20)
                 && sourceSections.Where(s => Objectives(s.Root)).All(s => QuestRunBriefs.SectionText(s.Body).Split('•')
                     .Where(l => l.Trim().Length > 0).All(l => lines.Any(o => QuestRunStory.TextKey(o.Plain) == QuestRunStory.TextKey(l))));
@@ -122,11 +128,33 @@ internal static class QuestRunStoryBriefs
                         ?? scoped.FirstOrDefault(s => Told(s.Root) || Objectives(s.Root) && s.Level > 2)?.Anchor,
                     Steps = group.Count > 0 ? [.. myLines.Select(i => lines[i].Plain)] : [.. step.Objectives.Select(Wanted)], BriefSections = sections,
                     Scope = scoped,
+                    Items = [.. scoped.SelectMany(s => WikiText.ItemTables(s.Body)).Select(QuestRunPictures.Named).Where(i => i.Name.Length > 0).Distinct()],
                     Pictures = QuestRunPictures.OnceEach(scoped.SelectMany(Pictures)),
                     ZoneCandidates = chapter.Steps.SelectMany(id => story.Steps[id].Objectives).SelectMany(o =>
                         QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones), zones).SelectMany(m => o.Zones.Select(z =>
                             (Map: m, Candidate: new MarkCandidate(z, "zone", o.Id, o.Type, null)))))
                         .GroupBy(c => c.Map).ToDictionary(g => g.Key, g => g.Select(c => c.Candidate).ToList(), StringComparer.Ordinal),
+                });
+            }
+            foreach (var part in ours)
+            {
+                var scoped = sourceSections.Where(s => selected.GetValueOrDefault(s)?.Contains(IdOf(part)) == true).DistinctBy(s => (s.Heading, s.Hash)).ToList();
+                if (scoped.Count == 0)
+                    continue;
+                // Its objectives keep only their words' fingerprints: the page's own line has the words.
+                string TextOf(JsonObject o) => o["wordHashes"]?.ToJsonString() is { } words
+                    && lines.FirstOrDefault(l => new JsonArray([.. StoryObjectiveFingerprint.Create(l.Plain).Select(h => (JsonNode)h)]).ToJsonString() == words) is { } line ? line.Plain
+                    : $"{o["type"]}: {string.Join(" or ", (o["items"] as JsonArray ?? []).Select(i => items?.GetValueOrDefault(i!.GetValue<string>())).OfType<string>().Distinct())}".TrimEnd(':', ' ');
+                var objectives = (part["objectives"] as JsonArray ?? []).OfType<JsonObject>().Select(o => new JsonObject
+                {
+                    ["id"] = o["id"]!.GetValue<string>(), ["type"] = o["type"]!.GetValue<string>(), ["text"] = TextOf(o),
+                    ["maps"] = new JsonArray([.. (o["maps"] as JsonArray ?? []).Select(m => (JsonNode)(maps.GetValueOrDefault(m!.GetValue<string>()) ?? m!.GetValue<string>()))]),
+                }).ToList();
+                parts.Add(new WikiQuest(IdOf(part), page.Title, part["trader"]?.GetValue<string>() is { } trader ? traders.GetValueOrDefault(trader) ?? trader : "",
+                    page.Page, page.Revision, page.Title, "", objectives)
+                {
+                    Story = true, Ours = true, OnlyObjectives = false, Anchor = scoped[0].Anchor, Scope = scoped, BriefSections = [],
+                    Steps = [.. objectives.Select(o => o["text"]!.GetValue<string>())], Pictures = QuestRunPictures.OnceEach(scoped.SelectMany(Pictures)),
                 });
             }
         }
@@ -221,6 +249,19 @@ internal static class QuestRunStoryBriefs
             }
             parents.Push((section.Level, mine));
         }
+    }
+
+    private static string IdOf(JsonObject part) => part["id"]!.GetValue<string>();
+
+    // Parts under ids of ours stand at a section of their own, with its sub-sections.
+    private static void ByAnchor(IReadOnlyList<WikiSection> sections, Dictionary<WikiSection, HashSet<string>> selected, IReadOnlyList<JsonObject> ours)
+    {
+        static string Bare(string heading) => heading.TrimEnd('*', ' ');
+        foreach (var part in ours)
+            if (part["wiki"]?["anchor"]?.GetValue<string>() is { } anchor)
+                foreach (var at in sections.Where(s => s.LeftOut is null && Bare(s.Heading) == Bare(anchor)))
+                    foreach (var s in sections.SkipWhile(s => s != at).TakeWhile(s => s == at || s.Level > at.Level).Where(s => s.LeftOut is null))
+                        Of(selected, s).Add(IdOf(part));
     }
 
     private static HashSet<string> Of(Dictionary<WikiSection, HashSet<string>> selected, WikiSection section) =>

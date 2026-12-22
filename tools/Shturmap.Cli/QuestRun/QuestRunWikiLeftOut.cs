@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using Shturmap.Cli.Wiki;
+using Shturmap.Core.Logs;
 using Shturmap.Data.TarkovDev;
 using Shturmap.Data.Wiki;
 
@@ -39,17 +40,23 @@ internal static class QuestRunWikiLeftOut
             .Concat(story).OrderBy(p => p.Page).ToList();
     }
 
+    // A part under an id of ours keeps its brief itself.
+    private static IEnumerable<RaidBrief> AllBriefs(QuestCorrections.Document data) => data.Briefs.Concat(data.WikiParts
+        .SelectMany(p => QuestWiki.ReadBriefs(p["brief"] is { } brief ? new JsonArray(brief.DeepClone()) : null)));
+
     private static string PageKey(long page) => "page:" + page.ToString(CultureInfo.InvariantCulture);
 
     /// <param name="maps">The maps' names.</param>
     /// <param name="wanted">Per quest, and per story chapter's page for all its parts, the item names its objectives, keys and rewards know, normalised (<see cref="Catalogue.Norm"/>).</param>
     /// <param name="things">All items' names, normalised: a bullet that is one lists an item, not a place.</param>
     /// <param name="unlicensed">Pictures the file page of which gives no uploader or no licence to show them under.</param>
+    /// <param name="held">Per page, the keys its quests' objectives need as the app has them, normalised.</param>
     public static List<Unit> Check(IReadOnlyList<QuestPage> pages, QuestCorrections.Document data, QuestRunWikiRead read, WikiMapNames maps,
-        IReadOnlyDictionary<string, IReadOnlySet<string>> wanted, IReadOnlySet<string> unlicensed, IReadOnlySet<string> things)
+        IReadOnlyDictionary<string, IReadOnlySet<string>> wanted, IReadOnlySet<string> unlicensed, IReadOnlySet<string> things,
+        IReadOnlyDictionary<long, IReadOnlySet<string>> held)
     {
         var units = new List<Unit>();
-        var briefs = data.Briefs.Where(b => b.Language == "en").GroupBy(b => b.Quest).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var briefs = AllBriefs(data).Where(b => b.Language == "en").GroupBy(b => b.Quest).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var pictures = data.Pictures.ToLookup(p => p.Page, StringComparer.Ordinal);
         foreach (var page in pages)
         {
@@ -86,7 +93,7 @@ internal static class QuestRunWikiLeftOut
                         var told = string.Join(' ', lines.Select(l => l.Text).Concat(shown.Select(p => $"{p.Caption} {p.Place}"))) + " " + objectives;
                         var toldMaps = lines.SelectMany(l => maps.In(l.Text).Concat(maps.In(l.Section))).Concat(objectiveMaps).ToHashSet(StringComparer.Ordinal);
                         foreach (var map in maps.In(WikiSections.Prose(section.Body)).Concat(maps.In(section.Heading)).Distinct().Where(m => !toldMaps.Contains(m)))
-                            Add(section, "map", map, null);
+                            Add(section, "map", map, read.ReasonOf(page.Page, section, "map:" + map));
                         foreach (var bullet in words.Split('\n').Where(l => l.StartsWith('•')))
                             if (!things.Contains(Catalogue.Norm(bullet.TrimStart('•', ' '))) && Names(bullet, maps) is { Count: > 0 } names)
                                 Add(section, "place", bullet, names.Any(n => told.Contains(n, StringComparison.OrdinalIgnoreCase)) ? Used : null);
@@ -100,13 +107,18 @@ internal static class QuestRunWikiLeftOut
                         ?? (unlicensed.Contains(file) ? WikiLeftOut.Licence : null));
                 }
                 if (section.LeftOut is null)
+                    foreach (var key in QuestRunKeys.Needed(section))
+                        Add(section, "key", key, held.GetValueOrDefault(page.Page)?.Contains(Catalogue.Norm(key)) == true ? Used : read.ReasonOf(page.Page, section, "key:" + key));
+                if (section.LeftOut is null)
                     foreach (var row in WikiText.ItemTables(section.Body).Where(r => r.Items.Count > 0))
                     {
                         var known = page.Quests.Select(q => q.Id).Append(PageKey(page.Page)).SelectMany(q => wanted.GetValueOrDefault(q) ?? new HashSet<string>()).ToHashSet(StringComparer.Ordinal);
                         var told = Catalogue.Norm(objectives + " " + string.Join(' ', lines.Select(l => l.Text)));
                         bool Has(WikiLink i) => new[] { i.Target, i.Shown }.Select(Catalogue.Norm).Any(n => known.Contains(n) || told.Contains(n, StringComparison.Ordinal));
                         Add(section, "item", string.Join(" or ", row.Items.Select(i => i.Shown)) + (row.Requirement.Length > 0 ? $" ({row.Requirement})" : ""),
-                            row.Items.Any(Has) ? Used : read.ReasonOf(page.Page, section, "item:" + row.Items[0].Target));
+                            row.Items.Any(Has) ? Used
+                            // Told under a heading of its own.
+                            : page.Sections.Any(s => s != section && s.Heading.Equals(row.Items[0].Shown, StringComparison.OrdinalIgnoreCase)) ? WikiLeftOut.Repeats : read.ReasonOf(page.Page, section, "item:" + row.Items[0].Target));
                     }
             }
         }
@@ -120,11 +132,16 @@ internal static class QuestRunWikiLeftOut
         bool Known(string w) => w.Length < 4 || said.Contains(w) || said.Contains(w.TrimEnd('s')) || said.Contains(w + "s") || Common.Contains(w);
         if (QuestRunStory.TextKey(words).Split(' ', StringSplitOptions.RemoveEmptyEntries).All(Known))
             return WikiLeftOut.Objective;
-        var sentences = Regex.Split(words, @"(?<=[.!?])\s+|\n").Where(s => s.Any(char.IsLetter)).ToList();
+        var sentences = Regex.Split(words.Replace("Mr. ", "Mr ", StringComparison.Ordinal), @"(?<=[.!?])\s+|\n").Where(s => s.Any(char.IsLetter)).ToList();
+        // "In this quest you have to …": the objectives once more, unless it names something they do not.
+        if (sentences.All(Opening.IsMatch) && Regex.Matches(words, @"(?<![.!?]\s|\n|^)\b[A-Z][\p{L}\d]+").All(m => objectives.Contains(m.Value.TrimEnd('s'), StringComparison.OrdinalIgnoreCase)))
+            return WikiLeftOut.Objective;
         return sentences.All(OutsideRaid.IsMatch) ? WikiLeftOut.Outside : sentences.All(AtTrader.IsMatch) ? WikiLeftOut.Source : null;
     }
 
     private const RegexOptions Loose = RegexOptions.IgnoreCase | RegexOptions.CultureInvariant;
+
+    private static readonly Regex Opening = new(@"^\W*(?:(?:in|for) this quest,? you\b|(?:afterwards|then),? you\b|note: the objective in the pve mode\b)", Loose);
 
     // Whole sentences only, and none that gives a code, a frequency or another thing to know.
     private static readonly Regex OutsideRaid = new(@"^•?\s*(visit [^.]*(through the trader screen|laptop screen)[^.]*|(wait|it takes) [^.]*\b(minutes|hours)\b[^.]*|hand (the |over )?[^.]*through the trader screen"
@@ -144,7 +161,7 @@ internal static class QuestRunWikiLeftOut
         var text = bullet.TrimStart('•', ' ');
         foreach (var map in maps.Ids.Keys)
             text = text.Replace(map, " ", StringComparison.Ordinal);
-        return Regex.Matches(text, @"\b(?:[A-Z][\p{L}\d]*(?:-[\p{L}\d]+)*|\d{2,})\b").Where(m => m.Index > 0).Select(m => m.Value).Where(n => n.Length > 1).Distinct(StringComparer.Ordinal).ToList();
+        return Regex.Matches(text, @"\b(?:[A-Z][\p{L}\d]*(?:-[\p{L}\d]+)*|\d{2,})\b").Where(m => m.Index > 0 && !Regex.IsMatch(text[..m.Index], @"[.!?]\s+$")).Select(m => m.Value).Where(n => n.Length > 1).Distinct(StringComparer.Ordinal).ToList();
     }
 
     /// <summary>Our side: every objective at a place, or with an item to find, that nothing says the place of.</summary>
@@ -152,7 +169,7 @@ internal static class QuestRunWikiLeftOut
         IReadOnlySet<string> placed, IReadOnlyDictionary<string, string> reviewed)
     {
         var units = new List<Unit>();
-        var briefs = data.Briefs.Select(b => b.Quest).ToHashSet(StringComparer.Ordinal);
+        var briefs = AllBriefs(data).Select(b => b.Quest).ToHashSet(StringComparer.Ordinal);
         var pictured = data.Pictures.Select(p => p.Objective).ToHashSet(StringComparer.Ordinal);
         foreach (var page in pages)
         {
@@ -231,9 +248,32 @@ internal static class QuestRunWikiLeftOut
         [
             .. Check(pages, data, read, QuestRunPictures.MapNames(manifest), wanted.ToDictionary(w => w.Key, w => (IReadOnlySet<string>)w.Value, StringComparer.Ordinal),
                 credits.Where(c => c.Value is not { FilePage: not null, Uploader: not null, Licence: not null }).Select(c => c.Key).ToHashSet(StringComparer.Ordinal),
-                names.Values.Select(Catalogue.Norm).ToHashSet(StringComparer.Ordinal)),
+                names.Values.Select(Catalogue.Norm).ToHashSet(StringComparer.Ordinal), Held(manifest, corrections, pages, names)),
             .. Objectives(pages, data, read, placed, reviewed),
         ];
+    }
+
+    // Every key an objective of the page's quests needs, finds or hands over, in the data the app has with the corrections.
+    private static Dictionary<long, IReadOnlySet<string>> Held(QuestRunManifest manifest, string corrections, List<QuestPage> pages, IReadOnlyDictionary<string, string> names)
+    {
+        var tasks = QuestRunCorrections.Loaded(manifest).SelectMany(l => QuestCorrections.Apply(l.Value, corrections, l.Key == "pve" ? GameMode.Pve : GameMode.Pvp).Tasks.Values).ToLookup(t => t.Id);
+        return pages.ToDictionary(p => p.Page, p => (IReadOnlySet<string>)p.Quests.SelectMany(q => tasks[q.Id]).SelectMany(t => t.Objectives ?? [])
+            .SelectMany(o => (o.RequiredKeys ?? []).SelectMany(k => k).Concat(o.Type is "giveItem" or "plantItem" or "findItem" ? o.Items ?? [] : []))
+            .Select(k => names.GetValueOrDefault(k)).OfType<string>().Select(Catalogue.Norm).ToHashSet(StringComparer.Ordinal));
+    }
+
+    /// <summary>A page's sections as a review needs them: the anchor, the story parts it tells of or why it is not read.</summary>
+    public static string Sections(QuestRunManifest manifest, string corrections, long id)
+    {
+        var facts = File.ReadLines(manifest.FactsPath!).Where(l => l.Length > 0).Select(l => JsonSerializer.Deserialize<QuestFact>(l, QuestRunReader.Json)!).ToList();
+        var page = Pages(manifest, QuestRunPictures.Quests(manifest, facts, QuestRunWikiRead.Of(corrections))).FirstOrDefault(p => p.Page == id)
+            ?? throw new InvalidOperationException("No such page of a current quest.");
+        var text = new StringBuilder();
+        foreach (var s in page.Sections.Skip(1))
+            text.AppendLine($"{new string(' ', 2 * s.Level - 2)}{s.Anchor} | {WikiSections.Words(s.Body).Length.ToString(CultureInfo.InvariantCulture)} letters, "
+                + $"{WikiSections.Pictures(s).Count.ToString(CultureInfo.InvariantCulture)} pictures | "
+                + (s.LeftOut ?? string.Join(' ', page.Quests.Where(q => q.Scope?.Any(o => o.Hash == s.Hash && o.Heading == s.Heading) == true).Select(q => q.Id))));
+        return text.ToString();
     }
 
     /// <summary>The run's quest pages, story pages and guide templates the wiki has another revision of now: run quest-run first.</summary>

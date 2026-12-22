@@ -202,7 +202,7 @@ internal static class WikiSections
 }
 
 /// <summary>The game's maps by the names the wiki's words give them, each once: its page's title, with or without "The".
-/// "Terminal" and "Icebreaker" are also words for a building and a ship, so they count only as a link or on their own.</summary>
+/// "Terminal" and "Icebreaker" are also words for a building and a ship, so they count only as a link, on their own or over a colon.</summary>
 internal sealed class WikiMapNames
 {
     private readonly List<(string Title, Regex Pattern)> _names;
@@ -235,7 +235,7 @@ internal sealed class WikiMapNames
             return linked;
         var words = WikiText.StripMarkup(text);
         return _names.Select(n => (n.Title, Match: n.Pattern.Match(words))).Where(n => n.Match.Success
-                && (n.Title is not ("Terminal" or "Icebreaker") || words.Trim(' ', '•', '.', ':') == n.Title || Regex.IsMatch(words, @"\bon (?:the )?" + n.Title)))
+                && (n.Title is not ("Terminal" or "Icebreaker") || words.Trim(' ', '•', '.', ':') == n.Title || Regex.IsMatch(words, $@"\bon (?:the )?{n.Title}|\b{n.Title}:")))
             .OrderBy(n => n.Match.Index).Select(n => n.Title).ToList();
     }
 }

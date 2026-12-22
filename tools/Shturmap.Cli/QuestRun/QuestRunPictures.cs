@@ -22,6 +22,9 @@ internal sealed record WikiQuest(string Id, string Name, string Trader, long Pag
     /// <summary>A story part's sections: those of its chapter's page that tell of it; null for a trader quest, whose page
     /// is all its own.</summary>
     public List<WikiSection>? Scope { get; init; }
+
+    /// <summary>A part under an id of ours, which keeps its brief itself (<see cref="QuestRunWikiParts"/>).</summary>
+    public bool Ours { get; init; }
     public Dictionary<string, List<MarkCandidate>> ZoneCandidates { get; init; } = [];
 
     /// <summary>Trader objective texts in tarkov.dev's order, or a story part's matched wiki lines.</summary>
@@ -119,8 +122,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
                 var keys = (task["neededKeys"] as JsonArray ?? []).OfType<JsonObject>().SelectMany(k => k["keys"] as JsonArray ?? [])
                     .Select(k => k is JsonValue v ? v.GetValue<string>() : k?["id"]?.GetValue<string>()).OfType<string>()
                     .Select(k => itemTexts.GetValueOrDefault(k + " Name") ?? k).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-                var items = WikiText.ItemTables(source.Content)
-                    .Select(r => (Name: string.Join(" or ", r.Items.Select(l => l.Shown).Distinct(StringComparer.OrdinalIgnoreCase)), Count: r.Amount))
+                var items = WikiText.ItemTables(source.Content).Select(Named)
                     .Where(r => r.Name.Length > 0 && !keys.Contains(r.Name, StringComparer.OrdinalIgnoreCase)).Distinct().ToList();
                 found[id] = new WikiQuest(id, JsonTranslator.Text(task["name"]?.GetValue<string>() ?? id, texts),
                     traders.GetValueOrDefault(task["trader"] is JsonValue trader ? trader.GetValue<string>() : task["trader"]?["id"]?.GetValue<string>() ?? "") ?? "",
@@ -174,6 +176,9 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             .Select(m => (Id: m["id"]?.GetValue<string>(), Title: TdQuest.WikiTitleOf(m["wiki"]?.GetValue<string>())))
             .Where(m => m.Id is not null && m.Title is not null).ToDictionary(m => m.Id!, m => m.Title!, StringComparer.Ordinal));
     }
+
+    /// <summary>A row of an item table by its items' names (alternatives joined with "or") and its amount.</summary>
+    internal static (string Name, int? Count) Named(WikiItemRow row) => (string.Join(" or ", row.Items.Select(l => l.Shown).Distinct(StringComparer.OrdinalIgnoreCase)), row.Amount);
 
     /// <summary>The page's pictures in page order, each with the heading above it, including map pictures: those of every
     /// section that is read (<see cref="WikiSection.LeftOut"/>), one file once with all its captions.</summary>

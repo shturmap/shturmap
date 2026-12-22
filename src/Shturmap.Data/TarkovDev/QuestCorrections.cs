@@ -76,9 +76,9 @@ public static class QuestCorrections
                 if (entry["line"] is { } line)
                     _ = line.GetValue<string>();
                 // A hand-over only the wiki has is one mark with its item, count and found in raid together.
-                if (kind is not ("minLevel" or "unlockedBy" or "neededKeys" or "count" or "foundInRaid" or "maps" or "handOverItem")
+                if (kind is not ("minLevel" or "unlockedBy" or "neededKeys" or "count" or "foundInRaid" or "maps" or "handOverItem" or "keys")
                     || kind == "handOverItem" && !mark
-                    || (kind is "count" or "foundInRaid") && entry["objective"] is null
+                    || (kind is "count" or "foundInRaid" or "keys") && entry["objective"] is null
                     || !mark && kind == "maps" && entry["objective"] is null)
                     throw new JsonException("Unsupported quest correction kind or target.");
                 Validate(kind!, entry[mark ? "other" : "value"]);
@@ -237,6 +237,13 @@ public static class QuestCorrections
         }
         else if (value is not JsonArray array)
             throw new JsonException("Expected a fact list.");
+        else if (kind == "keys")
+        {
+            // Sets of keys: one of each opens the way.
+            foreach (var set in array)
+                if (set is not JsonArray { Count: > 0 } any || any.Any(k => k?.GetValue<string>() is null))
+                    throw new JsonException("Invalid key set.");
+        }
         else if (kind == "unlockedBy")
         {
             foreach (var pair in array)
@@ -300,6 +307,7 @@ public static class QuestCorrections
                     "count" => o with { Count = value!.GetValue<int>() },
                     "foundInRaid" => o with { FoundInRaid = value!.GetValue<bool>() },
                     "maps" => o with { Maps = Strings(value) },
+                    "keys" => o with { RequiredKeys = value!.AsArray().Select(Strings).ToList() },
                     _ => o,
                 }).ToList() },
             };
@@ -417,6 +425,7 @@ public static class QuestCorrections
             "count" => target?.Count is { } count ? JsonValue.Create(count) : null,
             "foundInRaid" => target is not null ? JsonValue.Create(target.FoundInRaid) : null,
             "maps" => Set(target is not null ? Maps(target) : (task.Objectives ?? []).SelectMany(Maps)),
+            "keys" => new JsonArray([.. (target?.RequiredKeys ?? []).Select(set => (JsonNode)Set(set))]),
             "handOverItem" => target is null ? null : Set(target.Items ?? (target.QuestItem is { } item ? [item] : [])),
             _ => null,
         };

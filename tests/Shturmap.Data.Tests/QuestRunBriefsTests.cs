@@ -164,7 +164,10 @@ public sealed class QuestRunBriefsTests : IDisposable
         Assert.Contains("3 is not in Guide", QuestRunBriefs.Problem(input, Brief(("Bring 3 grenades to the Old Mill.", "Guide"), ("Check the crate.", "Guide"))));
         Assert.Contains("Lighthouse is not in", QuestRunBriefs.Problem(input, Brief(("The crate is at the Lighthouse instead.", "Guide"), ("Check the crate.", "Guide"))));
         Assert.Contains("not one of the question's sections", QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Trivia"), ("Check the crate.", "Guide"))));
-        Assert.Contains("2 or 3 lines", QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Guide"))));
+        // One fact is one line; a page of several places has a line for each.
+        Assert.Null(QuestRunBriefs.Problem(input, Brief(("Behind the locked door.", "Guide"))));
+        Assert.Contains("1 to 4 lines", QuestRunBriefs.Problem(input, Brief([.. Enumerable.Repeat(("Behind the locked door.", "Guide"), 5)])));
+        Assert.Contains("1 to 4 lines", QuestRunBriefs.Problem(input, Brief()));
         Assert.NotNull(QuestRunBriefs.Problem(input, JsonValue.Create("lines")!));
     }
 

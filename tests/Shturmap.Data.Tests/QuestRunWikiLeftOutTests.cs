@@ -89,9 +89,10 @@ public sealed class QuestRunWikiLeftOutTests
             wikiRead: read?.Records).Json;
     }
 
-    private static List<QuestRunWikiLeftOut.Unit> Check(QuestCorrections.Document data, QuestRunWikiRead? read = null, QuestPage? page = null, IReadOnlySet<string>? wanted = null, IReadOnlySet<string>? things = null) =>
+    private static List<QuestRunWikiLeftOut.Unit> Check(QuestCorrections.Document data, QuestRunWikiRead? read = null, QuestPage? page = null, IReadOnlySet<string>? wanted = null, IReadOnlySet<string>? things = null, IReadOnlySet<string>? held = null) =>
         QuestRunWikiLeftOut.Check([page ?? PageOf()], data, read ?? QuestRunWikiRead.None, Maps,
-            new Dictionary<string, IReadOnlySet<string>> { [Quest] = wanted ?? new HashSet<string>() }, new HashSet<string> { "File:Unlicensed.png" }, things ?? new HashSet<string>());
+            new Dictionary<string, IReadOnlySet<string>> { [Quest] = wanted ?? new HashSet<string>() }, new HashSet<string> { "File:Unlicensed.png" }, things ?? new HashSet<string>(),
+            new Dictionary<long, IReadOnlySet<string>> { [701] = held ?? new HashSet<string> { Catalogue.Norm("Mill key") } });
 
     [Fact]
     public void Sections_know_why_they_are_not_read_and_a_repeated_heading_its_anchor()
@@ -166,6 +167,41 @@ public sealed class QuestRunWikiLeftOutTests
         Assert.Equal("• By the crane at North Ridge", Assert.Single(units, u => u.What == "place").Shown);
     }
 
+    [Theory]
+    [InlineData("In this quest you have to find the note. Afterwards you have to eliminate 3 targets.", WikiLeftOut.Objective)]
+    [InlineData("In this quest you have to find the note in the red hut at the Old Mill.", null)]
+    [InlineData("In this quest you have to find the note. It lies behind the crane.", null)]
+    public void An_opening_that_sums_up_the_objectives_is_left_out_unless_it_names_more(string words, string? became) =>
+        Assert.Equal(became, Assert.Single(Check(Data(), page: PageOf("== Objectives ==\n* Find the note\n* Eliminate 3 targets\n== Guide ==\n" + words)), u => u.Section == "Guide" && u.What == "words").Became);
+
+    [Fact]
+    public void A_required_key_no_objective_has_is_open()
+    {
+        Assert.Null(Assert.Single(Check(Data(), held: new HashSet<string>()), u => u.What == "key").Became);
+        Assert.Equal(QuestRunWikiLeftOut.Used, Assert.Single(Check(Data()), u => u.What == "key").Became);
+        var pages = new Dictionary<long, (long, List<WikiSection>)> { [701] = (801, Sections()) };
+        var read = QuestRunWikiRead.Of(QuestRunWikiRead.Apply(Json(), ["""{"page":701,"section":"Guide","key":"Mill key","reason":"source"}"""], pages).Json);
+        Assert.Equal(WikiLeftOut.Source, Assert.Single(Check(Data(), read, held: new HashSet<string>()), u => u.What == "key").Became);
+    }
+
+    [Fact]
+    public void An_item_with_a_heading_of_its_own_is_told_there()
+    {
+        var page = PageOf(Page + "\n=== Mill key ===\nFound in the red hut at the Old Mill.");
+        Assert.Equal(WikiLeftOut.Repeats, Assert.Single(Check(Data(), page: page), u => u.What == "item").Became);
+    }
+
+    [Fact]
+    public void A_review_closes_a_map_the_words_only_compare_with()
+    {
+        const string words = "== Guide ==\nIn the cellar of the red hut, marked like the one on Quarry.";
+        var data = Data([("In the cellar of the red hut.", "Guide")]);
+        Assert.Null(Assert.Single(Check(data, page: PageOf(words)), u => u.What == "map").Became);
+        var read = QuestRunWikiRead.Of(QuestRunWikiRead.Apply(Json(), ["""{"page":701,"section":"Guide","map":"Quarry","reason":"nothing"}"""],
+            new Dictionary<long, (long, List<WikiSection>)> { [701] = (801, Sections(words)) }).Json);
+        Assert.Equal(WikiLeftOut.Nothing, Assert.Single(Check(data, read, PageOf(words)), u => u.What == "map").Became);
+    }
+
     [Fact]
     public void A_review_closes_a_unit_until_its_section_changes()
     {
@@ -200,6 +236,9 @@ public sealed class QuestRunWikiLeftOutTests
     [InlineData("""{"page":701,"section":"Guide","reason":"boring"}""", "unknown reason")]
     [InlineData("""{"page":701,"section":"Guide","file":"File:Spawn 1.png","reason":"repeats"}""", "shows no")]
     [InlineData("""{"page":701,"section":"Guide","item":"Fuel","reason":"source"}""", "table has no")]
+    [InlineData("""{"page":701,"section":"Guide","key":"Attic key","reason":"source"}""", "needs no")]
+    [InlineData("""{"page":701,"section":"Guide","map":"Quarry","reason":"nothing"}""", "names no")]
+    [InlineData("""{"page":701,"objective":"aaaaaaaaaaaaaaaaaaaa0002","keys":["key"]}""", "keys are")]
     [InlineData("""{"page":701,"section":"Guide","quests":["aaaaaaaaaaaaaaaaaaaa0999"]}""", "story parts")]
     [InlineData("""{"page":701,"section":"Guide","why":"because","reason":"nothing"}""", "unknown field why")]
     public void A_bad_review_refuses_the_file(string line, string why) => Assert.Contains(why, Assert.Throws<JsonException>(() =>
