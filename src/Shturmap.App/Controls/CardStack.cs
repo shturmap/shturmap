@@ -11,9 +11,9 @@ namespace Shturmap.App.Controls;
 /// Cards that open from what the pointer rests on, and from things on those cards, like the nested tooltips in
 /// Crusader Kings III. Rest on a quest for 0.4 s, or on a key or item for 0.65 s (0.4 s on a card), and its card opens beside it, solid (owner,
 /// 2026-11-01; see-through until then); it stays while the pointer is on it, so things on it can open their own cards, and
-/// goes when the pointer leaves. A click on the quest (or on the card) holds it: framed in amber, it stays while the
+/// goes when the pointer leaves. Nothing holds a quest's card. A click on an item (or on its card) holds it: framed in amber, it stays while the
 /// pointer is near it, until a click
-/// elsewhere, Esc, another click on the quest, a full rest on something else that opens a card in its place, or the
+/// elsewhere, Esc, another click on the item, a full rest on something else that opens a card in its place, or the
 /// pointer moving well away from it and from what it was opened from.
 /// One stack per window (Shturmap has one: popped-out cards were removed on 2026-10-09).
 /// </summary>
@@ -64,7 +64,7 @@ public sealed class CardStack
     private Point? _settleLooked;
 
     /// <param name="root">The window content; positions are in its coordinates.</param>
-    /// <param name="create">A new card (QuestCard or ItemCard) for a key, or null if there is nothing to show.</param>
+    /// <param name="create">A new card (ShortCard or ItemCard) for a key, or null if there is nothing to show.</param>
     /// <param name="space">Where cards may go, in root coordinates: the window, up and down only as far as it is on the
     /// screen (<see cref="CardPlace.Room"/>).</param>
     public CardStack(FrameworkElement root, Func<CardKey, FrameworkElement?> create, Func<Rect> space)
@@ -125,6 +125,9 @@ public sealed class CardStack
     /// of a raid: its pane shows it).</summary>
     public Func<CardKey, bool>? Suppress { get; set; }
 
+    /// <summary>What a card opens beside, from its row's bounds in root coordinates; the row itself without one.</summary>
+    public Func<FrameworkElement, CardKey, Rect, Rect>? Beside { get; set; }
+
     /// <summary>A card was created (the website demo puts its drawn pointer back on top).</summary>
     public event Action<FrameworkElement>? CardOpened;
 
@@ -137,7 +140,8 @@ public sealed class CardStack
     public void Enter(FrameworkElement element, CardKey? key)
     {
         var level = LevelOf(element);
-        Enter(element, key, AnchorOf(element, level), level);
+        var anchor = AnchorOf(element, level);
+        Enter(element, key, level < 0 && key is not null && Beside is { } beside ? beside(element, key, anchor) : anchor, level);
     }
 
     /// <summary>The pointer rests on something outside the cards, e.g. a map marker, at <paramref name="anchor"/>.</summary>
@@ -195,7 +199,8 @@ public sealed class CardStack
     /// <summary>A click on something outside the cards, e.g. a map marker.</summary>
     public void Click(CardKey? key, Rect anchor, int level = -1)
     {
-        if (key is null || (level >= 0 && level < _levels.Count && _levels[level].Face.Key == key))
+        // Nothing holds a quest's card: where a click shows no quest, it does nothing.
+        if (key is null or CardKey.Quest || (level >= 0 && level < _levels.Count && _levels[level].Face.Key == key))
             return;
         var target = level + 1;
         if (target < _levels.Count && _levels[target].Face.Key == key)
@@ -267,6 +272,21 @@ public sealed class CardStack
 
     public void CloseAll() => CloseFrom(0);
 
+#if DEVTOOLS
+    /// <summary>Developer scripts: where a card stands and what it was opened from, "394,451 330×156 beside 25..386,461..503".</summary>
+    internal string DevPlace(int level) => FormattableString.Invariant(
+        $"{Bounds(_levels[level]).X:0},{Bounds(_levels[level]).Y:0} {_levels[level].Card.ActualWidth:0}×{_levels[level].Card.ActualHeight:0} beside {_levels[level].Anchor.Left:0}..{_levels[level].Anchor.Right:0},{_levels[level].Anchor.Top:0}..{_levels[level].Anchor.Bottom:0}");
+
+    /// <summary>Developer scripts: the pointer onto the last card, or off the cards, through the code its own events call.</summary>
+    internal void DevOver(bool enters)
+    {
+        if (enters && _levels.Count > 0)
+            EnterCard(_levels.Count - 1);
+        else if (!enters)
+            LeaveCard(_over);
+    }
+#endif
+
     /// <summary>Brings open cards up to date; a card whose update says no closes, with everything opened from it.</summary>
     public void Refresh(Func<FrameworkElement, bool> update)
     {
@@ -284,7 +304,7 @@ public sealed class CardStack
     private void Hold(int level)
     {
         var face = _levels[level].Face;
-        if (face.Mode != CardMode.Hover)
+        if (face.Mode != CardMode.Hover || !face.CanHold)
             return;
         face.SetMode(CardMode.Held);
         Study.Ui("card.hold", ("card", face.Key.ToString()), ("name", face.Title), ("level", level));
@@ -352,20 +372,8 @@ public sealed class CardStack
         CloseFrom(_pendingLevel);
         var level = _levels.Count;
         var popup = new Popup { Child = card, XamlRoot = _root.XamlRoot, ShouldConstrainToRootBounds = true };
-        card.PointerEntered += (_, _) =>
-        {
-            _over = level;
-            // Moving into a card cancels a card pending from outside it.
-            if (_pendingLevel <= level)
-                _show.Stop();
-            SettleSoon();
-        };
-        card.PointerExited += (_, _) =>
-        {
-            if (_over == level)
-                _over = -1;
-            SettleSoon();
-        };
+        card.PointerEntered += (_, _) => EnterCard(level);
+        card.PointerExited += (_, _) => LeaveCard(level);
         // A click anywhere on a card holds it (rows on it hold their own cards first).
         card.Tapped += (_, _) =>
         {
@@ -379,6 +387,7 @@ public sealed class CardStack
 
         // No taller than the room there is: a long quest's card scrolls inside instead of running off the window.
         card.MaxHeight = CardPlace.MaxHeight(Room());
+        (card as ShortCard)?.Fit();
         TextScale.Probe(card);
         card.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         Place(popup, card.DesiredSize, level);
@@ -391,6 +400,22 @@ public sealed class CardStack
         card.Loaded += (_, _) => Linked.ShowLitOn(card);
         popup.IsOpen = true;
         _pendingKey = null;
+    }
+
+    private void EnterCard(int level)
+    {
+        _over = level;
+        // Moving into a card cancels a card pending from outside it.
+        if (_pendingLevel <= level)
+            _show.Stop();
+        SettleSoon();
+    }
+
+    private void LeaveCard(int level)
+    {
+        if (_over == level)
+            _over = -1;
+        SettleSoon();
     }
 
     // The room up and down: the window, less what of it is off the screen (CardPlace.Room; the window's own part).

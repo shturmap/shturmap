@@ -164,7 +164,7 @@ public class QuestStoryTests
         [
             (O("made", "findItem", "made"), RaidInstead.Nothing), (O("given", "findItem", "given"), RaidInstead.Nothing),
             (O("unknown", "findItem", "unknown"), RaidInstead.Nothing), (O("any", "findItem", "anywhere"), RaidInstead.Anywhere),
-            (O("note", "condition", condition: "CompletableItem", map: "m-yard"), RaidInstead.Anywhere),
+            (O("note", "condition", condition: "CompletableItem", map: "m-yard"), RaidInstead.OnThisMap),
             (O("far note", "condition", condition: "CompletableItem", map: "m-pier"), RaidInstead.OtherMaps),
             (O("loyalty", "condition", condition: "TraderLoyalty"), RaidInstead.AfterRaid), (O("pay", "giveItem"), RaidInstead.AfterRaid),
         ];
@@ -174,6 +174,33 @@ public class QuestStoryTests
         Assert.Equal(all.Select(a => a.Instead), rows.Zip(all, (r, a) => RaidDetails.Instead(part, a.Objective, r.Kind, false, "m-yard")));
         // A trader quest's objective without a map can be done anywhere, as before.
         Assert.Equal(RaidInstead.Anywhere, RaidDetails.Instead(part with { Story = null }, all[0].Objective, rows[0].Kind, false, "m-yard"));
+    }
+
+    // "Anywhere" says that the spot doesn't matter; what has its spot on this map says so (owner, 2026-12-22).
+    [Theory]
+    [InlineData("shoot", "m-yard", RaidInstead.Anywhere)]
+    [InlineData("shoot", null, RaidInstead.Anywhere)]
+    [InlineData("shoot", "m-pier", RaidInstead.OtherMaps)]
+    [InlineData("extract", "m-yard", RaidInstead.Anywhere)]
+    [InlineData("experience", null, RaidInstead.Anywhere)]
+    [InlineData("findItem", null, RaidInstead.Anywhere)]
+    [InlineData("findItem", "m-yard", RaidInstead.OnThisMap)]
+    [InlineData("findItem", "m-pier", RaidInstead.OtherMaps)]
+    [InlineData("visit", "m-yard", RaidInstead.OnThisMap)]
+    [InlineData("visit", "m-pier", RaidInstead.OtherMaps)]
+    [InlineData("visit", null, RaidInstead.Nothing)]
+    [InlineData("findQuestItem", "m-yard", RaidInstead.OnThisMap)]
+    [InlineData("plantItem", "m-yard", RaidInstead.OnThisMap)]
+    [InlineData("plantQuestItem", "m-yard", RaidInstead.OnThisMap)]
+    [InlineData("mark", "m-yard", RaidInstead.OnThisMap)]
+    [InlineData("useItem", "m-yard", RaidInstead.OnThisMap)]
+    [InlineData("giveItem", "m-yard", RaidInstead.AfterRaid)]
+    public void An_objective_without_a_place_says_anywhere_only_where_the_spot_does_not_matter(string type, string? map, RaidInstead instead)
+    {
+        var trader = Data().Tasks["s1"] with { Story = null };
+        var objective = trader.Objectives![0] with { Type = type, Maps = map is null ? [] : [map] };
+        Assert.Equal(instead, RaidDetails.Instead(trader, objective, QuestTaxonomy.Classify(type), here: map == "m-yard", "m-yard"));
+        Assert.Equal(instead, RaidDetails.Instead(trader, objective, QuestTaxonomy.Classify(type), here: false, "m-yard"));
     }
 
     // A part unfolded before any screenshot of its chapter gave the game's words: what to do, which item and on which map,

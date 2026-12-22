@@ -83,7 +83,9 @@ public sealed partial class MainWindow : Window
         InstallControlsOverMap();
         InstallHalloweenDeco();
         // Rows open their cards in their window's stack.
-        Linked.Hovered += (element, key) => CardStack.For(element.XamlRoot)?.Enter(element, key);
+        Linked.Hovered += (element, key) => CardStack.For(element.XamlRoot)?.Enter(element,
+            key is CardKey.Quest q && Linked.GetObjective(element) is { } o ? q with { Objective = o } : key);
+        _cards.Beside = BesideOf;
         // A row unloaded under the pointer can't say which window it was in: every stack hears it, its own takes it.
         Linked.Left += CardStack.Leave;
         // A click on a quest keeps its card open, or out of a raid pins it (MainWindow.Pane, OnLinkedClicked); the marker
@@ -1056,9 +1058,10 @@ public sealed partial class MainWindow : Window
         vm.ScavRaid = vm.InRaid && s.Raid.Side == RaidSide.Scav;
         // A Scav's raid has none: only a PMC's counts for quests. Each list on screen stays while it says the same (RowLists).
         RaidQuest Row(RaidRow r) => new(r.QuestId, r.Kind, r.Name, r.Open, Distance(r.Nearest?.Distance),
-            r.Nearest is { } n ? Direction(n.Direction, n.MapBearing) : "", r.Anywhere ? ViewTexts.RaidDetailsAnywhere : "")
+            r.Nearest is { } n ? Direction(n.Direction, n.MapBearing) : "", r.Instead switch { RaidInstead.OnThisMap => ViewTexts.RaidDetailsOnThisMap, RaidInstead.Anywhere => ViewTexts.RaidDetailsAnywhere, _ => "" })
             { TraderName = s.Data is { } data && data.Tasks.GetValueOrDefault(r.QuestId) is { Story: null } task ? data.TraderName(task.Trader) : "" };
-        var rows = RaidRows.Of(s.Objectives, s.MapPlan, s.Picks, s.AnyMap, StringComparer.Create(UiLanguage.Culture, ignoreCase: false));
+        var rows = RaidRows.Of(s.Objectives, s.MapPlan, s.Picks, s.AnyMap, o => s.Data?.Tasks.GetValueOrDefault(o.QuestId) is { } of
+                ? RaidDetails.Instead(of, of.Objectives?.FirstOrDefault(t => t.Id == o.ObjectiveId), o.Kind, here: true, s.RaidMap?.Id) : RaidInstead.Nothing, StringComparer.Create(UiLanguage.Culture, ignoreCase: false));
         vm.RaidPicks = RowLists.Keep(vm.RaidPicks, rows.Marked.Select(Row).ToList());
         vm.RaidComplete = RowLists.Keep(vm.RaidComplete, rows.Complete.Select(Row).ToList());
         vm.RaidProgress = RowLists.Keep(vm.RaidProgress, rows.Progress.Select(Row).ToList());
@@ -1590,29 +1593,12 @@ public sealed partial class MainWindow : Window
         };
     }
 
-    // What a quest card shows of the details (docs/QUESTVIEW.md §15, *Its content*): NEEDS and the trader unlocks, the raid
-    // brief, the pictures, whether the sources are named, and the questions out of a raid.
-    private QuestCardDetails? BuildCardDetails(string questId)
-    {
-        if (_snapshot is not { Data: { } data } s)
-            return null;
-        var inRaid = ViewModel.InRaid;
-        return new QuestCardDetails(Session.QuestList.Details(data, s.Sources, s.Quests, questId, s.Ticks, s.Story), _session.QuestBrief(data, questId),
-            _session.QuestPictureShelfOf(_session.QuestPictureSets(data, questId), inRaid), Questions: !inRaid);
-    }
-
     private FrameworkElement? CreateCard(CardKey key)
     {
         switch (key)
         {
-            case CardKey.Quest q when BuildCard(q.Id) is { } view:
-                var questCard = new QuestCard(view);
-                questCard.ShowDetails(BuildCardDetails(q.Id));
-                // A note written on the card, or deleted from it (owner, 2026-10-15): the card follows the session's
-                // next snapshot, which comes after the notes file is written.
-                questCard.NoteAdded += (quest, text) => _ = _session.AddQuestNoteAsync(quest, text);
-                questCard.NoteDeleted += note => _ = _session.DeleteQuestNoteAsync(note);
-                return questCard;
+            case CardKey.Quest q when BuildShortCard(q.Id) is { } view:
+                return new ShortCard(view, q.Objective);
             case CardKey.Item i when _snapshot is { Data: not null } s:
                 var card = new ItemCard(BuildItemCard(s, i.Id));
                 // NOT ANY MORE: the mark goes, from any source; the card follows the session's next snapshot.
@@ -1640,9 +1626,8 @@ public sealed partial class MainWindow : Window
     {
         switch (card)
         {
-            case QuestCard quest when BuildCard(quest.View.QuestId) is { } view:
+            case ShortCard quest when BuildShortCard(quest.View.QuestId) is { } view:
                 quest.Show(view);
-                quest.ShowDetails(BuildCardDetails(view.QuestId));
                 return true;
             case ItemCard item when _snapshot is { Data: not null } s:
                 item.Show(BuildItemCard(s, item.View.ItemId));
@@ -1775,7 +1760,6 @@ public sealed partial class MainWindow : Window
         }
         _hoveredMarker = marker;
         _markerHoveredAt = DateTime.Now;
-        _markerAt = at;
         // What the place lights in the lists, and a list where a lit row stands out of view (the rail, a long card)
         // scrolls just far enough to show it (owner, 2026-11-01: "it should scroll to the corresponding entry";
         // Rules.LitRowScroll): the pointer is on the map, not in that list.
@@ -1792,7 +1776,7 @@ public sealed partial class MainWindow : Window
                 // on the quest's card light up, and only its own places pulse.
                 Linked.Set(new Focus(new HashSet<string> { quest }, Objective: MapRenderer.ObjectiveOf(marker)), bringIntoView: true);
                 var p = Map.TransformToVisual(Content).TransformPoint(at);
-                _cards.Enter(marker, new CardKey.Quest(quest), new Windows.Foundation.Rect(p.X - 8, p.Y - 8, 16, 16));
+                _cards.Enter(marker, new CardKey.Quest(quest, MapRenderer.ObjectiveOf(marker)), MarkAt(p));
                 break;
             case { Kind: MarkerKind.Lock } when MapContentBuilder.KeyOf(marker.Group) is { } key:
                 // A padlock: its key's card, the key's rows in BRING and every lock the key opens light up, and the
@@ -1832,22 +1816,14 @@ public sealed partial class MainWindow : Window
         _railHome = null;
     }
 
-    // Clicking a quest marker holds its card, like clicking the quest in the list; the card's marker marks the quest. Out of
-    // a raid, in Plan and on Quests' map, it shows the quest at the right instead (docs/QUESTVIEW.md §15).
+    // Clicking a quest marker shows the quest at the right, like clicking it in the list (docs/QUESTVIEW.md §15).
     private void OnMarkerClicked(MapMarker marker)
     {
         if (marker is not { Group: { } quest, Objective: not null })
             return;
         if (!_deskChosen && (!ViewModel.InRaid || RaidShowsQuests))
-        {
             ShowInPane(quest, "marker");
-            return;
-        }
-        var at = Map.TransformToVisual(Content).TransformPoint(_markerAt);
-        _cards.Click(new CardKey.Quest(quest), new Windows.Foundation.Rect(at.X - 8, at.Y - 8, 16, 16));
     }
-
-    private Windows.Foundation.Point _markerAt;
 
     // The picks (the marker on a quest; GameSession keeps them): rows tinted, markers ringed, each pick in its colour, a line to the
     // nearest place, until a quest is done, its marker is clicked again or the picks are cleared.

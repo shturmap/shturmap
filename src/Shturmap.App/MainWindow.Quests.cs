@@ -70,9 +70,6 @@ public sealed partial class MainWindow
             _questsComposing = false;
             OnQuestSearchChanged(QuestSearch, null!);
         };
-        // A quest card's "In the quest web →": the view with that quest, out of a raid only.
-        QuestCard.OffersView = () => !ViewModel.InRaid;
-        QuestCard.ViewAsked += quest => OpenQuestsFor(quest, "card");
         MakeQuestChips();
         // The notices keep clear of the search and the details' head (PlaceQuestNotes).
         QuestHeader.SizeChanged += (_, _) => PlaceQuestNotes();

@@ -93,7 +93,7 @@
     <comment>Help: paragraph: the order the quests are listed in.</comment>
   </data>
   <data name="HelpPointAtQuest" xml:space="preserve">
-    <value>Point at a quest: its card opens and the quest lights up everywhere. Out of a raid, click it to see all of it at the right. A key, item or quest on a card has a card of its own. </value>
+    <value>Point at a quest: a small card says what is open and what to bring, and the quest lights up everywhere. Move onto the card to tick an objective. Click the quest to see all of it at the right. </value>
     <comment>Help: paragraph about quest cards and the quest details pane at the right of the map. Keep the space at the end: the SHOW ME link (HelpShowMe) follows on the same line.</comment>
   </data>
   <data name="HelpPicks" xml:space="preserve">
@@ -1126,7 +1126,19 @@
   </data>
   <data name="RaidDetailsAnywhere" xml:space="preserve">
     <value>Anywhere</value>
-    <comment>Quest view in a raid, in an objective's distance place: it is done anywhere on this map (kills, finds).</comment>
+    <comment>Quest view in a raid, in an objective's distance place: the spot doesn't matter (kills, a raid survived, an item found on any map).</comment>
+  </data>
+  <data name="ShortCardMore" xml:space="preserve">
+    <value>and {count} more</value>
+    <comment>The small card a quest opens when pointed at: the line under its objectives, or after its things to bring, when not all are named. {count}: how many more.</comment>
+  </data>
+  <data name="ShortCardPictures" xml:space="preserve">
+    <value>{count, plural, one {# picture} other {# pictures}}</value>
+    <comment>The small card a quest opens when pointed at: how many pictures the quest's details have; after the trader's name, "Prapor · 5 pictures".</comment>
+  </data>
+  <data name="RaidDetailsOnThisMap" xml:space="preserve">
+    <value>On this map</value>
+    <comment>Quest view in a raid, in an objective's distance place and on a quest's row: it is done at one spot on this map, which Shturmap doesn't know. Short: it stands where "121 m" does.</comment>
   </data>
   <data name="RaidDetailsKeep" xml:space="preserve">
     <value>Keep for this quest</value>

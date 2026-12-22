@@ -233,7 +233,8 @@ desk over the view and a raid taking the window. `quest-view-keys` (2026-12-19) 
 picture shown larger and closed by Esc, the pictures loading under a picture's focus, Esc on a focused tile clearing an
 answer, a quest card's IN THE QUEST WEB → while an answer shows (the quest in it and not), and Esc leaving for Plan.
 `row-keys` the keyboard in Plan's and a raid's quest lists and in the pane's tabs: what Tab reaches, the arrows, Enter and
-Space, and the focus staying on its quest as rows are made again.
+Space, and the focus staying on its quest as rows are made again. `short-card` (2026-12-22) the small card of a quest
+pointed at, in Plan, on the map and in a raid: which objectives it names, the pointer going onto it, a tick set and taken off.
 
 - **`<flow>.devscript`**: a developer script (DESIGN.md §8, "Developer aids", `--dev-script`; `DevScript.Verbs`), for
   instance `tour end` (a `--dev-view` session starts as a first start: the tour opens by itself, and Follow my position

@@ -422,7 +422,7 @@ public sealed partial class MainWindow
                 }, content => ReplayExample(data, content)?.Fixes.Select(f => f.Position).ToList(), 300);
                 break;
             case "notes":
-                // A held quest card with two made-up notes, on the plate as the stash card is; its own frame, so the
+                // A quest as the pane shows it, with two made-up notes, on the plate as the stash card is; its own ground, so the
                 // plate's box steps back.
                 if (NotesExampleCard(data) is { } questCard)
                 {
@@ -549,11 +549,11 @@ public sealed partial class MainWindow
         return new Controls.ItemCard(view) { Opacity = 1 };
     }
 
-    // The example quest card for the notes' preview (owner, 2026-10-15; docs/DESIGN.md §4, "Quest cards", Notes): Ballet
+    // The example quest for the notes' preview (owner, 2026-10-15; docs/DESIGN.md §4, "Quest cards", Notes): Ballet
     // Lover, or where the data has none by that name the first quest by name with a place on a map, active, with two
-    // made-up notes written today, held, so its field and each note's × show. Nothing of the player's: neither the
+    // made-up notes written today, as the pane shows it, with its field and each note's ×. Nothing of the player's: neither the
     // quest's state nor their notes.
-    private Controls.QuestCard? NotesExampleCard(Shturmap.Data.TarkovDev.GameData data)
+    private Controls.QuestDetailsPane? NotesExampleCard(Shturmap.Data.TarkovDev.GameData data)
     {
         var quest = data.Tasks.Values.FirstOrDefault(t => t.NormalizedName == "ballet-lover")
             ?? data.Tasks.Values.OrderBy(t => t.Name, StringComparer.Ordinal).FirstOrDefault(t => t.Objectives?.Any(o => o.Maps is { Count: > 0 }) == true);
@@ -573,9 +573,9 @@ public sealed partial class MainWindow
             notes: new Dictionary<string, IReadOnlyList<QuestNote>>(StringComparer.Ordinal) { [quest.Id] = notes });
         if (view is null)
             return null;
-        var card = new Controls.QuestCard(view);
-        card.SetMode(Controls.CardMode.Held);
-        return card;
+        return Session.QuestList.Details(data, _snapshot?.Sources, active, quest.Id) is { } details
+            ? new Controls.QuestDetailsPane(details with { Card = view }) { Width = 420, Background = (Brush)Application.Current.Resources["GroundBrush"] }
+            : null;
     }
 
     // The plate stands in the middle of the map, and lower only as far as it must to keep clear of the notes at the map's

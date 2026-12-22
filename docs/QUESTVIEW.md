@@ -785,8 +785,8 @@ quest is shown. Outside what scrolls, from the top:
   this raid's next step)*. The summary line and the RAID heading go: the lists say it.
 - **A quest's row** is Plan's row (DESIGN.md, "Design system"): type glyph, name (14 semibold when shown), a line of
   what is still open here in a few words (12.5 `Muted`, at most two lines), then at the right the nearest open place's
-  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). `Anywhere` stands for a distance where
-  an open objective needs no place. No need cells, portrait, ticks or single objectives in the rail: the pane has
+  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). Without a known place `On this
+  map` or `Anywhere` stands for the distance (§11), `On this map` first where both hold. No need cells, portrait, ticks or single objectives in the rail: the pane has
   them. Marked quests first in their own group, each group nearest first; the row that is shown and the rows that are
   marked look as §15 says. A story part that waits for another (§19) says `Waiting for part {number}` as its second line
   and has neither a distance nor `Anywhere`, so it stands last in its group. Rows change place only at a new position,
@@ -876,7 +876,7 @@ what is left:
 3. `Open objectives`, at the head's right `Position {age} ago` (`Muted`, as the status bar's age ticks). First those
    with a place on this map, nearest first: glyph, text, `{map} · {place}` as today's line, the distance (22, `Amber`)
    over its direction (relative to the facing for 45 s after a fix, then map directions; height where known; principle
-   8), and the tick box. Then the others in the quest's order, `Muted`, with `Anywhere`, another map's name or `After
+   8), and the tick box. Then the others in the quest's order, `Muted`, with `On this map`, `Anywhere`, another map's name or `After
    raid` where the distance stands. Each with its several-places line, what it takes in today's words where the raid
    card said it (`Bring: …`, `With: …`, `Without: …`, `Use: …`), hand-over mark, item cells and Sources differ line,
    and its pictures under it;
@@ -1034,8 +1034,12 @@ with it (owner, 2026-12-12): the one place in the repository that holds wiki-der
   chosen; §8).
 - The pane's tabs wrap to a second row when they don't fit; nothing scrolls sideways (owner, 2026-12-18, in
   place of 2026-12-13's one row scrolling sideways; §15).
-- A raid's details show every open objective, labelled: this map's with distance and direction, `Anywhere`, another
-  map by its name, and hand-overs `After the raid`.
+- A raid's details show every open objective, labelled: this map's with distance and direction, another map by its name,
+  and hand-overs `After the raid`. One of this map without a known place says `Anywhere` only where the spot doesn't
+  matter: a kill (also one that counts on this map alone), a raid survived, an item found on any map; whatever has its
+  spot here says `On this map`: to visit, to pick up, to leave or plant, a note or tape to read, an item to find that
+  names this map (owner, 2026-12-22, in place of 2026-12-13's `Anywhere` for all of them). Rows, the pane and what a
+  screen reader says are alike.
 - Where the app's language has no reviewed raid brief, the English brief shows, with its credit.
 - Pictures are fetched at the address the wiki's API gives for them 1,600 px wide (owner, 2026-12-18, in place of
   640 px thumbnails), the request naming the wiki page the picture belongs to and Shturmap by its own name, once per
@@ -1175,7 +1179,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | the pane's button and × | ‹ Quest details · Close the quest details |
 | marking | Mark for raid · Marked · tooltips: Gives it a colour, a tab here and the top of the list · Click to take the mark off · on a row: Mark for raid · Marked for the raid. Click to take the mark off. · accessible names: Mark for raid: {quest} · Marked for raid: {quest} · item statuses: Shown · Marked |
 | the marked quests' group | Marked · Unmark all · tooltip: Takes the mark off every quest on this map · Nothing marked. The marker on a quest's row marks it for the raid. |
-| the quest in a raid | Open objectives · Position {age} ago · Anywhere · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
+| the quest in a raid | Open objectives · Position {age} ago · Anywhere · On this map · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
 | the short card | and {count} more · {count, plural, one {# picture} other {# pictures}} |
 
 `{date}` as today's texts write it ("1 Jan"); `{age}` as the status bar's last fix says it.
@@ -1215,13 +1219,13 @@ German line for the current English text again once German is back in `UiLanguag
 | --- | --- |
 | add | the rows of the table above from `raid, NEXT with nothing left` to `the short card`, and `a quest's picture credit` |
 | change | `RaidDetailsFixAge` Position {age} ago · `RaidDetailsOpen` ‹ Quest details · `CardPicked` MARKED · `PlanClearPicks` UNMARK ALL, `PlanClearPicksTip` Takes the mark off every quest on this map · `HotkeyPin` Mark or unmark |
-| change, help | `HelpNextRaid` Between raids: where to go, what you can complete, what to bring. In a raid: the same lists, with distances and directions; the quest NEXT names stands at the right by itself. · `HelpPointAtQuest` Point at a quest: a short card says what is open and what to bring, and the quest lights up everywhere. Click it to see all of it at the right. · `HelpPicks` Mark a quest for the coming raid with the marker on its row, or with Mark for raid at the right; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked. · `HelpTicks` Done an objective? Tick its box at the right (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid. · `HelpNotes` A quest at the right ends in NOTES: your own words on it, each with the time you wrote it; add or delete, no editing. Any time, also in a raid, but nothing needs them; they stay on this PC. |
+| change, help | `HelpNextRaid` Between raids: where to go, what you can complete, what to bring. In a raid: the same lists, with distances and directions; the quest NEXT names stands at the right by itself. · `HelpPointAtQuest` Point at a quest: a small card says what is open and what to bring, and the quest lights up everywhere. Move onto the card to tick an objective. Click the quest to see all of it at the right. · `HelpPicks` Mark a quest for the coming raid with the marker on its row, or with Mark for raid at the right; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked. · `HelpTicks` Done an objective? Tick its box at the right (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid. · `HelpNotes` A quest at the right ends in NOTES: your own words on it, each with the time you wrote it; add or delete, no editing. Any time, also in a raid, but nothing needs them; they stay on this PC. |
 | change, `AppTexts` | `HelpKeyMouseAction` Drag to pan, double-click to zoom in. Click a quest to see it at the right; its marker marks it for the raid · `WhatsNewPaneExample` A QUEST'S DETAILS, WITH AN EXAMPLE QUEST · `WhatsNewNotesExample` A QUEST'S NOTES, WITH EXAMPLES |
 | change, `MapTexts` | `LegendKeptQuest` A marked quest: ringed, in its mark's colour. · `LegendGuide` To the next marked place: dashed line in the mark's colour, with the distance. · `LegendOutOfView` Marked places out of view: chevron in the mark's colour, with a count. · `LegendKeptLock` A door a marked quest needs a key for: padlock in its colour, with the key's name. · new: The quest shown at the right: square brackets around its places. |
 | change, `SessionTexts` | `SettingsFileSetAside`, `SettingsFileNotKept`: "marks" for "picks" |
 | change, so "marks" means one thing | `SettingsForgetMarks` FORGET STASH MARKS, `SettingsForgetMarksTip` Takes back every mark for something seen in your stash, from screenshots and the game's log; the next screenshot marks again · `SessionTexts.StashForgotten` Forgot {count, plural, one {# stash mark} other {# stash marks}}. The next menu screenshot or log message marks again. |
 | remove | `RaidDetailsNearest`, `NearestTip`, `Pinned`, `PinnedTip`, `Pin`, `PinTip`, `Unpin`, `UnpinTip`, `Close`, `TabShown`, `TabAfter`, `TabPicked`, `TabTip`, `StripName`, `BookTip`, `BookName`, `LineActive`, `LineDone`, `Landmarks`, `Empty`, `EmptyNote` (all `RaidDetails…`) · `PaneEyebrow`, `PaneUnpin` · `QuestsPinned`, `QuestsDetailsCardTip` · `AppTexts.PickTip`, `PickPickedTip` (their places take the marking row's texts) |
-| keep | `RaidDetailsOpenObjectives`, `AfterRaid`, `Anywhere`, `NoGear`, `Done`, `Waiting`, `Handoff`, `Hotkeys` · `PaneBack`, `PaneName`, `PaneWidthName` · `AppTexts.CueGroupPicked` (the game's group picking a map) · the desk's own pins (`DeskPinTip`, `DeskUnpinTip`, `DeskRailHint`), which keep their word |
+| keep | `RaidDetailsOpenObjectives`, `AfterRaid`, `Anywhere`, `OnThisMap`, `NoGear`, `Done`, `Waiting`, `Handoff`, `Hotkeys` · `PaneBack`, `PaneName`, `PaneWidthName` · `AppTexts.CueGroupPicked` (the game's group picking a map) · the desk's own pins (`DeskPinTip`, `DeskUnpinTip`, `DeskRailHint`), which keep their word |
 
 ## 14. What the mock-up fakes
 
@@ -1316,15 +1320,26 @@ it and this text differ, this text wins.
   today's tick box (DESIGN.md, "Quest cards", *Ticks*), NOTES lists the notes and holds the field. The view never sets
   a tick by itself.
 - **Pointing: the short card** (owner, 2026-12-22, in place of the full card with every picture): resting the pointer
-  on a quest for 0.4 s, anywhere a quest stands, opens a small card beside it: portrait, name, trader; for a quest
-  that isn't active its state line; up to five open objectives in a few words (six or more: four and `and {count}
-  more`), in a raid each with its distance and direction; what to bring as cells with their counts; `{n} pictures` as
-  words. A story chapter shows its current part's. 330 DIP wide, at most 260 high at 100 % text; larger text shows
-  fewer objectives rather than a taller card. It has no pictures, brief, notes, ticks, marks or links, and can't be
-  clicked or held: the pointer passes through it. It goes as the pointer leaves the quest, and at once on a click. The
-  quest shown in the pane opens none: its rows, places and names light up as always. The rest was 0.65 s in
-  lists and on the map until 2026-12-22; an item's card keeps that (owner, 2026-12-22). *(Build ruling)*: the card is placed as cards are
-  today (DESIGN.md, `Rules.CardPlace`), never over the row or marker it belongs to.
+  on a quest for 0.4 s, wherever a quest or an objective of one stands, in Plan and in a raid alike (the lists, NEXT,
+  the map's marks, a name on an item's card), opens a small card beside it: portrait, name, trader, `Marked` in the
+  mark's colour, `{n} pictures` as words; for a quest that isn't active its state line; up to five open objectives in a
+  few words (six or more: four and `and {count} more`); where the game's data doesn't have it, `From the wiki · {licence}`
+  under the trader, if there is room; in a raid each with its distance and direction or what the pane
+  says in their place (§8); what to bring as cells, one or two with their names, more with their counts alone, in a raid
+  what is still needed (§8, *Keep for this quest*). A story chapter shows its current part's. Pointing at one
+  objective, its row or its place, puts that one among those shown, never under `and {count} more`; another place of
+  the same quest makes the card anew. 330 DIP wide, at most 260 high: larger text drops the wiki line, the names of what to bring,
+  then objectives, rather than making a taller card.
+  **Ticks** (owner, 2026-12-22): each objective has the pane's tick box and does what that does. Ticked, it stays where it
+  is, struck through, and another click takes the tick off; no objective moves up in its place until the card closes.
+  **It can be entered** (owner, 2026-12-22): the pointer may go onto it, by the rules item cards have (DESIGN.md,
+  `CardAim`), and it stays while the pointer is on it or on what opened it. It has no pictures, brief, notes, marks or
+  links, a click beside a box does nothing, and nothing holds it. It goes as the pointer leaves both, and at once on a
+  click on the quest. The quest shown in the pane opens none: its rows, places and names light up as always. The rest was
+  0.65 s in lists and on the map until 2026-12-22; an item's card keeps that (owner, 2026-12-22). *(Build ruling)*: the
+  card is placed as cards are today (DESIGN.md, `Rules.CardPlace`), beside the whole of the lists for a row and clear of
+  the mark for a place on the map, never over what it belongs to. Nothing on it takes the keyboard's focus: the
+  keyboard ticks in the pane.
 - **Item cards stay as they are** (DESIGN.md, "Quest cards", items 1 to 3: the rests, `CardAim`, a click holding,
   `CardReach`, nested cards): on BRING rows, cells and the desk. A quest named on one opens the short card when
   pointed at; a click on it shows that quest in the pane and closes the cards *(build ruling)*, on the desk in Quests
@@ -1355,7 +1370,8 @@ it and this text differ, this text wins.
   width for Plan, Quests and a raid, applied at once and clamped to each window's room without being rewritten.
 - **A narrow window** *(build ruling, from §5's stacked form)*: below 1100 DIP of width the pane stands under the
   middle, in a raid too: the middle the upper 44 %, the pane the lower 56 %, with a 1 DIP `Line` rule between and no
-  splitter; the remembered width is left as it is. The raid needs no compact form of its own any more. The smallest
+  splitter; the remembered width is left as it is. There the floors stand beside the map's buttons, not above them, and
+  the pane keeps the room its tabs take *(build ruling, 2026-12-22)*. The raid needs no compact form of its own any more. The smallest
   window must not break; it is not designed for (DESIGN.md §4, *Text size*).
 - **Larger text** *(build ruling)*: names, tabs and the head wrap and grow; a row's distance keeps its column and the
   name takes the lines it needs; where the raid's distances would leave an objective fewer than eight of its own ems,

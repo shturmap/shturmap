@@ -228,7 +228,7 @@
         </controls:QuestLineRow>
       </DataTemplate>
       <!-- A quest's row in a raid's lists (docs/QUESTVIEW.md §8): Plan's row with what is open here, and at the right the
-           nearest open place's distance over its direction, or Anywhere, and the marker. -->
+           nearest open place's distance over its direction, or Anywhere or On this map, and the marker. -->
       <DataTemplate x:Key="RaidQuestTemplate" x:DataType="local:RaidQuest">
         <controls:QuestLineRow ColumnSpacing="9" Padding="9,0,1,0" Margin="-4,0" controls:Linked.Quest="{x:Bind QuestId}" controls:Linked.ShowsShown="True" AutomationProperties.Name="{x:Bind Spoken}"
               BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
@@ -1222,7 +1222,7 @@
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{x:Bind ViewModel.RaidTitle, Mode=OneWay}" Style="{StaticResource TitleText}" CharacterSpacing="40" TextLineBounds="Tight" VerticalAlignment="Bottom" />
+            <TextBlock Text="{x:Bind ViewModel.RaidTitle, Mode=OneWay}" Style="{StaticResource TitleText}" CharacterSpacing="40" VerticalAlignment="Bottom" Margin="0,0,0,-8" />
             <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" Foreground="{StaticResource MutedBrush}" TextLineBounds="Tight" VerticalAlignment="Bottom" Grid.Column="1"
                        Visibility="{x:Bind ShownIfNot(ViewModel.SideSwitchable), Mode=OneWay}"
                        ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidSideTip}" />
@@ -2157,29 +2157,31 @@
               </DataTemplate>
             </ItemsControl.ItemTemplate>
           </ItemsControl>
-          <!-- Follow my position (owner, 2026-10-03): on, a new position glides into the middle; dragging or showing the
-               whole map turns it off. Its own symbol (four arrows about a centre); on, in amber, the app's colour for
-               "on" (cyan is the picks' alone; 2026-10-04). -->
-          <ToggleButton x:Name="FollowButton" Style="{StaticResource MapToggleButton}" Click="OnFollowClick"
-                        ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFollowTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFollowName}">
-            <ToggleButton.Resources>
-              <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ToggleButtonBackground" />
-              <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ToggleButtonBackgroundPointerOver" />
-              <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ToggleButtonBackgroundPressed" />
-              <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="AmberBrush" />
-              <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="AmberBrush" />
-              <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="AmberBrush" />
-              <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="AmberBrush" />
-              <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="AmberBrush" />
-              <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="AmberBrush" />
-            </ToggleButton.Resources>
-            <FontIcon Glyph="&#xE759;" FontSize="15" />
-          </ToggleButton>
-          <!-- Off, the view only moves when you move it: a new position pings instead. This shows it. -->
-          <Button Style="{StaticResource MapButton}" Click="OnShowMeClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapShowMeTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapShowMeName}"><FontIcon Glyph="&#xE81D;" FontSize="15" /></Button>
-          <Button Style="{StaticResource MapButton}" Click="OnFitClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFitTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFitName}"><FontIcon Glyph="&#xE9A6;" FontSize="15" /></Button>
-          <Button x:Name="ZoomInButton" Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="15" /></Button>
-          <Button x:Name="ZoomOutButton" Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="15" /></Button>
+          <StackPanel x:Name="MapButtons" Spacing="4">
+            <!-- Follow my position (owner, 2026-10-03): on, a new position glides into the middle; dragging or showing the
+                 whole map turns it off. Its own symbol (four arrows about a centre); on, in amber, the app's colour for
+                 "on" (cyan is the picks' alone; 2026-10-04). -->
+            <ToggleButton x:Name="FollowButton" Style="{StaticResource MapToggleButton}" Click="OnFollowClick"
+                          ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFollowTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFollowName}">
+              <ToggleButton.Resources>
+                <StaticResource x:Key="ToggleButtonBackgroundChecked" ResourceKey="ToggleButtonBackground" />
+                <StaticResource x:Key="ToggleButtonBackgroundCheckedPointerOver" ResourceKey="ToggleButtonBackgroundPointerOver" />
+                <StaticResource x:Key="ToggleButtonBackgroundCheckedPressed" ResourceKey="ToggleButtonBackgroundPressed" />
+                <StaticResource x:Key="ToggleButtonForegroundChecked" ResourceKey="AmberBrush" />
+                <StaticResource x:Key="ToggleButtonForegroundCheckedPointerOver" ResourceKey="AmberBrush" />
+                <StaticResource x:Key="ToggleButtonForegroundCheckedPressed" ResourceKey="AmberBrush" />
+                <StaticResource x:Key="ToggleButtonBorderBrushChecked" ResourceKey="AmberBrush" />
+                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPointerOver" ResourceKey="AmberBrush" />
+                <StaticResource x:Key="ToggleButtonBorderBrushCheckedPressed" ResourceKey="AmberBrush" />
+              </ToggleButton.Resources>
+              <FontIcon Glyph="&#xE759;" FontSize="15" />
+            </ToggleButton>
+            <!-- Off, the view only moves when you move it: a new position pings instead. This shows it. -->
+            <Button Style="{StaticResource MapButton}" Click="OnShowMeClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapShowMeTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapShowMeName}"><FontIcon Glyph="&#xE81D;" FontSize="15" /></Button>
+            <Button Style="{StaticResource MapButton}" Click="OnFitClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapFitTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapFitName}"><FontIcon Glyph="&#xE9A6;" FontSize="15" /></Button>
+            <Button x:Name="ZoomInButton" Style="{StaticResource MapButton}" Click="OnZoomInClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomInTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomInName}"><FontIcon Glyph="&#xE710;" FontSize="15" /></Button>
+            <Button x:Name="ZoomOutButton" Style="{StaticResource MapButton}" Click="OnZoomOutClick" ToolTipService.ToolTip="{x:Bind local:ViewTexts.MapZoomOutTip}" AutomationProperties.Name="{x:Bind local:ViewTexts.MapZoomOutName}"><FontIcon Glyph="&#xE738;" FontSize="15" /></Button>
+          </StackPanel>
         </StackPanel>
         <!-- Clear of the map buttons' column (16 + 36, and a gap): at a larger text size the credit wraps before it
              rather than running under the buttons (2026-10-19). -->

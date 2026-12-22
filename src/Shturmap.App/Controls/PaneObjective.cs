@@ -7,10 +7,14 @@ namespace Shturmap.App.Controls;
 
 /// <summary>How far an objective is in a raid (docs/QUESTVIEW.md §8, *The quest's contents in a raid*).</summary>
 /// <param name="Direction">The words under the distance, the height last ("ahead-left · 5 m down").</param>
-/// <param name="Instead">What stands in the distance's place without one here: Anywhere, After raid, another map's name.</param>
+/// <param name="Instead">What stands in the distance's place without one here: Anywhere, On this map, After raid, another map's name.</param>
 /// <param name="Takes">What it takes: "Bring: … · Without: …".</param>
 /// <param name="KeyId">The one key that line names, to light with it.</param>
-public sealed record PaneReadout(string Distance, string Direction, string Instead, string Takes, string? KeyId);
+public sealed record PaneReadout(string Distance, string Direction, string Instead, string Takes, string? KeyId)
+{
+    /// <summary>The direction alone, without the height.</summary>
+    public string Way { get; init; } = "";
+}
 
 /// <summary>What a raid adds to the pane's quest: each open objective's readout, their order, nearest first, and the age
 /// of the position they were measured from.</summary>
@@ -49,9 +53,9 @@ public sealed partial class PaneObjective(CardObjective card, bool inRaid) : Obs
     public IReadOnlyList<string> Tags => Readout is { Direction.Length: > 0 } readout ? Caps.Of(readout.Direction).Split(" · ") : [];
 
     // Nothing to go to here: the row steps back.
-    public Brush TextBrush => QuestCard.TextBrush(Card.Done || Instead.Length > 0);
+    public Brush TextBrush => CardLook.TextBrush(Card.Done || Instead.Length > 0);
 
-    public Brush GlyphBrush => QuestCard.GlyphBrush(Card.Done || Instead.Length > 0);
+    public Brush GlyphBrush => CardLook.GlyphBrush(Card.Done || Instead.Length > 0);
 
     /// <summary>The distances under each other: a column of at least 64 DIP.</summary>
     public double Least => Distance.Length > 0 ? 64 : 0;

@@ -58,13 +58,19 @@ public sealed partial class TickBox : Grid
         Tapped += (_, e) =>
         {
             e.Handled = true;
-            if (ObjectiveId is { } objective)
-                Requested?.Invoke(objective);
+            Press();
         };
         DoubleTapped += (_, e) => e.Handled = true;
         Update();
         // Its tooltip and name in the language in use.
         SaidAgain.OnLanguage(this, Update);
+    }
+
+    /// <summary>Ticks the objective as done, or unticks it.</summary>
+    internal void Press()
+    {
+        if (ObjectiveId is { } objective)
+            Requested?.Invoke(objective);
     }
 
     public string? ObjectiveId

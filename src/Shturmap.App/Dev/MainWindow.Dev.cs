@@ -187,7 +187,7 @@ public sealed partial class MainWindow
             return;
         _devPlace = new object();
         var middle = Map.TransformToVisual(Content).TransformPoint(new Windows.Foundation.Point(Map.ActualWidth / 2, Map.ActualHeight / 2));
-        _cards.Enter(_devPlace, new CardKey.Quest(quest), new Windows.Foundation.Rect(middle.X - 8, middle.Y - 8, 16, 16));
+        _cards.Enter(_devPlace, new CardKey.Quest(quest, focus.Objective), MarkAt(middle));
     }
 
     // The place a "point … card" stands for, while its hover card is open.
@@ -360,10 +360,15 @@ public sealed partial class MainWindow
             _cards.PointerAt(place);
     }
 
-    /// <summary>The open cards' titles, first to last ("none" without any), a held one marked.</summary>
-    internal string DevCards()
+    /// <summary>"cards enter | leave | tick &lt;n&gt;": the pointer onto the open card or off it, or a click on a box of a quest's
+    /// short card. Then the open cards' titles, first to last ("none" without any), a held one marked, and a short card's lines.</summary>
+    internal string DevCards(string act = "", int n = 1)
     {
-        var cards = _cards.Cards.OfType<ICard>().Select(c => c.Mode == CardMode.Held ? c.Title + " (held)" : c.Title).ToList();
+        if (act is "enter" or "leave")
+            _cards.DevOver(act == "enter");
+        else if (act == "tick" && _cards.Cards.OfType<ShortCard>().FirstOrDefault()?.DevTick(n) != true)
+            return "no such box";
+        var cards = _cards.Cards.OfType<ICard>().Select((c, i) => c.Mode == CardMode.Held ? c.Title + " (held)" : c is ShortCard card ? $"{c.Title} ({card.DevLines()}) at {_cards.DevPlace(i)}" : c.Title).ToList();
         return cards.Count == 0 ? "none" : string.Join(" > ", cards);
     }
     /// <summary>

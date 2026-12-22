@@ -1,4 +1,5 @@
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
 using Shturmap.App.Controls;
 using Shturmap.Map;
 using Shturmap.Session;
@@ -71,7 +72,8 @@ public sealed partial class MainWindow
         MapControls.Margin = new Thickness(16, 16, 16 + strips.Right, 16 + strips.Bottom);
         // Under the top strip and left of the right one; flush in the corner without the grid (docs/QUESTVIEW.md §8).
         QuestDetailsButton.Margin = new Thickness(0, strips.Top, strips.Right, 0);
-        MapFoot.Margin = new Thickness(16 + strips.Left, 0, 64 + strips.Right, 10 + strips.Bottom);
+        MapFoot.Margin = new Thickness(16 + strips.Left, 0, (MapControls.Orientation == Orientation.Horizontal ? MapControls.ActualWidth + 28 : 64) + strips.Right,
+            10 + strips.Bottom);
         ReplayBand.Margin = new Thickness(strips.Left, 0, 68 + strips.Right, 46 + strips.Bottom);
         if (TourOpen)
             PlaceTour();
@@ -91,6 +93,12 @@ public sealed partial class MainWindow
         MapControls.RegisterPropertyChangedCallback(UIElement.VisibilityProperty, (_, _) => ControlsOverMap());
         MapNotes.SizeChanged += (_, _) => NotesClearOfControls();
         MapControls.SizeChanged += (_, _) => NotesClearOfControls();
+        // The link and the credit keep clear of the floors beside the buttons (ArrangePlanPane).
+        MapControls.SizeChanged += (_, _) =>
+        {
+            if (MapControls.Orientation == Orientation.Horizontal)
+                PlaceInsideGrid();
+        };
         Map.SizeChanged += (_, _) => NotesClearOfControls();
     }
 
@@ -133,7 +141,7 @@ public sealed partial class MainWindow
             // Each of the column's parts on its own: the floor list is wider than the buttons. Stepped aside (a cue, a plate,
             // the crash question) it keeps its place unseen, so it counts all the same (ShowFloors).
             if (MapControls.Visibility == Visibility.Visible)
-                over.AddRange(MapControls.Children.OfType<FrameworkElement>().Where(Shows).Select(Of));
+                over.AddRange(MapControls.Children.Concat(MapButtons.Children).Where(c => c != MapButtons).OfType<FrameworkElement>().Where(Shows).Select(Of));
         }
         if (!over.SequenceEqual(Map.ControlsOver))
             Map.ControlsOver = over;
