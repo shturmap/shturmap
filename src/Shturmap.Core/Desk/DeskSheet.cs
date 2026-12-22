@@ -51,8 +51,9 @@ public sealed record DeskTotals(double OnYou, bool OnYouPlus, double Stash, bool
 /// The page with its values: each cell's figure and keep notch, each region's part and total, the head line. Totals count
 /// what the cells read would bring (each one's better sale: the flea's net after the fee or the best trader's; a "one of
 /// N" at the least of its candidates); a window counts in the part of the region its container is in; a window attached
-/// to none counts where all the containers of its name are, or in neither when they are split between ON YOU and the
-/// stash (docs/DESIGN.md §4, *What it mirrors*).
+/// to none counts where all the containers of its name are, in neither when they are split between ON YOU and the stash,
+/// and with none on the page where its container was last seen (docs/DESIGN.md §4, *What it mirrors*;
+/// <see cref="DeskPage.PartOf(DeskRegion)"/>).
 /// </summary>
 public sealed class DeskSheet
 {
@@ -82,7 +83,7 @@ public sealed class DeskSheet
             var cells = region.Cells.Select(cell => CellOf(page, region, cell, facts, flea, keep, levels))
                 .Select(c => c.Figure is { Trader: { } trader } f && traderName is not null ? c with { Figure = f with { TraderName = traderName(trader) } } : c)
                 .ToList();
-            var part = PartOf(page, region, []);
+            var part = page.PartOf(region);
             // What the page is worth: each cell's better sale (the flea's net after the fee or the best trader's), not the
             // listing price the cell shows (owner, 2026-10-19: the cell shows the flea's price, the net is the card's).
             regions.Add(new DeskRegionSheet(region, cells, part, cells.Sum(c => c.Figure?.Worth ?? 0), cells.Any(c => c.Unseen) || region.ContentsUnseen));
@@ -123,19 +124,5 @@ public sealed class DeskSheet
         {
             Needs = items.Count == 1 ? keep.NeedsOf(items[0].Id) : [], PictureId = items[0].Id == ids[0] ? items[0].PictureId : null,
         };
-    }
-
-    // The part a region counts in: the loadout and the middle column ON YOU, the stash STASH, the LOOT pane LOOT; an attached window its
-    // container's region's; one attached to none where all containers of its name are, else neither.
-    private static DeskPart PartOf(DeskPage page, DeskRegion region, HashSet<string> seen)
-    {
-        if (region.Kind != DeskRegionKind.ContainerWindow)
-            return region.IsLoot ? DeskPart.Loot : region.OnYou ? DeskPart.OnYou : DeskPart.Stash;
-        if (!seen.Add(region.Key))
-            return DeskPart.Neither;
-        if (region.AttachedTo is { } anchor)
-            return page.Region(anchor.Region) is { } holder ? PartOf(page, holder, seen) : DeskPart.Neither;
-        var parts = region.SameNameIn.Select(page.Region).OfType<DeskRegion>().Select(r => PartOf(page, r, seen)).Distinct().ToList();
-        return parts.Count == 1 ? parts[0] : DeskPart.Neither;
     }
 }

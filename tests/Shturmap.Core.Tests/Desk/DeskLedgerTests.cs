@@ -250,13 +250,14 @@ public sealed class DeskLedgerTests : IDisposable
     [Fact]
     public void A_window_opened_from_one_that_leaves_the_page_is_attached_to_none_or_leaves_with_it()
     {
-        var bag = Window("Bag", [Wallet], Case(0, 0));
+        var bag = Window("Bag", [], Case(0, 0));
         var ledger = new DeskLedger();
-        ledger.Apply(GameMode.Pve, Page(0, Stash(Cell(0, 0, 1, 1, Water)), bag, Keys(0, 20)));
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Cell(0, 0, 1, 1, Water)), bag, Keys(0, 0)));
         Assert.Equal("window:bag", ledger.Page(GameMode.Pve)!.Region("window:keys")!.AttachedTo!.Region);
         for (var n = 1; n <= 2; n++)
             ledger.Apply(GameMode.Pve, Page(n, Stash(Cell(0, 0, 1, 1, Water))));
-        // The bag, in no region of the page, leaves after three readings without it; the keys unseen as long leave with it.
+        // The bag, a misread heading's, leaves after three readings without it; an empty case's window unseen as long leaves
+        // with it.
         Assert.Equal(["window:bag", "window:keys"], ledger.Apply(GameMode.Pve, Page(3, Stash(Cell(0, 0, 1, 1, Water)))).Dropped.Order());
 
         ledger = new DeskLedger();
@@ -267,6 +268,54 @@ public sealed class DeskLedgerTests : IDisposable
         // The keys, in view all along, stay and hang on nothing that is gone.
         Assert.Equal(["window:bag"], change.Dropped);
         Assert.Null(change.Page.Region("window:keys")!.AttachedTo);
+    }
+
+    // A window whose title names a container and in which items were read stays, however many readings show neither it nor
+    // its container, and counts on in the part it was in (owner, 2026-12-22): here a Key case opened in a case of the stash,
+    // the stash then paged on; a window of the gear likewise. The file keeps the part. One whose container was never on the
+    // page counts in no total, as before.
+    [Fact]
+    public void A_containers_window_stays_and_counts_where_it_did_when_its_container_is_out_of_the_picture()
+    {
+        var items = Window("Items", [Wallet], Case(0, 0), Cell(3, 0, 1, 1, Salewa));
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Cell(4, 4, 2, 2, Wallet) with { Holds = DeskHolds.Contents }), items, Keys(0, 20),
+            Backpack(Cell(1, 3, 4, 3, Zhuk) with { Holds = DeskHolds.Contents }), Window("Zhuk", [Zhuk], Cell(0, 0, 1, 2, Water))));
+        for (var n = 1; n <= 5; n++)
+            Assert.Empty(ledger.Apply(GameMode.Pve, Page(n, Stash(Cell(0, 0, 1, 1, Water)), Backpack())).Dropped);
+        var path = Path.Combine(_root, "desk.json");
+        ledger.Save(path);
+        foreach (var page in new[] { ledger.Page(GameMode.Pve)!, DeskLedger.Load(path).Page(GameMode.Pve)! })
+        {
+            Assert.Null(page.Region("window:items")!.AttachedTo);
+            Assert.Equal("window:items", page.Region("window:keys")!.AttachedTo!.Region);
+            Assert.Equal([(5, DeskPart.Stash), (5, DeskPart.Stash), (5, DeskPart.OnYou)],
+                new[] { "window:items", "window:keys", "window:zhuk" }.Select(k => page.Region(k)!).Select(r => (r.Missed, page.PartOf(r))));
+        }
+        // Its container on the player now: it counts there.
+        var moved = ledger.Apply(GameMode.Pve, Page(6, Backpack(Cell(0, 0, 2, 2, Wallet) with { Holds = DeskHolds.Contents }))).Page;
+        Assert.Equal(DeskPart.OnYou, moved.PartOf(moved.Region("window:keys")!));
+
+        var alone = new DeskLedger();
+        var never = alone.Apply(GameMode.Pve, Page(0, Stash(Cell(0, 0, 1, 1, Water)), Keys(0, 20))).Page;
+        Assert.Equal(DeskPart.Neither, never.PartOf(never.Region("window:keys")!));
+    }
+
+    // A file written before 2026-12-22 doesn't say which part a window counts in: it is remembered from where the window is
+    // attached in the file, for the reading that shows its container no more.
+    [Fact]
+    public void An_older_files_window_counts_on_where_it_was_attached()
+    {
+        var path = Path.Combine(_root, "desk.json");
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Stash(Case(4, 4)), Keys(0, 20)));
+        ledger.Save(path);
+        var text = File.ReadAllText(path);
+        Assert.Contains("\"lastIn\": \"stash\"", text);
+        File.WriteAllText(path, text.Replace("\"lastIn\"", "\"unknown\""));
+        var old = DeskLedger.Load(path);
+        var page = old.Apply(GameMode.Pve, Page(1, Stash(Cell(0, 0, 1, 1, Water)))).Page;
+        Assert.Equal((0, DeskPart.Stash), (page.Region("window:keys")!.SameName, page.PartOf(page.Region("window:keys")!)));
     }
 
     // An item whose foot a window hides (build ruling, 2026-12-22): its count, condition and mark weren't read, nor how tall

@@ -3515,7 +3515,8 @@ through the same timer and player, at its real volume.
       screenshot: so where the items tell too little (one or two of them, a look too blank, the same kinds in other
       amounts, as money is), it is one container for as long as the page shows no second of its name. A container has one
       window: of two windows with the same one cell to attach to, the one attached to it already stays, else none is.
-      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long.
+      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long
+      and not kept (*What leaves the page*).
       **A weapon's mods** are unseen the same way: its figure is the bare gun's, with the "+".
     The desk never guesses contents, and a total counts only the cells read. The mirror is drawn from catalogue art
     (tarkov.dev's grid images, §3) at the positions and footprints read; no pixel of the screenshot is kept.
@@ -3552,7 +3553,13 @@ through the same timer and player, at its real volume.
     name on the page) that three readings in a row didn't show is dropped; a window with no cell read (no item, no "one of
     N") whose title names no container of the catalogue, or that has none, is never kept, read or loaded (owner's second
     test, 2026-10-25: a pistol's rounds "0/17" in the stash, read "Ø/17", made a window of one cell of nothing; until then
-    only a window of no cell and no title). A window attached to its container stays however long it goes unseen. Each
+    only a window of no cell and no title). A window attached to its container stays however long it goes unseen. **So does
+    a container's window whose container is out of the picture** (owner, 2026-12-22; `DeskLedger.Gone`,
+    `DeskRegion.LastIn`): one whose title names a container of the catalogue and in which items were read stays however
+    many readings show neither it nor its container (the stash scrolled on), and its contents count on in the part, ON YOU
+    or the stash, its container was last seen in. The three readings are for every other window. Until then a stash
+    scrolled past its cases lost their contents from its total, and the cases three readings later. Nothing on the desk
+    takes a single window away: settings' CLEAR THE DESK and the new page after a raid take the whole page. Each
     region keeps when the screenshot that last showed it was taken and how many readings have missed it since (§8, "The desk file"; for the
     head's "BACKPACK · 23:08", above).
   - **The head line** (the addendum, B1; until 2026-10-25 *The head line and the fold*). Over the page, in muted capitals, "ON YOU 1.01 M ₽ · STASH
@@ -6462,7 +6469,9 @@ reading's screenshot time) and `regions` in the order taken; a region: `key` (`l
 `backpack`, `pouch`, `stash`, `window:<its folded title>`, with `#2` and so on for a further container of the name),
 `kind`, `cols` and `rows`, its compartments (`parts`, each
 `[i, j, w, h]`), a window's `title` (the container's name as printed), `titleIds` (the items its title may name),
-`attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `readAt` (the time of
+`attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `lastIn` (`you` or
+`stash`, the part a window's container was last seen in; 2026-12-22, and a file without it takes the part the window
+counts in as it is read back); `readAt` (the time of
 the screenshot that last showed the region) and `missed` (how many readings in a row since didn't show it, when one or
 more; both owner, 2026-10-25); and `cells`, each with `i`, `j`, `w`, `h`, `ids` (one item, several for "one of N", none
 for unread), a slot's `slot`, `count` when more than one, `print` ("46/50"), `fir`, `holds` (`contents`, `mods`) and a
@@ -6473,7 +6482,8 @@ back so, the next reading the mode's first. Settings' CLEAR THE DESK (2026-11-01
 before its first reading; the other mode stays. Item ids and the containers' names only: no pixel,
 no path, no other word. Read back, a window with
 no cell read whose title names no container (or that has none; until the owner's second test of 2026-10-25 only one of
-no cell and no title), and one attached to nothing that `missed` three readings, are left out (§4, *What it mirrors*); a
+no cell and no title), and one attached to nothing that `missed` three readings and isn't a container's window with items
+read in it (2026-12-22), are left out (§4, *What it mirrors*); a
 file written before 2026-10-25 has neither `readAt` nor `missed` on its regions: they take the page's `readAt`, and its
 windows attached to nothing, unseen for how long it can't say, are left out (the owner's file of 2026-10-19 lost
 "*ACE COVER", "ÄRMBANI" and two windows of no name so, and kept its Keys and Junk windows, attached to their cases).
@@ -6998,7 +7008,8 @@ what runs on under a window or a tooltip, and a shape of several items, by the l
 1440p picture in all. The page goes to the desk's
 ledger (`GameSession.Desk`: `DeskLedger.Apply`, `desk.json`, the window's attachment; a region read too blank keeps the
 page's, one read in part keeps the page's rest, cut at the column's foot, under a window or not in view, and a window
-attached to nothing that three readings didn't show leaves the page, and the app log says each; 2026-10-25; a window
+attached to nothing that three readings didn't show leaves the page, a container's window with items read in it excepted
+since 2026-12-22, and the app log says each; 2026-10-25; a window
 with no cell read whose title names no container is never kept, the owner's second test of 2026-10-25), and a reading asks for the item file again when it is due,
 as the desk on screen does (`RefreshDeskPrices`, `WatchDeskPricesAsync`, `DeskPricesTiming`; §3; five minutes from
 2026-10-26 until 2026-10-27; ten minutes, a reading's alone, until 2026-10-26; an hour until 2026-10-19). Then, outside the gate, the readings log's file (`ReadingLog`;
