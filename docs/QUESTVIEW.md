@@ -1314,14 +1314,14 @@ it and this text differ, this text wins.
   today's tick box (DESIGN.md, "Quest cards", *Ticks*), NOTES lists the notes and holds the field. The view never sets
   a tick by itself.
 - **Pointing: the short card** (owner, 2026-12-22, in place of the full card with every picture): resting the pointer
-  on a quest for 0.65 s, anywhere a quest stands, opens a small card beside it: portrait, name, trader; for a quest
+  on a quest for 0.4 s, anywhere a quest stands, opens a small card beside it: portrait, name, trader; for a quest
   that isn't active its state line; up to five open objectives in a few words (six or more: four and `and {count}
   more`), in a raid each with its distance and direction; what to bring as cells with their counts; `{n} pictures` as
   words. A story chapter shows its current part's. 330 DIP wide, at most 260 high at 100 % text; larger text shows
   fewer objectives rather than a taller card. It has no pictures, brief, notes, ticks, marks or links, and can't be
   clicked or held: the pointer passes through it. It goes as the pointer leaves the quest, and at once on a click. The
-  quest shown in the pane opens none: its rows, places and names light up as always. *(Build rulings)*: the rest is the
-  lists' of today; a shorter one is the owner's to decide. The card is placed as cards are
+  quest shown in the pane opens none: its rows, places and names light up as always. The rest was 0.65 s in
+  lists and on the map until 2026-12-22; an item's card keeps that (owner, 2026-12-22). *(Build ruling)*: the card is placed as cards are
   today (DESIGN.md, `Rules.CardPlace`), never over the row or marker it belongs to.
 - **Item cards stay as they are** (DESIGN.md, "Quest cards", items 1 to 3: the rests, `CardAim`, a click holding,
   `CardReach`, nested cards): on BRING rows, cells and the desk. A quest named on one opens the short card when
