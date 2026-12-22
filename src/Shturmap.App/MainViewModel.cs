@@ -350,7 +350,7 @@ public sealed record PlanCard(
     public Visibility StashNoteVisibility => StashNote && Expanded && Requirements.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     public Microsoft.UI.Xaml.Media.Brush CardBackground =>
-        (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources[Expanded ? "RaisedBrush" : "RailBrush"];
+        Expanded ? (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["RaisedBrush"] : new Microsoft.UI.Xaml.Media.SolidColorBrush(Microsoft.UI.Colors.Transparent);
 
     /// <summary>
     /// A card without a row in the list: the card of a map on screen that none of your quests is on (owner, 2026-10-08:

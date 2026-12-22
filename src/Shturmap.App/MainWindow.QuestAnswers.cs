@@ -351,6 +351,7 @@ public sealed partial class MainWindow
     private void QuestMapRoom(bool map)
     {
         QuestPanel.Background = map ? null : Resource("GroundBrush");
+        QuestGrain.Opacity = map ? 0 : 1;
         QuestWebPane.Visibility = map ? Visibility.Collapsed : Visibility.Visible;
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < 1100 };
         var room = map ? new Thickness(0, QuestHeader.ActualHeight + QuestBody.Margin.Top, stacked ? 0 : QuestDetailsColumn.ActualWidth,

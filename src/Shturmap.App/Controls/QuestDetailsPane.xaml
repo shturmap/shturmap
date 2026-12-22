@@ -102,9 +102,11 @@
 
   <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
        nothing is cut. -->
+  <Grid>
+  <controls:WornSign x:Name="Sign" />
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="True"
                 AutomationProperties.Name="{x:Bind Details.Card.Name}">
-    <StackPanel x:Name="Body" Padding="14,12,14,20" Spacing="16" MaxWidth="720" HorizontalAlignment="Left">
+    <StackPanel x:Name="Body" Padding="14,12,14,20" Spacing="16" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
 
       <!-- The head: the trader's portrait (a story chapter's or step's the book glyph, §7), the type glyph and the name, the
            facts; under them the state with where it came from, in the quest card's state style, and at its right the marking
@@ -395,4 +397,5 @@
       </Border>
     </StackPanel>
   </ScrollViewer>
+  </Grid>
 </UserControl>

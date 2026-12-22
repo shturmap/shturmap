@@ -263,7 +263,10 @@
     <!-- The shortcuts' own line under the bar, where the bar hasn't the room (docs/QUESTVIEW.md §17; MainWindow.Shortcuts). -->
     <Border x:Name="ShortcutsStrip" Margin="0,40,0,0" MinHeight="26" Padding="16,2,16,2" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}"
             BorderThickness="0,0,0,1" Visibility="Collapsed">
-      <controls:ShortcutLine x:Name="ShortcutsUnderBar" />
+      <Grid>
+        <controls:Grain Margin="-16,-2" />
+        <controls:ShortcutLine x:Name="ShortcutsUnderBar" />
+      </Grid>
     </Border>
     <!-- Status bar: mode, raid, last fix on the left; the inputs as small status lights and help on the right. -->
     <Grid x:Name="StatusBar" Height="40" VerticalAlignment="Top" Padding="16,0,10,0" ColumnSpacing="16" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1">
@@ -284,6 +287,7 @@
         <ColumnDefinition Width="*" />
         <ColumnDefinition Width="Auto" />
       </Grid.ColumnDefinitions>
+      <controls:Grain Grid.ColumnSpan="2" Margin="-16,0,-10,0" />
       <Grid x:Name="StatusLeft" ColumnSpacing="16">
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="Auto" />
@@ -931,6 +935,7 @@
           <RowDefinition Height="*" />
           <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
+        <controls:Grain Grid.RowSpan="5" />
         <StackPanel x:Name="RailTop" Margin="16,4,16,0">
           <!-- PLAN | DESK, the one choice of view (owner, 2026-10-19, from a panel: A1; docs/DESIGN.md §4, principle 3 and
                *The stash desk*), a primary control at the rail's head (owner, 2026-10-19: "The Plan/Desk switch is way to
@@ -1789,9 +1794,12 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
+          <controls:Grain x:Name="QuestGrain" Grid.Row="1" Ground="11" />
           <Border x:Name="QuestHeader" Background="{StaticResource RailBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,0,0,1" Padding="14,10">
             <!-- At most 520 DIP wide, from the left; narrower where the place is; then Clear search while it holds text, and
                  at the right the catalogue's count, which takes a row of its own below 1100 DIP (ArrangeQuestBody). -->
+            <Grid>
+            <controls:Grain Margin="-14,-10" />
             <Grid x:Name="QuestHeaderGrid" ColumnSpacing="10" RowSpacing="6">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="100*" MaxWidth="520" MinWidth="240" />
@@ -1825,6 +1833,7 @@
               </Button>
               <TextBlock x:Name="QuestCatalogue" Grid.Column="3" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource MutedBrush}"
                          HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
+            </Grid>
             </Grid>
           </Border>
           <!-- The search's glyph, muted, inside the field's left edge; it takes no clicks. -->

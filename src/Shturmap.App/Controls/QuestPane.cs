@@ -105,11 +105,17 @@ public sealed class QuestPane : Grid
         AutomationProperties.SetLocalizedLandmarkType(this, ViewTexts.PaneName);
         AutomationProperties.SetName(this, ViewTexts.PaneName);
 
+        var grain = new Grain { Ground = 11 };
+        SetRowSpan(grain, 4);
+        Children.Add(grain);
         var row = new Grid { MinHeight = 42 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         AutomationProperties.SetName(_tabs, ViewTexts.PaneTabsName);
         _tabs.TabFocusNavigation = KeyboardNavigationMode.Once;
+        var rowGrain = new Grain { Margin = new Thickness(-8, 0, 0, 0) };
+        SetColumnSpan(rowGrain, 2);
+        row.Children.Add(rowGrain);
         row.Children.Add(_tabs);
         _eyebrow = new TextBlock
         {

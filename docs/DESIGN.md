@@ -2016,7 +2016,20 @@ key pressed, the ping, the pulse, the cue, the extract list's roll call); with t
 end at once. The website follows the reader's "reduce motion": what moves only with the reader's own scrolling stays
 (the logo, the route marker, without easing; owner, 2026-10-02), the rest stops.
 
-**Icons.** Segoe Fluent Icons in the app, drawn glyphs on the map (`Glyphs`), one symbol with one meaning everywhere
+**Grain and the worn sign** (owner, 2026-12-22). Two still things of our own drawing give the grounds some material; both are
+off in a Windows contrast theme, take no pointer and are nothing to a screen reader (`Atmosphere`).
+- *Film grain* (`Rules.FilmGrain`, `Grain`) on `Rail` and `Ground`: the rail, the status bar, the shortcuts' strip, the
+  quest pane and Quests' head and middle. Never on the map, its controls, a picture, a field, a button or a raised card; a
+  tinted row lets it through. One square of 512 × 512 dots, a dot one pixel of the screen at any scaling, laid side by
+  side without a seam, never stretched. Its strength is one standard deviation of 5 levels of 255, cut at 2.5
+  deviations; the limit is `Muted` at 4.5:1 against the lightest dot on `Rail`, which 6 levels would reach
+  (`FilmGrainTests`).
+- *The worn radiation sign* (`WornSign`) in the empty room under a quest's details, at its lower right, `#1A1B17` on `Ground`,
+  one bitmap drawn at the screen's scaling. Only where at least 212 px are free, so that it stands whole; it never
+  lengthens a scroll, never stands behind words and never on the map, where it would read as a fact.
+No other texture, and nothing of it moves.
+
+**Icons.** Segoe Fluent Icons in the app at 16 px, their own grid (10 for a small close cross or chevron), drawn glyphs on the map (`Glyphs`), one symbol with one meaning everywhere
 ("Visual language", the list of checked symbols); quest types by glyph, never by colour. Text links that leave
 Shturmap end in "↗". The website draws its few symbols itself, in the same colours.
 

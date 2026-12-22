@@ -113,7 +113,6 @@
       <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="{StaticResource PanelColor}" />
       <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="{StaticResource LineStrongColor}" />
 
-      <SolidColorBrush x:Key="DropDownButtonBackground" Color="Transparent" />
       <!-- The words in lists and fields in the palette's Ink and Muted (owner, 2026-12-22); without these WinUI draws them in its own
            white and greys. -->
       <SolidColorBrush x:Key="ComboBoxForeground" Color="{StaticResource InkColor}" />
@@ -149,6 +148,7 @@
       <!-- The words of a field in the middle of its height: Bahnschrift stands high in its line (owner, 2026-12-22). -->
       <Thickness x:Key="TextControlThemePadding">10,8,6,3</Thickness>
 
+      <SolidColorBrush x:Key="DropDownButtonBackground" Color="Transparent" />
       <SolidColorBrush x:Key="DropDownButtonBorderBrush" Color="Transparent" />
 
       <SolidColorBrush x:Key="FlyoutPresenterBackground" Color="{StaticResource PanelColor}" />
