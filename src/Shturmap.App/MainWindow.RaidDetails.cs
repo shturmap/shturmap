@@ -30,6 +30,9 @@ public sealed partial class MainWindow
     private RaidPhase _raidDetailsPhase = RaidPhase.Menu;
     private string? _raidDetailsMap;
 
+    // What NEXT names now (DecideRaidNext), or null.
+    private ObjectiveView? _raidNext;
+
     // Whether the pane stands in the rail (from an opening's start to a closing's end).
     private bool _raidPaneUp;
 
@@ -123,16 +126,7 @@ public sealed partial class MainWindow
         var phase = s.Raid.Phase;
         if (phase == RaidPhase.Menu)
         {
-            // A raid's end, or a cancelled loading: the next raid starts afresh (§8).
-            if (_raidDetailsPhase != RaidPhase.Menu)
-            {
-                _raidDetails.End();
-                _paneSteps.Clear();
-            }
-            _raidDetailsPhase = phase;
-            _raidDetailsMap = null;
             _raidStripQuests = [];
-            _raidCandidates = [];
             RailColumn.Width = new GridLength(RailWidth);
             ShowRaidPane(false, motion: false);
             RaidDetailsButton.Visibility = Visibility.Collapsed;
@@ -140,32 +134,14 @@ public sealed partial class MainWindow
             CheckPictures("raid");
             return;
         }
-        if (_raidDetailsPhase == RaidPhase.Menu)
-        {
-            _raidDetails.End();
-            _paneSteps.Clear();
-        }
-        // A transit without a raid's end: the pin and a closing stay; Nearest starts afresh on the new map (§8, *Transit*).
-        if (s.RaidMap?.Id is { } map && _raidDetailsMap is { } before && before != map)
-            _raidDetails.Transit();
-        _raidDetailsPhase = phase;
-        _raidDetailsMap = s.RaidMap?.Id ?? _raidDetailsMap;
         RailColumn.Width = new GridLength(RaidRailWidth);
 
-        // A Scav has no PMC quests: no candidates, and the details don't open by themselves (§8).
-        var scav = vm.ScavRaid;
-        var running = phase == RaidPhase.InRaid && !scav;
+        // A Scav has no PMC quests: the details don't open by themselves (§8).
+        var running = phase == RaidPhase.InRaid && !vm.ScavRaid;
         var data = s.Data;
-        var open = s.Objectives.Where(o => !o.Done && QuestActive(s, o.QuestId)).ToList();
+        var open = OpenObjectives(s);
         var hasMapObjective = running && open.Any(o => o.HasPlace);
-        var order = RaidCardOrder();
-        var candidates = running && s.RaidFix is not null
-            ? open.Where(o => o.HasPlace && o.Distance is not null)
-                .Select(o => new RaidCandidate(o.QuestId, o.ObjectiveId, o.Distance!.Value, order.GetValueOrDefault(o.QuestId, int.MaxValue),
-                    ObjectiveOrder(data, o.QuestId, o.ObjectiveId)))
-                .ToList()
-            : [];
-        var shown = running ? _raidDetails.Decide(candidates, hasMapObjective) : null;
+        var shown = _raidNext?.QuestId;
         // The strip: shown, After (NEXT's next other quest), then the picks not complete in pick order (§8); its quests and
         // the candidates kept for the global hotkeys' previous and next, also while the details are closed (§17).
         var picks = s.PickSlots.OrderBy(p => p.Value).Select(p => (p.Key, p.Value)).ToList();
@@ -176,7 +152,6 @@ public sealed partial class MainWindow
             .Select(o => o.QuestId).ToList();
         var strip = running ? RaidDetails.Strip(shown, _raidDetails.Pinned, picks, complete, next) : [];
         _raidStripQuests = strip.Select(t => t.QuestId).ToList();
-        _raidCandidates = candidates;
         var up = running && _raidDetails.Open;
         RaidDetailsButton.Visibility = running && !up ? Visibility.Visible : Visibility.Collapsed;
         if (!up)
@@ -212,6 +187,42 @@ public sealed partial class MainWindow
         if (explicitOpen)
             RaidPane.Scroll.Focus(FocusState.Programmatic);
     }
+
+    /// <summary>
+    /// What NEXT names, decided from the snapshot (§8, *What NEXT is*; owner, 2026-12-22), for its row, the guide line on
+    /// the map and the details; first the raid's lifetime: a new raid starts afresh, a transit keeps the pin and a
+    /// closing, the end clears it all. The raid's lists stand by then: their order breaks a tie.
+    /// </summary>
+    private void DecideRaidNext(SessionSnapshot s)
+    {
+        var phase = s.Raid.Phase;
+        if ((phase == RaidPhase.Menu) != (_raidDetailsPhase == RaidPhase.Menu))
+        {
+            _raidDetails.End();
+            _paneSteps.Clear();
+        }
+        // A transit without a raid's end: NEXT is chosen afresh on the new map (§8).
+        if (phase != RaidPhase.Menu && s.RaidMap?.Id is { } map && _raidDetailsMap is { } before && before != map)
+            _raidDetails.Transit();
+        _raidDetailsPhase = phase;
+        _raidDetailsMap = phase == RaidPhase.Menu ? null : s.RaidMap?.Id ?? _raidDetailsMap;
+        _raidCandidates = [];
+        _raidNext = null;
+        // A Scav has no PMC quests.
+        if (phase != RaidPhase.InRaid || ViewModel.ScavRaid)
+            return;
+        var open = OpenObjectives(s);
+        var order = RaidCardOrder();
+        if (s.RaidFix is not null)
+            _raidCandidates = open.Where(o => o.HasPlace && o.Distance is not null)
+                .Select(o => new RaidCandidate(o.QuestId, o.ObjectiveId, o.Distance!.Value, order.GetValueOrDefault(o.QuestId, int.MaxValue),
+                    ObjectiveOrder(s.Data, o.QuestId, o.ObjectiveId)))
+                .ToList();
+        if (_raidDetails.Decide(_raidCandidates, s.Picks, open.Any(o => o.HasPlace)) is { } next)
+            _raidNext = open.First(o => o.QuestId == next.Quest && o.ObjectiveId == next.Objective);
+    }
+
+    private static List<ObjectiveView> OpenObjectives(SessionSnapshot s) => s.Objectives.Where(o => !o.Done && QuestActive(s, o.QuestId)).ToList();
 
     private static bool QuestActive(SessionSnapshot s, string quest) =>
         s.Quests.TryGetValue(quest, out var status) && status.State == QuestState.Active;

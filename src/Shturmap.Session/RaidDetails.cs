@@ -20,19 +20,23 @@ public enum RaidTabLabel
 public sealed record RaidTab(string QuestId, RaidTabLabel Label, int? PickSlot);
 
 /// <summary>
-/// Which quest the raid's details show (docs/QUESTVIEW.md §8, *Which quest: Nearest and Pinned*; owner, 2026-12-12) and
-/// whether they are open, for one raid. Nearest is the default: the quest of the nearest open objective with a place on
-/// the raid's map; the shown objective stays until another is closer by at least max(15 m, 15 % of its distance), an
-/// exact tie keeping it; with none shown yet a tie goes to the raid card's order, then the objective's. A pin (owner,
-/// 2026-12-20) opens its quest in the right-hand pane and leaves the rail in Nearest; it holds until Unpin or the raid's end. Nothing here runs on a timer: it is decided at a new position, a tick, a quest
-/// starting, completing or failing, and new data.
+/// What NEXT names in a raid (docs/QUESTVIEW.md §8, *Which quest*; owner, 2026-12-22), the one decision behind NEXT's
+/// row, the guide line and the quest the raid's details show, and whether those are open, for one raid. NEXT is the
+/// nearest open objective with a place on the raid's map among the marked quests; where none of them has one, among all.
+/// It stays until another of the same set is closer by at least max(15 m, 15 % of its distance), an exact tie keeping it;
+/// with none yet a tie goes to the raid card's order, then the objective's. A pin (owner, 2026-12-20) opens its quest in
+/// the right-hand pane and leaves the rail with NEXT's; it holds until Unpin or the raid's end. Nothing here runs on a
+/// timer: it is decided at a new position, a tick, a mark, a quest starting, completing or failing, and new data.
 /// </summary>
 public sealed class RaidDetails
 {
     /// <summary>The margin's floor in metres, and its share of the shown objective's distance.</summary>
     public const double MarginMetres = 15, MarginShare = 0.15;
 
-    private (string Quest, string Objective)? _incumbent;
+    private (string Quest, string Objective)? _next;
+
+    // Whether the marked quests decided the objective above.
+    private bool _byMarks;
 
     /// <summary>The quest pinned into the right-hand pane, or null: no pane.</summary>
     public string? Pinned { get; private set; }
@@ -43,52 +47,33 @@ public sealed class RaidDetails
     /// <summary>Whether they have opened by themselves this raid (at its first map objective).</summary>
     public bool Opened { get; private set; }
 
-    /// <summary>The objective Nearest shows, or null.</summary>
-    public (string Quest, string Objective)? Incumbent => _incumbent;
+    /// <summary>The objective decided last, or null.</summary>
+    public (string Quest, string Objective)? Next => _next;
 
     /// <summary>
-    /// The quest shown in the rail: Nearest decided from <paramref name="candidates"/> (empty before a first fix:
-    /// "Waiting for your position", no quest). Opens the details by themselves at the raid's first map objective.
+    /// The objective that is next, from <paramref name="candidates"/> (empty before a first fix: "Waiting for your
+    /// position", no quest) and the marked quests. Opens the details by themselves at the raid's first map objective.
     /// </summary>
-    public string? Decide(IReadOnlyList<RaidCandidate> candidates, bool hasMapObjective)
+    public (string Quest, string Objective)? Decide(IReadOnlyList<RaidCandidate> candidates, IReadOnlySet<string> marks, bool hasMapObjective)
     {
         if (hasMapObjective && !Opened)
             Opened = true;
-        return Nearest(candidates);
+        var marked = candidates.Where(c => marks.Contains(c.QuestId)).ToList();
+        var byMarks = marked.Count > 0;
+        var set = byMarks ? marked : candidates;
+        // None yet, it left the set (ticked, done, failed, no longer placed), or marks begin or cease to decide: the
+        // nearest at once, without the margin.
+        var held = byMarks == _byMarks && _next is { } next ? set.FirstOrDefault(c => c.QuestId == next.Quest && c.ObjectiveId == next.Objective) : null;
+        _byMarks = byMarks;
+        var best = set.OrderBy(c => c.Distance).ThenBy(c => c.QuestOrder).ThenBy(c => c.ObjectiveOrder).FirstOrDefault();
+        if (best is not null && held is not null && held.Distance - best.Distance < Math.Max(MarginMetres, MarginShare * held.Distance))
+            best = held;
+        _next = best is null ? null : (best.QuestId, best.ObjectiveId);
+        return _next;
     }
 
     /// <summary>Whether the details stand open now.</summary>
     public bool Open => Opened && !Closed;
-
-    // Nearest with its margin (§8, *The 15 m and 15 % rule*).
-    private string? Nearest(IReadOnlyList<RaidCandidate> candidates)
-    {
-        if (candidates.Count == 0)
-        {
-            _incumbent = null;
-            return null;
-        }
-        var best = candidates.OrderBy(c => c.Distance).ThenBy(c => c.QuestOrder).ThenBy(c => c.ObjectiveOrder).First();
-        var shown = _incumbent is { } inc ? candidates.FirstOrDefault(c => c.QuestId == inc.Quest && c.ObjectiveId == inc.Objective) : null;
-        if (shown is null)
-        {
-            // None shown yet, or it left the candidates (ticked, done, failed, no longer placed): the nearest at once.
-            _incumbent = (best.QuestId, best.ObjectiveId);
-            return best.QuestId;
-        }
-        // Another objective of the same quest updates the contents without changing the quest.
-        var sameQuest = candidates.Where(c => c.QuestId == shown.QuestId).MinBy(c => c.Distance)!;
-        var challenger = candidates.Where(c => c.QuestId != shown.QuestId).OrderBy(c => c.Distance).ThenBy(c => c.QuestOrder).ThenBy(c => c.ObjectiveOrder)
-            .FirstOrDefault();
-        var held = sameQuest.Distance < shown.Distance ? sameQuest : shown;
-        if (challenger is not null && held.Distance - challenger.Distance >= Math.Max(MarginMetres, MarginShare * held.Distance))
-        {
-            _incumbent = (challenger.QuestId, challenger.ObjectiveId);
-            return challenger.QuestId;
-        }
-        _incumbent = (held.QuestId, held.ObjectiveId);
-        return held.QuestId;
-    }
 
     private (string Quest, object Details)? _kept;
 
@@ -111,7 +96,7 @@ public sealed class RaidDetails
     /// is not touched.</summary>
     public void Pin(string questId) => Pinned = questId;
 
-    /// <summary>Unpin in the pane: no pane; the rail stays in Nearest.</summary>
+    /// <summary>Unpin in the pane: no pane; the rail stays with NEXT.</summary>
     public void Unpin()
     {
         Pinned = null;
@@ -121,24 +106,24 @@ public sealed class RaidDetails
     /// <summary>Close details or Esc: closed for the rest of the raid; a pin is kept.</summary>
     public void Close() => Closed = true;
 
-    /// <summary>Quest details on the map: open again on the pinned or nearest quest.</summary>
+    /// <summary>Quest details on the map: open again on NEXT's quest.</summary>
     public void Reopen()
     {
         Closed = false;
         Opened = true;
     }
 
-    /// <summary>A transit without a raid's end: the pin and a closing are kept; Nearest starts afresh on the new map.</summary>
-    public void Transit() => _incumbent = null;
+    /// <summary>A transit without a raid's end: the pin and a closing are kept; NEXT is chosen afresh on the new map.</summary>
+    public void Transit() => _next = null;
 
-    /// <summary>A raid's end or a cancelled loading: the next raid starts afresh, in Nearest, opening by itself.</summary>
+    /// <summary>A raid's end or a cancelled loading: the next raid starts afresh, opening by itself.</summary>
     public void End()
     {
         Pinned = null;
         _kept = null;
         Closed = false;
         Opened = false;
-        _incumbent = null;
+        _next = null;
     }
 
     /// <summary>

@@ -8,12 +8,33 @@ namespace Shturmap.Map.Tests;
 public class PickTests
 {
     [Fact]
-    public void The_guide_leads_to_the_nearest_place_of_any_pick_and_never_to_an_unpicked_quest()
+    public void The_guide_leads_to_the_objective_NEXT_names_and_to_no_nearer_pick()
     {
         var (camera, scene) = Of([Quest("a", 300, 0, "A", group: "a"), Quest("b", 50, 0, "B", group: "b"), Quest("c", 20, 0, "C", group: "c")]);
         scene.Player = new PlayerFix(new WorldPoint(0, 0, 0), null, DateTime.Now);
         scene.Kept = new HashSet<string> { "a", "b" };
+        // NEXT keeps its objective by its margin, so the line does too: the nearer pick has none.
+        scene.Next = "a";
+        Assert.Equal(300, MapRenderer.Layout(camera, scene, 1).Guide!.Metres, 3);
+        scene.Next = "b";
         Assert.Equal(50, MapRenderer.Layout(camera, scene, 1).Guide!.Metres, 3);
+        // An unpicked quest's place, or one that isn't on this map: no line.
+        scene.Next = "c";
+        Assert.Null(MapRenderer.Layout(camera, scene, 1).Guide);
+        scene.Next = "elsewhere";
+        Assert.Null(MapRenderer.Layout(camera, scene, 1).Guide);
+        scene.Next = null;
+        Assert.Null(MapRenderer.Layout(camera, scene, 1).Guide);
+    }
+
+    [Fact]
+    public void Of_several_possible_places_the_guide_takes_the_nearest()
+    {
+        var (camera, scene) = Of([Quest("a", 300, 0, "A", group: "a"), Quest("a", 120, 0, "A", group: "a") with { Id = "objective:a:2" }]);
+        scene.Player = new PlayerFix(new WorldPoint(0, 0, 0), null, DateTime.Now);
+        scene.Kept = new HashSet<string> { "a" };
+        scene.Next = "a";
+        Assert.Equal(120, MapRenderer.Layout(camera, scene, 1).Guide!.Metres, 3);
     }
 
     // Owner, 2026-10-04: "A color per pick ... Make sure the 'opt' icons attached to it and others change colors as
@@ -26,6 +47,7 @@ public class PickTests
         scene.Player = new PlayerFix(new WorldPoint(0, 0, 0), null, DateTime.Now);
         scene.Kept = new HashSet<string> { "a", "b" };
         scene.PickSlots = new Dictionary<string, int> { ["a"] = 2, ["b"] = 1 };
+        scene.Next = "a";
         var layout = MapRenderer.Layout(camera, scene, 1);
         var byLabel = layout.Markers.ToDictionary(m => m.Marker.Label);
         Assert.Equal(MapRenderer.PickColors[2], byLabel["A"].Color);
@@ -33,7 +55,7 @@ public class PickTests
         Assert.DoesNotContain(byLabel["C"].Color, MapRenderer.PickColors);
         // The names follow their markers.
         Assert.All(layout.Labels.Where(l => l.Of.Kept), l => Assert.Equal(l.Of.Color, l.Color));
-        // The guide leads to the nearest pick's place, in that pick's colour; the place out of view has its pick's chevron.
+        // The guide leads to what NEXT names, in that pick's colour; the place out of view has its pick's chevron.
         Assert.Equal(MapRenderer.PickColors[2], layout.Guide!.Color);
         Assert.Equal(MapRenderer.PickColors[1], Assert.Single(layout.Chevrons).Color);
         // Eight colours, all different; a pick without a number has the first.
@@ -94,6 +116,7 @@ public class PickTests
     {
         var (camera, scene) = Of([Quest("a", 100, 0, "A", group: "a")]);
         scene.Player = new PlayerFix(new WorldPoint(0, 0, 0), null, DateTime.Now);
+        scene.Next = "a";
         Assert.Null(MapRenderer.Layout(camera, scene, 1).Guide);
         Assert.DoesNotContain(MapRenderer.Layout(camera, scene, 1).Markers, m => m.Kept);
     }
@@ -116,6 +139,7 @@ public class PickTests
         var (camera, scene) = Of([Quest("open", 300, 0, "A", group: "a"), Quest("done", 20, 0, "A", MarkerKind.ObjectiveDone, group: "a")]);
         scene.Player = new PlayerFix(new WorldPoint(0, 0, 0), null, DateTime.Now);
         scene.Kept = new HashSet<string> { "a" };
+        scene.Next = "open";
         var layout = MapRenderer.Layout(camera, scene, 1);
         var done = layout.Markers.Single(m => m.Marker.Kind == MarkerKind.ObjectiveDone);
         var open = layout.Markers.Single(m => m.Marker.Kind == MarkerKind.Objective);

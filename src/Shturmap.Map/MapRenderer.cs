@@ -2387,7 +2387,7 @@ public static partial class MapRenderer
         }
     }
 
-    // A dashed line from the player to the nearest place of the picked quests, or from a gated extract pointed at to its
+    // A dashed line from the player to what NEXT names among the picked quests, or from a gated extract pointed at to its
     // first switch (ExitGuideOf).
     private static void DrawGuide(SKCanvas canvas, GuideLine? guide, float ui)
     {
@@ -2401,7 +2401,7 @@ public static partial class MapRenderer
         canvas.DrawLine(guide.From, guide.To, line);
     }
 
-    /// <summary>The guide from the player to the nearest place of the picked quests (or from a gated extract pointed at to its
+    /// <summary>The guide from the player to what NEXT names among the picked quests (or from a gated extract pointed at to its
     /// first switch, <see cref="ExitGuideOf"/>), and its distance on a plate.</summary>
     /// <param name="Plate">"69 m"; null when the line is too short to carry it. The distance alone: the position's age stood beside it until 2026-10-04 ("69 m · 4 MIN") and read as the minutes it takes to get there.</param>
     /// <param name="Color">The colour of the pick it leads to (of the extract it leads from).</param>
@@ -2412,10 +2412,10 @@ public static partial class MapRenderer
     /// stands off its place (<see cref="Repel"/>).</param>
     private static GuideLine? Guide(Camera camera, MapScene scene, float ui, IReadOnlyList<SKRect> symbols, IReadOnlyDictionary<string, SKPoint> drawnAt)
     {
-        if (scene.Player is not { } player || scene.Kept.Count == 0)
+        if (scene.Player is not { } player || scene.Next is not { } next)
             return null;
-        // The guide leads to the picked quests' places, never to a door they need (a means, not a goal).
-        var targets = scene.Markers.Where(m => m.Objective is not null && IsSelected(scene, m) && m.Kind != MarkerKind.ObjectiveDone).ToList();
+        // The places of the objective NEXT names, where its quest is picked (MapScene.Next).
+        var targets = scene.Markers.Where(m => ObjectiveOf(m) == next && IsSelected(scene, m) && m.Kind != MarkerKind.ObjectiveDone).ToList();
         if (targets.Count == 0)
             return null;
         var nearest = targets.MinBy(m => player.Position.HorizontalDistanceTo(m.Position))!;

@@ -147,6 +147,9 @@ public class LegendTests
         ]);
         scene.Player = new PlayerFix(at, 0, DateTime.UnixEpoch);
         scene.Kept = new HashSet<string> { "quest-a" };
+        // The guide line is listed only where NEXT names a pick's place.
+        Assert.DoesNotContain(LegendSymbol.Guide, MapLegend.On(scene));
+        scene.Next = "a";
         var on = MapLegend.On(scene);
         foreach (var there in new[] { LegendSymbol.Player, LegendSymbol.PlayerOutOfView, LegendSymbol.Ping, LegendSymbol.KeptQuest, LegendSymbol.Guide,
                      LegendSymbol.OutOfView, LegendSymbol.PointedOutOfView, LegendSymbol.PossibleLocation, LegendSymbol.Cluster, LegendSymbol.Optional })

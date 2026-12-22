@@ -87,6 +87,7 @@ public class QuestKeyTests
         // The door is 10 m from the player, the quest's place 150 m: the guide still goes to the place.
         var (camera, scene) = Picked(TestView.Quest("a", 150, 0, "Golden Swag"), Lock(Here, 10));
         scene.Kept = new HashSet<string> { "quest-a" };
+        scene.Next = "a";
         scene.Player = new PlayerFix(new WorldPoint(0, 0, 0), 0, DateTime.Now);
         var guide = MapRenderer.Layout(camera, scene, 1).Guide;
         Assert.NotNull(guide);

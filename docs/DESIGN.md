@@ -4739,8 +4739,8 @@ spawns below).
   Landmarks (90 and up) are set in 12 px semi-bold caps, letter-spaced; streets (80, and names without a size) as
   before, 11 px, at every zoom; 65–70 from 1.5 times the zoom that shows the whole map; 60 from 2.5 times. Larger
   names are placed first. Names out of view aren't placed.
-- **Distances on the map.** The guide line to the nearest pick carries the card's number on a small dark plate with
-  a hairline in that pick's colour at the middle of its part in view ("69 m", the same horizontal distance and rounding as the
+- **Distances on the map.** The guide line to what NEXT names among the picks carries NEXT's number on a small dark
+  plate with a hairline in that pick's colour at the middle of its part in view ("69 m", the same horizontal distance and rounding as the
   card, `MapRenderer.DistanceText`); so does its second use (2026-10-17), from a gated extract pointed at to the
   first switch it takes, in the extract's colour (*Switches*, above). **The distance and nothing else** (owner,
   2026-10-04: "The 'minutes' numbers when showing distances on the map are completely off. Either be precise or

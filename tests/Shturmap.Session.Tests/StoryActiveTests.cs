@@ -114,7 +114,7 @@ public sealed class StoryActiveTests
         Assert.Equal("Locate the copper test beacon", objective.Text);
         Assert.True(objective.HasPlace);
         var nearest = new RaidDetails();
-        Assert.Equal("test-part", nearest.Decide([new RaidCandidate(objective.QuestId, objective.ObjectiveId, 20, 0, 0)], true));
+        Assert.Equal("test-part", nearest.Decide([new RaidCandidate(objective.QuestId, objective.ObjectiveId, 20, 0, 0)], new HashSet<string>(), true)?.Quest);
         Assert.Equal("test-part", Assert.Single(RaidDetails.Strip("test-part", null, [], new HashSet<string>(), ["test-part"])).QuestId);
         Assert.True(await rig.Session.UndoStoryAsync(undo.Id));
         Assert.Equal(0, rig.Snapshot.ActiveQuestCount);

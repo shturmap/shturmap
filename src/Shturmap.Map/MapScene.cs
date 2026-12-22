@@ -359,7 +359,7 @@ public sealed class MapScene
 
     /// <summary>
     /// The quests picked for the coming raid (quest groups, or marker ids): drawn in the kept look (cyan, larger,
-    /// ringed) with a line from the player to the nearest of their places, for as long as they are picked. Unlike
+    /// ringed) with a line from the player to what NEXT names among them, for as long as they are picked. Unlike
     /// what the pointer is on, picks never make anything else step back: every other quest marker stays at full
     /// strength (owner, 2026-10-03: "Still it should show all other quest markers").
     /// </summary>
@@ -376,6 +376,25 @@ public sealed class MapScene
     }
 
     private IReadOnlySet<string> _kept = Nothing;
+
+    /// <summary>
+    /// The objective NEXT names (its id, as its markers' ids carry it), or null: where its quest is picked, the guide line
+    /// leads from the player to its nearest place (owner, 2026-12-22). The map decides nothing of its own, so the line
+    /// and NEXT never name different quests.
+    /// </summary>
+    public string? Next
+    {
+        get => _next;
+        set
+        {
+            if (value == _next)
+                return;
+            _next = value;
+            LayoutVersion++;
+        }
+    }
+
+    private string? _next;
 
     /// <summary>
     /// Which of the picks' colours each picked quest has (<see cref="MapRenderer.PickColors"/>); a pick that isn't in

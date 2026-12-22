@@ -234,6 +234,7 @@ public class RepelTests
         var (camera, scene) = Of([mine, Quest("other", 0, 0, "Dandies")]);
         scene.Player = new PlayerFix(new WorldPoint(-300, 0, 0), 0, DateTime.Now);
         scene.Kept = new HashSet<string> { "quest-mine" };
+        scene.Next = "mine";
         var layout = MapRenderer.Layout(camera, scene, 1);
         var drawn = The(layout.Markers, mine.Id);
         Assert.NotEqual(500, drawn.At.X);

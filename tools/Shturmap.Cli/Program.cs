@@ -761,6 +761,10 @@ static async Task Render(string mapName, string output, List<string> screenshots
     scene.Kept = !pick ? new HashSet<string>()
         : picked is not null ? new HashSet<string> { picked }
         : content.Objectives.FirstOrDefault(o => o.Places.Count > 0)?.Quest.Id is { } first ? new HashSet<string> { first } : new HashSet<string>();
+    // As NEXT in a raid without a change behind it: the pick's nearest open objective.
+    scene.Next = scene.Player is not { } me ? null
+        : content.Objectives.Where(o => !o.Done && o.Places.Count > 0 && scene.Kept.Contains(o.Quest.Id))
+            .MinBy(o => o.Places.Min(p => me.Position.HorizontalDistanceTo(p)))?.Objective.Id;
     if (focusItem is not null)
     {
         var item = data.ItemNames.ContainsKey(focusItem) ? focusItem

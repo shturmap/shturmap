@@ -57,8 +57,8 @@ public static class MapLegend
     /// <summary>
     /// The symbols that are on a map as it is shown now, for the help panel to list first (owner, 2026-10-04, from the
     /// review: 25 rows made help 2,350 px tall, most of them for things the map on screen doesn't have). A symbol
-    /// counts when the scene holds what it stands for: a lock when the map has locks, the guide line when a pick has
-    /// a place here and there is a position, the sheet when there is no artwork. The rest stay one click away.
+    /// counts when the scene holds what it stands for: a lock when the map has locks, the guide line when
+    /// NEXT names a pick's place here, the sheet when there is no artwork. The rest stay one click away.
     /// </summary>
     public static IReadOnlySet<LegendSymbol> On(MapScene scene)
     {
@@ -78,7 +78,7 @@ public static class MapLegend
         If(scene.Player is not null, LegendSymbol.Ping);
         If(picked, LegendSymbol.KeptQuest);
         If(scene.Markers.Any(m => m.Kind == MarkerKind.Lock && m.Group is not null && scene.KeptKeys.Contains(m.Group)), LegendSymbol.KeptLock);
-        If(picked && scene.Player is not null, LegendSymbol.Guide);
+        If(scene.Player is not null && scene.Next is { } next && places.Any(m => MapRenderer.ObjectiveOf(m) == next && m.Group is { } quest && scene.Kept.Contains(quest)), LegendSymbol.Guide);
         // Chevrons point to places out of view: cyan to a pick's, so only where a pick has a place; gold to those of
         // the quest pointed at, and any quest with a place here can be pointed at.
         If(picked, LegendSymbol.OutOfView);

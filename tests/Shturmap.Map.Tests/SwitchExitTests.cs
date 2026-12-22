@@ -268,6 +268,7 @@ public class SwitchExitTests
         var (camera, scene) = TestView.Of([exit, Switch("power", 120, 0, "Power"), TestView.Quest("a", -200, 100, "Gratitude")]);
         scene.Player = new PlayerFix(new WorldPoint(-100, 0, -100), null, DateTime.Now);
         scene.Kept = new HashSet<string> { "quest-a" };
+        scene.Next = "a";
         scene.Focus = Pointing(exit.Id, "switch:power");
         scene.Dim = 1;
         var layout = MapRenderer.Layout(camera, scene, 1);

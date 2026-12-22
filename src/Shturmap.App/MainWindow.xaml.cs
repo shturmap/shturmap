@@ -1139,10 +1139,9 @@ public sealed partial class MainWindow : Window
 
         // The glance: where to go next and the nearest way out, the two things a few seconds' look is for (the study
         // log: in a raid the app got glances with a median of 3.9 s).
-        // With picks, NEXT is the nearest objective among them (the guide line leads there too); else the nearest of all.
-        var placed = s.Objectives.Where(o => o.HasPlace && o.Distance is not null && !o.Done).ToList();
-        var next = placed.Where(o => s.Picks.Contains(o.QuestId)).MinBy(o => o.Distance) ?? placed.MinBy(o => o.Distance);
-        vm.RaidNext = vm.ScavRaid || next is null ? null : ToItem(next, Direction(next.Direction, next.MapBearing), s.RaidMap?.Name, s.Sources);
+        // NEXT is one decision for this row, the guide line and the details (docs/QUESTVIEW.md §8).
+        DecideRaidNext(s);
+        vm.RaidNext = _raidNext is not { } next ? null : ToItem(next, Direction(next.Direction, next.MapBearing), s.RaidMap?.Name, s.Sources);
         // The nearest extract, never a transit (Rules.ExitsNote.Exit).
         var exit = Rules.ExitsNote.Exit(vm.Extracts.Select(e => (e.Distance.Length > 0, e.State == ExitState.NotListed, e.Marker == MarkerKind.Transit)).ToList());
         vm.RaidExit = exit is { } at ? vm.Extracts[at] : null;
@@ -1273,6 +1272,8 @@ public sealed partial class MainWindow : Window
         // The picks of the map drawn (picks are kept per map), which in a raid can be another than the raid's.
         scene.PickSlots = latest.PickSlotsOn(latest.Map?.NormalizedName);
         scene.Kept = latest.PicksOn(latest.Map?.NormalizedName);
+        // The guide line leads to what NEXT names, on the raid's own map.
+        scene.Next = latest.LooksAtAnotherMap ? null : _raidNext?.ObjectiveId;
         // The extracts the game's own list named this raid, once a screenshot showed it (owner, 2026-10-05): they are lit,
         // the others are drawn hollow, the ones marked "??:??:??" carry a "?". Only on the raid's own map.
         var exitsRead = latest.ExitsReadAt is not null && !latest.LooksAtAnotherMap;
