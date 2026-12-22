@@ -294,15 +294,20 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
     /// <summary>Asks the picture questions; the pictures whose answer names an objective. A review's objectives stand over
     /// the answer (<see cref="QuestRunWikiRead.PicturesOf"/>). What is done at a place of an objective's one map was taken
     /// there, whatever map its page names: a transit's other side, "the lighthouse".</summary>
-    public static List<PlacedPicture> Place(IEnumerable<WikiQuest> quests, JudgementBook book, WikiMapNames? maps = null, QuestRunWikiRead? read = null)
+    /// <param name="settled">The story parts with the maps their reviews gave them, which the questions don't know.</param>
+    public static List<PlacedPicture> Place(IEnumerable<WikiQuest> quests, JudgementBook book, WikiMapNames? maps = null, QuestRunWikiRead? read = null, IReadOnlyList<JsonObject>? settled = null)
     {
         var placed = new List<PlacedPicture>();
+        var mapsOf = (settled ?? []).SelectMany(q => (q["objectives"] as JsonArray ?? []).OfType<JsonObject>()).Where(o => o["maps"] is JsonArray { Count: > 0 })
+            .GroupBy(o => o["id"]!.GetValue<string>(), StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First()["maps"]!.AsArray().Select(m => m!.GetValue<string>()).ToList(), StringComparer.Ordinal);
         foreach (var quest in quests)
         {
             var where = maps is null ? [] : Where(quest, maps);
             var reviewed = read?.PicturesOf(quest.Page, quest.Scope ?? WikiSections.Parse(quest.Content)) ?? new Dictionary<string, IReadOnlyList<string>>();
             string? OnlyMap(string objective) => quest.Objectives.First(o => o["id"]!.GetValue<string>() == objective) is var done && done["type"]?.GetValue<string>() != "shoot"
-                && (done["maps"] as JsonArray ?? []).SelectMany(m => maps!.In(m!.GetValue<string>())).Distinct(StringComparer.Ordinal).ToList() is [var only] ? maps!.IdOf(only) : null;
+                && (mapsOf.TryGetValue(objective, out var ids) ? ids.Select(id => maps!.Ids.FirstOrDefault(t => t.Value.Contains(id)).Key ?? id)
+                    : (done["maps"] as JsonArray ?? []).SelectMany(m => maps!.In(m!.GetValue<string>()))).Distinct(StringComparer.Ordinal).ToList() is [var only]
+                && maps!.Ids.ContainsKey(only) ? maps.IdOf(only) : null;
             foreach (var (question, file, caption, order) in Questions(quest))
             {
                 List<string> ids;

@@ -86,7 +86,7 @@ internal static class QuestRunStoryBriefs
             var ours = (read?.Parts ?? []).Where(p => p["wiki"]?["page"]?.GetValue<long>() == page.Page).ToList();
             ByAnchor(sourceSections, selected, ours);
             // Requirements no rule gives the first part a review names say where the chapter starts: their pictures are the
-            // start's, not an objective's.
+            // start's, not an objective's. Another part it names is done there.
             var starts = new Dictionary<WikiSection, string>(ReferenceEqualityComparer.Instance);
             foreach (var section in sourceSections)
                 if (read?.PartsOf(page.Page, section) is { } given)
@@ -137,7 +137,7 @@ internal static class QuestRunStoryBriefs
                     Steps = group.Count > 0 ? [.. myLines.Select(i => lines[i].Plain)] : [.. step.Objectives.Select(Wanted)], BriefSections = sections,
                     Scope = scoped,
                     Items = [.. scoped.SelectMany(s => WikiText.ItemTables(s.Body)).Select(QuestRunPictures.Named).Where(i => i.Name.Length > 0).Distinct()],
-                    Pictures = QuestRunPictures.OnceEach(scoped.Where(s => !starts.ContainsKey(s)).SelectMany(Pictures)),
+                    Pictures = QuestRunPictures.OnceEach(scoped.Where(s => starts.GetValueOrDefault(s) != step.Id).SelectMany(Pictures)),
                     Start = [.. scoped.Where(s => starts.GetValueOrDefault(s) == step.Id)],
                     ZoneCandidates = chapter.Steps.SelectMany(id => story.Steps[id].Objectives).SelectMany(o =>
                         QuestRunStory.MapsOf(o, QuestRunStory.PlaceOf(o, zones), zones).SelectMany(m => o.Zones.Select(z =>

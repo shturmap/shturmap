@@ -179,7 +179,9 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
             ["quests"] = new JsonArray([.. parts.Select(p => (JsonNode)p)]) }]);
         var read = PartsWith(page, read: Read(Second, First));
         var first = Assert.Single(read, p => p.Id == First);
-        Assert.All(read, p => Assert.DoesNotContain(QuestRunPictures.Questions(p), q => q.File == "File:Letter hut.png"));
+        Assert.DoesNotContain(QuestRunPictures.Questions(first), q => q.File == "File:Letter hut.png");
+        // Another part it names is done there.
+        Assert.Contains(QuestRunPictures.Questions(Assert.Single(read, p => p.Id == Second)), q => q.File == "File:Letter hut.png");
         Assert.Contains(first.BriefSections!, s => s.Section == "Requirements");
         Assert.Empty(Assert.Single(read, p => p.Id == Second).Start);
         var starts = QuestRunPictures.Records(QuestRunPictures.Starts(read, Names), "Test licence", Credits);
@@ -223,9 +225,11 @@ public sealed class QuestRunStoryBriefsTests : IDisposable
     {
         var page = Page.Replace("The crate's door", "The crate's door at the way to Quarry");
         var part = Assert.Single(PartsWith(page), p => p.Id == First) with { Objectives = [new JsonObject { ["id"] = Crate, ["type"] = "findItem", ["text"] = "", ["maps"] = new JsonArray("Test Harbour") }] };
-        string? MapOf(WikiQuest quest) => QuestRunPictures.Place([quest], new JudgementBook([.. QuestRunPictures.Questions(quest).Select(q => new JudgementAnswer(q.Question.Key,
-            q.Question.InputHash, JsonValue.Create(Crate)!, "made-up reason", QuestRunJudge.Person, 1, "2026-01-01T00:00:00Z"))]), Names).Single(p => p.File == "File:Crate door.png").Map;
+        string? MapOf(WikiQuest quest, params JsonObject[] settled) => QuestRunPictures.Place([quest], new JudgementBook([.. QuestRunPictures.Questions(quest).Select(q => new JudgementAnswer(q.Question.Key,
+            q.Question.InputHash, JsonValue.Create(Crate)!, "made-up reason", QuestRunJudge.Person, 1, "2026-01-01T00:00:00Z"))]), Names, settled: settled).Single(p => p.File == "File:Crate door.png").Map;
         Assert.Equal(Map, MapOf(part));
+        // A review gave it another map since.
+        Assert.Equal("aaaaaaaaaaaaaaaaaaaa0121", MapOf(part, new JsonObject { ["id"] = First, ["objectives"] = new JsonArray(new JsonObject { ["id"] = Crate, ["maps"] = new JsonArray("aaaaaaaaaaaaaaaaaaaa0121") }) }));
         // Those to kill may be on other maps than the one the data names.
         var kills = part with { Objectives = [new JsonObject { ["id"] = Crate, ["type"] = "shoot", ["text"] = "", ["maps"] = new JsonArray("Test Harbour") }] };
         Assert.Equal("aaaaaaaaaaaaaaaaaaaa0121", MapOf(kills));
