@@ -39,7 +39,7 @@ that language (docs/DESIGN.md §8, "Texts"): a section per version this file has
 with on, each with this section's lines in the same order and their previews as they are, the names and words
 translated. A version the translation lacks, or whose lines aren't this section's, shows from this file.
 
-## 0.9.0-beta.2 · Mungo
+## 0.9.0-beta.1.1 · Mungo
 
 - raid-quests · Your quests through the raid · Mark them on their rows. In the raid they stand by distance; the next opens at the right.
 

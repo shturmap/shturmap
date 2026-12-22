@@ -232,10 +232,10 @@ public class WhatsNewTests
         Assert.Equal(new Version(0, 9, 0), mungo.Version);
         Assert.Equal("NEW IN 0.9.0-beta.1 · MUNGO", WhatsNew.Heading(mungo));
         Assert.Equal("Mungo", WhatsNew.NameOf(sections, WhatsNew.VersionOf("0.9.1")));
-        // 0.9.0-beta.2: one line, first in the list.
-        Assert.Equal("0.9.0-beta.2", sections[0].Label);
+        // 0.9.0-beta.1.1: one line, first in the list.
+        Assert.Equal("0.9.0-beta.1.1", sections[0].Label);
         Assert.Equal(["raid-quests"], sections[0].Items.Select(i => i.Preview));
-        Assert.Equal("NEW IN 0.9.0-beta.2 · MUNGO", WhatsNew.Heading(sections[0]));
+        Assert.Equal("NEW IN 0.9.0-beta.1.1 · MUNGO", WhatsNew.Heading(sections[0]));
         Assert.All(sections.Where(s => s.Version >= new Version(0, 7, 0)).SelectMany(s => s.Items), item =>
         {
             Assert.True(WhatsNew.Previews.Contains(item.Preview), $"'{item.Preview}' ({item.Name}) isn't a preview of its own");
