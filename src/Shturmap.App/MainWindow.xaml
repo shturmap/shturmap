@@ -300,7 +300,7 @@
                    ToolTipService.ToolTip="{x:Bind ViewModel.ModeDetail, Mode=OneWay}"
                    Visibility="{x:Bind ShownIfNot(ViewModel.ModeChoosable), Mode=OneWay}" />
         <DropDownButton Grid.Column="2" Content="{x:Bind local:Caps.Of(ViewModel.ModeText), Mode=OneWay}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="12"
-                        Padding="6,2" VerticalAlignment="Center" Visibility="{x:Bind ShownIfTrue(ViewModel.ModeChoosable), Mode=OneWay}"
+                        controls:ButtonWords.Centred="True" Padding="6,5" VerticalAlignment="Center" Visibility="{x:Bind ShownIfTrue(ViewModel.ModeChoosable), Mode=OneWay}"
                         ToolTipService.ToolTip="{x:Bind local:ViewTexts.StatusModeChooseTip}">
           <DropDownButton.Flyout>
             <MenuFlyout Placement="Bottom">
@@ -955,7 +955,7 @@
               <Grid>
                 <Rectangle Width="3" HorizontalAlignment="Left" Fill="{StaticResource AmberBrush}"
                            Visibility="{x:Bind SwitchBar(ViewModel.PlanUp), Mode=OneWay}" />
-                <TextBlock Text="{x:Bind local:ViewTexts.DeskSwitchPlan}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap"
+                <TextBlock Text="{x:Bind local:ViewTexts.DeskSwitchPlan}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap" TextLineBounds="Tight"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0"
                            Foreground="{x:Bind SwitchInk(ViewModel.PlanUp), Mode=OneWay}" />
               </Grid>
@@ -967,7 +967,7 @@
               <Grid>
                 <Rectangle Width="3" HorizontalAlignment="Left" Fill="{StaticResource AmberBrush}"
                            Visibility="{x:Bind SwitchBar(ViewModel.DeskUp), Mode=OneWay}" />
-                <TextBlock Text="{x:Bind local:ViewTexts.DeskSwitchDesk}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap"
+                <TextBlock Text="{x:Bind local:ViewTexts.DeskSwitchDesk}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap" TextLineBounds="Tight"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0"
                            Foreground="{x:Bind SwitchInk(ViewModel.DeskUp), Mode=OneWay}" />
               </Grid>
@@ -981,7 +981,7 @@
               <Grid>
                 <Rectangle Width="3" HorizontalAlignment="Left" Fill="{StaticResource AmberBrush}"
                            Visibility="{x:Bind SwitchBar(ViewModel.QuestsUp), Mode=OneWay}" />
-                <TextBlock Text="{x:Bind local:ViewTexts.QuestsSwitch}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap"
+                <TextBlock Text="{x:Bind local:ViewTexts.QuestsSwitch}" Style="{StaticResource TitleText}" CharacterSpacing="140" TextWrapping="NoWrap" TextLineBounds="Tight"
                            HorizontalAlignment="Center" VerticalAlignment="Center" Margin="6,0"
                            Foreground="{x:Bind SwitchInk(ViewModel.QuestsUp), Mode=OneWay}" />
               </Grid>
@@ -1003,7 +1003,7 @@
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:ViewTexts.RailMapHeading}" Margin="0,14,0,6" />
             <!-- The maps with your quests first, in Plan's order with what each holds, then OTHER MAPS (owner, 2026-10-08:
                  "A"; Rules.MapList). The closed list shows the map on screen with its counts too. -->
-            <ComboBox x:Name="MapPicker" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" FontStretch="SemiCondensed" FontWeight="SemiBold"
+            <ComboBox x:Name="MapPicker" Padding="12,6,0,5" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" FontStretch="SemiCondensed" FontWeight="SemiBold"
                       ItemsSource="{x:Bind ViewModel.MapChoices, Mode=OneWay}"
                       SelectedItem="{x:Bind ViewModel.SelectedMap, Mode=TwoWay}"
                       ItemContainerStyleSelector="{StaticResource MapChoiceStyles}"
@@ -1019,10 +1019,10 @@
                          so at a large text size neither is squeezed to a few letters a line (2026-10-19: at 150 % the closed
                          list showed "Streets of Ta…"). -->
                     <TextBlock Text="{x:Bind Name}" FontFamily="{StaticResource UiFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="14"
-                               TextWrapping="Wrap" VerticalAlignment="Center" Visibility="{x:Bind local:MapChoiceView.ForMap(IsHeader)}" />
+                               TextWrapping="Wrap" TextLineBounds="Tight" Margin="0,3,0,4" VerticalAlignment="Center" Visibility="{x:Bind local:MapChoiceView.ForMap(IsHeader)}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind Count}" FontFamily="{StaticResource UiFont}" FontStretch="SemiCondensed" FontWeight="SemiBold" FontSize="12.5"
                                Foreground="{StaticResource AmberBrush}" VerticalAlignment="Center" Visibility="{x:Bind local:MapChoiceView.ForMap(IsHeader)}"
-                               MaxWidth="160" TextWrapping="Wrap" TextAlignment="Right" />
+                               MaxWidth="160" TextWrapping="Wrap" TextLineBounds="Tight" TextAlignment="Right" />
                     <!-- OTHER MAPS: a hairline, then the heading in the eyebrow style. -->
                     <StackPanel Grid.ColumnSpan="2" Visibility="{x:Bind local:MapChoiceView.ForHeader(IsHeader)}">
                       <Rectangle Height="1" Fill="{StaticResource LineBrush}" Margin="0,2,0,8" />
@@ -1125,7 +1125,7 @@
               <ColumnDefinition Width="*" />
             </Grid.ColumnDefinitions>
             <TextBlock Style="{StaticResource EyebrowText}" Text="{x:Bind local:Caps.Of(local:ViewTexts.QuestsMapMenu)}" Margin="0" VerticalAlignment="Center" />
-            <ComboBox x:Name="QuestMapMenu" Grid.Column="1" HorizontalAlignment="Stretch" FontStretch="SemiCondensed" FontWeight="SemiBold"
+            <ComboBox x:Name="QuestMapMenu" Padding="12,8,0,4" Grid.Column="1" HorizontalAlignment="Stretch" FontStretch="SemiCondensed" FontWeight="SemiBold"
                       AutomationProperties.Name="{x:Bind local:ViewTexts.QuestsMapMenuName}" ToolTipService.ToolTip="{x:Bind local:ViewTexts.QuestsMapMenuName}"
                       SelectionChanged="OnQuestMapPicked" />
           </Grid>
@@ -1133,11 +1133,11 @@
           <StackPanel x:Name="QuestGoals" Spacing="4" />
           <!-- The questions for the chosen quest (§3, §6): off without one. -->
           <controls:WrapRow x:Name="QuestQuestions" HorizontalSpacing="6" VerticalSpacing="6">
-            <Button x:Name="QuestAskNeeds" Click="OnQuestAskNeeds" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,5" FontSize="12.5">
-              <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskNeeds}" TextWrapping="Wrap" />
+            <Button x:Name="QuestAskNeeds" Click="OnQuestAskNeeds" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,8" FontSize="12.5">
+              <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskNeeds}" TextWrapping="Wrap" TextLineBounds="Tight" />
             </Button>
-            <Button x:Name="QuestAskOpens" Click="OnQuestAskOpens" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,5" FontSize="12.5">
-              <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskOpens}" TextWrapping="Wrap" />
+            <Button x:Name="QuestAskOpens" Click="OnQuestAskOpens" BorderBrush="{StaticResource LineStrongBrush}" Padding="8,8" FontSize="12.5">
+              <TextBlock Text="{x:Bind local:ViewTexts.QuestsAskOpens}" TextWrapping="Wrap" TextLineBounds="Tight" />
             </Button>
           </controls:WrapRow>
           <!-- The answer's header, fixed above the list while an answer shows (§6): Panel, a Line rule on top, an Amber bar
@@ -1194,11 +1194,11 @@
                 <!-- The app's button: the panel's fill, an amber hairline and amber words, as the Report dialog's SEND. -->
                 <StackPanel Orientation="Horizontal" Spacing="10" Margin="0,8,0,0"
                             Visibility="{x:Bind ShownIfEither(ViewModel.UpdateOffersRestart, ViewModel.UpdateOffersDownload), Mode=OneWay}">
-                  <Button Content="{x:Bind local:ViewTexts.UpdateRestart}" Click="OnUpdateRestartClick" Padding="20,5" FontSize="11.5" FontWeight="SemiBold"
+                  <Button Content="{x:Bind local:ViewTexts.UpdateRestart}" Click="OnUpdateRestartClick" controls:ButtonWords.Centred="True" Padding="20,8" FontSize="11.5" FontWeight="SemiBold"
                           FontStretch="SemiCondensed" CharacterSpacing="80" BorderBrush="{StaticResource AmberBrush}" Foreground="{StaticResource AmberBrush}"
                           Visibility="{x:Bind ShownIfTrue(ViewModel.UpdateOffersRestart), Mode=OneWay}"
                           ToolTipService.ToolTip="{x:Bind local:ViewTexts.UpdateRestartTip}" />
-                  <Button Content="{x:Bind local:ViewTexts.UpdateDownload}" Click="OnUpdateDownloadClick" Padding="20,5" FontSize="11.5" FontWeight="SemiBold"
+                  <Button Content="{x:Bind local:ViewTexts.UpdateDownload}" Click="OnUpdateDownloadClick" controls:ButtonWords.Centred="True" Padding="20,8" FontSize="11.5" FontWeight="SemiBold"
                           FontStretch="SemiCondensed" CharacterSpacing="80" BorderBrush="{StaticResource AmberBrush}" Foreground="{StaticResource AmberBrush}"
                           Visibility="{x:Bind ShownIfTrue(ViewModel.UpdateOffersDownload), Mode=OneWay}"
                           ToolTipService.ToolTip="{x:Bind local:ViewTexts.UpdateDownloadTip}" />
@@ -1228,11 +1228,11 @@
                        ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidSideTip}" />
             <!-- A raid hosted on your own machine (PvE can be) looks the same in the log for a PMC and a
                  Scav: then the tag is a switch. -->
-            <Button Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,-4" Padding="6,1" Click="OnSideClick"
+            <Button Grid.Column="1" VerticalAlignment="Bottom" Margin="0,0,0,-5" Padding="6,4" Click="OnSideClick"
                     Visibility="{x:Bind ShownIfTrue(ViewModel.SideSwitchable), Mode=OneWay}"
                     ToolTipService.ToolTip="{x:Bind local:ViewTexts.RaidSideSwitchTip}">
               <StackPanel Orientation="Horizontal" Spacing="5">
-                <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" />
+                <TextBlock Text="{x:Bind ViewModel.RaidSide, Mode=OneWay}" Style="{StaticResource StatusText}" TextLineBounds="Tight" />
                 <FontIcon Glyph="&#xE8AB;" FontSize="10" Foreground="{StaticResource MutedBrush}" />
               </StackPanel>
             </Button>
@@ -1819,9 +1819,9 @@
                   </Button>
                 </StackPanel>
               </Border>
-              <Button x:Name="QuestClearSearch" Grid.Column="1" Click="OnQuestClearSearch" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,5"
+              <Button x:Name="QuestClearSearch" Grid.Column="1" Click="OnQuestClearSearch" BorderBrush="{StaticResource LineStrongBrush}" Padding="10,8"
                       FontSize="12.5" VerticalAlignment="Stretch" Visibility="Collapsed">
-                <TextBlock Text="{x:Bind local:ViewTexts.QuestsClearSearch}" TextWrapping="Wrap" />
+                <TextBlock Text="{x:Bind local:ViewTexts.QuestsClearSearch}" TextWrapping="Wrap" TextLineBounds="Tight" />
               </Button>
               <TextBlock x:Name="QuestCatalogue" Grid.Column="3" Style="{StaticResource StatusText}" FontSize="11" Foreground="{StaticResource MutedBrush}"
                          HorizontalAlignment="Right" TextWrapping="Wrap" TextAlignment="Right" />
@@ -2138,7 +2138,7 @@
         <Button x:Name="QuestDetailsButton" HorizontalAlignment="Right" VerticalAlignment="Top" MinHeight="42" Padding="13,0,14,0" Visibility="Collapsed"
                 Click="OnQuestDetailsButtonClick" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,1" Background="{StaticResource RailBrush}"
                 AutomationProperties.Name="{x:Bind local:ViewTexts.PaneName}">
-          <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsOpen}" TextWrapping="Wrap" />
+          <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsOpen}" TextWrapping="Wrap" TextLineBounds="Tight" />
         </Button>
         <StackPanel x:Name="MapControls" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" Spacing="4" Visibility="{x:Bind ShownIfNeither(ViewModel.DeskUp, ViewModel.QuestsUp), Mode=OneWay}">
           <!-- Floors, top first. Shturmap shows yours (dot) from each screenshot; a pick here holds until the next one. It
@@ -2148,10 +2148,10 @@
             <ItemsControl.ItemTemplate>
               <DataTemplate x:DataType="local:FloorChoice">
                 <Button Tag="{x:Bind Index}" Click="OnFloorClick" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
-                        Padding="10,4" Margin="0,0,0,-1" BorderBrush="{x:Bind Border}" BorderThickness="1">
+                        Padding="10,7" Margin="0,0,0,-1" BorderBrush="{x:Bind Border}" BorderThickness="1">
                   <StackPanel Orientation="Horizontal" Spacing="7">
                     <Rectangle Width="5" Height="5" Fill="{StaticResource SandBrush}" VerticalAlignment="Center" Visibility="{x:Bind PlayerVisibility}" />
-                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource StatusText}" FontSize="11.5" Foreground="{x:Bind Foreground}" />
+                    <TextBlock Text="{x:Bind Name}" Style="{StaticResource StatusText}" FontSize="11.5" Foreground="{x:Bind Foreground}" TextLineBounds="Tight" />
                   </StackPanel>
                 </Button>
               </DataTemplate>
@@ -2288,9 +2288,9 @@
           <StackPanel Spacing="10">
             <TextBlock Text="{x:Bind local:ViewTexts.ReportTitle}" Style="{StaticResource TitleText}" CharacterSpacing="80" />
             <StackPanel Orientation="Horizontal" Spacing="-1">
-              <ToggleButton x:Name="ReportProblem" Content="{x:Bind local:ViewTexts.ReportProblem}" Click="OnReportKindClick" Tag="Problem" Padding="14,4" FontSize="11.5"
+              <ToggleButton x:Name="ReportProblem" Content="{x:Bind local:ViewTexts.ReportProblem}" Click="OnReportKindClick" Tag="Problem" controls:ButtonWords.Centred="True" Padding="14,7" FontSize="11.5"
                             FontWeight="SemiBold" FontStretch="SemiCondensed" CharacterSpacing="80" IsChecked="True" />
-              <ToggleButton x:Name="ReportIdea" Content="{x:Bind local:ViewTexts.ReportIdea}" Click="OnReportKindClick" Tag="Idea" Padding="14,4" FontSize="11.5"
+              <ToggleButton x:Name="ReportIdea" Content="{x:Bind local:ViewTexts.ReportIdea}" Click="OnReportKindClick" Tag="Idea" controls:ButtonWords.Centred="True" Padding="14,7" FontSize="11.5"
                             FontWeight="SemiBold" FontStretch="SemiCondensed" CharacterSpacing="80" />
             </StackPanel>
             <TextBox x:Name="ReportText" AcceptsReturn="True" TextWrapping="Wrap" Height="150" MaxLength="4000"
@@ -2329,9 +2329,9 @@
             </TextBlock>
             <TextBlock x:Name="ReportStatusText" TextWrapping="Wrap" Visibility="Collapsed" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="10" Margin="0,4,0,0">
-              <Button x:Name="ReportCancel" Content="{x:Bind local:ViewTexts.ReportCancel}" Click="OnReportCancelClick" Padding="16,5" FontSize="11.5" FontWeight="SemiBold"
+              <Button x:Name="ReportCancel" Content="{x:Bind local:ViewTexts.ReportCancel}" Click="OnReportCancelClick" controls:ButtonWords.Centred="True" Padding="16,8" FontSize="11.5" FontWeight="SemiBold"
                       FontStretch="SemiCondensed" CharacterSpacing="80" />
-              <Button x:Name="ReportSend" Content="{x:Bind local:ViewTexts.ReportSend}" Click="OnReportSendClick" Padding="20,5" FontSize="11.5" FontWeight="SemiBold"
+              <Button x:Name="ReportSend" Content="{x:Bind local:ViewTexts.ReportSend}" Click="OnReportSendClick" controls:ButtonWords.Centred="True" Padding="20,8" FontSize="11.5" FontWeight="SemiBold"
                       FontStretch="SemiCondensed" CharacterSpacing="80" BorderBrush="{StaticResource AmberBrush}"
                       Foreground="{StaticResource AmberBrush}" IsEnabled="False" />
             </StackPanel>

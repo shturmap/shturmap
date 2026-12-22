@@ -328,10 +328,10 @@ internal sealed partial class QuestRows : Grid
             {
                 Tag = key,
                 Margin = new Thickness(0, 8, 0, 0),
-                Padding = new Thickness(10, 5, 10, 5),
+                Padding = new Thickness(10, 8, 10, 8),
                 FontSize = 12.5,
                 BorderBrush = Brush("LineStrongBrush"),
-                Content = new TextBlock { TextWrapping = TextWrapping.Wrap },
+                Content = new TextBlock { TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight },
             };
             later.Click += (_, _) => LaterToggled?.Invoke();
             return later;

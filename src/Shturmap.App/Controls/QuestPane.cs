@@ -166,11 +166,11 @@ public sealed class QuestPane : Grid
 
         _back = new Button
         {
-            Padding = new Thickness(10, 4, 10, 4),
+            Padding = new Thickness(10, 7, 10, 7),
             FontSize = 12.5,
             BorderBrush = Res("LineStrongBrush"),
             VerticalAlignment = VerticalAlignment.Center,
-            Content = new TextBlock { Text = ViewTexts.PaneBack, TextWrapping = TextWrapping.Wrap },
+            Content = new TextBlock { Text = ViewTexts.PaneBack, TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight },
         };
         _back.Click += (_, _) => BackClicked?.Invoke();
         _steps = new WrapRow { HorizontalSpacing = 6, VerticalSpacing = 2, Margin = new Thickness(14, 8, 14, 0), Visibility = Visibility.Collapsed };

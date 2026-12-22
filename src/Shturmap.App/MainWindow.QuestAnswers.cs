@@ -213,13 +213,13 @@ public sealed partial class MainWindow
         {
             var done = new Button
             {
-                Padding = new Thickness(10, 4, 10, 4),
+                Padding = new Thickness(10, 7, 10, 7),
                 FontSize = 12.5,
                 BorderBrush = Resource("LineStrongBrush"),
                 Content = new TextBlock
                 {
                     Text = _questDoneShown ? ViewTexts.QuestsDoneFold(count: graph.DoneCount) : ViewTexts.QuestsDoneHidden(count: graph.DoneHidden),
-                    TextWrapping = TextWrapping.Wrap,
+                    TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight,
                 },
             };
             done.Click += (_, _) => ToggleDone();

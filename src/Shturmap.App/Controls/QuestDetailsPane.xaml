@@ -22,12 +22,12 @@
     <!-- A quest it needs or opens (docs/QUESTVIEW.md §7): 26 DIP high on Raised in a LineStrong frame, Amber on an answer's
          longest remaining chain, its type glyph, its name and its state mark; done, its words step back. A click chooses it. -->
     <DataTemplate x:Key="QuestChip" x:DataType="controls:QuestChipItem">
-      <Button MinHeight="26" Padding="8,2" Background="{StaticResource RaisedBrush}" BorderBrush="{x:Bind controls:QuestDetailsPane.ChipFrame(OnChain)}" BorderThickness="1"
+      <Button MinHeight="26" Padding="8,5" Background="{StaticResource RaisedBrush}" BorderBrush="{x:Bind controls:QuestDetailsPane.ChipFrame(OnChain)}" BorderThickness="1"
               Click="OnChipClick" IsEnabled="{x:Bind Link.Known}" Tag="{x:Bind Link.QuestId}"
               AutomationProperties.Name="{x:Bind controls:QuestDetailsPane.ChipName(Link.Text, Link.Mark, State)}">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <controls:KindGlyph Kind="{x:Bind Link.Kind}" Brush="{x:Bind controls:QuestDetailsPane.GlyphBrush(Link.Mark)}" VerticalAlignment="Center" />
-          <TextBlock Text="{x:Bind Link.Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Link.Mark)}" TextWrapping="Wrap" VerticalAlignment="Center" />
+          <TextBlock Text="{x:Bind Link.Text}" FontSize="13" Foreground="{x:Bind controls:QuestDetailsPane.NameBrush(Link.Mark)}" TextWrapping="Wrap" TextLineBounds="Tight" VerticalAlignment="Center" />
           <ContentControl Content="{x:Bind controls:QuestDetailsPane.StateMark(Link.Mark)}" VerticalAlignment="Center" IsTabStop="False" />
         </StackPanel>
       </Button>

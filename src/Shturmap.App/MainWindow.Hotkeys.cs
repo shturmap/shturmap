@@ -359,10 +359,10 @@ public sealed partial class MainWindow
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             var name = new TextBlock { Text = HotkeyName(action), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
             grid.Children.Add(name);
-            var words = new TextBlock { TextWrapping = TextWrapping.Wrap, FontSize = 13 };
+            var words = new TextBlock { TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight, FontSize = 13 };
             var box = new Button
             {
-                Content = words, MinWidth = 130, MaxWidth = 170, Padding = new Thickness(8, 3, 8, 3), HorizontalContentAlignment = HorizontalAlignment.Left,
+                Content = words, MinWidth = 130, MaxWidth = 170, Padding = new Thickness(8, 6, 8, 6), HorizontalContentAlignment = HorizontalAlignment.Left,
                 BorderBrush = Resource("LineStrongBrush"), CornerRadius = new CornerRadius(0), VerticalAlignment = VerticalAlignment.Center,
             };
             box.Click += (_, _) => StartRecording(action);
@@ -376,9 +376,10 @@ public sealed partial class MainWindow
             grid.Children.Add(box);
             var reset = new Button
             {
-                Content = ViewTexts.SettingsHotkeysReset, Padding = new Thickness(8, 3, 8, 3), BorderBrush = Resource("LineStrongBrush"),
+                Content = ViewTexts.SettingsHotkeysReset, Padding = new Thickness(8, 6, 8, 6), BorderBrush = Resource("LineStrongBrush"),
                 CornerRadius = new CornerRadius(0), VerticalAlignment = VerticalAlignment.Center,
             };
+            Controls.ButtonWords.SetCentred(reset, true);
             AutomationProperties.SetName(reset, ViewTexts.SettingsHotkeysReset + " " + HotkeyName(action));
             reset.Click += (_, _) => SetHotkey(action, Hotkeys.Default(action));
             Grid.SetColumn(reset, 2);
