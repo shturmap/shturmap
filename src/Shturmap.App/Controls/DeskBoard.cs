@@ -44,6 +44,13 @@ public sealed partial class DeskBoard : Grid
     /// <summary>A cell was right-clicked: its card is pinned in the rail, or unpinned.</summary>
     public event Action<DeskCellView>? CellPinToggled;
 
+    /// <summary>A window's × was clicked: the window goes off the page (owner, 2026-12-22; DeskPageRules.Removable). A page
+    /// nobody listens to, What's New's previews, draws none.</summary>
+    public event Action<DeskRegion>? WindowRemoved;
+
+    // The windows' × on the page, by region, top first.
+    private readonly List<(string Region, Button Close)> _closes = [];
+
     // The cells whose cards are pinned in the rail: their tab on the page.
     private IReadOnlySet<DeskCellKey> _pinned = new HashSet<DeskCellKey>();
 
@@ -534,6 +541,10 @@ public sealed partial class DeskBoard : Grid
     private List<DeskCellView> Build(IReadOnlySet<string>? entering)
     {
         (_artBefore, _art) = (_art, []);
+        // The × the keyboard is on: the same window's on the new page, or the one that comes in its place.
+        var focused = _closes.FindIndex(c => c.Close.FocusState == FocusState.Keyboard);
+        var focusedRegion = focused < 0 ? null : _closes[focused].Region;
+        _closes.Clear();
         _columns.Children.Clear();
         _columns.ColumnDefinitions.Clear();
         _stems.Children.Clear();
@@ -636,6 +647,12 @@ public sealed partial class DeskBoard : Grid
         foreach (var cell in _cellViews)
             cell.Pinned = _pinned.Contains(cell.Key);
         StartSweep(view, size);
+        if (focused >= 0 && _closes.Count > 0)
+        {
+            var same = _closes.FindIndex(c => c.Region == focusedRegion);
+            var next = _closes[same >= 0 ? same : Math.Min(focused, _closes.Count - 1)].Close;
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => next.Focus(FocusState.Keyboard));
+        }
         return entered;
     }
 
@@ -659,7 +676,9 @@ public sealed partial class DeskBoard : Grid
         };
         var reading = _view?.Underway?.Reading.Contains(region.Key) == true && !folds;
         var headWords = reading ? DeskPageRules.Head(region, page) : DeskPageRules.HeadOf(region, page, now);
-        var head = Head(folds ? headWords + FoldedMark : headWords, size, width);
+        // A window's head keeps room for its × whether it stands or not (none while the window is being read).
+        var headWidth = region.Kind == DeskRegionKind.ContainerWindow ? width - DeskPageRules.CloseRoom : width;
+        var head = Head(folds ? headWords + FoldedMark : headWords, size, headWidth);
         if (reading)
         {
             // "BACKPACK · READING", the word in amber, while the screenshot being read shows the region and it isn't read yet
@@ -673,7 +692,15 @@ public sealed partial class DeskBoard : Grid
         var lit = new Grid { HorizontalAlignment = HorizontalAlignment.Left };
         lit.Children.Add(light);
         lit.Children.Add(head);
-        block.Children.Add(HeadCell(folds ? DeskPageRules.Head(region, page) + FoldedMark : DeskPageRules.Head(region, page), lit, size, width));
+        FrameworkElement drawn = lit;
+        if (WindowRemoved is not null && _view is { } view && DeskPageRules.Removable(region, view))
+        {
+            var row = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Left };
+            row.Children.Add(lit);
+            row.Children.Add(CloseOf(region, size));
+            drawn = row;
+        }
+        block.Children.Add(HeadCell(folds ? DeskPageRules.Head(region, page) + FoldedMark : DeskPageRules.Head(region, page), drawn, size, headWidth));
         var firstCell = _cellViews.Count;
         if (!reading && DeskPageRules.NotAttached(sheet) is { } line)
             block.Children.Add(new TextBlock { Style = (Style)Application.Current.Resources["NoteText"], Text = line, MaxWidth = width });
@@ -766,7 +793,7 @@ public sealed partial class DeskBoard : Grid
 
     // POCKETS and SPECIAL SLOTS side by side: their heads' cells as tall as the taller, so their grids stand level as the
     // game's do where one head takes more lines than the other (SPECIAL SLOTS, three cells wide, dated "· 1 JAN 14:02").
-    private static void Level(StackPanel pair)
+    private void Level(StackPanel pair)
     {
         var heads = pair.Children.OfType<Panel>().Select(b => b.Children.FirstOrDefault() as Grid).OfType<Grid>()
             .Select(cell => (Cell: cell, Texts: Texts(cell).ToList())).Where(h => h.Texts.Count > 0).ToList();
@@ -779,13 +806,54 @@ public sealed partial class DeskBoard : Grid
         {
             var tallest = heads.Max(h => h.Cell.Children.Max(c => c.DesiredSize.Height));
             foreach (var (cell, _) in heads)
+            {
+                if (cell.MinHeight == tallest)
+                    continue;
                 cell.MinHeight = tallest;
+                // What stands under them moves: a stem drawn before then hung a line too high (2026-12-22, on a page built
+                // anew with nothing coming in).
+                _stemsDue = true;
+            }
         }
         foreach (var text in heads.SelectMany(h => h.Texts))
             text.SizeChanged += (_, _) => Even();
 
         static IEnumerable<TextBlock> Texts(Panel panel) =>
             panel.Children.SelectMany(c => c is Panel inner ? Texts(inner) : c is TextBlock t ? [t] : Enumerable.Empty<TextBlock>());
+    }
+
+    // A window's × after its head's words (owner, 2026-12-22): the app's small close cross, 24 DIP to click, which takes no
+    // height of the head's row. A click leaves the focus where it is, so the page rebuilt without the window doesn't scroll
+    // to whatever would take the focus next; the keyboard reaches it as any button.
+    private Button CloseOf(DeskRegion region, double size)
+    {
+        // Level with the capitals, whose middle lies a tenth of their size over their line's.
+        var up = Math.Round(TextScale.Drawn(DeskPageRules.HeadSize(size)) * 0.1);
+        var close = new Button
+        {
+            Width = 24, Height = 24, Padding = new Thickness(0), Margin = new Thickness(DeskPageRules.CloseRoom - 24, -12 - up, 0, up - 12),
+            VerticalAlignment = VerticalAlignment.Center, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent), BorderThickness = new Thickness(0),
+            AllowFocusOnInteraction = false,
+            Content = new FontIcon { Glyph = "\uE711", FontSize = 10, Foreground = Brush("MutedBrush") },
+        };
+        var tip = DeskPageRules.RemoveTip(region);
+        ToolTipService.SetToolTip(close, tip);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(close, tip);
+        close.Click += (_, _) => WindowRemoved?.Invoke(region);
+        _closes.Add((region.Key, close));
+        return close;
+    }
+
+    /// <summary>Clicks a window's × as the pointer does (the developer script's "desk remove"), or with
+    /// <paramref name="focus"/> puts the keyboard on it; false where the page has none for it.</summary>
+    internal bool Close(string region, bool focus)
+    {
+        if (_closes.FirstOrDefault(c => c.Region == region).Close is not { } close)
+            return false;
+        if (focus)
+            return close.Focus(FocusState.Keyboard);
+        new Microsoft.UI.Xaml.Automation.Peers.ButtonAutomationPeer(close).Invoke();
+        return true;
     }
 
     // A region's head, in the eyebrows' style at the page's size, wrapping in its column.

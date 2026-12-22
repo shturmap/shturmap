@@ -15,8 +15,8 @@ namespace Shturmap.Session;
 public sealed record SessionNotice(string Text, TimeSpan Duration, bool OffersReport = false)
 {
     /// <summary>The notice offers UNDO for the desk's page (owner, 2026-10-26: a new page after a raid; the desk's CLEAR,
-    /// which had it too, gone 2026-10-27; settings' CLEAR THE DESK, 2026-11-01): what <see cref="GameSession.UndoDeskAsync"/>
-    /// takes; null for every other notice.</summary>
+    /// which had it too, gone 2026-10-27; settings' CLEAR THE DESK, 2026-11-01; a window's ×,
+    /// 2026-12-22): what <see cref="GameSession.UndoDeskAsync"/> takes; null for every other notice.</summary>
     public DeskUndoOffer? Undo { get; init; }
 
     /// <summary>The notice offers UNDO for a story chapter's reading (docs/QUESTVIEW.md §19): what

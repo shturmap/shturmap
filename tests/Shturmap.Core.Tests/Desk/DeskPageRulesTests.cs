@@ -245,6 +245,37 @@ public class DeskPageRulesTests
         Assert.Equal(["window:ammo", .. front], DeskPageRules.Blocks(page, at).Select(b => b.Key).Take(3));
     }
 
+    // The × that takes a window off the page (owner, 2026-12-22): every container window has one, in front, under the stash or
+    // folded, and nothing else; while a screenshot is read not the windows it shows. Its head's words keep clear of it. The
+    // made-up desk with a window taken off counts without it.
+    [Fact]
+    public void Every_window_has_an_x_and_nothing_else()
+    {
+        foreach (var reading in new[] { 1, 2 })
+        {
+            var view = DeskExample.View(reading, GameMode.Pve, 1, null, DateTimeOffset.UnixEpoch);
+            Assert.Equal(["window:wz", "window:zhuk"], view.Sheet.Page.Regions.Where(r => DeskPageRules.Removable(r, view)).Select(r => r.Key).Order());
+        }
+        var first = DeskExample.View(1, GameMode.Pve, 1, null, DateTimeOffset.UnixEpoch);
+        var under = DeskExample.Underway(1, null, 3, GameMode.Pve, 1, null, DateTimeOffset.UnixEpoch);
+        Assert.DoesNotContain(under.Sheet.Page.Regions, r => DeskPageRules.Removable(r, under));
+        // Reading 2 shows the backpack alone: the windows of the page before keep theirs.
+        under = DeskExample.Underway(2, first.Sheet.Page, 0, GameMode.Pve, 2, null, DateTimeOffset.UnixEpoch);
+        Assert.Equal(2, under.Sheet.Page.Regions.Count(r => DeskPageRules.Removable(r, under)));
+
+        var zhuk = first.Sheet.Page.Region("window:zhuk")!;
+        Assert.Equal("Remove from the desk: " + zhuk.Title, DeskPageRules.RemoveTip(zhuk));
+        Assert.Equal("Remove from the desk", DeskPageRules.RemoveTip(zhuk with { Title = null }));
+        var words = new string('W', 40);
+        var room = DeskPageRules.BlockHeight(new DeskBlock(zhuk.Key, zhuk.Kind, zhuk), 40, 400 + DeskPageRules.CloseRoom, head: _ => words);
+        Assert.Equal(DeskPageRules.BlockHeight(new DeskBlock("stash", DeskRegionKind.Stash, zhuk with { Kind = DeskRegionKind.Stash }), 40, 400, head: _ => words), room);
+
+        var without = DeskExample.Without(first, zhuk.Key, null);
+        Assert.Null(without.Sheet.Page.Region(zhuk.Key));
+        Assert.True(without.Sheet.Totals.OnYou < first.Sheet.Totals.OnYou);
+        Assert.Equal((first.Sheet.Totals.Stash, first.Reading), (without.Sheet.Totals.Stash, without.Reading));
+    }
+
     // The windows stand in a fourth column right of the stash where the width allows, else in the stash's; the three
     // fixed columns never move for a window.
     [Fact]

@@ -728,6 +728,26 @@ public sealed partial class MainWindow
         return line;
     }
 
+    /// <summary>
+    /// The developer script's "desk remove" (owner, 2026-12-22): the × at a window's head clicked as the pointer clicks it,
+    /// or the keyboard put on it. What was done, with how far the page was scrolled before and after (the page doesn't jump)
+    /// and the totals.
+    /// </summary>
+    internal async Task<string> DevDeskRemoveAsync(DevScript.DeskStep step)
+    {
+        var region = Core.Desk.DeskRegion.WindowKey(step.Region);
+        var focus = step.Act == DevScript.DeskAct.FocusRemove;
+        var (from, had) = (StashDesk.ScrolledTo, StashDesk.View?.Sheet.Totals);
+        if (!_deskChosen || !StashDesk.Close(region, focus))
+            return "desk: no × for " + step.Region;
+        await Task.Delay(150); // the page laid out anew
+        var has = StashDesk.View?.Sheet.Totals;
+        var line = FormattableString.Invariant($"desk: {(focus ? "the keyboard on the × of" : "removed")} {step.Region}, the page scrolled {from:0} -> {StashDesk.ScrolledTo:0} DIP, ")
+            + FormattableString.Invariant($"totals {had?.OnYou:0}/{had?.Stash:0} -> {has?.OnYou:0}/{has?.Stash:0}, UNDO {(ViewModel.NoticeOffersUndo ? "offered" : "not offered")}");
+        AppLog.Info("Developer view: " + line);
+        return line;
+    }
+
     /// <summary>The developer script's "desk" (DevScript.DeskOf): what was done, or why not.</summary>
     internal string DevDesk(DevScript.DeskStep step)
     {

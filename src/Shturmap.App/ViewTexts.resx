@@ -474,7 +474,7 @@
   </data>
   <data name="NoticeUndoTip" xml:space="preserve">
     <value>Put the desk's page back</value>
-    <comment>Tooltip and screen reader name of the notice's UNDO link (NoticeUndo): the desk's page as it was before the first screenshot after a raid started a new one, or before CLEAR THE DESK in settings forgot it.</comment>
+    <comment>Tooltip and screen reader name of the notice's UNDO link (NoticeUndo): the desk's page as it was before the first screenshot after a raid started a new one, before CLEAR THE DESK in settings forgot it, or before a container's window was taken off it.</comment>
   </data>
   <data name="NoticeDismissName" xml:space="preserve">
     <value>Dismiss the notice</value>

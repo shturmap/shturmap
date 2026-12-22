@@ -126,6 +126,23 @@ public static class DeskPageRules
     public static bool InFront(DeskRegion region, DeskPage page) =>
         region.Kind == DeskRegionKind.ContainerWindow && region.Missed == 0 && !SteppedBack(region, page);
 
+    /// <summary>The room a window's head keeps for its × right of the words: the button's 24 DIP and 4 before it.</summary>
+    public const double CloseRoom = 28;
+
+    /// <summary>
+    /// Whether a region has the × that takes it off the page (owner, 2026-12-22; docs/DESIGN.md §4, *The stash desk*,
+    /// *Taking a window off*): every container window, never LOADOUT, the middle column or the stash. While a screenshot is
+    /// read the windows it shows have none, as its reading would bring them back at once.
+    /// </summary>
+    public static bool Removable(DeskRegion region, DeskView view) =>
+        region.Kind == DeskRegionKind.ContainerWindow &&
+        (view.Underway is not { } underway ||
+         underway.HadPage && !underway.Reading.Contains(region.Key) && region.ReadAt <= view.Sheet.Page.ReadAt);
+
+    /// <summary>What a window's × says, as its tooltip and to a screen reader: "Remove from the desk: Key case".</summary>
+    public static string RemoveTip(DeskRegion region) =>
+        string.IsNullOrWhiteSpace(region.Title) ? RuleTexts.DeskRemoveUnnamed : RuleTexts.DeskRemove(name: region.Title);
+
     /// <summary>The page's region of a fixed kind, or null where it stands as never read: none of that kind on the page, or
     /// one a reading made from its heading alone (<see cref="HeadingAlone"/>). The one rule of what was read, for the dashed
     /// frame (<see cref="Blocks"/>) and the head line (<see cref="PartsRead"/>).</summary>
@@ -317,7 +334,8 @@ public static class DeskPageRules
     public static double BlockHeight(DeskBlock block, double size, double width, double textScale = 1, Func<DeskRegion, string>? head = null)
     {
         var words = block.Region is { } region ? head?.Invoke(region) ?? Name(region) : Name(block.Kind);
-        var height = HeadRoomLines(words, size, width, textScale) * HeadHeight(size, textScale);
+        var close = block.Kind == DeskRegionKind.ContainerWindow ? CloseRoom : 0;
+        var height = HeadRoomLines(words, size, width - close, textScale) * HeadHeight(size, textScale);
         if (block.Region is { Kind: DeskRegionKind.ContainerWindow, AttachedTo: null } window)
             height += HeadGap + NoteHeight((window.Title ?? "").Length + 70, textScale, width);
         if (block is { Placeholder: true, Kind: DeskRegionKind.Loadout })

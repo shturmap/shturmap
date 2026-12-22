@@ -77,6 +77,7 @@ public sealed partial class MainWindow
         StashDesk.CellPointed += OnDeskCellPointed;
         StashDesk.CellClicked += cell => CopyDeskCell(cell, "click");
         StashDesk.CellPinToggled += cell => ToggleDeskPin(cell.Key, "right-click");
+        StashDesk.WindowRemoved += RemoveDeskWindow;
         _deskRule = DeskCopyRule.Of(_session.GetSetting(DeskCopyRule.Setting));
         ShowCopyRuleSetting();
         // Minimised or restored: the desk leaves the screen or comes back to it, for its prices.
@@ -462,7 +463,7 @@ public sealed partial class MainWindow
     }
 
     // ---- a new page after a raid: its notice's UNDO (owner, 2026-10-26: "Button + fresh after raid"; CLEAR, which had the
-    // same notice and UNDO, gone 2026-10-27); settings' CLEAR THE DESK's too (2026-11-01) ----
+    // same notice and UNDO, gone 2026-10-27); settings' CLEAR THE DESK's (2026-11-01) and a window's × too (2026-12-22) ----
 
     /// <summary>What a notice's UNDO does, and the desk's reading counter it was offered at (a later reading ends it); null
     /// for a story chapter's reading (docs/QUESTVIEW.md §19), which no desk reading ends.</summary>
@@ -509,6 +510,34 @@ public sealed partial class MainWindow
         }
         var regions = await _session.ClearDeskAsync();
         return $"desk: cleared, {regions} regions forgotten";
+    }
+
+    /// <summary>
+    /// A window's × clicked (owner, 2026-12-22; docs/DESIGN.md §4, *The stash desk*, *Taking a window off*): the window goes
+    /// off the page, its notice with UNDO (GameSession.RemoveDeskWindowAsync). It is no reading, so nothing comes in and the
+    /// page stays where it is scrolled to. The made-up desk of a developer run lets the window go the same way.
+    /// </summary>
+    private async void RemoveDeskWindow(DeskRegion window)
+    {
+        if (_deskExample is { } made && Volatile.Read(ref _snapshot) is { } s)
+        {
+            Show(DeskExample.Without(made, window.Key, s.Data is { } data ? TraderNameIn(data) : null), s);
+            AppLog.Info($"Example desk: {window.Key} taken off");
+            ShowNotice(GameSession.DeskRemoved(window.Title), TimeSpan.FromSeconds(GameSession.DeskUndoSeconds), undo: new NoticeUndoAct(_deskReadingSeen, () =>
+            {
+                if (Volatile.Read(ref _snapshot) is { } now)
+                    Show(made, now);
+                return Task.FromResult(true);
+            }));
+            return;
+        }
+        await _session.RemoveDeskWindowAsync(window.Key);
+
+        void Show(DeskView view, SessionSnapshot now)
+        {
+            _deskExample = view;
+            UpdateDesk(now);
+        }
     }
 
     /// <summary>The notice's UNDO clicked: the page it took away back, standing at once; the notice goes. What was done, or

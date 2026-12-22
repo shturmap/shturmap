@@ -123,4 +123,23 @@ snapshot %TEMP%\shturmap-qa\desk\after
 desk show
 wait 1
 snapshot %TEMP%\shturmap-qa\desk\back
+
+# The × at a window's head (owner, 2026-12-22): on both windows in front, the keyboard on the wallets'; clicked, that window
+# goes and the notice offers UNDO. Then on the folded ones, the page scrolled to them: the wallets' clicked, the page
+# stays where it is scrolled to.
+desk 1
+wait 7
+desk remove wz focus
+wait 1
+snapshot %TEMP%\shturmap-qa\desk\close
+desk remove wz
+wait 1
+snapshot %TEMP%\shturmap-qa\desk\removed
+desk 2
+wait 3
+desk point zhuk
+wait 1
+desk remove wz
+wait 1
+snapshot %TEMP%\shturmap-qa\desk\removed-folded
 exit

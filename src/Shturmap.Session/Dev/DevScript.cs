@@ -78,7 +78,7 @@ public static class DevScript
         ["replay"] = "the made-up raid of What's New's preview replayed on Customs, as at a raid's end",
         ["stash"] = "the SEEN IN YOUR STASH cue with the example items of What's New's preview, as a reading shows it",
         ["desk"] = "[<n>] | point|pin|copy <region> [<i> <j> | <slot>] | unpin [<region> <i> <j> | all] | pick <region> <i> <j> | <slot> <n> "
-            + "| rule match|under:<n>|over:<n> | plan | show [<n>] | clear: the made-up stash desk's n-th reading as a reading in the menus brings it "
+            + "| rule match|under:<n>|over:<n> | plan | show [<n>] | remove <window> [focus] | clear: the made-up stash desk's n-th reading as a reading in the menus brings it "
             + "(1, the first, every region read but the POUCH, which no reading shows; 2, seven minutes on, one that showed and changed the backpack alone, "
             + "the rest stepped back and dated, its windows folded; 3, the same again, which changed nothing); "
             + "point, the pointer on a region's cell at that grid place or slot (alone, its first cell: a slot, else its top left item), as the pointer's events do "
@@ -87,6 +87,8 @@ public static class DevScript
             + "copy, the cell clicked (its flash, decode and notice; the clipboard left alone in a script); pick, the n-th candidate (from 1) clicked on a \"?\" cell's card; "
             + "rule, the copy's rule as the card's − and + set it; plan and show, PLAN and DESK at the rail's head; "
             + "show n, the n-th pinned line in the rail's foot clicked, from the top (its card whole in the pointed card's place); "
+            + "remove, the × at a window's head clicked (the window off the page, the notice with UNDO), or with focus the keyboard put on it, and how far the page is "
+            + "scrolled before and after; "
             + "clear, settings opened as the gear opens it and its CLEAR THE DESK clicked, through the code the click calls (settings closed, the page forgotten, "
             + "the made-up one let go, and the notice \"Desk cleared.\" with UNDO), and where the notice, its UNDO "
             + "and settings stand into the app log",
@@ -393,6 +395,8 @@ public static class DevScript
         Prices,
         Clear,
         Read,
+        Remove,
+        FocusRemove,
     }
 
     /// <summary>A "desk" step's parts: the act; the reading; the region and the cell's grid place (−1, −1 for its first
@@ -427,7 +431,8 @@ public static class DevScript
     /// pockets, special, backpack, pouch, stash) or a window's title (zhuk); a slot its key (headwear, armband). Null for
     /// anything else. "desk read &lt;n&gt; [&lt;ms&gt;]" stages the made-up desk's reading n as a screenshot's reading under way
     /// brings it (owner, 2026-11-04, D1 C + D): the status bar's READING at once, the outline 0.3 s in, then a region every
-    /// &lt;ms&gt; (600 without), then the page in hand; over no page (C) or over the page up (D).
+    /// &lt;ms&gt; (600 without), then the page in hand; over no page (C) or over the page up (D). "desk remove &lt;window&gt;"
+    /// the × at a window's head clicked, "desk remove &lt;window&gt; focus" the keyboard put on it (owner, 2026-12-22).
     /// </summary>
     public static DeskStep? DeskOf(DevStep step)
     {
@@ -442,6 +447,8 @@ public static class DevScript
             [var probe, var n] when Is(probe, "probe") && Number(n, out var reading) && reading is >= 1 and <= 3 => new DeskStep(DeskAct.Reading, reading) { Probe = true },
             [var prices] when Is(prices, "prices") => new DeskStep(DeskAct.Prices) { Probe = true },
             [var clear] when Is(clear, "clear") => new DeskStep(DeskAct.Clear),
+            [var remove, var window] when Is(remove, "remove") => new DeskStep(DeskAct.Remove, 0, window.ToLowerInvariant()),
+            [var remove, var window, var focus] when Is(remove, "remove") && Is(focus, "focus") => new DeskStep(DeskAct.FocusRemove, 0, window.ToLowerInvariant()),
             [var read, var n] when Is(read, "read") && Number(n, out var reading) && reading is >= 1 and <= 4 => new DeskStep(DeskAct.Read, reading) { N = 600 },
             [var read, var n, var ms] when Is(read, "read") && Number(n, out var reading) && reading is >= 1 and <= 4 && Number(ms, out var each) && each is >= 50 and <= 10000
                 => new DeskStep(DeskAct.Read, reading) { N = each },
@@ -678,7 +685,7 @@ public static class DevScript
             if (verb == "desk" && DeskOf(step) is null)
             {
                 errors.Add($"line {i + 1}: 'desk' takes a reading (1 to 3), 'point|pin|copy <region> [<i> <j> | <slot>]', 'unpin [<region> <i> <j> | all]', "
-                    + "'pick <region> <i> <j> | <slot> <n>', 'rule match|under:<n>|over:<n>', 'plan', 'show [<n>]', 'prices', 'probe <n>' or 'clear'");
+                    + "'pick <region> <i> <j> | <slot> <n>', 'rule match|under:<n>|over:<n>', 'plan', 'show [<n>]', 'remove <window> [focus]', 'prices', 'probe <n>' or 'clear'");
                 continue;
             }
             if (verb == "quests" && !QuestsReads(step))

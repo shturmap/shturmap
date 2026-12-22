@@ -51,7 +51,8 @@ $app.WaitForExit()
 ```
 
 - The stills go to `%TEMP%\shturmap-qa\desk\entry`, `first`, `end`, `window`, `card`, `copy`, `rule`, `pinned`,
-  `pinshown`, `pinmore`, `trader`, `noflea`, `pick`, `picked`, `kept`, `same`, `plan`, `show`, `raid`, `after` and `back` (until
+  `pinshown`, `pinmore`, `trader`, `noflea`, `pick`, `picked`, `kept`, `same`, `plan`, `show`, `raid`, `after`, `back`, `close`,
+  `removed` and `removed-folded` (until
   2026-10-25 `fold` and `unfold` stood where `kept` does, and `kept` was today's `back`); then `--culture de-DE`,
   `--window 900x560` (40 DIP cells, one column in the same order, the two windows, then LOADOUT, scrolling) and
   `--window 1600x900` (40 DIP, three columns: LOADOUT, the middle column and the stash with the two windows over it, whose
@@ -184,3 +185,11 @@ $app.WaitForExit()
 - **after** (7 s after `end`, the RAID OVER cue gone): Plan, the switch back above MAP with PLAN's half raised and in
   amber; no desk.
 - **back**: the desk with the page of same.
+- **close** (owner, 2026-12-22): the page of `first`; right of the ZHUK and the WZ window's words a small muted ×, level
+  with them, the WZ's with the keyboard's focus ring; no × at any other head.
+- **removed**: the WZ window gone, the page otherwise as before and both totals too (the wallets are split between ON YOU
+  and the stash, so their window counted in neither); the notice "WZ removed from the desk." with UNDO, the focus ring on
+  the ZHUK's ×. The app log's
+  line says the page's scroll before and after, the same.
+- **removed-folded**: the page scrolled to its windows, the Zhuk's folded line with its ×, the WZ's line gone; the notice
+  as in `removed`; the scroll the same before and after, unless the shorter page ends above it.
