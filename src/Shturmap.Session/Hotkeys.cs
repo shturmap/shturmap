@@ -2,12 +2,13 @@ using Shturmap.Game.Settings;
 
 namespace Shturmap.Session;
 
-/// <summary>The seven actions the optional global hotkeys run (docs/QUESTVIEW.md §17), in Settings' order.</summary>
+/// <summary>The eight actions the optional global hotkeys run (docs/QUESTVIEW.md §17), in Settings' order.</summary>
 public enum HotkeyAction
 {
     Previous,
     Next,
     Pin,
+    Tick,
     Pictures,
     Details,
     ZoomIn,
@@ -143,12 +144,13 @@ public static class Hotkeys
     private const HotkeyModifiers CtrlAlt = HotkeyModifiers.Ctrl | HotkeyModifiers.Alt;
 
     /// <summary>The owner's defaults (2026-12-19), zoom on Page Up and Page Down (build ruling: Ctrl+Alt+= types ~ on a
-    /// German layout).</summary>
+    /// German layout), the nearest objective's tick on T (build ruling, 2026-12-22).</summary>
     public static HotkeyCombination Default(HotkeyAction action) => action switch
     {
         HotkeyAction.Previous => new(CtrlAlt, 'K'),
         HotkeyAction.Next => new(CtrlAlt, 'J'),
         HotkeyAction.Pin => new(CtrlAlt, 'P'),
+        HotkeyAction.Tick => new(CtrlAlt, 'T'),
         HotkeyAction.Pictures => new(CtrlAlt, 'O'),
         HotkeyAction.Details => new(CtrlAlt, 'D'),
         HotkeyAction.ZoomIn => new(CtrlAlt, 0x21),
@@ -168,10 +170,17 @@ public static class Hotkeys
     public static IReadOnlyDictionary<HotkeyAction, HotkeyCombination> Load(Func<string, string?> setting)
     {
         var map = new Dictionary<HotkeyAction, HotkeyCombination>();
+        var kept = Actions.ToDictionary(a => a, a => HotkeyCombination.Parse(setting(Setting(a))));
         foreach (var action in Actions)
         {
-            var kept = HotkeyCombination.Parse(setting(Setting(action)));
-            map[action] = kept is not null && !map.ContainsValue(kept) ? kept : Default(action);
+            if (kept[action] is { } own && !map.ContainsValue(own))
+            {
+                map[action] = own;
+                continue;
+            }
+            // A default the player gave another action (an action added since came with it): the same with Shift.
+            var free = Default(action);
+            map[action] = kept.Any(k => k.Key != action && k.Value == free) ? free with { Modifiers = free.Modifiers | HotkeyModifiers.Shift } : free;
         }
         return map;
     }

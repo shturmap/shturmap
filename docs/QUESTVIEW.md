@@ -687,7 +687,11 @@ stand, the order in and out of a raid and the steps a chip opens; this section s
    or a guessed blocker. When explicit blockers exist, list unmet quest conditions in their supplied order, then
    player level, then quest loyalty, using whole localized requirement entries. This formats requirements without
    deriving an unobserved quest's state *(build ruling)*.
-2. **The raid brief** where the quest has one (§9): directly under the head, always.
+   Under it **Bring** (owner, 2026-12-22; until then under the objectives and their pictures, out of view on a quest with
+   many): today's BRING rows for the quest (DESIGN.md, "Quest cards"). With nothing to bring there is no section;
+   an active quest whose conditions are all known then says `No special gear needed.` in one `Muted` line without a
+   heading under the objectives, a story's says nothing *(build ruling)*. In a raid §8's smaller block stands instead.
+2. **The raid brief** where the quest has one (§9): under Bring, always.
 3. **Needs**, its head carrying `What do I still need?` (§6) at the right out of a raid (owner, 2026-12-22; until then
    both questions stood under the head): while the chosen quest stands as a row in the shown answer, only `Its needs
    and gates are in the answer
@@ -702,11 +706,10 @@ stand, the order in and out of a raid and the steps a chip opens; this section s
    8 · tarkov.dev 6 · showing the wiki's` in `Muted` under it. The line is always shown and the mark has no chevron,
    in and out of a raid. The mark closes the block of its fact, as
    on the card; a prerequisite's closes Needs, where the details name prerequisites.
-5. **Bring**: today's BRING rows for the quest (DESIGN.md, "Quest cards").
-6. **Unlocks**, its head carrying `What does it open?` (§6) at the right out of a raid: a chip per quest it opens, or
+5. **Unlocks**, its head carrying `What does it open?` (§6) at the right out of a raid: a chip per quest it opens, or
    `No further quests.`; a row per trader unlock: the item's cell, its name,
    `for sale at {trader}, loyalty {n}` or `barter at {trader}, loyalty {n}`.
-7. **Links** (owner, 2026-12-20): `Wiki page ↗`. The generic source heading and paragraph are absent in every
+6. **Links** (owner, 2026-12-20): `Wiki page ↗`. The generic source heading and paragraph are absent in every
    size of the details. Objective-level `Sources differ` marks and lines retain their existing placement and words.
 
 Objective rows keep the quest card's item cells and item hover/held cards, paired handover marks, optional markers,
@@ -866,15 +869,18 @@ what is left:
 **The quest's contents in a raid**, §7's sections in this order:
 
 1. the head, with the state line and `Mark for raid` or `Marked`; the raid brief;
-2. `Open objectives`, at the head's right `Position {age} ago` (`Muted`, as the status bar's age ticks). First those
+2. `Keep for this quest` (owner, 2026-12-22): what the quest's open objectives still need, so the player doesn't drop
+   it; an item leaves the list when the last objective it is for is done, and the block with the last item. Small: a line
+   per item with a 24 DIP cell, the name (13) and what it is for and where (12, `Muted`), counted as BRING counts,
+   without prices, sources or having-it marks *(build ruling)*;
+3. `Open objectives`, at the head's right `Position {age} ago` (`Muted`, as the status bar's age ticks). First those
    with a place on this map, nearest first: glyph, text, `{map} · {place}` as today's line, the distance (22, `Amber`)
    over its direction (relative to the facing for 45 s after a fix, then map directions; height where known; principle
    8), and the tick box. Then the others in the quest's order, `Muted`, with `Anywhere`, another map's name or `After
    raid` where the distance stands. Each with its several-places line, what it takes in today's words where the raid
    card said it (`Bring: …`, `With: …`, `Without: …`, `Use: …`), hand-over mark, item cells and Sources differ line,
    and its pictures under it;
-3. the credit line for the pictures (§10);
-4. `Bring`: the raid's own BRING rows for the quest without planning prices, or `No special gear needed.`;
+4. the credit line for the pictures (§10);
 5. `Done objectives · {n}`, folded; absent at zero;
 6. `Needs, unlocks, notes, links`, one fold for what matters between raids, closed at every change of quest. Inside,
    Needs, Unlocks and Notes as in Plan, without the two questions, and `Wiki page ↗`: a raid doesn't lead to another
@@ -1149,7 +1155,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | a story step's name (`QuestViewStoryPart`; English only while German is paused) | {chapter} · part {number} |
 | a story chapter's steps, a missing story step *(build ruling, 2026-12-19)* | {count, plural, one {# step} other {# steps}} · an earlier story step |
 | a story step's objectives, worded from the data's facts *(build ruling, 2026-12-19; English only while German is paused)* | Visit the place · Find {item} · Find {item} in raid · Hand over {item} · Hand over {item}, found in raid · Hand over {amount} {money} · Hand over {count} of these {choices} items · Hand over {count} of these {choices} items, found in raid · Find {count} of these {choices} items · Find {count} of these {choices} items in raid · Show the items · Hide the items · Leave {item} at the place · Use {item} · Fire a signal flare · {count, plural, one {Eliminate an enemy} other {Eliminate # enemies}} · {count, plural, one {Survive and extract} other {Survive and extract # times}} · Get {item} · Complete {quest} · Start {quest} · Fail {quest} · Complete or fail {quest} · Reach loyalty level {level} with {trader} · Reach standing {standing} with {trader} · Raise your standing with {trader} above {standing} · Raise {skill} to level {level} · Build a hideout module to level {level} · Its conditions are tracked by the game out of sight |
-| details, sections | Needs · Objectives · Bring (today's) · Unlocks (today's) |
+| details, sections | Bring (today's) · Needs · Objectives · Unlocks (today's) · No special gear needed. |
 | details, needs | Nothing: the first of its line. · Level {playerLevel} · {trader} loyalty {loyaltyLevel} · Its needs and gates are in the answer list. |
 | details, unlocks | No further quests. · for sale at {trader}, loyalty {level} · barter at {trader}, loyalty {level} |
 | details, sources | as the quest card (DESIGN.md, "Quest cards", *Sources differ*): Sources differ · The wiki says {value} · Wiki {value} · tarkov.dev {value} · showing the wiki's · Wiki: {value} · tarkov.dev: {value} · showing tarkov.dev's |
@@ -1169,7 +1175,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 | the pane's button and × | ‹ Quest details · Close the quest details |
 | marking | Mark for raid · Marked · tooltips: Gives it a colour, a tab here and the top of the list · Click to take the mark off · on a row: Mark for raid · Marked for the raid. Click to take the mark off. · accessible names: Mark for raid: {quest} · Marked for raid: {quest} · item statuses: Shown · Marked |
 | the marked quests' group | Marked · Unmark all · tooltip: Takes the mark off every quest on this map · Nothing marked. The marker on a quest's row marks it for the raid. |
-| the quest in a raid | Open objectives · Position {age} ago · Anywhere · After raid · No special gear needed. · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
+| the quest in a raid | Open objectives · Position {age} ago · Anywhere · After raid · Keep for this quest · Done objectives · {n} · Needs, unlocks, notes, links · Waiting for your position |
 | the short card | and {count} more · {count, plural, one {# picture} other {# pictures}} |
 
 `{date}` as today's texts write it ("1 Jan"); `{age}` as the status bar's last fix says it.
@@ -1299,12 +1305,12 @@ it and this text differ, this text wins.
   40 DIP wide, closes the pane. In Plan there is no `Next`. **In Quests** the row holds only `Quest details`
   (`EyebrowText`) and × *(build ruling)*.
 - **Its content, in order** (owner, 2026-12-19; 2026-12-22): §7's head (portrait or book, story/chapter or trader
-  eyebrow above the name, glyph, name, facts, state line with the marking button); the raid brief (§9); Objectives,
-  each with its tick box and its pictures; the pictures' credit line (§10); Bring; Needs, with `What do I still need?`
+  eyebrow above the name, glyph, name, facts, state line with the marking button); Bring (owner, 2026-12-22); the raid brief (§9); Objectives,
+  each with its tick box and its pictures; the pictures' credit line (§10); Needs, with `What do I still need?`
   at its head's right; Unlocks, with `What does it open?`; Notes; `Wiki page ↗` and, in Plan, `In the quest web →`. In
   a raid §8's order: the same sections, those for between raids in one fold. In Plan too, done objectives are folded
-  under `Done objectives · {n}` after the open ones; a chapter's parts keep all of theirs in their order, and Bring
-  says `No special gear needed.` only for an active quest, not a story's *(build rulings, 2026-12-22)*. No generic source section. **Departs from DESIGN.md**, "Quest
+  under `Done objectives · {n}` after the open ones; a chapter's parts keep all of theirs in their order, and
+  `No special gear needed.` stands under the objectives only for an active quest, not a story's *(build rulings, 2026-12-22)*. No generic source section. **Departs from DESIGN.md**, "Quest
   cards" (still no rewards and no guides).
 - **Ticks and notes** (owner, 2026-12-19) are the pane's, in and out of a raid: an active quest's objectives carry
   today's tick box (DESIGN.md, "Quest cards", *Ticks*), NOTES lists the notes and holds the field. The view never sets
@@ -1452,8 +1458,8 @@ the balanced grid chosen the same day over one row).
 
 (owner, 2026-12-19; DESIGN.md §2, *Optional global hotkeys*.)
 
-- **What**: seven key combinations Shturmap asks Windows for with `RegisterHotKey`, for actions that change only
-  Shturmap's own view. Never a keyboard hook, never reading other keys, never sending a key or input anywhere, no other
+- **What**: eight key combinations Shturmap asks Windows for with `RegisterHotKey`, for actions that change only
+  what Shturmap itself shows and keeps. Never a keyboard hook, never reading other keys, never sending a key or input anywhere, no other
   fallback. **Off by default**: nothing is registered until the player switches them on in Settings; switched off, or
   as Shturmap exits, every combination is unregistered.
 - **The actions and their defaults** (owner, 2026-12-19; free in the owner's game bindings; zoom's below):
@@ -1463,6 +1469,7 @@ the balanced grid chosen the same day over one row).
   | Previous quest | Ctrl+Alt+K | shows the tab before the shown one (§15's tabs) | nothing |
   | Next quest | Ctrl+Alt+J | shows the tab after it | nothing |
   | Mark or unmark | Ctrl+Alt+P | marks the quest shown, or takes its mark off (§15, *Marking*) | the same for the quest in Plan's pane |
+  | Tick the nearest objective | Ctrl+Alt+T | ticks the objective NEXT names, or takes that tick off again (below) | nothing |
   | Pictures | Ctrl+Alt+O | opens the shown quest's pictures (§16), or closes them | the same in Plan and Quests |
   | Details | Ctrl+Alt+D | closes the pane, or opens it as `‹ Quest details` does (§8) | the same in Plan and Quests |
   | Zoom in | Ctrl+Alt+Page Up | the map's + (DESIGN.md, *Keyboard*) | the same where a map shows |
@@ -1471,6 +1478,15 @@ the balanced grid chosen the same day over one row).
   *Zoom's defaults* *(build ruling, 2026-12-19)*: Page Up and Page Down in place of the mock-up's = and −, because
   Ctrl+Alt+= is AltGr with the + key on German layouts, which types `~`. The warning for a combination that types a
   character (below) still holds for any combination a player picks.
+
+  *Tick the nearest objective* (owner, 2026-12-22): the open objective NEXT names (§8, *Which quest*) is ticked through
+  the code of its tick box, so all that a tick changes follows and NEXT moves on; it exists in Shturmap alone. The same
+  keys within 5 s take that tick off, whatever NEXT names by then; later they tick the one now nearest, so two at one
+  spot can both be ticked. A tick gone in between (its quest completed, its box clicked) makes that press do nothing. A
+  notice says it, for the 5 s it can be undone: `Ticked: {objective} · {quest}. {combination} again undoes it.`, after
+  it `Open again: {objective} · {quest}.` Without a NEXT nothing happens. *(build ruling, 2026-12-22)*: the 5 s and the
+  default key, which types no character on German or US layouts and which the game binds only alone or with other
+  modifiers.
 
   *Previous and next* go through the tabs as they stand, from left to right and round at the ends *(build ruling,
   2026-12-22, in place of the nearest order)*: the tabs don't change places while the player walks, so the same
@@ -1522,7 +1538,8 @@ the balanced grid chosen the same day over one row).
 - **The README** says it with the build (it describes what Shturmap does; until then it says no global hotkeys),
   in "It never": `sends keystrokes or mouse input, or watches your keyboard (no keyboard hook). Its shortcuts work only
   in its own window, unless you switch on global hotkeys in settings (off unless you do): then it asks Windows for
-  those seven key combinations alone (RegisterHotKey), which change only Shturmap's own view;`, in `Control.ini`'s line
+  those eight key combinations alone (RegisterHotKey), which change only what Shturmap itself shows and keeps;`, in
+  `Control.ini`'s line
   `your screenshot key, the game language, and, with global hotkeys on, the game's key bindings to warn of a clash`,
   and in "Check it yourself": `hooking, registering hotkeys outside the one file that registers the optional global
   hotkeys`.
@@ -1716,7 +1733,8 @@ are reused.
 | pictures | All {count, plural, one {# picture} other {# pictures}} · Picture {k} of {n} · ← Back to map · ← Back to the goal graph · ← Back to the web · ← Back to the details · Esc · All pictures · One large · Choose a picture to see it large · Left and right arrows: previous and next · ← Previous · {k} / {n} · Next → · {k} · {caption} · accessible name: Picture {k} of {n}: {caption} |
 | Plan, search field | the placeholder and accessible name of §4 |
 | Settings, hotkeys | GLOBAL HOTKEYS · Shortcuts that work while the game has the focus · Shturmap asks Windows for these key combinations only: it never sees your other keys and never presses keys in the game. The game may still react to a combination as well. · The game still sees Ctrl and Alt being pressed. In its default controls Alt alone is Hold breath, so a shortcut briefly holds your breath. · Reset · Off · Registered · Windows refused it · Already used for {action}. · Press a combination with Ctrl or Alt (box, while recording) |
-| hotkey actions | Previous quest · Next quest · Mark or unmark · Pictures · Details · Zoom in · Zoom out |
+| hotkey actions | Previous quest · Next quest · Mark or unmark · Tick the nearest objective · Pictures · Details · Zoom in · Zoom out |
+| the tick's notice | Ticked: {objective} · {quest}. {combination} again undoes it. · Open again: {objective} · {quest}. |
 | hotkey warnings | The game uses {combination} too. Check your game's controls. · On your keyboard this combination types {character}. While it's registered, {character} can't be typed in any program. · Another program uses this combination. Choose another; the other shortcuts still work. · notice: Windows refused {combination} for {action}. Choose another in Settings. |
 | help | GLOBAL HOTKEYS · WHILE THE GAME HAS THE FOCUS · Global hotkeys are off; Settings can switch them on. |
 | search suggestions | ITEMS · MAPS · QUESTS · TRADERS · Search all text for "{text}" · {count, plural, one {# quest} other {# quests}} · Need {item} · Unlock {item} · Objective · {text} · Raid brief · {text} · Item · {item} · Map · {map} · Unlock · {kind} · accessible name: {group}: {name}, {info} |

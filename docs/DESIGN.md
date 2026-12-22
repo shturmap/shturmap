@@ -86,8 +86,9 @@ only while Shturmap's own window has focus, but for the optional global hotkeys 
 
 **Optional global hotkeys** (owner, 2026-12-19, in place of this section's earlier rule that Shturmap registers no
 global hotkey and of §9's decline of 2026-10-07): off unless the player switches them on in settings, Shturmap asks
-Windows for seven key combinations with `RegisterHotKey` and nothing else: previous and next quest in the raid's
-pane, mark or unmark, pictures, details, zoom in and out, each changing only Shturmap's own view (docs/QUESTVIEW.md
+Windows for eight key combinations with `RegisterHotKey` and nothing else: previous and next quest in the raid's
+pane, mark or unmark, tick the nearest objective (owner, 2026-12-22), pictures, details, zoom in and out, each changing
+only what Shturmap itself shows and keeps (docs/QUESTVIEW.md
 §17 binds the actions, defaults, settings and texts). Never a keyboard hook, never reading other keys, never sending a
 key or any input, to the game or anywhere; no other way of taking keys stands behind it. Switched off, or as Shturmap
 exits, every combination is unregistered. `RegisterHotKey` stands in one file, `src/Shturmap.App/GlobalHotkeys.cs`;
@@ -5180,10 +5181,12 @@ Where other sections of this document say "the quest card" or "a quest's card" t
 raid card" is the raid's rail, whose single objectives, with their needs and marks, the pane now shows.
 
 **The pane** holds: trader portrait, type glyph and name; trader, level and Kappa / Lightkeeper; the state and where
-it came from ("Active · from the game log, 25 Sep") with `Mark for raid` beside it; the raid brief; every objective
+it came from ("Active · from the game log, 25 Sep") with `Mark for raid` beside it; BRING (keys and items, with icons and
+maps), first so it is in view however many pictures follow (owner, 2026-12-22); the raid brief, and in a raid under it, in
+BRING's place, KEEP FOR THIS QUEST, small: what open objectives still need, so it isn't dropped; every objective
 with its glyph, where it is, the item it is about, its pictures and, in a raid on its map, how far and which way it is
 from the last fix ("69 m" over "AHEAD-LEFT · 8 M UP": the figure as it is, the direction and height in capitals);
-BRING (keys and items, with icons and maps); the quests it needs and opens, with trader unlocks; NOTES, the player's
+the quests it needs and opens, with trader unlocks; NOTES, the player's
 own words (*Notes*, below); links to the wiki page and the quest view. Nothing else: no rewards, no guides. An
 operational task (a daily or weekly) has neither pane nor card: the data has nothing of it, its trader isn't read, and
 its rewards are never read (owner, 2026-10-19; "Screen anatomy", *Operational tasks*). A quest's pictures open all at
@@ -5871,9 +5874,10 @@ a heading of its own after KEYS, "IN A RAID · THE GAME'S SCREENSHOT KEY" (2 TAP
 WINDOW HAS FOCUS", UI QA pass of 2026-11-04), and the whole-map button's tooltip names it. How close two taps come is
 settings' Close-up (*Screenshot taps*, "The close-up").
 
-**Global hotkeys, optional** (owner, 2026-12-19; §2): off unless switched on in settings, seven combinations work
+**Global hotkeys, optional** (owner, 2026-12-19; §2): off unless switched on in settings, eight combinations work
 while the game has the focus (Ctrl+Alt+K and J for the previous and next quest in the raid's pane, P mark or unmark,
-O pictures, D details, Page Up and Page Down zoom); docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
+T tick the nearest objective in a raid (owner, 2026-12-22), O pictures, D details, Page Up and Page Down zoom);
+docs/QUESTVIEW.md §17 binds them, their settings, hints and help.
 
 ## 5. Quest taxonomy
 

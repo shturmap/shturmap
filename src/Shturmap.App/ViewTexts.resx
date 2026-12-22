@@ -1128,9 +1128,13 @@
     <value>Anywhere</value>
     <comment>Quest view in a raid, in an objective's distance place: it is done anywhere on this map (kills, finds).</comment>
   </data>
+  <data name="RaidDetailsKeep" xml:space="preserve">
+    <value>Keep for this quest</value>
+    <comment>Quest details pane in a raid, the heading over the items the shown quest's open objectives still need, so the player doesn't drop them (shown in capitals). An item leaves the list once the objectives it is for are done.</comment>
+  </data>
   <data name="RaidDetailsNoGear" xml:space="preserve">
     <value>No special gear needed.</value>
-    <comment>Quest details pane, and the raid's quest details, under BRING when the shown quest needs nothing brought.</comment>
+    <comment>Quest details pane out of a raid, a quiet line under the objectives when the shown quest needs nothing brought.</comment>
   </data>
   <data name="RaidDetailsDone" xml:space="preserve">
     <value>Done objectives · {n}</value>
@@ -1391,6 +1395,18 @@
   <data name="HotkeyPin" xml:space="preserve">
     <value>Mark or unmark</value>
     <comment>A global hotkey's action: marks the shown quest for the raid, or takes its mark off.</comment>
+  </data>
+  <data name="HotkeyTick" xml:space="preserve">
+    <value>Tick the nearest objective</value>
+    <comment>Settings and help, global hotkeys: the action that ticks the objective NEXT names as done, in a raid.</comment>
+  </data>
+  <data name="NoticeTicked" xml:space="preserve">
+    <value>Ticked: {objective} · {quest}. {combination} again undoes it.</value>
+    <comment>Notice in a raid after the shortcut ticked the nearest objective as done; read in a second, short. {objective}: the objective in a few words, Mark the fuel tank. {quest}: its quest. {combination}: the shortcut, Ctrl+Alt+T.</comment>
+  </data>
+  <data name="NoticeTickUndone" xml:space="preserve">
+    <value>Open again: {objective} · {quest}.</value>
+    <comment>Notice in a raid after the same shortcut took that tick off again. {objective}: the objective in a few words. {quest}: its quest.</comment>
   </data>
   <data name="HotkeyPictures" xml:space="preserve">
     <value>Pictures</value>

@@ -90,6 +90,7 @@ wait 3
 wiki demo 597a0f5686f774273b74f676 5936da9e86f7742d65037edf
 pane show 597a0f5686f774273b74f676
 wait 2
+snapshot %TEMP%\shturmap-qa\quest-pictures\demo-pane
 pictures open 597a0f5686f774273b74f676
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-pictures\demo-grid

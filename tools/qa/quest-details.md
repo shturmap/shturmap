@@ -50,8 +50,8 @@ middle behind a `Line` rule, no splitter, the map keeping room for its buttons a
 - `plan-rest`: Plan as today, no pane, the map the whole width right of the rail.
 - `plan-hover` (and its `card.png`): Background Check's preview card, today's frame, beside its row.
 - `plan-shown`: Background Check in the pane, 440 DIP wide; the map narrower, its buttons and foot at its new right
-  edge; the raid brief under the head, Mark for raid at the state line, the objectives with their tick boxes and the wiki's
-  two pictures, BRING, UNLOCKS with its question, NOTES with its field, then WIKI PAGE ↗ and IN THE QUEST WEB →.
+  edge; Mark for raid at the state line, BRING under the head, the raid brief, the objectives with their tick boxes and the
+  wiki's two pictures, UNLOCKS with its question, NOTES with its field, then WIKI PAGE ↗ and IN THE QUEST WEB →.
 - `plan-shown-again`: the same as `plan-shown`.
 - `plan-closed`: no pane, the map its whole width, `‹ Quest details` flush in its top right corner.
 - `plan-replaced`: Shootout Picnic in the pane.

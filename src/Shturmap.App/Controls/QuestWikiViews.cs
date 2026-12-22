@@ -173,8 +173,9 @@ public sealed partial class AspectBox : Panel
 /// <summary>
 /// One of the wiki's pictures in its frame (docs/QUESTVIEW.md §10): a 1 DIP LineStrong frame with square corners on
 /// Raised, the complete picture contained in it, never cropped; while loading its words and a quiet sweep, failed the sign,
-/// its words and the wiki's link; under it the caption and the credit, a link to the file's page. A shown picture is a
-/// button: a click or Enter shows it larger.
+/// its words and the wiki's link; under it the caption. Its credit stands once for all of them under the objectives in the
+/// pane (<see cref="QuestPictureShelf.Credits"/>), and under each picture on a card, which has no such line: whoever shows
+/// one shows a credit. A shown picture is a button: a click or Enter shows it larger.
 /// </summary>
 public sealed partial class PictureFrameView : StackPanel
 {
@@ -186,12 +187,13 @@ public sealed partial class PictureFrameView : StackPanel
     /// <summary>A click or Enter on the picture.</summary>
     public event Action<PictureFrameView>? Opened;
 
-    public PictureFrameView(PictureFrame frame, bool inRaid, bool motion)
+    /// <param name="card">On a quest card: 64 DIP high, with its own credit.</param>
+    public PictureFrameView(PictureFrame frame, bool card, bool motion)
     {
         Frame = frame;
         Spacing = 3;
-        var box = new AspectBox { FixedHeight = inRaid ? 64 : double.NaN, Grows = frame.State != PictureFrameState.Picture };
-        box.Children.Add(Ground(frame, inRaid ? 11 : 12, motion));
+        var box = new AspectBox { FixedHeight = card ? 64 : double.NaN, Grows = frame.State != PictureFrameState.Picture };
+        box.Children.Add(Ground(frame, card ? 11 : 12, motion));
         var picture = frame.Picture;
         if (frame.State == PictureFrameState.Picture)
         {
@@ -209,8 +211,9 @@ public sealed partial class PictureFrameView : StackPanel
         }
         else
             Children.Add(box);
-        Children.Add(Wiki.Text(picture.Shown, inRaid ? 11 : 11.5));
-        Children.Add(Wiki.Link(QuestPictureShelf.Credit(picture), picture.FilePage, inRaid ? 9.5 : 11));
+        Children.Add(Wiki.Text(picture.Shown, 11));
+        if (card)
+            Children.Add(Wiki.Link(QuestPictureShelf.Credit(picture), picture.FilePage, 9.5));
     }
 
     /// <summary>A frame's ground: on Raised in a 1 DIP LineStrong frame, the picture contained and centred, never cropped;
@@ -301,24 +304,51 @@ public sealed partial class PictureFrameView : StackPanel
     }
 }
 
-/// <summary>A set's frames, two to a row, 8 DIP apart (§8, §10).</summary>
-public sealed partial class PictureRows : Grid
+/// <summary>A set's frames, 8 DIP apart (docs/QUESTVIEW.md §10): one or two half the width each, more as many to a row as
+/// fit at 90 DIP or wider, at most <paramref name="most"/>.</summary>
+public sealed partial class PictureRows : Panel
 {
-    public PictureRows(IEnumerable<PictureFrameView> frames, int columns = 2)
+    private const double Gap = 8, Least = 90;
+    private readonly int _most;
+
+    public PictureRows(IEnumerable<PictureFrameView> frames, int most = int.MaxValue)
     {
-        ColumnSpacing = 8;
-        RowSpacing = 8;
-        for (var c = 0; c < columns; c++)
-            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        var i = 0;
+        _most = most;
         foreach (var frame in frames)
-        {
-            if (i % columns == 0)
-                RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            SetRow(frame, i / columns);
-            SetColumn(frame, i % columns);
             Children.Add(frame);
-            i++;
+    }
+
+    private int ColumnsAt(double width) =>
+        Children.Count <= 2 ? 2 : Math.Clamp((int)((width + Gap) / (Least + Gap)), 2, Math.Min(_most, Children.Count));
+
+    // Each row as high as its highest frame with its caption.
+    private double Lay(double width, Action<UIElement, Rect>? arrange)
+    {
+        var columns = ColumnsAt(width);
+        var each = Math.Max(0, (width - (columns - 1) * Gap) / columns);
+        var y = 0.0;
+        for (var at = 0; at < Children.Count; at += columns)
+        {
+            var row = Children.Skip(at).Take(columns).ToList();
+            if (arrange is null)
+                row.ForEach(f => f.Measure(new Size(each, double.PositiveInfinity)));
+            var height = row.Max(f => f.DesiredSize.Height);
+            for (var c = 0; c < row.Count; c++)
+                arrange?.Invoke(row[c], new Rect(c * (each + Gap), y, each, height));
+            y += height + Gap;
         }
+        return Math.Max(0, y - Gap);
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var width = double.IsInfinity(availableSize.Width) ? 340 : availableSize.Width;
+        return new Size(width, Lay(width, null));
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        Lay(finalSize.Width, (frame, at) => frame.Arrange(at));
+        return finalSize;
     }
 }

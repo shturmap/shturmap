@@ -37,6 +37,12 @@ public sealed class RaidDetails
     /// <summary>The margin's floor in metres, and its share of the shown objective's distance.</summary>
     public const double MarginMetres = 15, MarginShare = 0.15;
 
+    /// <summary>What the player must not drop (docs/QUESTVIEW.md §8; owner, 2026-12-22): what the shown quest's open objectives
+    /// still need, which is what its BRING lists (<see cref="QuestCards"/> leaves out a ticked objective's), and nothing once
+    /// it is done or failed. Without what an item costs or where it lies: that is for planning.</summary>
+    public static IReadOnlyList<CardNeed> Keep(QuestDetails details) =>
+        details.Mark is QuestMark.Done or QuestMark.Failed ? [] : details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList();
+
     private (string Quest, string Objective)? _next;
 
     /// <summary>Whether the marked quests decided what is next.</summary>

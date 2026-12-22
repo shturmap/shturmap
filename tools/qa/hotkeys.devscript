@@ -77,7 +77,8 @@ wait 1
 
 # A raid on Customs with the real briefs and pictures: the pane following NEXT, Ctrl+Alt+K / Ctrl+Alt+J at the end of the
 # line under its tabs (raid-hints); Next: the tab after it, held (raid-next);
-# Pictures: its pictures over the map's room (raid-pictures); closed; Details: closed, Ctrl+Alt+D under Quest details on
+# Pictures: its pictures over the map's room (raid-pictures); closed; Tick: NEXT's objective ticked (raid-ticked), again:
+# open again (raid-unticked); Details: closed, Ctrl+Alt+D under Quest details on
 # the map (raid-closed); again: open.
 load
 steps
@@ -95,6 +96,12 @@ wait 2
 snapshot %TEMP%\shturmap-qa\hotkeys\raid-pictures
 hotkey pictures
 wait 1
+hotkey tick
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\raid-ticked
+hotkey tick
+wait 1
+snapshot %TEMP%\shturmap-qa\hotkeys\raid-unticked
 hotkey details
 wait 2
 snapshot %TEMP%\shturmap-qa\hotkeys\raid-closed

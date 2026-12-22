@@ -22,10 +22,11 @@ public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<PaneObjecti
 
 /// <summary>
 /// The shown quest's details (docs/QUESTVIEW.md §7, §15): its head with the state, where it came from and Mark for raid,
-/// its raid brief (§9), its objectives with the wiki's pictures of their places (§10), those done folded under them, what
-/// to bring, what it needs and unlocks, each with its question (§6), the player's notes and its links. A picture
-/// thumbnail opens the quest's pictures over the middle (§16). In a raid (§8) its open objectives stand nearest first with
-/// their distances, those done under what to bring, and the rest in one fold.
+/// what to bring, its raid brief (§9), its objectives with the wiki's pictures of their places (§10), those done folded
+/// under them, what it needs and unlocks, each with its question (§6), the player's notes and its links. A picture
+/// thumbnail opens the quest's pictures over the middle (§16). In a raid (§8) what the open objectives still need stands
+/// small under the brief, the open objectives nearest first with their distances, those done under them, and the rest in
+/// one fold.
 /// </summary>
 public sealed partial class QuestDetailsPane : UserControl
 {
@@ -51,12 +52,12 @@ public sealed partial class QuestDetailsPane : UserControl
 
     private PaneRaid? _raid;
 
-    // A raid's order (§8): done under what to bring; needs, unlocks, notes and links in the fold, without the questions, which
-    // lead to another view.
+    // A raid's order (§8): done in a section of its own under the open ones; needs, unlocks, notes and links in the fold,
+    // without the questions, which lead to another view.
     private void LayRaid()
     {
         ObjectivesSection.Children.Remove(DonePanel);
-        Body.Children.Insert(Body.Children.IndexOf(BringSection) + 1, DonePanel);
+        Body.Children.Insert(Body.Children.IndexOf(ObjectivesSection) + 1, DonePanel);
         foreach (var part in new UIElement[] { NeedsSection, UnlocksSection, NotesSection, LinksRow })
         {
             Body.Children.Remove(part);
@@ -132,6 +133,7 @@ public sealed partial class QuestDetailsPane : UserControl
         _slots.RemoveAll(slot => !slot.IsLoaded);
         foreach (var slot in _slots)
             Fill(slot);
+        ShowCredits();
         // The quest's own differences close Needs; one whose objective isn't shown stands after the objectives.
         var shown = Details.Card.Objectives.Select(o => o.ObjectiveId).ToHashSet(StringComparer.Ordinal);
         NeedsSources.Children.Clear();
@@ -168,7 +170,51 @@ public sealed partial class QuestDetailsPane : UserControl
         Fill(slot);
     }
 
-    // The objective's sets, two frames to a row; nothing where it has none (no empty frame, §10).
+    // The pictures' credit (§10): once, under the last objective whose pictures show, one done while they are unfolded
+    // too; in a raid under the open objectives (§8). Made again only when it says something else.
+    private (StackPanel Host, StackPanel Lines, IReadOnlyList<PictureCredits> Said)? _creditShown;
+    private IReadOnlyList<PictureCredits> _credits = [];
+    private string? _creditUnder;
+
+    private void ShowCredits()
+    {
+        if (OpenCredits is null)
+            return;
+        bool Pictured(string objective) => _shelf.Sets.Any(s => s.Set.Objective == objective);
+        var open = OpenObjectives.Concat(Parts.SelectMany(p => p.Objectives)).Select(o => o.Card.ObjectiveId).Where(Pictured).ToList();
+        var done = DoneRows.Visibility == Visibility.Visible ? DoneObjectives.Select(o => o.Card.ObjectiveId).Where(Pictured).ToList() : [];
+        IReadOnlyList<string> shown = [.. open, .. done];
+        _credits = QuestPictureShelf.Credits(_shelf, shown);
+        _creditUnder = InRaid && open.Count > 0 ? null : shown.LastOrDefault();
+        PlaceCredits(_creditUnder is null ? OpenCredits : _slots.LastOrDefault(s => s.IsLoaded && s.Tag as string == _creditUnder));
+    }
+
+    // Into its objective's slot, which comes with its row: a slot loaded later takes it as it fills.
+    private void PlaceCredits(StackPanel? host)
+    {
+        if (_creditShown is { } was)
+        {
+            if (was.Host == host && host.Children.Contains(was.Lines) && was.Said.SequenceEqual(_credits))
+                return;
+            was.Host.Children.Remove(was.Lines);
+            _creditShown = null;
+        }
+        if (host is null)
+            return;
+        // Made anew where they move: a row the list took away keeps its parts, and an element has one parent.
+        var lines = new StackPanel { Spacing = 2 };
+        foreach (var credit in _credits)
+        {
+            var link = Wiki.Link(credit.Line, credit.Page, 11);
+            ToolTipService.SetToolTip(link, SessionTexts.QuestViewPicturesCreditTip);
+            link.Click += (_, _) => Study.Ui("pictures.credit", ("quest", Details.Card.QuestId));
+            lines.Children.Add(link);
+        }
+        host.Children.Add(lines);
+        _creditShown = (host, lines, _credits);
+    }
+
+    // The objective's sets, in rows as wide as they fit; nothing where it has none (no empty frame, §10).
     private void Fill(StackPanel slot)
     {
         slot.Children.Clear();
@@ -181,12 +227,14 @@ public sealed partial class QuestDetailsPane : UserControl
         {
             var frames = set.Frames.Select(f =>
             {
-                var view = new PictureFrameView(f, inRaid: false, Motion);
+                var view = new PictureFrameView(f, card: false, Motion);
                 view.Opened += v => PicturesAsked?.Invoke(Details.Card.QuestId, v.Frame.Picture, v.Thumb!);
                 return view;
             });
-            slot.Children.Add(new PictureRows(frames, _widened ? 3 : 2));
+            slot.Children.Add(new PictureRows(frames, _widened ? 3 : int.MaxValue));
         }
+        if (objective == _creditUnder)
+            PlaceCredits(slot);
         slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
     }
 
@@ -248,6 +296,7 @@ public sealed partial class QuestDetailsPane : UserControl
         Fill(DoneObjectives, cards.Where(o => o.Done || over).ToList());
         foreach (var row in OpenObjectives)
             row.Readout = _raid?.Readouts.GetValueOrDefault(row.Card.ObjectiveId);
+        ShowCredits();
     }
 
     // The rows that say the same stay, moved where the order changed.
@@ -271,8 +320,7 @@ public sealed partial class QuestDetailsPane : UserControl
 
     private void Take(QuestDetails details, bool inAnswer, IReadOnlySet<string>? chain)
     {
-        // A raid needs what to bring, not what it costs or where it lies (§8).
-        Details = InRaid ? details with { Card = details.Card with { Needs = details.Card.Needs.Select(n => n with { Mark = "", Source = "" }).ToList() } } : details;
+        Details = InRaid ? details with { Card = details.Card with { Needs = RaidDetails.Keep(details) } } : details;
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
@@ -291,6 +339,7 @@ public sealed partial class QuestDetailsPane : UserControl
     {
         Take(details, inAnswer, chain);
         Bindings.Update();
+        ShowCredits();
         ShowNotes();
         ShowMark();
     }
@@ -325,6 +374,7 @@ public sealed partial class QuestDetailsPane : UserControl
         DoneRows.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetItemStatus(DoneRow, open ? "Expanded" : "Collapsed");
         DoneChevron.Glyph = open ? "\uE70D" : "\uE76C";
+        ShowCredits();
     }
 
     private void OnMoreClick(object sender, RoutedEventArgs e) => ToggleMore();
@@ -350,8 +400,7 @@ public sealed partial class QuestDetailsPane : UserControl
 
     /// <summary>
     /// Widened into Quests' middle for a quest with no quest links (docs/QUESTVIEW.md §15, *The middle in Quests*): one
-    /// column at most 900 DIP wide, centred, picture thumbnails in rows of up to three; else at most 720 from the left,
-    /// two to a row.
+    /// column at most 900 DIP wide, centred, picture thumbnails in rows of up to three; else at most 720 from the left.
     /// </summary>
     public bool Widened
     {
@@ -487,10 +536,16 @@ public sealed partial class QuestDetailsPane : UserControl
     public Visibility ShownIfObjectives(QuestDetails details) =>
         (InRaid ? OpenObjectives.Count : details.Card.Objectives.Count) > 0 || details.Parts.Count > 0 || details.Unseen.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
 
-    /// <summary>BRING shows its rows, or that nothing special is needed, which only an active quest whose conditions are
-    /// all known can say.</summary>
-    public Visibility ShownIfBring(QuestDetails details) =>
-        details.Card.Needs.Count > 0 || details is { Mark: QuestMark.Active, Story: false, Unseen.Length: 0 } ? Visibility.Visible : Visibility.Collapsed;
+    /// <summary>BRING shows its rows out of a raid; with none it is absent (<see cref="ShownIfNoGear"/>).</summary>
+    public Visibility ShownIfBring(QuestDetails details) => !InRaid && details.Card.Needs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>KEEP FOR THIS QUEST, in a raid while an open objective needs something.</summary>
+    public Visibility ShownIfKeep(QuestDetails details) => InRaid && details.Card.Needs.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>That nothing special is needed, out of a raid, which only an active quest whose conditions are all known can
+    /// say.</summary>
+    public Visibility ShownIfNoGear(QuestDetails details) =>
+        !InRaid && details is { Card.Needs.Count: 0, Mark: QuestMark.Active, Story: false, Unseen.Length: 0 } ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ShownIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 

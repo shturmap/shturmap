@@ -43,6 +43,50 @@ public class QuestPictureShelfTests
         Assert.Equal("Picture: Made-up author, Escape from Tarkov Wiki", QuestPictureShelf.Credit(A with { Licence = "" }));
     }
 
+    // One line for the quest in place of one under every thumbnail (owner, 2026-12-22): it names every author of the
+    // pictures shown, so none loses its credit; the large view has each picture's own.
+    [Fact]
+    public void A_quests_credit_names_each_author_once_in_the_pictures_order()
+    {
+        var other = Picture("d.png") with { Uploader = "Another author", Objective = "o2" };
+        var shelf = Shelf(new("q1", "o1", "zone_a", [A, B]), new("q1", "o2", null, [other, A with { Objective = "o2" }]));
+        var credit = Assert.Single(QuestPictureShelf.Credits(shelf, ["o1", "o2"]));
+        Assert.Equal("Pictures: Made-up author, Another author, Escape from Tarkov Wiki · Test\u00A0licence ↗", credit.Line);
+        Assert.Equal(QuestWiki.PageUrl("Test Alpha"), credit.Page);
+        // The objectives' order as shown decides, and an objective not shown (done, and folded) isn't credited.
+        Assert.StartsWith("Pictures: Another author, Made-up author,", QuestPictureShelf.Credits(shelf, ["o2", "o1"])[0].Line, StringComparison.Ordinal);
+        Assert.StartsWith("Pictures: Made-up author, Escape", QuestPictureShelf.Credits(shelf, ["o1"])[0].Line, StringComparison.Ordinal);
+        Assert.Empty(QuestPictureShelf.Credits(shelf, []));
+        Assert.Empty(QuestPictureShelf.Credits(PictureShelf.None, ["o1"]));
+    }
+
+    [Fact]
+    public void Pictures_under_several_licences_get_a_line_each_and_one_without_names_the_wiki_alone()
+    {
+        var shelf = Shelf(new QuestPictureSet("q1", "o1", null, [A, B with { Licence = "CC BY-SA 3.0", Uploader = "Another author" }, C with { Licence = "" },
+            Picture("e.png") with { Uploader = "A third" }]));
+        Assert.Equal(["Pictures: Made-up author, A third, Escape from Tarkov Wiki · Test\u00A0licence ↗",
+            "Pictures: Another author, Escape from Tarkov Wiki · CC\u00A0BY-\u2060SA\u00A03.0 ↗", "Pictures: Made-up author, Escape from Tarkov Wiki ↗"],
+            QuestPictureShelf.Credits(shelf, ["o1"]).Select(c => c.Line));
+    }
+
+    // Every picture that can be shown, in the pane or large, has its author named: one without is on neither.
+    [Fact]
+    public void No_picture_without_a_named_author_is_shown()
+    {
+        var shelf = Shelf(new QuestPictureSet("q1", "o1", null, [A, B with { Uploader = " " }]));
+        Assert.Equal([A], shelf.Sets.SelectMany(s => s.Frames).Select(f => f.Picture));
+        Assert.Equal([A], QuestPictureShelf.Board(shelf, ["o1"]).Frames.Select(f => f.Picture));
+        Assert.Empty(Shelf(new QuestPictureSet("q1", "o1", null, [B with { Uploader = "" }])).Sets);
+        // And whatever is shown is credited, loading or failed too.
+        var all = QuestPictureShelf.Plan(Sets(), Loads((A, new(PictureOutcome.Failed))), offline: false, inRaid: false);
+        var line = Assert.Single(QuestPictureShelf.Credits(all, ["o1"])).Line;
+        Assert.All(all.Sets.SelectMany(s => s.Frames), f => Assert.Contains(f.Picture.Uploader, line, StringComparison.Ordinal));
+    }
+
+    private static PictureShelf Shelf(params QuestPictureSet[] sets) =>
+        QuestPictureShelf.Plan(sets, _ => new PictureLoad(PictureOutcome.Shown, "x.png"), offline: false, inRaid: false);
+
     [Fact]
     public void The_licence_in_a_credit_never_breaks_inside_its_name()
     {
