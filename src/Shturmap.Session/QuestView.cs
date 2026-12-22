@@ -247,6 +247,10 @@ public sealed record QuestDetails(QuestCardView Card, string State, QuestMark Ma
     /// <summary>A story chapter or step: the head shows the book glyph in the portrait's place (§7).</summary>
     public bool Story { get; init; }
 
+    /// <summary>A story part, or a chapter by any of its parts, that has begun: the pictures of where the chapter starts are
+    /// behind the player and fold away (§10).</summary>
+    public bool Begun { get; init; }
+
     /// <summary>"Its conditions are tracked by the game out of sight" where the quest has objectives but none to show, or is a story step without any
     /// (a story step's game variables, <see cref="QuestCards.OutOfSight"/>); empty otherwise.</summary>
     public string Unseen { get; init; } = "";
@@ -510,6 +514,7 @@ public static class QuestList
             Name = story.Name(data, task),
             Facts = string.Join(" · ", facts.Where(f => f.Length > 0)),
             Story = task.Story is not null,
+            Begun = StoryProgress.Begun(data, quests, story, task),
             Unseen = Unseen(task, card),
             Parts = parts,
             Progress = progress,

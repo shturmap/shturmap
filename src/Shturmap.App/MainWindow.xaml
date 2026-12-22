@@ -221,7 +221,7 @@
                        FontSize="10.5" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,0" />
           </StackPanel>
           <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" Margin="0,7,0,6" />
-          <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" Margin="0,6" />
+          <controls:Picture Grid.Column="3" TraderId="{x:Bind PortraitTrader}" Glyph="{x:Bind PortraitGlyph}" Title="{x:Bind TraderName}" Size="20" Margin="0,6" />
           <controls:KeepToggle Grid.Column="4" QuestId="{x:Bind QuestId}" QuestName="{x:Bind Name}" Margin="-5,0,0,0" />
           <!-- The quest shown at the right (docs/QUESTVIEW.md §15), over the row to its edges. -->
           <controls:ShownMark Grid.ColumnSpan="5" Margin="-9,0,-1,0" QuestId="{x:Bind QuestId}" Title="{Binding ElementName=RowName}" />

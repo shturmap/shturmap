@@ -223,6 +223,28 @@ public sealed class QuestRunBriefsTests : IDisposable
     }
 
     [Fact]
+    public void A_published_lines_maps_stay_while_its_words_do()
+    {
+        static JsonObject Record(params (string Text, string? Map)[] lines) => new()
+        {
+            ["quest"] = Quest, ["lang"] = "en",
+            ["lines"] = new JsonArray([.. lines.Select(l =>
+            {
+                var line = new JsonObject { ["text"] = l.Text, ["section"] = "Guide", ["anchor"] = "Guide" };
+                if (l.Map is not null)
+                    line["maps"] = new JsonArray(l.Map);
+                return (JsonNode)line;
+            })]),
+        };
+        var published = new JsonObject { ["briefs"] = new JsonArray(Record(("The transit to Test Woods.", "harbour"), ("Any crate will do.", null), ("It lies there.", "harbour"))) }.ToJsonString();
+        var run = Record(("The transit to Test Woods.", "woods"), ("Any crate will do.", "woods"), ("It lies there.", null), ("It lies there now.", "woods"));
+        QuestRunBriefs.KeepMaps([run], published);
+        Assert.Equal(["harbour", null, "harbour", "woods"], run["lines"]!.AsArray().Select(l => l!["maps"]?[0]?.GetValue<string>()));
+        QuestRunBriefs.KeepMaps([run], null);
+        Assert.Equal(4, run["lines"]!.AsArray().Count);
+    }
+
+    [Fact]
     public void The_import_takes_a_brief_that_passes_and_rejects_one_that_does_not()
     {
         var book = new JudgementBook([]);

@@ -103,6 +103,32 @@ public sealed class QuestWikiTests
         Assert.Empty(Data(result).PictureSets("aaaaaaaaaaaaaaaaaaaa0009"));
     }
 
+    // The pictures of where a chapter starts are no objective's: in a section an older app reads past, shown on the
+    // chapter's first part and on the chapter.
+    [Fact]
+    public void Pictures_of_where_a_chapter_starts_stand_before_the_objectives_on_its_first_part_and_on_the_chapter()
+    {
+        const string chapter = "aaaaaaaaaaaaaaaaaaaa0050", part = "aaaaaaaaaaaaaaaaaaaa0051";
+        JsonObject Of(string file, bool start)
+        {
+            var picture = Picture(file, place: null);
+            picture["quest"] = part;
+            if (start)
+                picture.Remove("objective");
+            return picture;
+        }
+        var file = JsonNode.Parse(FileWith(new JsonArray(), new JsonArray(Of("File:Own.png", start: false))))!.AsObject();
+        file["quests"] = new JsonArray(new JsonObject { ["id"] = chapter, ["story"] = true, ["name"] = "Test chapter", ["steps"] = new JsonArray(part) },
+            new JsonObject { ["id"] = part, ["story"] = true, ["chapter"] = chapter });
+        file[QuestCorrections.StartPictures] = new JsonArray(Of("File:Start.png", start: true));
+        var data = Data(QuestCorrections.Apply(new Dictionary<string, ApiTask>(), file.ToJsonString(), GameMode.Pve));
+        Assert.Equal([(QuestWiki.Start, "Start"), (Objective, "Own")], data.PictureSets(part).Select(s => (s.Objective, s.Pictures[0].Shown)));
+        var onChapter = Assert.Single(data.PictureSets(chapter));
+        Assert.Equal((chapter, QuestWiki.Start, chapter), (onChapter.Quest, onChapter.Objective, onChapter.Pictures[0].Quest));
+        // Without an objective a record among the others stays left out, as an older app leaves it.
+        Assert.Empty(QuestCorrections.Parse(FileWith(new JsonArray(), new JsonArray(Of("File:Start.png", start: true)))).Pictures);
+    }
+
     [Theory]
     [InlineData("uploader")]
     [InlineData("licence")]

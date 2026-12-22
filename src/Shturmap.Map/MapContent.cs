@@ -1,5 +1,4 @@
 using Shturmap.Core;
-using Shturmap.Core.Quests;
 using Shturmap.Data.TarkovDev;
 
 namespace Shturmap.Map;
@@ -93,7 +92,7 @@ public static class MapContentBuilder
             foreach (var objective in quest.Objectives ?? [])
             {
                 var done = doneObjectives.Contains(objective.Id);
-                var kind = QuestTaxonomy.Classify(objective.Type);
+                var kind = objective.Kind;
                 var optional = Handovers.Optional(quest, objective);
                 var places = new List<WorldPoint>();
 

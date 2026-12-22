@@ -36,6 +36,28 @@ public class QuestPictureShelfTests
         });
     }
 
+    // Two objectives at one place share its pictures: the details show each once, under the first open one that shows it.
+    [Fact]
+    public void A_picture_several_objectives_share_stands_once_under_the_first_that_shows_it()
+    {
+        QuestPicture On(string objective, QuestPicture picture) => picture with { Objective = objective, Place = null };
+        var sets = new QuestPictureSet[] { new("q1", "o1", null, [On("o1", A), On("o1", B)]), new("q1", "o2", null, [On("o2", A), On("o2", C)]),
+            new("q1", QuestWiki.Start, null, [On(QuestWiki.Start, B)]) };
+        static List<string> Shown(PictureShelf shelf) => shelf.Sets.Select(s => $"{s.Set.Objective}: "
+            + string.Join(' ', s.Frames.Select(f => $"{f.Picture.File["File:".Length..]} {f.Number}/{f.Of}"))).ToList();
+        Assert.Equal(["o1: a.png 1/2 b.png 2/2", "o2: c.png 1/1", "start: b.png 1/1"], Shown(QuestPictureShelf.Once(Shelf(sets), ["o1", "o2"])));
+        // The first is done, and folded under the other.
+        Assert.Equal(["o1: b.png 1/1", "o2: a.png 1/2 c.png 2/2", "start: b.png 1/1"], Shown(QuestPictureShelf.Once(Shelf(sets), ["o2", "o1"])));
+        // One without a row takes none from those that have one, and one left with none has no slot.
+        Assert.Equal(["o1: a.png 1/2 b.png 2/2", "o2: a.png 1/2 c.png 2/2"], Shown(QuestPictureShelf.Once(Shelf(sets[..2]), ["o2"])));
+        Assert.Equal(["o1: a.png 1/2 b.png 2/2"], Shown(QuestPictureShelf.Once(Shelf(sets[0], new("q1", "o2", null, [On("o2", A)])), ["o1", "o2"])));
+        // Behind the first's fold of other maps it doesn't show at once: the next has it.
+        Assert.Equal(["o1: b.png 1/1", "o2: a.png 1/1"], Shown(QuestPictureShelf.Once(Shelf(new("q1", "o1", null, [On("o1", B)]),
+            new("q1", "o1", null, [On("o1", A)]) { Elsewhere = true }, new("q1", "o2", null, [On("o2", A)])), ["o1", "o2"])));
+        // The same shelf gives the same frames, so the pane leaves what it shows.
+        Assert.Equal(QuestPictureShelf.Once(Shelf(sets), ["o1", "o2"]).Sets.SelectMany(s => s.Frames), QuestPictureShelf.Once(Shelf(sets), ["o1", "o2"]).Sets.SelectMany(s => s.Frames));
+    }
+
     [Fact]
     public void The_credit_names_the_uploader_and_the_licence_where_the_record_carries_one()
     {

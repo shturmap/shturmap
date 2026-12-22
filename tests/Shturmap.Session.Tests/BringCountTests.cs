@@ -124,7 +124,7 @@ public class BringCountTests
     {
         var data = Data(GameMode.Pve);
         IReadOnlyList<CardNeed> Keep(QuestState state, params string[] ticked) => RaidDetails.Keep(QuestList.Details(data, null,
-            new Dictionary<string, QuestStatus> { [Places] = new(Places, state, ObservationSource.Log, DateTime.Now) }, Places, ticks: Ticks(ticked))!);
+            new Dictionary<string, QuestStatus> { [Places] = new(Places, state, ObservationSource.Log, DateTime.Now) }, Places, ticks: Ticks(ticked))!, data, new HashSet<string>());
         Assert.Equal((Marker, 2), Keep(QuestState.Active) is [var both] ? (both.ItemId, both.Count) : default);
         // Locating a place takes no marker: it changes nothing. One marked leaves one marker to keep, both none.
         Assert.Equal(2, Assert.Single(Keep(QuestState.Active, "o-find-1")).Count);
@@ -132,10 +132,11 @@ public class BringCountTests
         Assert.Empty(Keep(QuestState.Active, "o-mark-1", "o-mark-2"));
         // A quest finished while the pane holds it needs nothing more.
         Assert.Empty(Keep(QuestState.Completed));
+        CardNeed Kept(QuestDetails details) => RaidDetails.Keep(details, data, new HashSet<string>())[0];
         // No price and no sign of having it: those are for planning.
         var priced = QuestList.Details(data, null, Active(Places), Places)!;
         priced = priced with { Card = priced.Card with { Needs = [.. priced.Card.Needs.Select(n => n with { Source = "Prapor LL1", Mark = "In your stash" })] } };
-        Assert.Equal(("", ""), (RaidDetails.Keep(priced)[0].Source, RaidDetails.Keep(priced)[0].Mark));
+        Assert.Equal(("", ""), (Kept(priced).Source, Kept(priced).Mark));
     }
 
     [Fact]

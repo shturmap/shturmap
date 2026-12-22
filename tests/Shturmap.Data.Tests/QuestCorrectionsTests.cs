@@ -193,6 +193,35 @@ public sealed class QuestCorrectionsTests
         }
     }
 
+    // A picture shows its objective's own place: none stands both with a chapter's start and with an objective of the
+    // same part, no objective has one twice, and what is done on one map has none said to be of another.
+    [Fact]
+    public void Every_published_picture_shows_a_place_of_its_objective_or_where_its_chapter_starts()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !System.IO.File.Exists(Path.Combine(root.FullName, "Shturmap.slnx")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var path = Path.Combine(root.FullName, "data", "quest-corrections.json");
+        if (!System.IO.File.Exists(path))
+            Assert.Skip("No published quest corrections yet.");
+        var file = QuestCorrections.Parse(System.IO.File.ReadAllText(path));
+        var quests = file.Quests.Concat(file.WikiParts).ToDictionary(q => q["id"]!.GetValue<string>(), StringComparer.Ordinal);
+        var starts = file.Pictures.Where(p => p.Objective == Shturmap.Data.Wiki.QuestWiki.Start).ToList();
+        Assert.NotEmpty(starts);
+        Assert.All(starts, p => Assert.True(quests[p.Quest]["chapter"] is not null && p.Map is not null, $"{p.Quest}: {p.File}"));
+        foreach (var quest in file.Pictures.GroupBy(p => p.Quest))
+        {
+            Assert.Empty(quest.GroupBy(p => (p.Objective, p.File)).Where(g => g.Count() > 1).Select(g => $"{quest.Key}: {g.Key}"));
+            var start = quest.Where(p => p.Objective == Shturmap.Data.Wiki.QuestWiki.Start).Select(p => p.File).ToHashSet(StringComparer.Ordinal);
+            Assert.Empty(quest.Where(p => p.Objective != Shturmap.Data.Wiki.QuestWiki.Start && start.Contains(p.File)).Select(p => $"{quest.Key}: {p.File}"));
+            var objectives = (quests.GetValueOrDefault(quest.Key)?["objectives"] as JsonArray ?? []).ToDictionary(o => o!["id"]!.GetValue<string>(), o => o!.AsObject(), StringComparer.Ordinal);
+            foreach (var picture in quest)
+                if (objectives.GetValueOrDefault(picture.Objective)?["maps"] is JsonArray { Count: 1 } only && picture.Map is { } map)
+                    Assert.True(only[0]!.GetValue<string>() == map, $"{quest.Key} {picture.Objective}: {picture.File} is said to be of another map");
+        }
+    }
+
     [Fact]
     public void Published_file_contains_only_short_facts()
     {

@@ -933,7 +933,7 @@ public sealed partial class MainWindow
 
     public Brush SwitchInk(bool chosen) => Resource(chosen ? "AmberBrush" : "MutedBrush");
 
-    public Brush SwitchGround(bool chosen) => chosen ? Resource("RaisedBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+    public Brush SwitchGround(bool chosen) => Resource(chosen ? "RaisedBrush" : "RaisedClearBrush");
 
     public Visibility SwitchBar(bool chosen) => chosen ? Visibility.Visible : Visibility.Collapsed;
 
