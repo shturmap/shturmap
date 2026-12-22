@@ -896,4 +896,20 @@
     <value>NOT READ YET</value>
     <comment>What's New, the story progress preview: a made-up part's state. Capitals.</comment>
   </data>
+  <data name="WhatsNewEndingsExample" xml:space="preserve">
+    <value>THE ENDINGS, WITH AN EXAMPLE CHAPTER</value>
+    <comment>What's New, the preview of a story chapter's endings: the line under a made-up decision, its answers and endings. Capitals.</comment>
+  </data>
+  <data name="WhatsNewExampleDecision" xml:space="preserve">
+    <value>A decision</value>
+    <comment>What's New, the endings' preview: a made-up decision in a story chapter.</comment>
+  </data>
+  <data name="WhatsNewExampleAnswerNumbered" xml:space="preserve">
+    <value>Answer {number}</value>
+    <comment>What's New, the endings' preview: an answer to the made-up decision. {number}: 1 or 2.</comment>
+  </data>
+  <data name="WhatsNewExampleEndingNumbered" xml:space="preserve">
+    <value>Ending {number}</value>
+    <comment>What's New, the endings' preview: a made-up ending of the story chapter. {number}: 1 to 3.</comment>
+  </data>
 </root>

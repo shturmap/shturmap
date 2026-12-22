@@ -14,6 +14,7 @@ public static partial class MapRenderer
             PlatePicture.Pane => (250f, 230f),
             PlatePicture.Story => (300f, 170f),
             PlatePicture.RaidQuests => (400f, 150f),
+            PlatePicture.Endings => (330f, 184f),
             _ => (300f, 120f),
         };
         var bitmap = new SKBitmap(new SKImageInfo((int)Math.Ceiling(width * scale), (int)Math.Ceiling(height * scale), SKColorType.Rgba8888, SKAlphaType.Premul));
@@ -34,6 +35,9 @@ public static partial class MapRenderer
                 break;
             case PlatePicture.RaidQuests:
                 DrawRaidQuestsPlate(canvas, W);
+                break;
+            case PlatePicture.Endings:
+                DrawEndingsPlate(canvas, W);
                 break;
             default:
                 DrawHotkeysPlate(canvas, W);
@@ -224,6 +228,51 @@ public static partial class MapRenderer
             using var tick = StrokeOf(line, 1);
             canvas.DrawRect(SKRect.Create(228.5f, y - 9.5f, 10, 10), tick);
             PlateText(canvas, w(8 + i), 246, y, 11.5f, Ink);
+        }
+    }
+
+    private static void PlateLines(SKCanvas canvas, SKPaint paint, params (float X, float Y)[] points)
+    {
+        for (var i = 1; i < points.Length; i++)
+            canvas.DrawLine(points[i - 1].X, points[i - 1].Y, points[i].X, points[i].Y, paint);
+    }
+
+    // Words: 0 the decision, 1 and 2 its answers, the first given; 3 to 5 the endings, the first two of the first answer, 6 what
+    // an open ending says, 7 what a closed one does.
+    private static void DrawEndingsPlate(SKCanvas canvas, Func<int, string> w)
+    {
+        var panel = Palette.Sk(Palette.Panel);
+        var line = Palette.Sk(Palette.LineStrong);
+        var cell = Palette.Sk(Palette.Cell);
+        PlateBox(canvas, SKRect.Create(0.5f, 0.5f, 329, 183), panel, line);
+        using (var rest = StrokeOf(line, 1.2f))
+            PlateLines(canvas, rest, (165, 44), (165, 54), (268, 54), (268, 64), (268, 120));
+        using (var way = StrokeOf(Amber, 1.4f))
+        {
+            PlateLines(canvas, way, (165, 44), (165, 54), (113, 54), (113, 110), (62, 110), (62, 120));
+            PlateLines(canvas, way, (113, 110), (164, 110), (164, 120));
+        }
+        PlateBox(canvas, SKRect.Create(95.5f, 12.5f, 139, 32), Palette.Sk(Palette.Raised), line);
+        using (var mark = FillOf(Amber))
+        {
+            canvas.Save();
+            canvas.Translate(113, 28.5f);
+            canvas.RotateDegrees(45);
+            canvas.DrawRect(SKRect.Create(-5, -5, 10, 10), mark);
+            canvas.Restore();
+        }
+        PlateText(canvas, w(0), 128, 33, 12.5f, Ink, bold: true);
+        PlateBox(canvas, SKRect.Create(14.5f, 64.5f, 197, 32), cell, Amber, 1.6f);
+        PlateText(canvas, w(1), 26, 85, 12, Ink, bold: true);
+        PlateBox(canvas, SKRect.Create(220.5f, 64.5f, 95, 32), cell, line);
+        PlateText(canvas, w(2), 232, 85, 12, Muted, bold: true);
+        for (var i = 0; i < 3; i++)
+        {
+            var left = 14.5f + i * 103;
+            var open = i < 2;
+            PlateBox(canvas, SKRect.Create(left, 120.5f, open ? 94 : 95, 50), cell, open ? Amber : line);
+            PlateText(canvas, w(3 + i), left + 11.5f, 142, 13, open ? Ink : Muted, bold: true);
+            PlateText(canvas, open ? w(6) : w(7), left + 11.5f, 159, 11, open ? Amber : Muted);
         }
     }
 

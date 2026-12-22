@@ -205,7 +205,7 @@ The rail keeps its 384 DIP width. From the top:
   (tooltip `Story chapters`) shows only the Story group. In the view the strip filters; it does not hold Plan's focus.
 - **Chapter filters** (owner, 2026-12-20): under the Story cell, a wrapping row has one keyboard-reachable chip per
   chapter. Its name accompanies an active mark, a current-reading check, a possibly-out-of-date mark or an unread
-  circle. Choosing a chip selects Story and that chapter with its parts; choosing it again clears the chapter.
+  circle; one with a reached ending has no active mark. Choosing a chip selects Story and that chapter with its parts; choosing it again clears the chapter.
   A portrait or the Story cell clears the chapter choice. Clear filters clears it too. No sideways scrolling.
 - **Map** (owner, 2026-12-18), for planning a raid: a menu `Map` with `All maps` and every map an objective names, in
   the data's language, under the strip across the rail's width, in today's menu style *(spec ruling, 2026-12-18:
@@ -1308,8 +1308,9 @@ it and this text differ, this text wins.
   it in `Muted` and that quest's colour as its bar; then one tab per marked quest of the map, in the order they were
   marked, a 3 DIP bar in its colour and its name (12.5; the small line under it 11); last, where the quest shown isn't marked, its own tab with a hollow
   amber bar and `Not marked`, or `Done`, which goes when another quest is shown. The shown tab is on `Raised` with the
-  `Ink` line. A tab is at most 190 DIP wide (`Next` 150), at least 42 high, its name on up to two lines; tabs that
-  don't fit wrap into another row. They are the only switch between marked quests besides the list. × at their right,
+  `Ink` line. Tabs that all fit in one row are as wide as their names. Otherwise a tab is at most 190 DIP wide (`Next`
+  150), its name on up to two lines, a number at its end never alone on the second, and tabs that still don't fit wrap into
+  another row. A tab is at least 42 high. They are the only switch between marked quests besides the list. × at their right,
   40 DIP wide, closes the pane. In Plan there is no `Next`. **In Quests** the row holds only `Quest details`
   (`EyebrowText`) and × *(build ruling)*.
 - **Its content, in order** (owner, 2026-12-19; 2026-12-22): §7's head (portrait or book, story/chapter or trader

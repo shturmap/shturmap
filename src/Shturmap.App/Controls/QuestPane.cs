@@ -83,7 +83,7 @@ public sealed class QuestPane : Grid
         RevealChanged?.Invoke();
     }
 
-    private readonly WrapRow _tabs = new();
+    private readonly WrapRow _tabs = new() { Narrowed = tab => tab is QuestTabButton { IsNext: true } ? 150 : 190 };
     private readonly Grid _line = new() { MinHeight = 30, Padding = new Thickness(14, 5, 14, 5), ColumnSpacing = 8, Visibility = Visibility.Collapsed };
     private readonly Rectangle _lineBar = new() { Width = 4, Margin = new Thickness(-14, -5, 0, -5), HorizontalAlignment = HorizontalAlignment.Left, Fill = Res("InkBrush") };
     private readonly FontIcon _lineGlyph = new() { FontSize = 14, Margin = new Thickness(1, 1, 0, 0), VerticalAlignment = VerticalAlignment.Center };

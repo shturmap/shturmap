@@ -362,7 +362,7 @@ public sealed partial class MainWindow
             var words = new TextBlock { TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight, FontSize = 13 };
             var box = new Button
             {
-                Content = words, MinWidth = 130, MaxWidth = 170, Padding = new Thickness(8, 6, 8, 6), HorizontalContentAlignment = HorizontalAlignment.Left,
+                Content = words, MinWidth = 130, MaxWidth = 200, Padding = new Thickness(8, 6, 8, 6), HorizontalContentAlignment = HorizontalAlignment.Left,
                 BorderBrush = Resource("LineStrongBrush"), CornerRadius = new CornerRadius(0), VerticalAlignment = VerticalAlignment.Center,
             };
             box.Click += (_, _) => StartRecording(action);

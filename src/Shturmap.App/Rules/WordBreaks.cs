@@ -14,4 +14,10 @@ public static class WordBreaks
 
     /// <summary>The name as it is drawn where it may break only between words (MainWindow.RollCall's rows).</summary>
     public static string BetweenWordsOnly(string name) => name.Replace("-", "-" + Joiner, StringComparison.Ordinal);
+
+    /// <summary>The name with the number at its end held to the word before it, for a place narrow enough to wrap it:
+    /// "They Are Already Here · part 1" never leaves "1" on a line of its own.</summary>
+    public static string NumberWithItsWord(string name) =>
+        name.LastIndexOf(' ') is > 0 and var at && at < name.Length - 1 && name.AsSpan(at + 1).IndexOfAnyExceptInRange('0', '9') < 0
+            ? $"{name[..at]}\u00A0{name[(at + 1)..]}" : name;
 }
