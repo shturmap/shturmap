@@ -236,8 +236,7 @@ public sealed partial class MainWindow
         if (ReportText is null || ReportIncludeDiagnostics is null)
             return;
         var include = ReportIncludeDiagnostics.IsChecked == true;
-        ReportDiagnosticsBox.Background = include ? Resource("AmberBrush") : new SolidColorBrush(Microsoft.UI.Colors.Transparent);
-        ReportDiagnosticsCheck.Visibility = include ? Visibility.Visible : Visibility.Collapsed;
+        ReportDiagnosticsBox.On = include;
         ReportSend.IsEnabled = UserReport.Invalid(ReportText.Text, ReportContact.Text) is null;
         if (ReportSentView.Visibility == Visibility.Visible)
             ReportSentText.Text = ReportPreview(include);

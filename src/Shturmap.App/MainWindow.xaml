@@ -576,11 +576,7 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                            Background="{x:Bind StudyBoxBrush(ViewModel.MapGrid), Mode=OneWay}">
-                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                Visibility="{x:Bind ShownIfTrue(ViewModel.MapGrid), Mode=OneWay}" />
-                    </Border>
+                    <controls:TickMark On="{x:Bind ViewModel.MapGrid, Mode=OneWay}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsMapGrid}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   </Grid>
                 </ToggleButton>
@@ -596,11 +592,7 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                            Background="{x:Bind StudyBoxBrush(ViewModel.HotkeysOn), Mode=OneWay}">
-                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                Visibility="{x:Bind ShownIfTrue(ViewModel.HotkeysOn), Mode=OneWay}" />
-                    </Border>
+                    <controls:TickMark On="{x:Bind ViewModel.HotkeysOn, Mode=OneWay}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsHotkeysOn}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   </Grid>
                 </ToggleButton>
@@ -615,11 +607,7 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                            Background="{x:Bind StudyBoxBrush(ViewModel.HotkeyLabels), Mode=OneWay}">
-                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                Visibility="{x:Bind ShownIfTrue(ViewModel.HotkeyLabels), Mode=OneWay}" />
-                    </Border>
+                    <controls:TickMark On="{x:Bind ViewModel.HotkeyLabels, Mode=OneWay}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsHotkeysLabels}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   </Grid>
                 </ToggleButton>
@@ -672,11 +660,7 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                            Background="{x:Bind StudyBoxBrush(ViewModel.DeleteScreenshots), Mode=OneWay}">
-                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                Visibility="{x:Bind ShownIfTrue(ViewModel.DeleteScreenshots), Mode=OneWay}" />
-                    </Border>
+                    <controls:TickMark On="{x:Bind ViewModel.DeleteScreenshots, Mode=OneWay}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsDeleteScreenshots}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   </Grid>
                 </ToggleButton>
@@ -691,11 +675,7 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                            Background="{x:Bind StudyBoxBrush(ViewModel.ReadExits), Mode=OneWay}">
-                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                Visibility="{x:Bind ShownIfTrue(ViewModel.ReadExits), Mode=OneWay}" />
-                    </Border>
+                    <controls:TickMark On="{x:Bind ViewModel.ReadExits, Mode=OneWay}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsReadExits}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   </Grid>
                 </ToggleButton>
@@ -710,11 +690,7 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                            Background="{x:Bind StudyBoxBrush(ViewModel.ReadStash), Mode=OneWay}">
-                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                Visibility="{x:Bind ShownIfTrue(ViewModel.ReadStash), Mode=OneWay}" />
-                    </Border>
+                    <controls:TickMark On="{x:Bind ViewModel.ReadStash, Mode=OneWay}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsReadStash}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   </Grid>
                 </ToggleButton>
@@ -869,11 +845,7 @@
                       <ColumnDefinition Width="Auto" />
                       <ColumnDefinition Width="*" />
                     </Grid.ColumnDefinitions>
-                    <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                            Background="{x:Bind StudyBoxBrush(ViewModel.DetailedLog), Mode=OneWay}">
-                      <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                Visibility="{x:Bind ShownIfTrue(ViewModel.DetailedLog), Mode=OneWay}" />
-                    </Border>
+                    <controls:TickMark On="{x:Bind ViewModel.DetailedLog, Mode=OneWay}" />
                     <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsDetailedLog}" FontWeight="SemiBold" TextWrapping="Wrap" />
                   </Grid>
                 </ToggleButton>
@@ -893,11 +865,7 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="*" />
                       </Grid.ColumnDefinitions>
-                      <Border Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}" VerticalAlignment="Center"
-                              Background="{x:Bind StudyBoxBrush(ViewModel.UninstallDeleteData), Mode=OneWay}">
-                        <FontIcon Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}"
-                                  Visibility="{x:Bind ShownIfTrue(ViewModel.UninstallDeleteData), Mode=OneWay}" />
-                      </Border>
+                      <controls:TickMark On="{x:Bind ViewModel.UninstallDeleteData, Mode=OneWay}" />
                       <TextBlock Grid.Column="1" Text="{x:Bind local:ViewTexts.SettingsUninstallDeleteData}" TextWrapping="Wrap" />
                     </Grid>
                   </ToggleButton>
@@ -2318,10 +2286,7 @@
                   </ControlTemplate>
                 </ToggleButton.Template>
                 <StackPanel Orientation="Horizontal" Spacing="9">
-                  <Border x:Name="ReportDiagnosticsBox" Width="13" Height="13" BorderThickness="1" BorderBrush="{StaticResource AmberBrush}"
-                          Background="{StaticResource AmberBrush}" VerticalAlignment="Center">
-                    <FontIcon x:Name="ReportDiagnosticsCheck" Glyph="&#xE73E;" FontSize="9" Foreground="{StaticResource GroundBrush}" />
-                  </Border>
+                  <controls:TickMark x:Name="ReportDiagnosticsBox" On="True" />
                   <TextBlock Text="{x:Bind local:ViewTexts.ReportIncludeDiagnostics}" FontWeight="SemiBold" />
                 </StackPanel>
               </ToggleButton>
