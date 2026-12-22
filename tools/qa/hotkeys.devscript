@@ -55,10 +55,10 @@ snapshot %TEMP%\shturmap-qa\hotkeys\start-notice
 # The notice goes by itself.
 wait 6
 
-# Out of a raid: Background Check pinned in Plan, the zoom combinations under the map's + and −
+# Out of a raid: Background Check shown in Plan, the zoom combinations under the map's + and −
 # (plan-hints); Pictures: its pictures over the map, Ctrl+Alt+O under the back button (plan-pictures); again: closed;
-# Details: unpinned, and again: pinned again (plan-details).
-quests pin 5936da9e86f7742d65037edf
+# Details: the pane closed, and again: open on it (plan-details).
+pane show 5936da9e86f7742d65037edf
 wait 2
 snapshot %TEMP%\shturmap-qa\hotkeys\plan-hints
 hotkey pictures
@@ -72,7 +72,7 @@ hotkey details
 wait 1
 snapshot %TEMP%\shturmap-qa\hotkeys\plan-details
 hotkey zoomin
-quests unpin
+pane close
 wait 1
 
 # A raid on Customs with the real briefs and pictures: the rail's details, Ctrl+Alt+K / Ctrl+Alt+J after NEAREST

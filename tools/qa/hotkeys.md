@@ -37,9 +37,9 @@ Every still: no layout file reports a problem, a sideways scroller included; no 
   Mark or unmark `The game uses Ctrl+Alt+P too. …` beside a dotted Amber rule, Previous quest (the game's K alone) without one; Zoom in on Ctrl+Alt+Q with `On your keyboard this combination types @. …` on a German
   layout (no line on a US one); Details still Ctrl+Alt+D with `Already used for Mark or unmark.` under it.
 - `start-notice`: the notice `Windows refused Ctrl+Alt+PageDown for Zoom out. Choose another in Settings.`
-- `plan-hints`: Background Check pinned in Plan, no hint on its band; the zoom combinations under + and −.
+- `plan-hints`: Background Check shown in Plan, no hint in its pane (×'s and Mark for raid's tooltips end with theirs); the zoom combinations under + and −.
 - `plan-pictures`: its pictures over the map, Ctrl+Alt+O under `← Back to map`.
-- `plan-details`: unpinned by Details, then pinned again: the pane back on Background Check.
+- `plan-details`: closed by Details, then opened again: the pane back on Background Check.
 - `raid-hints`: the raid's rail: `NEAREST Ctrl+Alt+K / Ctrl+Alt+J`, Ctrl+Alt+D under Close details.
 - `raid-next`: the next quest in nearest order pinned, the band `PINNED`.
 - `raid-pictures`: the shown quest's pictures over the map's room.

@@ -50,7 +50,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>A quest's book in the raid card, a strip tab or Pin: that quest opens in the right-hand pane and is held
-    /// there until Unpin or the raid's end; the rail stays in Nearest (§8, *Pinned*).</summary>
+    /// there until × or the raid's end; the rail stays in Nearest (§8, *Pinned*).</summary>
     private void PinRaidQuest(string quest, string how)
     {
         _raidDetails.Pin(quest);
@@ -59,7 +59,7 @@ public sealed partial class MainWindow
         UpdateRaidDetails(_snapshot);
     }
 
-    /// <summary>Unpin in the pane (or a hotkey): the pane closes.</summary>
+    /// <summary>× on the pane at the right (or a developer script): the pane closes.</summary>
     private void UnpinRaid(string how)
     {
         _raidDetails.Unpin();
@@ -74,7 +74,8 @@ public sealed partial class MainWindow
             PinRaidQuest(quest, "book");
     }
 
-    private void OnRaidDetailsButtonClick(object sender, RoutedEventArgs e)
+    /// <summary>Quest details on the map, in a raid: the details open again.</summary>
+    private void ReopenRaidDetails()
     {
         _raidDetails.Reopen();
         Study.Ui("raid.details.reopen");
@@ -89,7 +90,7 @@ public sealed partial class MainWindow
         var focusInside = FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && IsInside(focused, RaidPane);
         UpdateRaidDetails(_snapshot);
         if (focusInside || how == "button")
-            RaidDetailsButton.Focus(FocusState.Programmatic);
+            QuestDetailsButton.Focus(FocusState.Programmatic);
     }
 
     /// <summary>Esc in a raid: the details closed; false when they weren't open.</summary>
@@ -129,7 +130,7 @@ public sealed partial class MainWindow
             _raidStripQuests = [];
             RailColumn.Width = new GridLength(RailWidth);
             ShowRaidPane(false, motion: false);
-            RaidDetailsButton.Visibility = Visibility.Collapsed;
+            QuestDetailsButton.Visibility = Visibility.Collapsed;
             _raidShown = null;
             CheckPictures("raid");
             return;
@@ -153,7 +154,7 @@ public sealed partial class MainWindow
         var strip = running ? RaidDetails.Strip(shown, _raidDetails.Pinned, picks, complete, next) : [];
         _raidStripQuests = strip.Select(t => t.QuestId).ToList();
         var up = running && _raidDetails.Open;
-        RaidDetailsButton.Visibility = running && !up ? Visibility.Visible : Visibility.Collapsed;
+        QuestDetailsButton.Visibility = running && !up ? Visibility.Visible : Visibility.Collapsed;
         if (!up)
         {
             ShowRaidPane(false, QuestsMotion);
@@ -404,7 +405,7 @@ public sealed partial class MainWindow
                     return "raid esc: the details weren't open";
                 break;
             case "open":
-                OnRaidDetailsButtonClick(RaidDetailsButton, new RoutedEventArgs());
+                ReopenRaidDetails();
                 break;
             case "done":
                 RaidPane.ToggleDone();

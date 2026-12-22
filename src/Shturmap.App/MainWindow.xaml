@@ -203,7 +203,7 @@
            asks on the map in a few words and a note, what it needs brought, its trader, and at the right end the marker, as
            high as the row. -->
       <DataTemplate x:Key="PlanQuestTemplate" x:DataType="local:QuestLine">
-        <Grid ColumnSpacing="9" Padding="9,0,1,0" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" Opacity="{x:Bind Strength}"
+        <Grid ColumnSpacing="9" Padding="9,0,1,0" Margin="-6,0" controls:Linked.Quest="{x:Bind QuestId}" controls:Linked.ShowsShown="True" Opacity="{x:Bind Strength}"
               BorderBrush="{StaticResource LineBrush}" BorderThickness="{x:Bind GroupLine}">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto" />
@@ -214,7 +214,7 @@
           </Grid.ColumnDefinitions>
           <controls:KindGlyph Kind="{x:Bind Kind}" Brush="{StaticResource AmberBrush}" Margin="0,7,0,6" />
           <StackPanel Grid.Column="1" Spacing="1" Margin="0,6">
-            <TextBlock Text="{x:Bind Name}" TextWrapping="Wrap" />
+            <TextBlock x:Name="RowName" Text="{x:Bind Name}" TextWrapping="Wrap" />
             <TextBlock Text="{x:Bind Synopsis}" Visibility="{x:Bind SynopsisVisibility}" Style="{StaticResource NoteText}"
                        MaxLines="2" TextTrimming="CharacterEllipsis" controls:Fit.MayTrim="True" />
             <TextBlock Text="{x:Bind local:Caps.Of(Note)}" Visibility="{x:Bind NoteVisibility}" Style="{StaticResource StatusText}"
@@ -223,6 +223,8 @@
           <controls:NeedsStrip Grid.Column="2" Needs="{x:Bind Needs}" Margin="0,7,0,6" />
           <controls:Picture Grid.Column="3" TraderId="{x:Bind TraderId}" Title="{x:Bind TraderName}" Size="20" Margin="0,6" />
           <controls:KeepToggle Grid.Column="4" QuestId="{x:Bind QuestId}" Margin="-5,0,0,0" />
+          <!-- The quest shown at the right (docs/QUESTVIEW.md §15), over the row to its edges. -->
+          <controls:ShownMark Grid.ColumnSpan="5" Margin="-9,0,-1,0" QuestId="{x:Bind QuestId}" Title="{Binding ElementName=RowName}" />
         </Grid>
       </DataTemplate>
       <!-- A quest in the raid card: its line as in Plan, then its objectives here with how far and which way.
@@ -1781,8 +1783,8 @@
 
       <!-- The map. -->
       <Grid x:Name="MapPanel" Grid.Column="1">
-        <!-- The pinned quest's pane at the right of Plan (docs/QUESTVIEW.md §15): column 1 (the splitter and the pane) or,
-             in a window narrower than 1100 DIP, row 1 under the map; both empty while nothing is pinned or Plan isn't up
+        <!-- The shown quest's pane at the right of Plan (docs/QUESTVIEW.md §15): column 1 (the splitter and the pane) or,
+             in a window narrower than 1100 DIP, row 1 under the map; both empty while no quest is shown or Plan isn't up
              (MainWindow.Pane, ArrangePlanPane). Everything else stands in the map's cell. -->
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*" />
@@ -1868,13 +1870,13 @@
               </Grid.RowDefinitions>
               <StackPanel x:Name="QuestMiddleHead" Padding="18,14,18,6" Spacing="4" Visibility="Collapsed" />
               <controls:QuestWebView x:Name="QuestWebPane" Grid.Row="1" />
-              <!-- Nothing pinned (docs/QUESTVIEW.md §15, *The middle in Quests*): one line at the middle's top left. -->
-              <TextBlock x:Name="QuestNothingPinned" Grid.RowSpan="2" Text="{x:Bind local:ViewTexts.QuestsNothingPinned}" Style="{StaticResource NoteText}"
+              <!-- Nothing shown (docs/QUESTVIEW.md §15, *The middle in Quests*): one line at the middle's top left. -->
+              <TextBlock x:Name="QuestNothingShown" Grid.RowSpan="2" Text="{x:Bind local:ViewTexts.QuestsNothingPinned}" Style="{StaticResource NoteText}"
                          Margin="18,14,18,0" TextWrapping="Wrap" VerticalAlignment="Top" Visibility="Collapsed" />
             </Grid>
             <!-- A quest's pictures over the middle (docs/QUESTVIEW.md §16; MainWindow.Pictures). -->
             <controls:PictureBoard x:Name="QuestPictures" />
-            <!-- The splitter and the pinned quest's pane (§15): side by side at the right; under the middle below 1100 DIP,
+            <!-- The splitter and the shown quest's pane (§15): side by side at the right; under the middle below 1100 DIP,
                  without the splitter; across the middle and its own room, widened, for a quest with no quest links. -->
             <Grid x:Name="QuestDetailsFrame" Grid.Column="1">
               <Grid.ColumnDefinitions>
@@ -1882,7 +1884,7 @@
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <controls:PaneSplitter x:Name="QuestSplitter" />
-              <controls:PinnedPane x:Name="QuestPinPane" Grid.Column="1" />
+              <controls:QuestPane x:Name="QuestsQuestPane" Grid.Column="1" />
             </Grid>
           </Grid>
         </Grid>
@@ -2150,15 +2152,12 @@
         </StackPanel>
 
         <!-- Inside the grid's strips while the grid shows, as the notes and the foot are (MainWindow.Grid, PlaceInsideGrid). -->
-        <!-- Quest details, at the map's top right clear of its buttons, while the raid's details are closed (docs/QUESTVIEW.md
-             §2, §8): it opens them again on the pinned or nearest quest. -->
-        <Button x:Name="RaidDetailsButton" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,16,164,0" Padding="10,5" Visibility="Collapsed"
-                Click="OnRaidDetailsButtonClick" BorderBrush="{StaticResource LineStrongBrush}" Background="{StaticResource CardBrush}"
-                AutomationProperties.Name="{x:Bind local:ViewTexts.RaidDetailsOpen}">
-          <StackPanel Orientation="Horizontal" Spacing="7">
-            <FontIcon Glyph="&#xE736;" FontSize="13" Foreground="{StaticResource InkBrush}" />
-            <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsOpen}" FontSize="12.5" TextWrapping="Wrap" />
-          </StackPanel>
+        <!-- ‹ Quest details, flush at the map's top right while the quest's details are closed (docs/QUESTVIEW.md §15; in a raid
+             §8): it opens them again. -->
+        <Button x:Name="QuestDetailsButton" HorizontalAlignment="Right" VerticalAlignment="Top" MinHeight="42" Padding="13,0,14,0" Visibility="Collapsed"
+                Click="OnQuestDetailsButtonClick" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,1" Background="{StaticResource RailBrush}"
+                AutomationProperties.Name="{x:Bind local:ViewTexts.PaneName}">
+          <TextBlock Text="{x:Bind local:ViewTexts.RaidDetailsOpen}" TextWrapping="Wrap" />
         </Button>
         <StackPanel x:Name="MapControls" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="16" Spacing="4" Visibility="{x:Bind ShownIfNeither(ViewModel.DeskUp, ViewModel.QuestsUp), Mode=OneWay}">
           <!-- Floors, top first. Shturmap shows yours (dot) from each screenshot; a pick here holds until the next one. It
@@ -2213,7 +2212,7 @@
           <TextBlock Text="{x:Bind ViewModel.Attribution, Mode=OneWay}" Style="{StaticResource NoteText}" FontSize="11" />
         </StackPanel>
 
-        <!-- Plan's pinned quest (docs/QUESTVIEW.md §15): the splitter and the pane at the map's right, the map narrowing to
+        <!-- The quest shown in Plan (docs/QUESTVIEW.md §15): the splitter and the pane at the map's right, the map narrowing to
              make room; under the map below 1100 DIP (MainWindow.Pane). -->
         <Grid x:Name="PlanPaneFrame" Grid.Column="1" Visibility="Collapsed">
           <Grid.ColumnDefinitions>
@@ -2221,7 +2220,7 @@
             <ColumnDefinition x:Name="PlanPaneColumn" Width="440" />
           </Grid.ColumnDefinitions>
           <controls:PaneSplitter x:Name="PlanSplitter" />
-          <controls:PinnedPane x:Name="PlanPinPane" Grid.Column="1" />
+          <controls:QuestPane x:Name="PlanQuestPane" Grid.Column="1" />
         </Grid>
       </Grid>
       <!-- The search's suggestions under Quests' or Plan's field, over what is under them (docs/QUESTVIEW.md §18;

@@ -85,8 +85,8 @@
     <comment>Help, KEYS: the mouse, in the keys' column (capitals).</comment>
   </data>
   <data name="HelpKeyMouseAction" xml:space="preserve">
-    <value>Drag to pan, double-click to zoom in. Click a quest to keep its card; click its marker to mark it for the raid</value>
-    <comment>Help, KEYS: what the mouse does on the map and in the lists. The marker is the symbol at the right end of a quest's row.</comment>
+    <value>Drag to pan, double-click to zoom in. Click a quest to see it at the right; its marker marks it for the raid</value>
+    <comment>Help, KEYS: what the mouse does on the map and in the lists. At the right: in the quest details pane. The marker is the symbol at the right end of a quest's row.</comment>
   </data>
   <data name="HelpLegendOnThisMap" xml:space="preserve">
     <value>ON THIS MAP</value>
@@ -482,7 +482,7 @@
   </data>
   <data name="PreviewExampleQuests" xml:space="preserve">
     <value>AN EXAMPLE, NOT YOUR QUESTS</value>
-    <comment>As PreviewExample, while What's New previews the Quests view or a pinned quest's pane, drawn from made-up quests. Capitals.</comment>
+    <comment>As PreviewExample, while What's New previews the Quests view or the quest details pane, drawn from made-up quests. Capitals.</comment>
   </data>
   <data name="PreviewExampleStory" xml:space="preserve">
     <value>AN EXAMPLE, NOT YOUR STORY</value>
@@ -817,8 +817,8 @@
     <comment>What's New, the Quests line's preview: the line under the made-up search and quest line. Capitals.</comment>
   </data>
   <data name="WhatsNewPaneExample" xml:space="preserve">
-    <value>A PINNED QUEST'S DETAILS, WITH AN EXAMPLE QUEST</value>
-    <comment>What's New, the pinned quest's preview: the line under the made-up pane. Capitals.</comment>
+    <value>A QUEST'S DETAILS, WITH AN EXAMPLE QUEST</value>
+    <comment>What's New, the quest details' preview: the line under the made-up pane. Capitals.</comment>
   </data>
   <data name="WhatsNewStoryExample" xml:space="preserve">
     <value>STORY PROGRESS, WITH EXAMPLE PARTS</value>
@@ -862,35 +862,31 @@
   </data>
   <data name="WhatsNewExampleBelongs" xml:space="preserve">
     <value>A TRADER'S QUEST</value>
-    <comment>What's New, the pinned quest preview: under the made-up quest's name, whose it is. Capitals.</comment>
+    <comment>What's New, the quest details' preview: under the made-up quest's name, whose it is. Capitals.</comment>
   </data>
   <data name="WhatsNewExampleBriefHead" xml:space="preserve">
     <value>RAID BRIEF</value>
-    <comment>What's New, the pinned quest preview: heading of the made-up quest's raid brief. Capitals.</comment>
+    <comment>What's New, the quest details' preview: heading of the made-up quest's raid brief. Capitals.</comment>
   </data>
   <data name="WhatsNewExampleBriefOne" xml:space="preserve">
     <value>Find the example item.</value>
-    <comment>What's New, the pinned quest preview: first line of the made-up raid brief.</comment>
+    <comment>What's New, the quest details' preview: first line of the made-up raid brief.</comment>
   </data>
   <data name="WhatsNewExampleBriefTwo" xml:space="preserve">
     <value>Hand it over after the raid.</value>
-    <comment>What's New, the pinned quest preview: second line of the made-up raid brief.</comment>
+    <comment>What's New, the quest details' preview: second line of the made-up raid brief.</comment>
   </data>
   <data name="WhatsNewExampleObjectivesHead" xml:space="preserve">
     <value>OBJECTIVES</value>
-    <comment>What's New, the pinned quest preview: heading of the made-up quest's objectives. Capitals.</comment>
+    <comment>What's New, the quest details' preview: heading of the made-up quest's objectives. Capitals.</comment>
   </data>
   <data name="WhatsNewExampleObjectiveOne" xml:space="preserve">
     <value>Find the example item</value>
-    <comment>What's New, the pinned quest preview: a made-up objective.</comment>
+    <comment>What's New, the quest details' preview: a made-up objective.</comment>
   </data>
   <data name="WhatsNewExampleObjectiveTwo" xml:space="preserve">
     <value>Hand over the example item</value>
-    <comment>What's New, the pinned quest preview: a made-up objective.</comment>
-  </data>
-  <data name="WhatsNewExamplePinned" xml:space="preserve">
-    <value>PINNED</value>
-    <comment>What's New, the pinned quest preview: the pin's word on the made-up pane. Capitals.</comment>
+    <comment>What's New, the quest details' preview: a made-up objective.</comment>
   </data>
   <data name="WhatsNewExampleChapterNumbered" xml:space="preserve">
     <value>Chapter {number}</value>

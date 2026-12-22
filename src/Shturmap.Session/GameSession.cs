@@ -2413,6 +2413,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             GameBoundKeys = _settings.BoundKeys,
             Plan = _plan,
             Picks = Picks,
+            PickMap = PickMap,
             PickSlots = PickMap is { } pickMap && _picks is not null ? _picks.Slots(_mode, pickMap) : new Dictionary<string, int>(),
             PicksByMap = _picks?.ByMap(_mode) ?? new Dictionary<string, IReadOnlySet<string>>(),
             PickSlotsByMap = _picks?.ByMap(_mode).Keys.ToDictionary(m => m, m => _picks.Slots(_mode, m)) ?? new Dictionary<string, IReadOnlyDictionary<string, int>>(),

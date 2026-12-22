@@ -95,7 +95,7 @@ public static partial class MapRenderer
     }
 
     // Words: 0 the quest's name, 1 where it belongs (capitals), 2 the brief's heading, 3 and 4 its two lines, 5 the objectives'
-    // heading, 6 and 7 the two objectives, 8 the pin's word (capitals).
+    // heading, 6 and 7 the two objectives.
     private static void DrawPanePlate(SKCanvas canvas, Func<int, string> w)
     {
         var panel = Palette.Sk(Palette.Panel);
@@ -104,8 +104,12 @@ public static partial class MapRenderer
         PlateBox(canvas, SKRect.Create(0.5f, 0.5f, 249, 229), panel, line);
         PlateText(canvas, w(0), 14, 28, 15, Ink, bold: true);
         PlateText(canvas, w(1), 14, 44, 9.5f, Muted, bold: true);
-        PlateBox(canvas, SKRect.Create(186.5f, 12.5f, 50, 17), cell, Amber);
-        PlateText(canvas, w(8), 211.5f, 24.5f, 9, Amber, bold: true, align: SKTextAlign.Center);
+        // The pane's ×.
+        using (var cross = StrokeOf(Muted, 1.2f))
+        {
+            canvas.DrawLine(227, 17, 235, 25, cross);
+            canvas.DrawLine(235, 17, 227, 25, cross);
+        }
         PlateText(canvas, w(2), 14, 70, 9.5f, Muted, bold: true);
         PlateText(canvas, w(3), 14, 87, 11.5f, Ink);
         PlateText(canvas, w(4), 14, 103, 11.5f, Ink);

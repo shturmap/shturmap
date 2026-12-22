@@ -57,8 +57,8 @@ public sealed partial class MainWindow
         QuestListRows.ChapterToggled += (chapter, open) => SetChapterOpen(chapter, open, "key");
         QuestListRows.UnlockAsked += unlock => Ask(QuestAsk.For(unlock), "unlock");
         QuestListRows.LaterToggled += ToggleLater;
-        // A tile clicked pins its quest, or unpins it where it is pinned (§15).
-        QuestWebPane.Chosen += quest => PinQuest(quest, "tile");
+        // A tile clicked shows its quest (§15).
+        QuestWebPane.Chosen += quest => ShowInPane(quest, "tile");
         QuestPanel.SizeChanged += (_, _) => ArrangeQuestBody();
         QuestRailFixed.SizeChanged += (_, _) => FitQuestRail();
         QuestListRows.SizeChanged += (_, _) => FitQuestRail();
@@ -130,8 +130,8 @@ public sealed partial class MainWindow
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
         if (_snapshot is { } shown)
             ShowPlanPane(shown);
-        QuestPinPane.SetOpen(_questsChosen && _questChosen is not null, motion: false);
-        QuestPinPane.SettleReveal();
+        QuestsQuestPane.SetOpen(_questsChosen && _questChosen is not null, motion: false);
+        QuestsQuestPane.SettleReveal();
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
         SlideQuests(_questsChosen, motion ?? QuestsMotion);
@@ -231,7 +231,7 @@ public sealed partial class MainWindow
         if (_questsMode != s.Mode)
         {
             _questsMode = s.Mode;
-            _questChosen = null;
+            _questChosen = _questLast = null;
             _paneSteps.Clear();
             _questFilter = QuestFilter.None;
             _questOpenChapters.Clear();
@@ -246,9 +246,9 @@ public sealed partial class MainWindow
         }
         if (s.Data is not { } data)
             return;
-        var pinned = _questChosen;
+        var chosenBefore = _questChosen;
         _questChosen = Session.QuestList.Reconcile(_questChosen, data);
-        if (_questChosen != pinned)
+        if (_questChosen != chosenBefore)
             _paneSteps.Clear();
         _questFilter = Session.QuestList.ReconcileFilter(_questFilter, data);
         // A story step chosen from anywhere opens its chapter (§3's build ruling, 2026-12-19).
@@ -279,18 +279,18 @@ public sealed partial class MainWindow
         QuestListRows.MotionOnLeave = QuestsMotion;
         QuestListRows.Show(_questsList, _questAnswer, _questChosen, fromPlayer, QuestsMotion);
         ShowAnswerHeader(fromPlayer && QuestsMotion);
-        var wasPinned = QuestPinPane.IsOpen;
+        var wasOpen = QuestsQuestPane.IsOpen;
         var middle = QuestMiddleNow(data);
-        if (middle != _questMiddle || (_questChosen is not null) != wasPinned)
+        if (middle != _questMiddle || (_questChosen is not null) != wasOpen)
         {
             _questMiddle = middle;
             ArrangeQuestBody();
         }
-        QuestPinPane.SetOpen(_questChosen is not null, fromPlayer && QuestsMotion);
+        QuestsQuestPane.SetOpen(_questChosen is not null, fromPlayer && QuestsMotion);
         if (!QuestsMotion)
-            QuestPinPane.SettleReveal();
+            QuestsQuestPane.SettleReveal();
         ShowQuestWeb(s, motion: fromPlayer && QuestsMotion);
-        ShowDetails(_questSlot, s, fromPlayer && QuestsMotion && wasPinned, quests: true);
+        ShowDetails(_questSlot, s, fromPlayer && QuestsMotion && wasOpen, quests: true);
         ShowQuestMap(s);
     }
 
@@ -327,7 +327,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// A row clicked, Enter or Space (§3): its quest pinned, or unpinned where it is pinned (§15). A story chapter's row
+    /// A row clicked, Enter or Space (§3): its quest shown at the right (§15). A story chapter's row
     /// also opens it; on the chosen chapter's open row it closes it again (build ruling, 2026-12-19).
     /// </summary>
     private void OnQuestRowChosen(string questId)
@@ -339,7 +339,11 @@ public sealed partial class MainWindow
             else if (_questChosen == questId)
                 _questOpenChapters.Remove(questId);
         }
-        PinQuest(questId, "row");
+        // On the quest shown nothing happens but a chapter's own opening and closing.
+        if (_questChosen != questId)
+            ShowInPane(questId, "row");
+        else if (_snapshot is { Data: not null } s)
+            UpdateQuests(s, fromPlayer: true);
     }
 
     /// <summary>
@@ -374,7 +378,10 @@ public sealed partial class MainWindow
             return;
         _cards.CloseAll();
         if (_questChosen != questId)
+        {
+            Study.Ui("pane.show", ("quest", questId), ("from", "link"), ("view", "quests"));
             _paneSteps.Clear();
+        }
         _questChosen = questId;
         // A shown answer stays until cleared, the filters under it as they are (§2, *View memory*, build ruling 2026-12-19).
         var answer = _questAsk is not null;
@@ -393,18 +400,10 @@ public sealed partial class MainWindow
             row.Focus(FocusState.Keyboard);
             AppLog.Info($"Quest view: {questId} opened by its card's link, focus on its row{(answer ? " in the answer" : "")}");
         }
-        else if (answer && _questDetails is { } details)
+        else if (answer && _questDetails is not null)
         {
             // New details are put up in this turn: focused once they stand.
-            if (!details.Scroll.Focus(FocusState.Keyboard))
-            {
-                void Stood(object sender, RoutedEventArgs e)
-                {
-                    details.Scroll.Loaded -= Stood;
-                    details.Scroll.Focus(FocusState.Keyboard);
-                }
-                details.Scroll.Loaded += Stood;
-            }
+            FocusDetails();
             AppLog.Info($"Quest view: {questId} opened by its card's link, not in the answer, focus on the details");
         }
     }
@@ -413,8 +412,8 @@ public sealed partial class MainWindow
     // language changed. Another quest scrolls it to the middle where it must; its tiles travel as the player chose.
     private void ShowQuestWeb(SessionSnapshot s, bool motion)
     {
-        // Nothing pinned: the one line at the middle's top left; a quest with no links widens its details instead (§15).
-        QuestNothingPinned.Visibility = _questMiddle == Session.QuestMiddle.Empty ? Visibility.Visible : Visibility.Collapsed;
+        // Nothing shown: the one line at the middle's top left; a quest with no links widens its details instead (§15).
+        QuestNothingShown.Visibility = _questMiddle == Session.QuestMiddle.Empty ? Visibility.Visible : Visibility.Collapsed;
         // Under the pictures the middle stands as it will when they close (§16).
         var middle = _questMiddle == Session.QuestMiddle.Pictures && s.Data is { } shown ? QuestMiddleUnder(shown) : _questMiddle;
         if (middle is Session.QuestMiddle.Empty or Session.QuestMiddle.Widened)
@@ -458,10 +457,10 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// The middle and the pinned quest's pane (§15): side by side, the splitter and the pane at the right as wide as kept
+    /// The middle and the shown quest's pane (§15): side by side, the splitter and the pane at the right as wide as kept
     /// and clamped to the room; in a window narrower than 1100 DIP stacked, the middle the upper 44 % and the pane the
     /// lower 56 % behind a Line rule, without the splitter; widened across the middle's room for a quest with no quest
-    /// links; with nothing pinned, the middle alone.
+    /// links; with nothing shown, the middle alone.
     /// </summary>
     private void ArrangeQuestBody()
     {
@@ -486,17 +485,17 @@ public sealed partial class MainWindow
         if (_questMapOf is not null)
             DispatcherQueue.TryEnqueue(() => QuestMapRoom(_questMapOf is not null));
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
-        var reveal = QuestPinPane.Reveal;
-        var pinned = _questChosen is not null || reveal > 0;
+        var reveal = QuestsQuestPane.Reveal;
+        var up = _questChosen is not null || reveal > 0;
         if (_questChosen is not null)
             _questSlot.Widened = _questMiddle == Session.QuestMiddle.Widened;
-        var widened = pinned && _questSlot.Widened;
-        QuestDetailsFrame.Visibility = pinned ? Visibility.Visible : Visibility.Collapsed;
-        QuestDetailsFrame.IsHitTestVisible = QuestPinPane.IsOpen;
+        var widened = up && _questSlot.Widened;
+        QuestDetailsFrame.Visibility = up ? Visibility.Visible : Visibility.Collapsed;
+        QuestDetailsFrame.IsHitTestVisible = QuestsQuestPane.IsOpen;
         QuestMiddle.Visibility = widened ? Visibility.Collapsed : Visibility.Visible;
         // Under the pictures the middle stands as it was, its scroll kept, out of sight (§16).
         QuestMiddle.Opacity = _questMiddle == Session.QuestMiddle.Pictures ? 0 : 1;
-        QuestSplitter.Visibility = pinned && !widened && !stacked ? Visibility.Visible : Visibility.Collapsed;
+        QuestSplitter.Visibility = up && !widened && !stacked ? Visibility.Visible : Visibility.Collapsed;
         Grid.SetColumnSpan(QuestDetailsFrame, widened ? 2 : 1);
         Grid.SetRowSpan(QuestDetailsFrame, widened ? 2 : 1);
         if (widened)
@@ -508,7 +507,7 @@ public sealed partial class MainWindow
             Grid.SetRow(QuestDetailsFrame, 0);
             QuestDetailsFrame.BorderThickness = new Thickness(0);
         }
-        else if (!pinned)
+        else if (!up)
         {
             QuestDetailsColumn.Width = new GridLength(0);
             QuestWebRow.Height = new GridLength(1, GridUnitType.Star);
@@ -536,8 +535,8 @@ public sealed partial class MainWindow
         var width = widened || stacked ? QuestBody.ActualWidth : PaneWidth.In(_paneWidth, MapPanel.ActualWidth) + QuestSplitter.Width;
         QuestDetailsFrame.Width = reveal == 1 || stacked ? double.NaN : width * reveal;
         QuestDetailsFrame.HorizontalAlignment = reveal == 1 || stacked ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
-        QuestPinPane.Width = reveal == 1 ? double.NaN : Math.Max(0, width - (QuestSplitter.Visibility == Visibility.Visible ? QuestSplitter.Width : 0));
-        QuestPinPane.HorizontalAlignment = reveal == 1 ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        QuestsQuestPane.Width = reveal == 1 ? double.NaN : Math.Max(0, width - (QuestSplitter.Visibility == Visibility.Visible ? QuestSplitter.Width : 0));
+        QuestsQuestPane.HorizontalAlignment = reveal == 1 ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         QuestMotion.Shift(QuestDetailsFrame).X = stacked ? width * (1 - reveal) : 0;
         QuestDetailsFrame.Clip = reveal == 1 ? null : new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, stacked ? width : width * reveal, QuestBody.ActualHeight) };
     }

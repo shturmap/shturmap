@@ -380,7 +380,14 @@ public sealed record SessionSnapshot
     /// shown otherwise (<see cref="QuestPicks"/>; picks are kept per map). The marker marks for this map.</summary>
     public IReadOnlySet<string> Picks { get; init; } = new HashSet<string>();
 
-    /// <summary>Which colour each of those picks has (<see cref="QuestPicks.Slots"/>).</summary>
+    /// <summary>The map <see cref="Picks"/> are of, by <see cref="Planning.PickKey"/>; null where there is none to mark for.</summary>
+    public string? PickMap { get; init; }
+
+    /// <summary>Whether a quest can be marked on that map, or its mark taken off (docs/QUESTVIEW.md §15, *Marking*).</summary>
+    public bool CanMark(string questId) =>
+        Picks.Contains(questId) || PickMap is { } map && Planning.CanMark(Plan, AnyMap, map, questId);
+
+    /// <summary>Which colour each of those picks has (<see cref="QuestPicks.Slots"/>), in the order they were picked.</summary>
     public IReadOnlyDictionary<string, int> PickSlots { get; init; } = new Dictionary<string, int>();
 
     /// <summary>Every map's picks in this mode, by <see cref="Planning.PickKey"/>: Plan's list shows each map's own.</summary>

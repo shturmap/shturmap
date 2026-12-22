@@ -123,7 +123,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// A suggestion chosen (§18, *Choosing*): an item as the field's token, a map as the map menu's, a quest pinned with the
+    /// A suggestion chosen (§18, *Choosing*): an item as the field's token, a map as the map menu's, a quest shown with the
     /// filters that would hide it lifted, a trader as the trader filter, each clearing the text; all text keeps it. From
     /// Plan, Quests opens with the choice made there and the focus in its field; Plan's field empties.
     /// </summary>

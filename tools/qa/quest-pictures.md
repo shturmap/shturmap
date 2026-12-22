@@ -4,7 +4,7 @@ A quest's pictures in the middle (owner, 2026-12-19; docs/QUESTVIEW.md §16): a 
 (the pane, a preview card, the widened details, the raid's landmarks) shows all of the quest's pictures at once over
 Plan's map, Quests' middle or, in a raid, the map's room right of the rail, in a balanced grid sized to fit; `One large`
 shows one with ← Previous and Next →; the back button (`← Back to map`, `← Back to the web`, `← Back to the goal graph`
-or `← Back to the details`) or Esc closes them; they close by themselves when the view, the pinned quest or the raid
+or `← Back to the details`) or Esc closes them; they close by themselves when the view, the shown quest or the raid
 rail's quest changes, a raid loads or ends, or screenshot taps ask for the map. The preview card shows the details'
 content in their order (§15, *Its content*): the questions out of a raid, the raid brief, NEEDS, the objectives with
 their pictures' small thumbnails, BRING, UNLOCKS, where this comes from, the links and NOTES.
@@ -35,7 +35,7 @@ row shows them, the credit). The pane or the raid's rail stands beside them as i
 - `preview` (its `card.png`): Background Check's preview card: head, the two questions, RAID BRIEF, NEEDS (the first of
   its line), OBJECTIVES with tick boxes and the two pictures as small thumbnails two to a row under the objective,
   BRING, UNLOCKS (No further quests.), WHERE THIS COMES FROM, the links.
-- `plan-grid`: Background Check pinned, its two pictures over the map, one above the other, the pane beside them.
+- `plan-grid`: Background Check shown, its two pictures over the map, one above the other, the pane beside them.
 - `plan-large`: `Picture 2 of 2`, the picture with its caption block and `Open on the wiki ↗`, ← Previous enabled,
   `2 / 2`, Next → disabled.
 - `plan-closed`: the map as it was, the pane beside it.

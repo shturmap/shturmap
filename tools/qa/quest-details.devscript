@@ -1,6 +1,6 @@
 # QA replay of one quest's details everywhere (owner, 2026-12-19; docs/QUESTVIEW.md §15): Plan at rest, a preview card on
-# hover, a click pinning the quest into the pane at the map's right, the same click unpinning it, another quest replacing
-# it, the splitter's width, a step inside the pane and Back, Quests with nothing pinned, a quest with no quest links
+# hover, a click showing the quest in the pane at the map's right, the same click again doing nothing, ×, another quest replacing
+# it, the splitter's width, a step inside the pane and Back, Quests with nothing shown, a quest with no quest links
 # widened, a linked quest's web beside the pane, a branching answer with the pane, and Quests' rows' preview card. The
 # quests are tarkov.dev's, by their ids; their states are made up through the fake game's log. The first half shows the
 # corrections file's real briefs and wiki pictures; the second the same states with made-up ones (wiki demo). A
@@ -17,32 +17,36 @@ quest start 5936da9e86f7742d65037edf
 quest start 59674cd986f7744ab26e32f2
 wait 7
 
-# Plan at rest, nothing pinned (plan-rest); the pointer resting on Background Check's row: its preview card (plan-hover).
+# Plan at rest, nothing shown (plan-rest); the pointer resting on Background Check's row: its preview card (plan-hover).
 snapshot %TEMP%\shturmap-qa\quest-details\plan-rest
 hover 5936da9e86f7742d65037edf
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-details\plan-hover
 hover
 
-# A click pins it into the pane, the map narrowing (plan-pinned); the same click unpins (plan-unpinned); pinned again and
-# Shootout Picnic clicked: it replaces the pin (plan-replaced).
-quests pin 5936da9e86f7742d65037edf
+# A click shows it in the pane, the map narrowing (plan-shown); the same click again changes nothing (plan-shown-again);
+# × closes it, Quest details at the map's top right (plan-closed), which opens it again; Shootout Picnic clicked: it is
+# shown instead (plan-replaced).
+pane show 5936da9e86f7742d65037edf
 wait 1
-snapshot %TEMP%\shturmap-qa\quest-details\plan-pinned
+snapshot %TEMP%\shturmap-qa\quest-details\plan-shown
 snapshot %TEMP%\shturmap-qa\quest-details\trader-head
-quests pin 5936da9e86f7742d65037edf
+pane show 5936da9e86f7742d65037edf
 wait 1
-snapshot %TEMP%\shturmap-qa\quest-details\plan-unpinned
-quests pin 5936da9e86f7742d65037edf
-quests pin 59674cd986f7744ab26e32f2
+snapshot %TEMP%\shturmap-qa\quest-details\plan-shown-again
+pane close
+wait 1
+snapshot %TEMP%\shturmap-qa\quest-details\plan-closed
+pane open
+pane show 59674cd986f7744ab26e32f2
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\plan-replaced
 
-# The splitter dragged to 560 (plan-resized, the width kept in details.width); Background Check pinned again, Debut opened
+# The splitter dragged to 560 (plan-resized, the width kept in details.width); Background Check shown again, Debut opened
 # as a step from its Needs (plan-step, the breadcrumb and ← Back), then an item as a second step (plan-step-item), Back
-# twice to the pinned quest (plan-back).
+# twice to the shown quest (plan-back).
 pane width 560
-quests pin 5936da9e86f7742d65037edf
+pane show 5936da9e86f7742d65037edf
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\plan-resized
 pane step 5936d90786f7742b1420ba5b
@@ -57,19 +61,19 @@ wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\plan-back
 pane width 440
 
-# QUESTS: the pin goes with it; Background Check has no quest links, so its details widen (quests-pinned). Postman Pat -
-# Part 1 (the corrections file's brief and two pictures) leads to Part 2: its web beside the pane (quests-web). Unpinned:
+# QUESTS: the shown quest goes with it; Background Check has no quest links, so its details widen (quests-shown). Postman Pat -
+# Part 1 (the corrections file's brief and two pictures) leads to Part 2: its web beside the pane (quests-web). Closed:
 # the middle's one line (quests-empty). First in Line, with no quest links either: widened (quests-widened).
 quests show
 wait 2
-snapshot %TEMP%\shturmap-qa\quest-details\quests-pinned
-quests pin 59675ea386f77414b32bded2
+snapshot %TEMP%\shturmap-qa\quest-details\quests-shown
+pane show 59675ea386f77414b32bded2
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-details\quests-web
-quests unpin
+pane close
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\quests-empty
-quests pin 657315ddab5a49b71f098853
+pane show 657315ddab5a49b71f098853
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\quests-widened
 
@@ -81,7 +85,7 @@ quests ask needs 6745cbee909d2013670a4a55
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-details\quests-branch
 quests answer clear
-quests pin 5936da9e86f7742d65037edf
+pane show 5936da9e86f7742d65037edf
 wait 1
 hover 5936d90786f7742b1420ba5b
 wait 2
@@ -90,25 +94,25 @@ hover
 
 # The same states with made-up briefs and pictures drawn by the app (wiki demo; never the wiki's or the game's).
 wiki demo 5936da9e86f7742d65037edf 657315ddab5a49b71f098853 59675ea386f77414b32bded2
-quests pin 59675ea386f77414b32bded2
+pane show 59675ea386f77414b32bded2
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-details\demo-quests-web
-quests pin 657315ddab5a49b71f098853
+pane show 657315ddab5a49b71f098853
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\demo-quests-widened
 quests plan
-quests pin 5936da9e86f7742d65037edf
+pane show 5936da9e86f7742d65037edf
 wait 2
-snapshot %TEMP%\shturmap-qa\quest-details\demo-plan-pinned
+snapshot %TEMP%\shturmap-qa\quest-details\demo-plan-shown
 wiki off
 
 # Story parts and chapters have the book and their chapter eyebrow in the pane and preview.
 story read 68e3a35002661eb2d30ce387 done 1 active 2
-quests pin 68e4cf5136a9240a3704e777
+pane show 68e4cf5136a9240a3704e777
 wait 9
 snapshot %TEMP%\shturmap-qa\quest-details\story-part-head
 quests show
-quests pin 68e3a35002661eb2d30ce387
+pane show 68e3a35002661eb2d30ce387
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-details\story-chapter-head
 hover 68e4cf5136a9240a3704e777
@@ -117,7 +121,7 @@ snapshot %TEMP%\shturmap-qa\quest-details\story-preview
 hover
 
 # Both heads in the raid's right-hand pane (owner, 2026-12-20), the rail staying in Nearest: the raid at rest with no pane
-# (raid-rest), a quest pinned (raid-story-head, raid-trader-head), Unpin closing the pane (raid-unpinned); the compact form
+# (raid-rest), a quest pinned (raid-story-head, raid-trader-head), × closing the pane (raid-unpinned); the compact form
 # in the small-window run.
 quests plan
 map customs

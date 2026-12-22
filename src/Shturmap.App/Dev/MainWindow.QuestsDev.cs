@@ -192,14 +192,6 @@ public sealed partial class MainWindow
                 else if (_questDetails is null || !_questDetails.OpenPicture(int.Parse(arg, CultureInfo.InvariantCulture)))
                     return $"quests picture {arg}: no such picture in the details";
                 break;
-            case "pin":
-                if (quest is null)
-                    return $"quests pin {arg}: no such quest";
-                PinQuest(quest, "dev");
-                break;
-            case "unpin":
-                Unpin("dev");
-                break;
             case "graph":
                 if (_questAnswer is not { Graph: { Straight: false } graph })
                     return $"quests graph {arg}: no goal graph";
@@ -286,8 +278,19 @@ public sealed partial class MainWindow
             case "crumb":
                 StepBack("dev", int.Parse(arg, CultureInfo.InvariantCulture));
                 break;
-            case "unpin":
-                Unpin("dev");
+            case "show":
+                if (quest is null)
+                    return $"pane show {arg}: no such quest";
+                ShowInPane(quest, "dev");
+                break;
+            case "close":
+                ClosePane("dev");
+                break;
+            case "open":
+                OpenPane("dev");
+                break;
+            case "done":
+                _questDetails?.ToggleDone();
                 break;
             case "items":
                 var lists = (_questDetails?.ItemChoices() ?? []).ToList();
@@ -297,8 +300,8 @@ public sealed partial class MainWindow
                 lists[nth - 1].Toggle();
                 break;
         }
-        var plan = PlanPaneShown ? PlanPinPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
-        var line = $"pane {act} {arg}".TrimEnd() + $": {State}, pinned {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
+        var plan = PlanPaneShown ? PlanQuestPane.ActualWidth.ToString("0", CultureInfo.InvariantCulture) : "hidden";
+        var line = $"pane {act} {arg}".TrimEnd() + $": {State}, shown {_questChosen ?? "none"}, steps [{string.Join(' ', _paneSteps.Select(p => p.Key))}], "
             + $"width {Rules.PaneWidth.Format(_paneWidth)} kept, Plan's {plan}, Quests' middle {_questMiddle}";
         AppLog.Info("Developer view: " + line);
         return line;

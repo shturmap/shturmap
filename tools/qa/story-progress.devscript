@@ -97,7 +97,7 @@ wait 1
 snapshot %TEMP%\shturmap-qa\story-progress\aged
 # Active story work, made-up own words, chapter filters and a placed objective on Woods.
 story words 68cbcdc4c964ab83cc0c928e 15
-quests unpin
+pane close
 quests plan
 map woods
 wait 9

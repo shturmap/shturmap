@@ -105,11 +105,11 @@ public sealed partial class RaidDetailsPane : Grid
             Content = _content, HorizontalScrollMode = ScrollMode.Disabled, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto, IsTabStop = true,
         };
-        AutomationProperties.SetName(_scroller, ViewTexts.RaidDetailsOpen);
+        AutomationProperties.SetName(_scroller, ViewTexts.PaneName);
         SetRow(_scroller, 1);
         Children.Add(_scroller);
         SizeChanged += (_, e) => _fixedScroll.MaxHeight = Math.Max(0, e.NewSize.Height - 24);
-        AutomationProperties.SetName(this, ViewTexts.RaidDetailsOpen);
+        AutomationProperties.SetName(this, ViewTexts.PaneName);
     }
 
     /// <summary>The quest's scroller: explicit opening puts the focus here (§8, *Focus in a raid*).</summary>
@@ -558,7 +558,6 @@ public sealed partial class RaidDetailsPane : Grid
             Content = nameRow, Padding = new Thickness(0), BorderThickness = new Thickness(0), Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
             HorizontalAlignment = HorizontalAlignment.Left, HorizontalContentAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(0),
         };
-        ToolTipService.SetToolTip(button, ViewTexts.QuestsDetailsCardTip);
         AutomationProperties.SetName(button, quest.Name);
         button.Click += (_, _) => CardAsked?.Invoke(button, quest.QuestId);
         words.Children.Add(button);

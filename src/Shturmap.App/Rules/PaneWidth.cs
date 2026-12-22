@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Shturmap.App.Rules;
 
 /// <summary>
-/// The pinned quest's pane width (docs/QUESTVIEW.md §15, *The splitter*; spec ruling, 2026-12-19): 440 DIP at first, at
+/// The quest pane's width (docs/QUESTVIEW.md §15, *The splitter*; spec ruling, 2026-12-19): 440 DIP at first, at
 /// least 360, at most <c>min(720, room − 400)</c> where <c>room</c> is the width right of the rail, so the map or the graph
 /// keeps 400 DIP. One width for Plan and Quests, kept in <see cref="Setting"/>; applied clamped to each window's room,
 /// never rewritten by the clamp. Below <see cref="Stacked"/> DIP of window width the pane stands under the middle.

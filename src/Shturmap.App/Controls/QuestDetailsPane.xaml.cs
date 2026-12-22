@@ -1,5 +1,6 @@
 using System.Collections;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -19,10 +20,10 @@ public sealed record QuestChipItem(QuestLink Link, bool OnChain, string State = 
 public sealed record QuestPartItem(QuestChipItem Chip, IReadOnlyList<CardObjective> Objectives, string Unseen, string State = "", string MapNote = "");
 
 /// <summary>
-/// The chosen quest's details out of a raid (docs/QUESTVIEW.md §7): its head with the state and where it came from, its
-/// questions, its raid brief (§9), what it needs, its objectives with the wiki's pictures of their places (§10), what to
-/// bring, what it unlocks and its wiki page. Ticks and notes are shared with the quest card. The name opens that
-/// card. A picture thumbnail opens the quest's pictures over the middle (§16).
+/// The shown quest's details (docs/QUESTVIEW.md §7, §15): its head with the state, where it came from and Mark for raid,
+/// its raid brief (§9), its objectives with the wiki's pictures of their places (§10), those done folded under them, what
+/// to bring, what it needs and unlocks, each with its question (§6), the player's notes and its links. A picture
+/// thumbnail opens the quest's pictures over the middle (§16).
 /// </summary>
 public sealed partial class QuestDetailsPane : UserControl
 {
@@ -191,7 +192,12 @@ public sealed partial class QuestDetailsPane : UserControl
     /// <summary>A story chapter's parts, in order (§7); empty for any other quest.</summary>
     public IReadOnlyList<QuestPartItem> Parts { get; private set; } = [];
 
-    /// <summary>What do I still need? or What does it open? at the details' head: the question and its quest.</summary>
+    /// <summary>The objectives still open, then those done, which stand folded under them (§15).</summary>
+    public IReadOnlyList<CardObjective> OpenObjectives { get; private set; } = [];
+
+    public IReadOnlyList<CardObjective> DoneObjectives { get; private set; } = [];
+
+    /// <summary>What do I still need? at Needs or What does it open? at Unlocks: the question and its quest.</summary>
     public event Action<QuestQuestion, string>? Asked;
 
     private void Take(QuestDetails details, bool inAnswer, IReadOnlySet<string>? chain)
@@ -200,6 +206,8 @@ public sealed partial class QuestDetailsPane : UserControl
         InAnswer = inAnswer;
         Needs = details.Needs.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
         Opens = details.Opens.Select(n => new QuestChipItem(n, chain?.Contains(n.QuestId) == true)).ToList();
+        OpenObjectives = details.Card.Objectives.Where(o => !o.Done).ToList();
+        DoneObjectives = details.Card.Objectives.Where(o => o.Done).ToList();
         Parts = details.Parts.Select(p => new QuestPartItem(new QuestChipItem(p.Link, chain?.Contains(p.Link.QuestId) == true, p.State), p.Objectives, p.Unseen, p.State, p.MapNote)).ToList();
     }
 
@@ -209,16 +217,48 @@ public sealed partial class QuestDetailsPane : UserControl
     /// <summary>A quest named in the details was chosen (a need or an unlock): its id.</summary>
     public event Action<string>? Chosen;
 
-    /// <summary>The name was clicked: its quest card, held beside it.</summary>
-    public event Action<FrameworkElement, string>? CardAsked;
-
     /// <summary>The same quest with what changed (its state, a tick, a mark, the answer): in place, where it stands.</summary>
     public void Show(QuestDetails details, bool inAnswer = false, IReadOnlySet<string>? chain = null)
     {
         Take(details, inAnswer, chain);
         Bindings.Update();
         ShowNotes();
+        ShowMark();
     }
+
+    private bool _canMark;
+
+    /// <summary>Whether the head has the marking button (§15, *Marking*): where the quest can be marked on the map planned,
+    /// and never in the quest view.</summary>
+    public bool CanMark
+    {
+        get => _canMark;
+        set
+        {
+            _canMark = value;
+            ShowMark();
+        }
+    }
+
+    private void ShowMark()
+    {
+        MarkToggle.Visibility = _canMark ? Visibility.Visible : Visibility.Collapsed;
+        if (_canMark)
+            MarkToggle.Show(Details.Card.QuestId, Details.Name);
+    }
+
+    private void OnDoneClick(object sender, RoutedEventArgs e) => ToggleDone();
+
+    /// <summary>Done objectives unfolded or folded again; another quest starts with them folded.</summary>
+    internal void ToggleDone()
+    {
+        var open = DoneRows.Visibility != Visibility.Visible;
+        DoneRows.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
+        AutomationProperties.SetItemStatus(DoneRow, open ? "Expanded" : "Collapsed");
+        DoneChevron.Glyph = open ? "\uE70D" : "\uE76C";
+    }
+
+    public string DoneWords(IReadOnlyList<CardObjective> done) => ViewTexts.RaidDetailsDone(n: done.Count);
 
     private bool _widened;
 
@@ -259,11 +299,7 @@ public sealed partial class QuestDetailsPane : UserControl
     /// <summary>A note's × clicked: its id, for the session to delete.</summary>
     public event Action<string>? NoteDeleted;
 
-    private void OnWebClick(object sender, RoutedEventArgs e)
-    {
-        Study.Ui("card.questview", ("quest", Details.Card.QuestId), ("from", "pane"));
-        WebAsked?.Invoke(Details.Card.QuestId);
-    }
+    private void OnWebClick(object sender, RoutedEventArgs e) => WebAsked?.Invoke(Details.Card.QuestId);
 
     private IReadOnlyList<QuestNote>? _shownNotes;
 
@@ -316,8 +352,6 @@ public sealed partial class QuestDetailsPane : UserControl
             Chosen?.Invoke(quest);
     }
 
-    private void OnNameClick(object sender, RoutedEventArgs e) => CardAsked?.Invoke(NameButton, Details.Card.QuestId);
-
     private void OnWikiClick(object sender, RoutedEventArgs e) =>
         Study.Ui("wiki.open", ("quest", Details.Card.QuestId), ("objectives", Details.Card.Objectives.Count), ("from", "questview"));
 
@@ -365,6 +399,11 @@ public sealed partial class QuestDetailsPane : UserControl
     /// <summary>OBJECTIVES shows where there are rows, a chapter's parts or the line in their place.</summary>
     public Visibility ShownIfObjectives(QuestDetails details) =>
         details.Card.Objectives.Count > 0 || details.Parts.Count > 0 || details.Unseen.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+    /// <summary>BRING shows its rows, or that nothing special is needed, which only an active quest whose conditions are
+    /// all known can say.</summary>
+    public Visibility ShownIfBring(QuestDetails details) =>
+        details.Card.Needs.Count > 0 || details is { Mark: QuestMark.Active, Story: false, Unseen.Length: 0 } ? Visibility.Visible : Visibility.Collapsed;
 
     public Visibility ShownIf(string? text) => string.IsNullOrEmpty(text) ? Visibility.Collapsed : Visibility.Visible;
 

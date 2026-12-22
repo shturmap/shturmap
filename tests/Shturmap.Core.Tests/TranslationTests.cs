@@ -103,8 +103,6 @@ public partial class TranslationTests
             // A folder, a map or a floor is picked; quest items are picked up; an ice pick; the game's group picks a map.
             "SettingsChooseGameFolderTip", "PlanChooseGameFolderTip", "FixNoMap", "MapFloorsTip", "QuestKindPickupMeans", "QuestKindPickupTip",
             "ItemUsePickUp", "ItemUsePickUpThenHandOver", "ExtractClimb", "CueGroupPicked",
-            // The pane in Plan and Quests, and its What's New picture, until a click shows a quest there.
-            "PaneEyebrow", "PaneUnpin", "QuestsPinned", "WhatsNewPaneExample", "WhatsNewExamplePinned",
         ];
         var problems = Files.Value.Where(f => f.Language is null)
             .SelectMany(f => f.Entries

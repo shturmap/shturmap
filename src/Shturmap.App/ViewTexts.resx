@@ -93,20 +93,20 @@
     <comment>Help: paragraph: the order the quests are listed in.</comment>
   </data>
   <data name="HelpPointAtQuest" xml:space="preserve">
-    <value>Point at a quest: its card opens and the quest lights up everywhere. Click to keep the card; a key, item or quest on it has a card of its own. </value>
-    <comment>Help: paragraph about quest cards. Keep the space at the end: the SHOW ME link (HelpShowMe) follows on the same line.</comment>
+    <value>Point at a quest: its card opens and the quest lights up everywhere. Out of a raid, click it to see all of it at the right. A key, item or quest on a card has a card of its own. </value>
+    <comment>Help: paragraph about quest cards and the quest details pane at the right of the map. Keep the space at the end: the SHOW ME link (HelpShowMe) follows on the same line.</comment>
   </data>
   <data name="HelpPicks" xml:space="preserve">
-    <value>Mark a quest for the coming raid with the marker on its row; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked.</value>
-    <comment>Help: paragraph about marking quests with the marker (the highlighter symbol) at the right end of each quest's row.</comment>
+    <value>Mark a quest for the coming raid with the marker on its row, or with Mark for raid at the right; as many as you like. Marked quests come first, each in its own colour, with a line from you to the nearest, until done or unmarked.</value>
+    <comment>Help: paragraph about marking quests with the marker (the highlighter symbol) at the right end of each quest's row, or with the button Mark for raid (MarkForRaid) in the quest details pane at the right of the map.</comment>
   </data>
   <data name="HelpTicks" xml:space="preserve">
-    <value>Done an objective? Tick its box on the quest's card (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid.</value>
-    <comment>Help: paragraph about ticking objectives done, and the hand-over mark. NEXT is the raid card's label (RaidNextLabel). The hand-over mark (HandoverMark) is drawn right after an item's cell: its count when more than one, an arrow → and the portrait of the trader it goes to.</comment>
+    <value>Done an objective? Tick its box at the right (the logs can't tell): the map, NEXT and the plan skip it. An item followed by → and a trader's portrait: hand it to that trader after the raid.</value>
+    <comment>Help: paragraph about ticking objectives done in the quest details pane at the right of the map, and the hand-over mark. NEXT is the raid card's label (RaidNextLabel). The hand-over mark (HandoverMark) is drawn right after an item's cell: its count when more than one, an arrow → and the portrait of the trader it goes to.</comment>
   </data>
   <data name="HelpNotes" xml:space="preserve">
-    <value>A kept quest card ends in NOTES: your own words on the quest, each with the time you wrote it; add or delete, no editing. Any time, also in a raid, but nothing needs them; they stay on this PC.</value>
-    <comment>Help: paragraph about the player's own notes on a quest. NOTES is the heading of the quest card's last section (QuestCardNotes). A kept card is one clicked to stay open (HelpPointAtQuest, the paragraph before: "Click to keep the card"); only there can a note be added or deleted. Each note shows the day and time it was written; notes are never edited; nothing in Shturmap reads them.</comment>
+    <value>A quest at the right ends in NOTES: your own words on it, each with the time you wrote it; add or delete, no editing. Any time, also in a raid, but nothing needs them; they stay on this PC.</value>
+    <comment>Help: paragraph about the player's own notes on a quest. NOTES is the heading of a section near the foot of the quest details pane (QuestCardNotes). Each note shows the day and time it was written; notes are never edited; nothing in Shturmap reads them.</comment>
   </data>
   <data name="HelpReplay" xml:space="preserve">
     <value>After a raid with a few screenshots, the map replays where you took them, faint at the start, bright at the end. REPLAY on the last raid's line plays it again, until the next raid.</value>
@@ -892,10 +892,6 @@
     <value>{quest}, {trader}, {state}</value>
     <comment>Quest view, a list row's or a web tile's name for a screen reader, for a quest the data names no level for. {quest}: the quest's name. {trader}: its trader's. {state}: Active, Done, Failed or Not started.</comment>
   </data>
-  <data name="QuestsDetailsCardTip" xml:space="preserve">
-    <value>Open its quest card</value>
-    <comment>Quest view, the pinned quest's details: the tooltip of its name, which opens the quest's card beside them.</comment>
-  </data>
   <data name="QuestsDetailsNeeds" xml:space="preserve">
     <value>NEEDS</value>
     <comment>Quest view, the chosen quest's details: the heading of the quests it needs before it opens. A section label in capitals, like BRING and UNLOCKS beside it.</comment>
@@ -990,7 +986,7 @@
   </data>
   <data name="QuestsAskNeeds" xml:space="preserve">
     <value>What do I still need?</value>
-    <comment>Quest view, a button under the goal rows and at the details' head (and on a searched unlock's row): turns the list into everything that still stands before the chosen quest (or the unlock).</comment>
+    <comment>Quest view, a button under the goal rows and at the heading of its NEEDS (and on a searched unlock's row): turns the list into everything that still stands before the chosen quest (or the unlock).</comment>
   </data>
   <data name="QuestsAskOpens" xml:space="preserve">
     <value>What does it open?</value>
@@ -1149,8 +1145,8 @@
     <comment>Quest view in a raid, the mode band's button that closes the quest details for the rest of the raid, the raid card's lists coming back.</comment>
   </data>
   <data name="RaidDetailsOpen" xml:space="preserve">
-    <value>Quest details</value>
-    <comment>Quest view in a raid, the button at the map's top right that opens the quest details again after they were closed; also the details' accessible name.</comment>
+    <value>‹ Quest details</value>
+    <comment>The button at the map's top right that opens the quest details pane again after it was closed, out of a raid and in one.</comment>
   </data>
   <data name="RaidDetailsTabShown" xml:space="preserve">
     <value>Shown</value>
@@ -1206,7 +1202,7 @@
   </data>
   <data name="RaidDetailsNoGear" xml:space="preserve">
     <value>No special gear needed.</value>
-    <comment>Quest view in a raid, under BRING when the shown quest needs nothing brought.</comment>
+    <comment>Quest details pane, and the raid's quest details, under BRING when the shown quest needs nothing brought.</comment>
   </data>
   <data name="RaidDetailsLandmarks" xml:space="preserve">
     <value>Landmarks</value>
@@ -1232,21 +1228,65 @@
     <value>Quest details: {quest}</value>
     <comment>Quest view in a raid, said to screen readers when the details show another quest by themselves. {quest}: the quest's name.</comment>
   </data>
-  <data name="PaneEyebrow" xml:space="preserve">
-    <value>Pinned quest</value>
-    <comment>Quest details pane at the right of Plan and the quest view: the band's words over the pinned quest's details (shown in capitals).</comment>
-  </data>
-  <data name="PaneUnpin" xml:space="preserve">
-    <value>Unpin</value>
-    <comment>Quest details pane: the button in its band that unpins the quest and closes the pane.</comment>
-  </data>
   <data name="PaneBack" xml:space="preserve">
     <value>← Back</value>
-    <comment>Quest details pane: the button in its band that goes back one step, from a quest or item opened inside the pane to the one before.</comment>
+    <comment>Quest details pane: the button in the line under its tabs that goes back one step, from a quest or item opened inside the pane to the one before.</comment>
   </data>
   <data name="PaneName" xml:space="preserve">
     <value>Quest details</value>
     <comment>Quest details pane, for a screen reader: the name of the pane as a landmark.</comment>
+  </data>
+  <data name="PaneTabsName" xml:space="preserve">
+    <value>Quests to show here</value>
+    <comment>Quest details pane, for a screen reader: the name of the row of tabs at its top, one per marked quest.</comment>
+  </data>
+  <data name="PaneTabNotMarked" xml:space="preserve">
+    <value>Not marked</value>
+    <comment>Quest details pane, the small word under a quest's name on its tab: this quest has no mark for the raid.</comment>
+  </data>
+  <data name="PaneTabDone" xml:space="preserve">
+    <value>Done</value>
+    <comment>Quest details pane, the small word under a quest's name on its tab: this quest is finished.</comment>
+  </data>
+  <data name="PaneTabMarkedName" xml:space="preserve">
+    <value>{quest}, marked</value>
+    <comment>Quest details pane, for a screen reader: a marked quest's tab. {quest}: its name.</comment>
+  </data>
+  <data name="PaneTabNotMarkedName" xml:space="preserve">
+    <value>{quest}, not marked</value>
+    <comment>Quest details pane, for a screen reader: the tab of the shown quest without a mark. {quest}: its name.</comment>
+  </data>
+  <data name="PaneTabDoneName" xml:space="preserve">
+    <value>{quest}, done</value>
+    <comment>Quest details pane, for a screen reader: the tab of a shown quest that is finished. {quest}: its name.</comment>
+  </data>
+  <data name="PaneClose" xml:space="preserve">
+    <value>Close the quest details</value>
+    <comment>Quest details pane: tooltip and screen reader name of the × at its top right.</comment>
+  </data>
+  <data name="MarkForRaid" xml:space="preserve">
+    <value>Mark for raid</value>
+    <comment>Quest details pane, the button at the quest's state line: marks the quest for the coming raid. Short.</comment>
+  </data>
+  <data name="MarkedForRaid" xml:space="preserve">
+    <value>Marked</value>
+    <comment>Quest details pane, the same button once the quest is marked for the raid. Short.</comment>
+  </data>
+  <data name="MarkTip" xml:space="preserve">
+    <value>Gives it a colour, a tab here and the top of the list</value>
+    <comment>Tooltip of Mark for raid: what a mark does. It: the quest; here: the quest details pane; the list: the quests in Plan.</comment>
+  </data>
+  <data name="MarkOffTip" xml:space="preserve">
+    <value>Click to take the mark off</value>
+    <comment>Tooltip of the button Marked.</comment>
+  </data>
+  <data name="MarkForRaidName" xml:space="preserve">
+    <value>Mark for raid: {quest}</value>
+    <comment>For a screen reader: the button Mark for raid. {quest}: the quest's name.</comment>
+  </data>
+  <data name="MarkedForRaidName" xml:space="preserve">
+    <value>Marked for raid: {quest}</value>
+    <comment>For a screen reader: the button Marked. {quest}: the quest's name.</comment>
   </data>
   <data name="PaneWidthName" xml:space="preserve">
     <value>Quest details width</value>
@@ -1260,13 +1300,13 @@
     <value>Hide the items</value>
     <comment>Quest details: the same link while the objective's items are listed; it folds the list again.</comment>
   </data>
-  <data name="QuestsPinned" xml:space="preserve">
-    <value>Pinned</value>
-    <comment>Quest view, for a screen reader: the status of the row of the quest pinned into the details pane.</comment>
+  <data name="QuestsShown" xml:space="preserve">
+    <value>Shown</value>
+    <comment>Quest view, for a screen reader: the status of the row of the quest shown in the details pane.</comment>
   </data>
   <data name="QuestsNothingPinned" xml:space="preserve">
     <value>Choose a quest in the list, or search above, to see its details here.</value>
-    <comment>Quest view, the middle while no quest is pinned: the one line at its top left.</comment>
+    <comment>Quest view, the middle while no quest is shown: the one line at its top left.</comment>
   </data>
   <data name="PicturesThumbTip" xml:space="preserve">
     <value>Show the pictures (Enter)</value>
@@ -1290,7 +1330,7 @@
   </data>
   <data name="PicturesBackWeb" xml:space="preserve">
     <value>← Back to the web</value>
-    <comment>A quest's pictures in the quest view, over the web of quests around the pinned quest: the button that closes them and shows the web again.</comment>
+    <comment>A quest's pictures in the quest view, over the web of quests around the shown quest: the button that closes them and shows the web again.</comment>
   </data>
   <data name="PicturesBackDetails" xml:space="preserve">
     <value>← Back to the details</value>
@@ -1398,7 +1438,7 @@
   </data>
   <data name="HotkeyDetails" xml:space="preserve">
     <value>Details</value>
-    <comment>A global hotkey's action: in a raid, closes or opens the quest details; out of a raid, unpins and pins again.</comment>
+    <comment>A global hotkey's action: in a raid, closes or opens the quest details; out of a raid too.</comment>
   </data>
   <data name="HotkeyZoomIn" xml:space="preserve">
     <value>Zoom in</value>

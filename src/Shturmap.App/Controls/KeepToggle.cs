@@ -20,6 +20,8 @@ public sealed partial class KeepToggle : Grid
 
     // Segoe Fluent Icons "Highlight": a highlighter.
     private readonly FontIcon _icon = new() { Glyph = char.ConvertFromUtf32(0xE7E6), FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    // "HighlightFill" under it: a marked quest's highlighter is filled (docs/QUESTVIEW.md §15).
+    private readonly FontIcon _fill = new() { Glyph = char.ConvertFromUtf32(0xE891), FontSize = 15, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     // One tooltip for the marker's whole life, its words changed in place; giving ToolTipService a new tooltip at each
     // update ended the app in a raid
     // (2026-11-15: COMException E_FAIL from ToolTipService.SetToolTip, under Linked.Refocus).
@@ -30,6 +32,7 @@ public sealed partial class KeepToggle : Grid
     {
         Width = 34;
         MinHeight = 28;
+        Children.Add(_fill);
         Children.Add(_icon);
         ToolTipService.SetToolTip(this, _tip);
         Loaded += (_, _) =>
@@ -84,6 +87,8 @@ public sealed partial class KeepToggle : Grid
     {
         var kept = QuestId is not null && Linked.Picks.Contains(QuestId);
         _icon.Foreground = kept ? Linked.PickBrush(QuestId) : Resource(_over ? "InkBrush" : "MutedBrush");
+        _fill.Foreground = _icon.Foreground;
+        _fill.Visibility = kept ? Visibility.Visible : Visibility.Collapsed;
         // Transparent, not without one: a panel without a ground isn't under the pointer.
         Background = _over && !Framed ? Resource("RaisedBrush") : Clear;
         if (Framed)
@@ -93,7 +98,7 @@ public sealed partial class KeepToggle : Grid
             VerticalAlignment = VerticalAlignment.Top;
             BorderThickness = new Thickness(1);
             BorderBrush = kept ? Linked.PickBrush(QuestId) : Resource("LineBrush");
-            _icon.FontSize = 14;
+            _icon.FontSize = _fill.FontSize = 14;
         }
         _tip.Content = kept ? ViewTexts.MarkOffRowTip : ViewTexts.MarkRowTip;
     }

@@ -10,8 +10,8 @@ namespace Shturmap.App;
 // A quest's pictures in the middle (owner, 2026-12-19; docs/QUESTVIEW.md §16): a click or Enter on any picture thumbnail
 // (the pane, a preview card, the widened details, the raid's landmarks) shows all of the quest's pictures at once over
 // Plan's map, Quests' middle or, in a raid, the map's room right of the rail; the pane and the rail stay. Out of a raid a
-// thumbnail outside the pane pins its quest first. They close with their back button or Esc, and by themselves when the
-// view, the pinned quest or the raid's quest changes, a raid loads or ends, or screenshot taps ask for the map.
+// thumbnail outside the pane shows its quest there first. They close with their back button or Esc, and by themselves when the
+// view, the quest shown or the raid's quest changes, a raid loads or ends, or screenshot taps ask for the map.
 public sealed partial class MainWindow
 {
     private PicturesOpen? _pictures;
@@ -44,7 +44,7 @@ public sealed partial class MainWindow
 
     private string? PicturesUnder => ViewModel.InRaid ? _raidShown : _questChosen;
 
-    /// <summary>A thumbnail clicked (§16, *Opening*): out of a raid a thumbnail outside the pane pins its quest first; the
+    /// <summary>A thumbnail clicked (§16, *Opening*): out of a raid a thumbnail outside the pane shows its quest there first; the
     /// pictures open at that picture, the focus on the back button.</summary>
     private void AskPictures(string quest, QuestPicture picture, Button? thumb, string from)
     {
@@ -55,7 +55,7 @@ public sealed partial class MainWindow
             if (_deskChosen)
                 SetDesk(false, "pictures");
             if (from != "pane" && _questChosen != quest)
-                PinQuest(quest, "picture");
+                ShowInPane(quest, "picture");
         }
         _cards.CloseAll();
         if (PicturesPlaceNow is not { } place)
@@ -167,7 +167,7 @@ public sealed partial class MainWindow
     // the layout check's reach: transparent while the pictures cover them (they take no part in any motion).
     private void HideUnderPictures(bool hidden)
     {
-        foreach (var part in new UIElement[] { MapControls, MapFoot, RaidDetailsButton })
+        foreach (var part in new UIElement[] { MapControls, MapFoot, QuestDetailsButton })
         {
             part.Opacity = hidden ? 0 : 1;
             part.IsHitTestVisible = !hidden;
@@ -177,7 +177,7 @@ public sealed partial class MainWindow
     /// <summary>The pictures close by themselves where the view or the quest they opened under changed (§16, *Closing*).</summary>
     private void CheckPictures(string how)
     {
-        if (_pictures is { } open && !QuestPin.PicturesStay(open, PicturesPlaceNow, PicturesUnder))
+        if (_pictures is { } open && !QuestShown.PicturesStay(open, PicturesPlaceNow, PicturesUnder))
             ClosePictures(how, focus: null);
     }
 

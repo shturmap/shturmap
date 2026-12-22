@@ -37,9 +37,6 @@ public sealed partial class MainWindow
 
     private bool _hotkeysLoaded;
 
-    // Out of a raid, Details unpins, and again pins the quest last unpinned (§17).
-    private string? _hotkeyUnpinned;
-
     // The raid's strip and candidates as last shown, for previous and next in nearest order.
     private IReadOnlyList<string> _raidStripQuests = [];
     private IReadOnlyList<RaidCandidate> _raidCandidates = [];
@@ -182,16 +179,15 @@ public sealed partial class MainWindow
                 {
                     if (_raidDetails.Open && _raidPaneUp)
                         CloseRaidDetails("button");
-                    else if (RaidDetailsButton.Visibility == Visibility.Visible)
-                        OnRaidDetailsButtonClick(RaidDetailsButton, new RoutedEventArgs());
+                    else if (QuestDetailsButton.Visibility == Visibility.Visible)
+                        ReopenRaidDetails();
                 }
-                else if (_questChosen is { } pinned)
-                {
-                    _hotkeyUnpinned = pinned;
-                    Unpin("button");
-                }
-                else if (_hotkeyUnpinned is { } again)
-                    PinQuest(again, "click");
+                else if (_deskChosen)
+                    return;
+                else if (_questChosen is not null)
+                    ClosePane("hotkey");
+                else
+                    OpenPane("hotkey");
                 break;
             case HotkeyAction.ZoomIn or HotkeyAction.ZoomOut:
                 if (MapShows)
@@ -230,7 +226,11 @@ public sealed partial class MainWindow
     {
         KeyHint.Show(QuestPictures.BackButton, HintOf(HotkeyAction.Pictures));
         KeyHint.Show(PlanPictures.BackButton, HintOf(HotkeyAction.Pictures));
-        KeyHint.Show(RaidDetailsButton, HintOf(HotkeyAction.Details));
+        KeyHint.Show(QuestDetailsButton, HintOf(HotkeyAction.Details));
+        // × and the marking button have no room for one: their tooltips end with it.
+        PlanQuestPane.SayCloseTip(HintOf(HotkeyAction.Details));
+        QuestsQuestPane.SayCloseTip(HintOf(HotkeyAction.Details));
+        MarkButton.Hint = HintOf(HotkeyAction.Pin);
         foreach (var (button, action) in new[] { (ZoomInButton, HotkeyAction.ZoomIn), (ZoomOutButton, HotkeyAction.ZoomOut) })
         {
             var hint = HintOf(action);

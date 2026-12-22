@@ -18,8 +18,8 @@ namespace Shturmap.Session;
 /// <param name="write">Writes a setting.</param>
 public sealed class QuestPicks(Func<string, string?> read, Action<string, string> write)
 {
-    // A map's picks, each with its colour (0 to Colours - 1).
-    private readonly Dictionary<GameMode, Dictionary<string, Dictionary<string, int>>> _byMode = [];
+    // A map's picks in the order they were made, each with its colour (0 to Colours - 1).
+    private readonly Dictionary<GameMode, Dictionary<string, OrderedDictionary<string, int>>> _byMode = [];
 
     // Picks from before they were kept per map: quest ids picked "everywhere", until Adopt gives each its maps.
     private readonly Dictionary<GameMode, HashSet<string>> _fromBefore = [];
@@ -27,7 +27,7 @@ public sealed class QuestPicks(Func<string, string?> read, Action<string, string
     // Picks made only for this session (a snapshot's -ShowQuest): shown, never saved.
     private readonly Dictionary<GameMode, Dictionary<string, HashSet<string>>> _unsaved = [];
 
-    /// <summary>The setting a mode's picks are kept in: "map|quest:colour", comma-separated. An entry without a map is
+    /// <summary>The setting a mode's picks are kept in: "map|quest:colour", comma-separated, a map's in the order they were picked. An entry without a map is
     /// a pick from before picks were kept per map.</summary>
     public static string Key(GameMode mode) => $"picks.{mode}";
 
@@ -46,11 +46,12 @@ public sealed class QuestPicks(Func<string, string?> read, Action<string, string
     /// Which colour each of a map's picks has (0 to <see cref="Colours"/> - 1), so its markers, its name and its row
     /// are told from the other picks' (owner, 2026-10-04: "A color per pick ... is the best solution"). A pick takes
     /// the first colour no other pick on its map has and keeps it until it is unpicked, also across restarts:
-    /// unpicking one quest never recolours the others. With every colour taken, it takes the one used least.
+    /// unpicking one quest never recolours the others. With every colour taken, it takes the one used least. They come in
+    /// the order they were picked, which the quest pane's tabs take (docs/QUESTVIEW.md §15; owner, 2026-12-22).
     /// </summary>
     public IReadOnlyDictionary<string, int> Slots(GameMode mode, string map)
     {
-        var slots = new Dictionary<string, int>(StringComparer.Ordinal);
+        var slots = new OrderedDictionary<string, int>(StringComparer.Ordinal);
         if (Saved(mode).TryGetValue(map, out var saved))
             foreach (var (quest, slot) in saved)
                 slots[quest] = slot;
@@ -78,7 +79,7 @@ public sealed class QuestPicks(Func<string, string?> read, Action<string, string
         if (save)
         {
             if (here is null)
-                saved[map] = here = new Dictionary<string, int>(StringComparer.Ordinal);
+                saved[map] = here = new OrderedDictionary<string, int>(StringComparer.Ordinal);
             here[questId] = FreeSlot(here.Values);
             Save(mode);
         }
@@ -138,7 +139,7 @@ public sealed class QuestPicks(Func<string, string?> read, Action<string, string
             foreach (var map in mapsOf(quest))
             {
                 if (!saved.TryGetValue(map, out var here))
-                    saved[map] = here = new Dictionary<string, int>(StringComparer.Ordinal);
+                    saved[map] = here = new OrderedDictionary<string, int>(StringComparer.Ordinal);
                 if (!here.ContainsKey(quest))
                     here[quest] = FreeSlot(here.Values);
             }
@@ -162,11 +163,11 @@ public sealed class QuestPicks(Func<string, string?> read, Action<string, string
         return Enumerable.Range(0, Colours).OrderBy(c => used.Count(v => v == c)).ThenBy(c => c).First();
     }
 
-    private Dictionary<string, Dictionary<string, int>> Saved(GameMode mode)
+    private Dictionary<string, OrderedDictionary<string, int>> Saved(GameMode mode)
     {
         if (_byMode.TryGetValue(mode, out var maps))
             return maps;
-        maps = new Dictionary<string, Dictionary<string, int>>(StringComparer.Ordinal);
+        maps = new Dictionary<string, OrderedDictionary<string, int>>(StringComparer.Ordinal);
         var before = new HashSet<string>(StringComparer.Ordinal);
         foreach (var entry in (read(Key(mode)) ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
         {
@@ -180,7 +181,7 @@ public sealed class QuestPicks(Func<string, string?> read, Action<string, string
             var colon = rest.LastIndexOf(':');
             var quest = colon > 0 ? rest[..colon] : rest;
             if (!maps.TryGetValue(map, out var here))
-                maps[map] = here = new Dictionary<string, int>(StringComparer.Ordinal);
+                maps[map] = here = new OrderedDictionary<string, int>(StringComparer.Ordinal);
             here[quest] = colon > 0 && int.TryParse(rest[(colon + 1)..], out var slot) && slot >= 0 && slot < Colours ? slot : FreeSlot(here.Values);
         }
         _fromBefore[mode] = before;
@@ -188,6 +189,6 @@ public sealed class QuestPicks(Func<string, string?> read, Action<string, string
     }
 
     private void Save(GameMode mode) => write(Key(mode), string.Join(",",
-        Saved(mode).OrderBy(m => m.Key, StringComparer.Ordinal).SelectMany(m => m.Value.OrderBy(q => q.Key, StringComparer.Ordinal).Select(q => $"{m.Key}|{q.Key}:{q.Value}"))
+        Saved(mode).OrderBy(m => m.Key, StringComparer.Ordinal).SelectMany(m => m.Value.Select(q => $"{m.Key}|{q.Key}:{q.Value}"))
             .Concat((_fromBefore.GetValueOrDefault(mode) ?? []).Order(StringComparer.Ordinal))));
 }

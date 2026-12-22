@@ -57,7 +57,7 @@ scroller included; the app log has no WARN or ERROR line.
 - `drift`: Tour chosen after part 5 started in the log: the block says POSSIBLY OUT OF DATE, the line, and "The game shows
   progress your last screenshot doesn't: take a new one."; part 4 Done with the check ("Done (a later quest shows it)"
   under its chip), part 5 Active with the amber square (the log's).
-- `many-items`: Tour · part 4 pinned: its objective "Hand over 5 of these 38 items, found in raid", under it the amber
+- `many-items`: Tour · part 4 shown: its objective "Hand over 5 of these 38 items, found in raid", under it the amber
   link SHOW THE ITEMS, no item names in the line; part 5's "Hand over 2 of these 172 items, found in raid" likewise
   in the chapter's parts. An objective of three items or fewer names them, joined with "or".
 - `many-items-open`: the link reads HIDE THE ITEMS and the 38 item names stand under it, one to a line, wrapping inside
@@ -80,7 +80,7 @@ click handler. The placed example is Falling Skies part 15 on Woods (numbered in
 - `chapter-chips`: all chapters have named chips with status marks under Story; Falling Skies is selected and only that
   chapter's rows remain. At both window sizes the chips wrap and the fixed rail can scroll vertically when necessary.
   Tab reaches each chip; Space or Enter filters it. A trader portrait clears the chapter choice.
-- `own-words`: the pinned part's title and objective use the made-up reading, with the small provenance note. Typed
+- `own-words`: the shown part's title and objective use the made-up reading, with the small provenance note. Typed
   wording remains the fallback for objectives absent from a reading. Hover its row to check the same preview title.
 - `raid-story`: the Woods plane objective becomes Nearest at the scripted position, the strip offers its part and the
   raid details show the made-up wording with screenshot provenance. No click is needed to open it.

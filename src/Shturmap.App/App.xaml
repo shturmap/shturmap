@@ -196,6 +196,22 @@
         </Setter>
       </Style>
 
+      <!-- A toggle in a frame whose colours its code sets (the quest pane's Mark for raid; docs/QUESTVIEW.md §15). -->
+      <Style x:Key="FramedToggle" TargetType="ToggleButton">
+        <Setter Property="UseSystemFocusVisuals" Value="True" />
+        <Setter Property="MinHeight" Value="32" />
+        <Setter Property="Padding" Value="8,0,11,0" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ToggleButton">
+              <ContentPresenter Content="{TemplateBinding Content}" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}" VerticalContentAlignment="Center" />
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
       <!-- Distances and other numbers that should catch the eye. -->
       <Style x:Key="FigureText" TargetType="TextBlock">
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />

@@ -200,6 +200,34 @@ public static class Linked
     /// <summary>The colour of the n-th of the picks' colours.</summary>
     public static Brush PickBrush(int slot) => PickBrushes[Wrap(slot)];
 
+    public static readonly DependencyProperty ShowsShownProperty = DependencyProperty.RegisterAttached(
+        "ShowsShown", typeof(bool), typeof(Linked), new PropertyMetadata(false));
+
+    /// <summary>A quest's row that stands on Raised while its quest is the one shown at the right (<see cref="ShownQuest"/>),
+    /// its mark's tint left out meanwhile (docs/QUESTVIEW.md §15; <see cref="ShownMark"/>).</summary>
+    public static bool GetShowsShown(DependencyObject d) => (bool)d.GetValue(ShowsShownProperty);
+
+    public static void SetShowsShown(DependencyObject d, bool value) => d.SetValue(ShowsShownProperty, value);
+
+    /// <summary>The quest the pane at the right shows, for its rows in Plan; null with the pane closed.</summary>
+    public static string? ShownQuest
+    {
+        get => _shownQuest;
+        set
+        {
+            if (value == _shownQuest)
+                return;
+            _shownQuest = value;
+            foreach (var element in Live)
+                Paint(element);
+            ShownChanged?.Invoke();
+        }
+    }
+
+    private static string? _shownQuest;
+
+    public static event Action? ShownChanged;
+
     /// <summary>Raised when the picks change (the markers follow them).</summary>
     public static event Action? PicksChanged;
 
@@ -929,6 +957,7 @@ public static class Linked
             Rules.LinkLevel.Same when lit && row && _still => Bar((Brush)Application.Current.Resources["LinkBrush"]),
             Rules.LinkLevel.Same => (Brush)Application.Current.Resources["LinkBrush"],
             Rules.LinkLevel.Related => (Brush)Application.Current.Resources["LinkSoftBrush"],
+            _ when _shownQuest is not null && GetShowsShown(element) && GetQuest(element) == _shownQuest => (Brush)Application.Current.Resources["RaisedBrush"],
             // A held trader's quest, its own row: the bar of the static look over its fill.
             _ when row && GetQuest(element) is { } quest && _held.Contains(quest) => Bar(PickTint(element)),
             _ => PickTint(element),

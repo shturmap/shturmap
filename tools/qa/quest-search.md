@@ -33,12 +33,12 @@ layer over what it covers); no WARN or ERROR in the app log. The list: under the
   M80` with each offer's `{trader} · loyalty {n} · after {quest}` and `What do I still need?`.
 - `shor-typed`: `Shor`; MAPS with `Shoreline` and its quest count; QUESTS and ITEMS that hold the word.
 - `shor-chosen`: the map menu on Shoreline; the field empty; the middle shows Shoreline.
-- `typed-keeps-pin`: `boiler roof` typed with Debut pinned: the suggestions open, the list narrowed to Background
-  Check, and Debut still pinned in the pane, though it doesn't match: typing never pins or chooses a quest.
+- `typed-keeps-shown`: `boiler roof` typed with Debut shown: the suggestions open, the list narrowed to Background
+  Check, and Debut still in the pane, though it doesn't match: typing never shows another quest.
 - `text-brief`: `boiler roof` in the field, the list closed; each row of the rail's list with a muted line under its
   name, `Raid brief · …` where a brief holds the words (or `Objective · …`, `Item · …`, `Map · …`, `Unlock · …`).
 - `plan-typed`: Plan with its search field at the top of the rail under `PLAN | DESK | QUESTS`, the map list under it
   as before; the list under the field at least 360 DIP wide, over the map where the rail is narrower; QUESTS with the
   Gunsmith parts, each with its trader's portrait and `Mechanic · {state}`.
-- `plan-chosen`: Quests with that quest pinned in the pane at the right and its row in view; the focus in Quests' field,
+- `plan-chosen`: Quests with that quest shown in the pane at the right and its row in view; the focus in Quests' field,
   which is empty; Plan's field empty.

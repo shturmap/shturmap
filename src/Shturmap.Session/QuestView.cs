@@ -938,21 +938,16 @@ public enum QuestMiddle
     /// <summary>A map chosen in the map menu (§3): that map.</summary>
     Map,
 
-    /// <summary>Nothing pinned: one line at its top left.</summary>
+    /// <summary>Nothing shown: one line at its top left.</summary>
     Empty,
 
-    /// <summary>A pinned quest with quest links: the web around it (§5), under §6's words where a straight answer shows.</summary>
+    /// <summary>A shown quest with quest links: the web around it (§5), under §6's words where a straight answer shows.</summary>
     Web,
 
-    /// <summary>A pinned quest with no quest links: the details widen into the middle.</summary>
+    /// <summary>A shown quest with no quest links: the details widen into the middle.</summary>
     Widened,
 }
 
-/// <summary>
-/// The pinned quest (docs/QUESTVIEW.md §15, owner, 2026-12-19): out of a raid a click on a quest pins it into the pane at
-/// the right of Plan and of Quests, a click on the pinned quest unpins it, another quest replaces it. One pin for Plan and
-/// Quests, kept in the view's memory; a restart or a mode change starts with none. It is Quests' chosen quest.
-/// </summary>
 /// <summary>Where a quest's pictures stand over the middle (§16): Plan's map, Quests' middle, or the raid's map room.</summary>
 public enum PicturesPlace
 {
@@ -961,15 +956,17 @@ public enum PicturesPlace
     Raid,
 }
 
-/// <summary>A quest's pictures open (§16): the quest, where, and the quest they opened under (the pinned one out of a raid,
-/// the rail's in one).</summary>
+/// <summary>A quest's pictures open (§16): the quest, where, and the quest they opened under (the one in the pane out of a
+/// raid, the rail's in one).</summary>
 public sealed record PicturesOpen(string Quest, PicturesPlace Place, string? Under);
 
-public static class QuestPin
+/// <summary>
+/// The quest shown at the right (docs/QUESTVIEW.md §15; owner, 2026-12-22): a click on a quest shows it in the pane, and on
+/// the quest already shown does nothing; × closes the pane. One quest for Plan and Quests, kept in the view's memory; a
+/// restart or a mode change starts with none. Here is what follows from it: Quests' middle, and whether pictures stay.
+/// </summary>
+public static class QuestShown
 {
-    /// <summary>The pin after a click: a graph node always pins; other surfaces toggle the pinned quest off.</summary>
-    public static string? Click(string? pinned, string quest, bool graph = false) => !graph && pinned == quest ? null : quest;
-
     /// <summary>Whether a quest has quest links: it needs a quest the data has, or a quest needs it (§15; the web's
     /// tiles, a need the data lacks being no tile).</summary>
     public static bool HasLinks(GameData data, string questId) =>
@@ -980,19 +977,19 @@ public static class QuestPin
             || data.Tasks.Values.Any(t => t.Id != questId && (t.TaskRequirements ?? []).Any(r => r.Task == questId)));
 
     /// <summary>Quests' middle (§15): pictures open, a branching answer's graph, a chosen map, the line with nothing
-    /// pinned, the web around a pinned quest with links, else the widened details.</summary>
-    public static QuestMiddle Middle(string? pinned, bool pictures, bool branches, bool map, bool links) =>
+    /// shown, the web around a shown quest with links, else the widened details.</summary>
+    public static QuestMiddle Middle(string? shown, bool pictures, bool branches, bool map, bool links) =>
         pictures ? QuestMiddle.Pictures
         : branches ? QuestMiddle.Graph
         : map ? QuestMiddle.Map
-        : pinned is null ? QuestMiddle.Empty
+        : shown is null ? QuestMiddle.Empty
         : links ? QuestMiddle.Web
         : QuestMiddle.Widened;
 
     /// <summary>
     /// Whether a quest's pictures stay open over the middle (§16, *Closing*): only in the view they opened in (a change
-    /// of view, a raid loading or ending closes them) and while the quest they opened under is the same, the pinned one
-    /// out of a raid, the rail's in one (a pin, Unpin, Nearest moving on). <paramref name="now"/> is null where no
+    /// of view, a raid loading or ending closes them) and while the quest they opened under is the same, the one in
+    /// the pane out of a raid, the rail's in one. <paramref name="now"/> is null where no
     /// pictures can stand (the desk).
     /// </summary>
     public static bool PicturesStay(PicturesOpen open, PicturesPlace? now, string? under) => open.Place == now && open.Under == under;

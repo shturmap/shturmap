@@ -24,9 +24,9 @@ wait 6
 snapshot %TEMP%\shturmap-qa\quest-pictures\preview
 hover
 
-# Pinned, its first thumbnail in the pane: all its pictures over the map (plan-grid); the second large (plan-large);
+# Shown, its first thumbnail in the pane: all its pictures over the map (plan-grid); the second large (plan-large);
 # Previous; ← Back, the map as it was (plan-closed).
-quests pin 5936da9e86f7742d65037edf
+pane show 5936da9e86f7742d65037edf
 wait 2
 pictures open 5936da9e86f7742d65037edf
 wait 2
@@ -50,14 +50,14 @@ snapshot %TEMP%\shturmap-qa\quest-pictures\quests-grid
 quests esc
 wait 1
 snapshot %TEMP%\shturmap-qa\quest-pictures\quests-closed
-quests pin 59675ea386f77414b32bded2
+pane show 59675ea386f77414b32bded2
 wait 3
 pictures open 59675ea386f77414b32bded2
 wait 3
 snapshot %TEMP%\shturmap-qa\quest-pictures\quests-web-pictures
 pictures close
 quests plan
-quests unpin
+pane close
 wait 1
 
 # A raid on Customs: Background Check pinned into the pane, the rail's landmark clicked: the pictures over the map's room, the rail
@@ -88,7 +88,7 @@ wait 3
 # pictures in the balanced grid over Plan's map (demo-grid), one large (demo-large), its preview card (demo-preview), the
 # pictures offline (demo-offline) and loading (demo-loading).
 wiki demo 597a0f5686f774273b74f676 5936da9e86f7742d65037edf
-quests pin 597a0f5686f774273b74f676
+pane show 597a0f5686f774273b74f676
 wait 2
 pictures open 597a0f5686f774273b74f676
 wait 2
@@ -98,12 +98,12 @@ wait 1
 snapshot %TEMP%\shturmap-qa\quest-pictures\demo-large
 pictures next
 pictures close
-quests unpin
+pane close
 hover 5936da9e86f7742d65037edf
 wait 2
 snapshot %TEMP%\shturmap-qa\quest-pictures\demo-preview
 hover
-quests pin 597a0f5686f774273b74f676
+pane show 597a0f5686f774273b74f676
 pictures open 597a0f5686f774273b74f676
 wiki pictures offline
 wait 1

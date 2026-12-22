@@ -115,7 +115,7 @@ public sealed partial class MainWindow
         // A quest's pictures close first (docs/QUESTVIEW.md §16), in a raid too; then the details (§8, §15).
         else if (ClosePictures("esc", focus: true))
             return;
-        // A step inside the pinned quest's pane goes back one; Esc never unpins (docs/QUESTVIEW.md §15).
+        // A step inside the quest pane goes back one; Esc never closes the pane (docs/QUESTVIEW.md §15).
         else if (!ViewModel.InRaid && !_deskChosen && StepBack("esc"))
             return;
         else if (ViewModel.InRaid && EscapeRaidDetails())

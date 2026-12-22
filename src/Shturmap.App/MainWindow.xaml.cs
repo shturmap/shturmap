@@ -1886,14 +1886,14 @@ public sealed partial class MainWindow : Window
     }
 
     // Clicking a quest marker holds its card, like clicking the quest in the list; the card's marker marks the quest. Out of
-    // a raid, in Plan and on Quests' map, it pins the quest instead (docs/QUESTVIEW.md §15).
+    // a raid, in Plan and on Quests' map, it shows the quest at the right instead (docs/QUESTVIEW.md §15).
     private void OnMarkerClicked(MapMarker marker)
     {
         if (marker is not { Group: { } quest, Objective: not null })
             return;
         if (!ViewModel.InRaid && !_deskChosen)
         {
-            PinQuest(quest, "marker");
+            ShowInPane(quest, "marker");
             return;
         }
         var at = Map.TransformToVisual(Content).TransformPoint(_markerAt);
@@ -2991,7 +2991,7 @@ public sealed partial class MainWindow : Window
             e.Handled = true;
         };
         root.KeyboardAccelerators.Add(followKey);
-        // Alt+Left goes one step back inside the pinned quest's pane (docs/QUESTVIEW.md §15).
+        // Alt+Left goes one step back inside the quest pane (docs/QUESTVIEW.md §15).
         var backKey = new KeyboardAccelerator { Key = Windows.System.VirtualKey.Left, Modifiers = Windows.System.VirtualKeyModifiers.Menu };
         backKey.Invoked += (_, e) =>
         {
@@ -3176,8 +3176,8 @@ public sealed partial class MainWindow : Window
         // before a switch ("--switch-language"; the layout check took the German switch for none, its culture still
         // English, review of 2026-10-10). What the window shows was right: it formats with UiLanguage.Culture.
         UiLanguage.ApplyHere();
-        PlanPinPane.SettleReveal();
-        QuestPinPane.SettleReveal();
+        PlanQuestPane.SettleReveal();
+        QuestsQuestPane.SettleReveal();
         Directory.CreateDirectory(folder);
         try
         {

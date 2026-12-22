@@ -562,7 +562,7 @@ internal sealed partial class QuestRows : Grid
         {
             QuestId = row.QuestId;
             // Resting on a row opens its quest's preview card, as Plan's rows do (docs/QUESTVIEW.md §15, *Hover*); the
-            // pinned quest's opens none. Its click pins (the window's Chosen), never holds the card.
+            // shown quest's opens none. Its click shows it (the window's Chosen), never holds the card.
             if (Linked.GetQuest(this) != row.QuestId)
                 Linked.SetQuest(this, row.QuestId);
             _row = row;
@@ -605,7 +605,7 @@ internal sealed partial class QuestRows : Grid
                 _trader.Title = row.TraderName;
             }
             AutomationProperties.SetName(this, SpokenName(row));
-            AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsPinned : "");
+            AutomationProperties.SetItemStatus(this, chosen ? ViewTexts.QuestsShown : "");
         }
 
         private static void SetMark(Border mark, bool shown, string letter, string meaning)

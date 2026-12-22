@@ -62,9 +62,11 @@ before. The rulings this slice made stand under *As built* in §6.
 day): the left side lists quests and never turns into details; the right side shows one quest, in Plan, in Quests and
 in a raid alike; pointing at a quest gives a short look. A click shows a quest and does nothing else; marking for the
 raid is a control of its own; *pinning* is gone as a word and as an action. §8, §15 and §17 are written anew for it,
-and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **Not built yet** *(build ruling, 2026-12-22)*: until its parts land,
-the app still has the raid rail with the nearest quest's details, the pinned quest's pane and the full quest card;
-their text is this file's before 2026-12-22. What was built for them and stays, stays by name below.
+and §§1, 2, 7, 10 to 13, 16, 18 and 20 follow. **Built so far** *(build ruling, 2026-12-22)*: the guide line to NEXT,
+the marker on every row, and out of a raid the pane with its tabs, × and `‹ Quest details`, Mark for raid and what
+says a row's quest is shown. **Not built yet**: until its parts land, the app still has the raid rail with the nearest
+quest's details, a quest pinned beside it in a raid, and the full quest card; their text is this file's before
+2026-12-22. What was built for them and stays, stays by name below.
 
 **Built of the raid's details, the briefs and the pictures** *(build ruling, 2026-12-18)*: §9's briefs and §10's
 pictures with their credits and offline lines, the details' Sources differ marks (§7), a shown quest keeping its last
@@ -827,7 +829,7 @@ what is left:
 - **The line under the tabs says which of the two it is** (30 DIP, in a raid only): `Follows NEXT` with `changes to
   the next marked quest as you move`, or `changes to the nearest quest as you move` where no marked quest decides;
   held, on `Raised` with a 4 DIP `Ink` bar at its left, `Stays on this quest` with `until you click Next or the raid
-  ends`. Tooltip of the first: `Changes only when another place is at least 15 m and 15% nearer`. With global hotkeys
+  ends`; before the raid's first position, `Waiting for your position` alone. Tooltip of the first: `Changes only when another place is at least 15 m and 15% nearer`. With global hotkeys
   on, the combinations of previous and next stand at its right (§17).
 - **Finished while it is held**: the quest stays, says `Done · from the game log`, offers no ticks and no marker, and
   folds all its objectives; it leaves the lists and the marks. Followed, NEXT's new quest takes its place at once.
@@ -838,9 +840,12 @@ what is left:
 
 - **By itself**: when the raid starts, on a map where an active quest has an open place; and later, when one appears.
   Nothing opens it for a Scav.
-- **Before the first position** (owner, 2026-12-13): the pane is open with the tabs, and says `Waiting for your
-  position`; no quest is chosen for the player and no distance is shown. A marked quest's tab or a row's click shows
-  that quest at once, without distances.
+- **Before the first position** (owner, 2026-12-22, in place of the decision of 2026-12-13): the pane shows the first
+  marked quest, in the order they were marked, that has work on this map: its brief, objectives and pictures, without
+  distances or directions, and the line under the tabs says `Waiting for your position`. That is following, not held:
+  the first position hands over to NEXT. Without such a quest the pane says only `Waiting for your position`, and no
+  quest is chosen for the player. A quest's tab or a row's click shows and holds that quest at once, without
+  distances.
 - **Close** (×): the map takes the room; the pane stays closed for this raid, through every later event, until the
   player shows a quest or presses `‹ Quest details` at the map's top right, which brings back what was there,
   following or held. Esc doesn't close it (§15).
@@ -1013,8 +1018,9 @@ with it (owner, 2026-12-12): the one place in the repository that holds wiki-der
 - An answer that depends on a need the logs can't show keeps its whole chain and marks it; needs that exclude each
   other are `One of these` routes; a missing quest stays a named need, never an invented route (owner, 2026-12-18,
   §6, in place of 2026-12-13's withheld way).
-- Before the raid's first position fix the pane says `Waiting for your position`, with no quest chosen and no
-  distances.
+- Before the raid's first position fix the pane shows the first marked quest with work on this map, without distances,
+  over `Waiting for your position`; without one, that line alone (owner, 2026-12-22, in place of 2026-12-13's no quest
+  chosen; §8).
 - The pane's tabs wrap to a second row when they don't fit; nothing scrolls sideways (owner, 2026-12-18, in
   place of 2026-12-13's one row scrolling sideways; §15).
 - A raid's details show every open objective, labelled: this map's with distance and direction, `Anywhere`, another
@@ -1154,7 +1160,7 @@ new texts are English only (owner, 2026-12-18). Texts named as today's are reuse
 
 | raid, NEXT with nothing left | No place left on this map |
 | the pane's tabs | Next · under it the quest, or No place left · a tab's small word: Not marked · Done · tooltip of Next: Show the next quest and change with it as you move · accessible names: Next: {quest} · {quest}, marked · {quest}, not marked · {quest}, done · the row's: Quests to show here |
-| the line under the tabs, in a raid | Follows NEXT · changes to the next marked quest as you move · or: changes to the nearest quest as you move · tooltip: Changes only when another place is at least 15 m and 15% nearer · Stays on this quest · until you click Next or the raid ends |
+| the line under the tabs, in a raid | Waiting for your position · Follows NEXT · changes to the next marked quest as you move · or: changes to the nearest quest as you move · tooltip: Changes only when another place is at least 15 m and 15% nearer · Stays on this quest · until you click Next or the raid ends |
 | the pane's button and × | ‹ Quest details · Close the quest details |
 | marking | Mark for raid · Marked · tooltips: Gives it a colour, a tab here and the top of the list · Click to take the mark off · on a row: Mark for raid · Marked for the raid. Click to take the mark off. · accessible names: Mark for raid: {quest} · Marked for raid: {quest} · item statuses: Shown · Marked |
 | the marked quests' group | Marked · Unmark all · tooltip: Takes the mark off every quest on this map · Nothing marked. The marker on a quest's row marks it for the raid. |
@@ -1264,7 +1270,7 @@ it and this text differ, this text wins.
   holds its card).
 - **Marking** (owner, 2026-12-22) is the other thing one can do with a quest, and has one control in two places. *On a
   row* in Plan and in a raid, the marker at the row's right end, always there: the highlighter glyph (`E7E6`, today's
-  pen) in `Muted`, `Ink` on `Raised` under the pointer, and in the quest's mark colour once marked; its target is 34
+  pen) in `Muted`, `Ink` on `Raised` under the pointer, and filled in the quest's mark colour once marked; its target is 34
   DIP wide and the row high, at least 28. *In the pane's head*, a labelled button, 32 DIP high, the glyph and `Mark
   for raid` on `Panel` in a `LineStrong` frame (`Amber` under the pointer); marked, `Marked` in a frame of the mark's
   colour on 14 % of it. A click marks or takes the mark off. Only an active quest with something left to do on the map
@@ -1292,7 +1298,8 @@ it and this text differ, this text wins.
   each with its tick box and its pictures; the pictures' credit line (§10); Bring; Needs, with `What do I still need?`
   at its head's right; Unlocks, with `What does it open?`; Notes; `Wiki page ↗` and, in Plan, `In the quest web →`. In
   a raid §8's order: the same sections, those for between raids in one fold. In Plan too, done objectives are folded
-  under `Done objectives · {n}` after the open ones. No generic source section. **Departs from DESIGN.md**, "Quest
+  under `Done objectives · {n}` after the open ones; a chapter's parts keep all of theirs in their order, and Bring
+  says `No special gear needed.` only for an active quest, not a story's *(build rulings, 2026-12-22)*. No generic source section. **Departs from DESIGN.md**, "Quest
   cards" (still no rewards and no guides).
 - **Ticks and notes** (owner, 2026-12-19) are the pane's, in and out of a raid: an active quest's objectives carry
   today's tick box (DESIGN.md, "Quest cards", *Ticks*), NOTES lists the notes and holds the field. The view never sets
@@ -1321,7 +1328,8 @@ it and this text differ, this text wins.
   padding 12 × 14.
 - **`‹ Quest details`**: while the pane is closed and there is something to show, a button flush at the map's top
   right, 42 DIP high, on `Rail` in a `Line` frame. In Plan it shows the last quest shown, else the first marked one;
-  in a raid as §8 says. Without either, and in Quests, there is none.
+  in a raid as §8 says. Without either, and in Quests, there is none. While the map's grid shows, it stands inside the
+  grid's strips, as the map's other buttons do *(build ruling, 2026-12-22)*.
 - **The map keeps what it shows** (owner, 2026-12-22): a map shown whole stays whole as the pane opens, closes or is
   made wider, smaller or larger with the room it gets, without its middle leaving. A map the player zoomed or moved
   keeps its zoom and the point at its middle. Whole means as `0` or the map's button last fitted it, or as it came up;
@@ -1464,8 +1472,8 @@ the balanced grid chosen the same day over one row).
   presses lead to the same quest. `Next` is one of them: stepping onto it follows again, stepping onto a quest's tab
   holds that quest, as clicks do. A quest without a mark has its own last tab only while shown, so a step away leaves
   it. With the pane closed the first press opens it as it was. *Mark or unmark* takes the place and the combination of
-  pinning, which is gone; it keeps the setting's name `hotkeys.pin`, so a combination the player set stays *(build
-  ruling, 2026-12-22)*. Where an action has nothing to act on it does nothing, without a sound or notice.
+  pinning, which is gone (owner, 2026-12-22); it keeps the setting's name `hotkeys.pin`, so a combination the player
+  set stays *(build ruling, 2026-12-22)*. Where an action has nothing to act on it does nothing, without a sound or notice.
 - **Settings** (owner, 2026-12-19): a section `GLOBAL HOTKEYS` in Settings' PREFERENCES, before `Close-up`:
   - a tick `Shortcuts that work while the game has the focus` (off unless ticked, `hotkeys.on` in shturmap.db,
     applying at once), with the note `Shturmap asks Windows for these key combinations only: it never sees your other

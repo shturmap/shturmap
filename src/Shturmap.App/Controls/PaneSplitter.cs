@@ -10,7 +10,7 @@ using Shturmap.App.Rules;
 namespace Shturmap.App.Controls;
 
 /// <summary>
-/// The splitter between the middle and the pinned quest's pane (docs/QUESTVIEW.md §15, *The splitter*): 6 DIP wide on
+/// The splitter between the middle and the quest pane (docs/QUESTVIEW.md §15, *The splitter*): 6 DIP wide on
 /// <c>Rail</c>, a 1 DIP <c>Line</c> rule at its left and a 2 × 44 DIP <c>LineStrong</c> grip at its middle, <c>Amber</c>
 /// under the pointer and while dragged, Windows' left-right size pointer. Dragging sets the pane's width; a Tab stop named
 /// <c>Quest details width</c>, Left and Right by 16 DIP, Home and End to the least and the most, a double-click back to

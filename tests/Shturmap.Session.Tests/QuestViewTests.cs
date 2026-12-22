@@ -185,7 +185,7 @@ public class QuestViewTests
         var data = Data();
 
         Assert.Equal("q5", QuestList.Reconcile("q5", data));
-        // Nothing is pinned for the player (§15): a quest the data lost, or none, leaves none chosen.
+        // Nothing is shown for the player (§15): a quest the data lost, or none, leaves none chosen.
         Assert.Null(QuestList.Reconcile("q-gone", data));
         Assert.Null(QuestList.Reconcile(null, data));
         Assert.Null(QuestList.Reconcile("q5", null));
@@ -194,39 +194,16 @@ public class QuestViewTests
     }
 
     [Fact]
-    public void A_click_pins_the_quest_unpins_it_again_and_another_replaces_it()
-    {
-        // One pin for Plan and Quests (§15): the same value whichever view the click came from.
-        string? pinned = null;
-
-        pinned = QuestPin.Click(pinned, "q1");
-        Assert.Equal("q1", pinned);
-        pinned = QuestPin.Click(pinned, "q4");
-        Assert.Equal("q4", pinned);
-        pinned = QuestPin.Click(pinned, "q4");
-        Assert.Null(pinned);
-    }
-
-    [Fact]
-    public void A_graph_click_pins_or_replaces_and_never_unpins_the_pinned_node()
-    {
-        Assert.Equal("q1", QuestPin.Click(null, "q1", graph: true));
-        Assert.Equal("q4", QuestPin.Click("q1", "q4", graph: true));
-        Assert.Equal("q4", QuestPin.Click("q4", "q4", graph: true));
-        Assert.Null(QuestPin.Click("q4", "q4"));
-    }
-
-    [Fact]
     public void A_quest_has_links_where_it_needs_a_known_quest_or_one_needs_it()
     {
         var data = Data();
 
         // Cold Storage needs nothing and opens Dry Archive and Open Tide; Night Shift needs Iron Lung and opens nothing.
-        Assert.True(QuestPin.HasLinks(data, "q1"));
-        Assert.True(QuestPin.HasLinks(data, "q5"));
+        Assert.True(QuestShown.HasLinks(data, "q1"));
+        Assert.True(QuestShown.HasLinks(data, "q5"));
         // Paper Ground stands alone.
-        Assert.False(QuestPin.HasLinks(data, "q7"));
-        Assert.False(QuestPin.HasLinks(data, "q-gone"));
+        Assert.False(QuestShown.HasLinks(data, "q7"));
+        Assert.False(QuestShown.HasLinks(data, "q-gone"));
         // A need the data lacks is no link: it has no tile in the web.
         var lone = new GameData
         {
@@ -234,11 +211,11 @@ public class QuestViewTests
             MapDefinitions = [], CheckedAt = data.CheckedAt,
             Tasks = new Dictionary<string, ApiTask> { ["q8"] = Quest("q8", "Salt Road", Vera, 3, needs: [new("q-missing", ["complete"])]) },
         };
-        Assert.False(QuestPin.HasLinks(lone, "q8"));
+        Assert.False(QuestShown.HasLinks(lone, "q8"));
     }
 
     [Theory]
-    // pinned, pictures open, a branching answer, a map chosen, links → the middle (§15, the first that holds).
+    // shown, pictures open, a branching answer, a map chosen, links → the middle (§15, the first that holds).
     [InlineData("q1", true, true, true, true, QuestMiddle.Pictures)]
     [InlineData("q1", false, true, true, true, QuestMiddle.Graph)]
     [InlineData(null, false, true, false, false, QuestMiddle.Graph)]
@@ -247,14 +224,14 @@ public class QuestViewTests
     [InlineData(null, false, false, false, false, QuestMiddle.Empty)]
     [InlineData("q1", false, false, false, true, QuestMiddle.Web)]
     [InlineData("q7", false, false, false, false, QuestMiddle.Widened)]
-    public void The_middle_shows_the_first_that_holds(string? pinned, bool pictures, bool branches, bool map, bool links, QuestMiddle middle) =>
-        Assert.Equal(middle, QuestPin.Middle(pinned, pictures, branches, map, links));
+    public void The_middle_shows_the_first_that_holds(string? shown, bool pictures, bool branches, bool map, bool links, QuestMiddle middle) =>
+        Assert.Equal(middle, QuestShown.Middle(shown, pictures, branches, map, links));
 
     [Theory]
-    // Opened in Plan under q1 (a step's quest shown in the pane, q2): they stay while Plan is up and q1 pinned (§16,
+    // Opened in Plan under q1 (a step's quest shown in the pane, q2): they stay while Plan is up and q1 shown (§16,
     // *Closing*).
     [InlineData(PicturesPlace.Plan, "q1", true)]
-    // Another quest pinned, or unpinned.
+    // Another quest shown, or the pane closed.
     [InlineData(PicturesPlace.Plan, "q3", false)]
     [InlineData(PicturesPlace.Plan, null, false)]
     // Another view: Quests, the desk (null), a raid loading.
@@ -262,18 +239,18 @@ public class QuestViewTests
     [InlineData(null, "q1", false)]
     [InlineData(PicturesPlace.Raid, "q1", false)]
     public void Pictures_close_when_the_view_or_the_quest_they_opened_under_changes(PicturesPlace? now, string? under, bool stay) =>
-        Assert.Equal(stay, QuestPin.PicturesStay(new PicturesOpen("q2", PicturesPlace.Plan, "q1"), now, under));
+        Assert.Equal(stay, QuestShown.PicturesStay(new PicturesOpen("q2", PicturesPlace.Plan, "q1"), now, under));
 
     [Fact]
     public void In_a_raid_pictures_close_when_the_rails_quest_changes_or_the_raid_ends()
     {
         var open = new PicturesOpen("q2", PicturesPlace.Raid, "q2");
 
-        Assert.True(QuestPin.PicturesStay(open, PicturesPlace.Raid, "q2"));
+        Assert.True(QuestShown.PicturesStay(open, PicturesPlace.Raid, "q2"));
         // Nearest moved on, a pin or Unpin: the rail shows another quest.
-        Assert.False(QuestPin.PicturesStay(open, PicturesPlace.Raid, "q4"));
+        Assert.False(QuestShown.PicturesStay(open, PicturesPlace.Raid, "q4"));
         // The raid over: Plan again.
-        Assert.False(QuestPin.PicturesStay(open, PicturesPlace.Plan, null));
+        Assert.False(QuestShown.PicturesStay(open, PicturesPlace.Plan, null));
     }
 
     [Fact]
@@ -282,8 +259,8 @@ public class QuestViewTests
         var data = Data();
 
         // A straight answer is no branching graph: the quest's links decide (§15).
-        Assert.Equal(QuestMiddle.Web, QuestPin.Middle("q5", false, false, false, QuestPin.HasLinks(data, "q5")));
-        Assert.Equal(QuestMiddle.Widened, QuestPin.Middle("q7", false, false, false, QuestPin.HasLinks(data, "q7")));
+        Assert.Equal(QuestMiddle.Web, QuestShown.Middle("q5", false, false, false, QuestShown.HasLinks(data, "q5")));
+        Assert.Equal(QuestMiddle.Widened, QuestShown.Middle("q7", false, false, false, QuestShown.HasLinks(data, "q7")));
     }
 
     [Fact]

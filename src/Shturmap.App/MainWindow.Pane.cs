@@ -5,21 +5,23 @@ using Microsoft.UI.Xaml.Media;
 using Shturmap.App.Controls;
 using Shturmap.App.Rules;
 using Shturmap.Core;
+using Shturmap.Core.Quests;
 using Shturmap.Session;
 
 namespace Shturmap.App;
 
-// The pinned quest's pane (owner, 2026-12-19; docs/QUESTVIEW.md §15): out of a raid a click on a quest (a row in Plan's
-// rail, its marker on the map, a row in Quests' list, a tile) pins it into a pane at the right of Plan and of Quests; a
-// click on the pinned quest unpins it, another replaces it. One pin for both, which is Quests' chosen quest
-// (_questChosen). The pane's band with Unpin and ← Back, the steps opened inside it with their breadcrumb, the splitter
-// and the width kept in details.width (Rules.PaneWidth); below 1100 DIP the pane stands under the middle.
+// The quest at the right (docs/QUESTVIEW.md §15; owner, 2026-12-22): out of a raid a click on a quest (a row in Plan's
+// rail, its marker on the map, a tab, a row in Quests' list, a tile) shows it in the pane at the right of Plan and of
+// Quests and does nothing else; on the quest shown it does nothing. One quest for both, which is Quests' chosen quest
+// (_questChosen). × closes the pane, ‹ Quest details at the map's top right opens it again. The pane's tabs, the steps
+// opened inside it with their breadcrumb, the splitter and the width kept in details.width (Rules.PaneWidth); below
+// 1100 DIP the pane stands under the middle.
 public sealed partial class MainWindow
 {
     /// <summary>Where a pane's details stand and what they were last made of.</summary>
-    private sealed class PaneSlot(PinnedPane frame)
+    private sealed class PaneSlot(QuestPane frame)
     {
-        public PinnedPane Frame { get; } = frame;
+        public QuestPane Frame { get; } = frame;
         public FrameworkElement? Shown;
         public CardKey? ShownKey;
         public object? Of;
@@ -43,108 +45,148 @@ public sealed partial class MainWindow
 
     private void InstallPane()
     {
-        _questSlot = new PaneSlot(QuestPinPane);
-        _planSlot = new PaneSlot(PlanPinPane);
+        _questSlot = new PaneSlot(QuestsQuestPane);
+        _planSlot = new PaneSlot(PlanQuestPane);
         _paneWidth = PaneWidth.Parse(_session.GetSetting(PaneWidth.Setting));
-        foreach (var (splitter, pane) in new[] { (QuestSplitter, QuestPinPane), (PlanSplitter, PlanPinPane) })
+        foreach (var (splitter, pane) in new[] { (QuestSplitter, QuestsQuestPane), (PlanSplitter, PlanQuestPane) })
         {
             splitter.Measure = () => (PaneWidth.In(_paneWidth, MapPanel.ActualWidth), MapPanel.ActualWidth);
             splitter.Resized += (width, final) => SetPaneWidth(width, final);
-            pane.UnpinClicked += () => Unpin("button");
+            pane.CloseClicked += () => ClosePane("button");
+            pane.TabClicked += quest => ShowInPane(quest, "tab");
             pane.BackClicked += () => StepBack("button");
             pane.CrumbClicked += at => StepBack("crumb", at);
         }
-        PlanPinPane.RevealChanged += () =>
+        PlanQuestPane.RevealChanged += () =>
         {
-            var visible = PlanPinPane.IsOpen || PlanPinPane.Reveal > 0;
+            var visible = PlanQuestPane.IsOpen || PlanQuestPane.Reveal > 0;
             PlanPaneFrame.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
-            PlanPaneFrame.IsHitTestVisible = PlanPinPane.IsOpen;
+            PlanPaneFrame.IsHitTestVisible = PlanQuestPane.IsOpen;
             if (visible)
                 ArrangePlanPane();
             else
                 ClearSlot(_planSlot);
         };
-        QuestPinPane.RevealChanged += () =>
+        QuestsQuestPane.RevealChanged += () =>
         {
             ArrangeQuestPane();
-            if (!QuestPinPane.IsOpen && QuestPinPane.Reveal == 0)
+            if (!QuestsQuestPane.IsOpen && QuestsQuestPane.Reveal == 0)
                 ClearSlot(_questSlot);
         };
         MapPanel.SizeChanged += (_, _) => ArrangePlanPane();
         MapControls.SizeChanged += (_, _) => ArrangePlanPane();
-        // A rail row or a card's row clicked: out of a raid a quest row in Plan's rail pins its quest; inside a pane a
+        // A rail row or a card's row clicked: out of a raid a quest row in Plan's rail shows its quest; inside a pane a
         // quest or an item opens as a step; everything else holds its card as before (DESIGN.md, "Quest cards").
         Linked.Clicked += OnLinkedClicked;
-        // The quest that is pinned opens no preview card out of a raid: the pane shows it (§15, *Hover*).
+        // The quest shown opens no card out of a raid: the pane shows it (§15, *Pointing*).
         _cards.Suppress = key => key is CardKey.Quest q && q.Id == _questChosen && !ViewModel.InRaid && (PlanPaneShown || _questsChosen);
     }
 
-    /// <summary>The quest in Plan's pane: in a raid the one pinned there (owner, 2026-12-20; §8), else the pinned quest.</summary>
+    /// <summary>The quest in Plan's pane: in a raid the one pinned there (owner, 2026-12-20; §8), else the one shown.</summary>
     private string? PaneQuest => ViewModel.InRaid ? _raidDetails.Pinned : _questChosen;
 
     private bool PlanPaneShown => PlanPaneFrame.Visibility == Visibility.Visible;
 
-    // ---- the pin ----
+    // ---- showing a quest, closing and opening the pane ----
+
+    // The quest the pane showed when it was closed, for Quest details to open again (§15).
+    private string? _questLast;
 
     /// <summary>
-    /// A click, Enter or Space on a quest out of a raid (§15, *A click pins*): pins it, or unpins it where it is pinned;
-    /// the steps go, an open card from it closes.
+    /// A quest shown in the pane (§15, *A click shows*): a click on it, Enter or Space, out of a raid. The steps go, an
+    /// open card closes; on the quest already shown nothing happens, so a double click never closes what it opened.
     /// </summary>
-    private void PinQuest(string quest, string how)
+    /// <param name="from">Where the click was, for the study log: row, marker, tab, tile, card, search, hotkey, ….</param>
+    private void ShowInPane(string quest, string from)
     {
-        if (ViewModel.InRaid || _snapshot is not { Data: { } data } s || !data.Tasks.ContainsKey(quest))
+        if (ViewModel.InRaid || _snapshot is not { Data: { } data } s || !data.Tasks.ContainsKey(quest) || _questChosen == quest)
             return;
-        if (how == "tile" && _questChosen == quest)
-            return;
-        var pinned = QuestPin.Click(_questChosen, quest, graph: how == "tile");
-        Study.Ui(pinned is null ? "pane.unpin" : "pane.pin", ("quest", quest), ("how", how));
-        AppLog.Info(pinned is null ? $"Quest details: {quest} unpinned ({how})" : $"Quest details: {quest} pinned ({how})");
-        var focusInside = pinned is null && FocusInPane();
+        Study.Ui("pane.show", ("quest", quest), ("from", from), ("view", _questsChosen ? "quests" : "plan"));
+        AppLog.Info($"Quest details: {quest} shown ({from})");
         _cards.CloseAll();
-        _questChosen = pinned;
+        _questChosen = quest;
         _paneSteps.Clear();
-        if (_questsChosen)
-            UpdateQuests(s, fromPlayer: true);
-        else
-            ShowPlanPane(s, motion: QuestsMotion);
-        if (focusInside)
-            FocusAfterUnpin(quest);
-        CheckPictures("pin");
+        ShowPanes(s);
+        CheckPictures("show");
     }
 
-    /// <summary>Unpin in the pane's band, or a developer script's: the pinned quest unpinned.</summary>
-    private void Unpin(string how)
+    /// <summary>× or the Details hotkey: the pane closed, its quest remembered for Quest details; the focus goes to that
+    /// button (§15). In a raid, the pane at the right as before.</summary>
+    private void ClosePane(string how)
     {
         if (ViewModel.InRaid)
         {
             UnpinRaid(how);
             return;
         }
-        if (_questChosen is { } quest)
-            PinQuest(quest, how);
+        if (_questChosen is not { } quest || _snapshot is not { } s)
+            return;
+        Study.Ui("pane.close", ("quest", quest), ("how", how));
+        AppLog.Info($"Quest details: closed on {quest} ({how})");
+        var focusInside = FocusInPane();
+        _cards.CloseAll();
+        _questLast = quest;
+        _questChosen = null;
+        _paneSteps.Clear();
+        ShowPanes(s);
+        CheckPictures("close");
+        if (!focusInside)
+            return;
+        // Quests has no such button: the quest's row, else the list.
+        if (!_questsChosen)
+            QuestDetailsButton.Focus(FocusState.Keyboard);
+        else if (QuestListRows.RowOf(quest, null) is { } row)
+            row.Focus(FocusState.Keyboard);
+        else
+            QuestListRows.Scroll.Focus(FocusState.Keyboard);
+    }
+
+    // What Quest details opens: the quest shown last, else the map's first marked one (§15).
+    private string? QuestToOpen(SessionSnapshot s) =>
+        s.Data is { } data ? QuestTabs.ToOpen(_questLast is { } last && data.Tasks.ContainsKey(last) ? last : null, s.PickSlots.Where(p => data.Tasks.ContainsKey(p.Key))) : null;
+
+    /// <summary>Quest details clicked, or the Details hotkey with the pane closed (§15).</summary>
+    private void OpenPane(string how)
+    {
+        if (ViewModel.InRaid || _deskChosen || _questChosen is not null || _snapshot is not { } s || QuestToOpen(s) is not { } quest)
+            return;
+        Study.Ui("pane.open", ("quest", quest), ("how", how));
+        AppLog.Info($"Quest details: opened on {quest} ({how})");
+        var focused = FocusManager.GetFocusedElement(Content.XamlRoot) == QuestDetailsButton;
+        _cards.CloseAll();
+        _questChosen = quest;
+        ShowPanes(s);
+        if (focused)
+            FocusDetails();
+    }
+
+    // The keyboard's focus onto the details' scroller, once they stand.
+    private void FocusDetails()
+    {
+        if (_questDetails is not { } details || details.Scroll.Focus(FocusState.Keyboard))
+            return;
+        void Stood(object sender, RoutedEventArgs e)
+        {
+            details.Scroll.Loaded -= Stood;
+            details.Scroll.Focus(FocusState.Keyboard);
+        }
+        details.Scroll.Loaded += Stood;
+    }
+
+    private void OnQuestDetailsButtonClick(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel.InRaid)
+            ReopenRaidDetails();
+        else
+            OpenPane("button");
     }
 
     private bool FocusInPane() =>
-        FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && (IsInside(focused, QuestPinPane) || IsInside(focused, PlanPinPane));
-
-    // Unpinning with the focus in the pane (§15, *Accessibility*): the quest's row in Quests' list, else the list; in Plan
-    // the MAP list, where Plan's keyboard starts.
-    private void FocusAfterUnpin(string quest)
-    {
-        if (_questsChosen)
-        {
-            if (QuestListRows.RowOf(quest, null) is { } row)
-                row.Focus(FocusState.Keyboard);
-            else
-                QuestListRows.Scroll.Focus(FocusState.Keyboard);
-        }
-        else
-            FocusMapList(FocusState.Keyboard);
-    }
+        FocusManager.GetFocusedElement(Content.XamlRoot) is DependencyObject focused && (IsInside(focused, QuestsQuestPane) || IsInside(focused, PlanQuestPane));
 
     private void OnLinkedClicked(FrameworkElement element, CardKey? key)
     {
-        if (key is not null && !_cards.Contains(element) && (IsInside(element, QuestPinPane) || IsInside(element, PlanPinPane)) && PaneQuest is not null)
+        if (key is not null && !_cards.Contains(element) && (IsInside(element, QuestsQuestPane) || IsInside(element, PlanQuestPane)) && PaneQuest is not null)
         {
             Step(key, "click");
             return;
@@ -153,10 +195,10 @@ public sealed partial class MainWindow
         {
             if (key is CardKey.Quest quest && !_questsChosen && !_deskChosen && IsInside(element, Rail))
             {
-                PinQuest(quest.Id, "row");
+                ShowInPane(quest.Id, "row");
                 return;
             }
-            // A row of Quests' list pins through its own click (OnQuestRowChosen); its tap holds no card.
+            // A row of Quests' list shows its quest through its own click (OnQuestRowChosen); its tap holds no card.
             if (key is CardKey.Quest && IsInside(element, QuestListRows))
                 return;
         }
@@ -166,12 +208,12 @@ public sealed partial class MainWindow
     // ---- steps inside the pane ----
 
     /// <summary>A quest chip, a key or an item clicked in the pane (§15, *Steps inside the pane*): its element as a step.
-    /// The pin and the chosen quest stay.</summary>
+    /// The quest shown and its mark stay.</summary>
     private void Step(CardKey key, string how)
     {
-        if (_snapshot is not { Data: { } data } s || PaneQuest is not { } pinned)
+        if (_snapshot is not { Data: { } data } s || PaneQuest is not { } shownQuest)
             return;
-        var at = _paneSteps.Count > 0 ? _paneSteps[^1].Key : new CardKey.Quest(pinned);
+        var at = _paneSteps.Count > 0 ? _paneSteps[^1].Key : new CardKey.Quest(shownQuest);
         if (at == key)
             return;
         var name = key switch
@@ -188,7 +230,7 @@ public sealed partial class MainWindow
         ShowPanes(s);
     }
 
-    /// <summary>← Back, Alt+Left or Esc: one step back; a breadcrumb's part, to it (0 the pinned quest). False where no
+    /// <summary>← Back, Alt+Left or Esc: one step back; a breadcrumb's part, to it (0 the shown quest). False where no
     /// step is open.</summary>
     private bool StepBack(string how, int to = -1)
     {
@@ -209,26 +251,43 @@ public sealed partial class MainWindow
             ShowPlanPane(s, motion: QuestsMotion);
     }
 
-    // The breadcrumb's names: the pinned quest's, then each step's.
+    // The breadcrumb's names: the shown quest's, then each step's.
     private List<string> Crumbs(Shturmap.Data.TarkovDev.GameData data) =>
-        PaneQuest is { } pinned && _paneSteps.Count > 0
-            ? [Session.QuestList.NameOf(data, pinned, _snapshot?.Story), .. _paneSteps.Select(step => step.Name)]
+        PaneQuest is { } shown && _paneSteps.Count > 0
+            ? [Session.QuestList.NameOf(data, shown, _snapshot?.Story), .. _paneSteps.Select(step => step.Name)]
             : [];
 
     // ---- Plan's pane ----
 
-    /// <summary>Plan's pane: up out of a raid with Plan up and a quest pinned, or in a raid with a quest pinned there, the map
+    /// <summary>Plan's pane: up out of a raid with Plan up and a quest shown, or in a raid with a quest pinned there, the map
     /// narrowing beside it.</summary>
     private void ShowPlanPane(SessionSnapshot s, bool motion = false)
     {
         var up = (ViewModel.InRaid || !_deskChosen && !_questsChosen) && PaneQuest is not null && s.Data is not null;
-        var was = PlanPinPane.IsOpen;
-        PlanPinPane.SetOpen(up, motion);
+        var was = PlanQuestPane.IsOpen;
+        PlanQuestPane.SetOpen(up, motion);
         // View changes and a raid finish any running slide at once.
         if (_deskChosen || _questsChosen || !QuestsMotion)
-            PlanPinPane.SettleReveal();
+            PlanQuestPane.SettleReveal();
         if (up)
             ShowDetails(_planSlot, s, motion && was, quests: false);
+        if (ViewModel.InRaid)
+        {
+            // The raid's button is the raid's (UpdateRaidRail), and its rows say nothing of the pane yet.
+            Linked.ShownQuest = null;
+            return;
+        }
+        Linked.ShownQuest = up ? _questChosen : null;
+        QuestDetailsButton.Visibility = !up && !_deskChosen && !_questsChosen && QuestToOpen(s) is not null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // The pane's tabs (§15, *The tabs*): the planned map's marks and the quest shown; none in Quests, and none in a raid's
+    // pane.
+    private void ShowTabs(PaneSlot slot, SessionSnapshot s, Shturmap.Data.TarkovDev.GameData data, bool quests)
+    {
+        var tabs = QuestTabs.Of(s.PickSlots.Where(p => data.Tasks.ContainsKey(p.Key)), _questChosen,
+            done: _questChosen is { } shown && s.Quests.GetValueOrDefault(shown)?.State == QuestState.Completed, quests: quests || ViewModel.InRaid);
+        slot.Frame.ShowTabs(tabs.Select(t => (t, Session.QuestList.NameOf(data, t.QuestId, s.Story))).ToList());
     }
 
     /// <summary>
@@ -242,7 +301,7 @@ public sealed partial class MainWindow
         if (!PlanPaneShown)
             return;
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
-        var reveal = PlanPinPane.Reveal;
+        var reveal = PlanQuestPane.Reveal;
         var width = stacked ? MapPanel.ActualWidth : PaneWidth.In(_paneWidth, MapPanel.ActualWidth);
         if (stacked)
         {
@@ -267,8 +326,8 @@ public sealed partial class MainWindow
         var room = width + (stacked ? 0 : PlanSplitter.Width);
         PlanPaneFrame.Width = stacked || reveal == 1 ? double.NaN : room * reveal;
         PlanPaneFrame.HorizontalAlignment = reveal == 1 || stacked ? HorizontalAlignment.Stretch : HorizontalAlignment.Right;
-        PlanPinPane.Width = reveal == 1 ? double.NaN : width;
-        PlanPinPane.HorizontalAlignment = reveal == 1 ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
+        PlanQuestPane.Width = reveal == 1 ? double.NaN : width;
+        PlanQuestPane.HorizontalAlignment = reveal == 1 ? HorizontalAlignment.Stretch : HorizontalAlignment.Left;
         QuestMotion.Shift(PlanPaneFrame).X = stacked ? room * (1 - reveal) : 0;
         PlanPaneFrame.Clip = reveal == 1 ? null : new RectangleGeometry { Rect = new Windows.Foundation.Rect(0, 0, stacked ? room : room * reveal, MapPanel.ActualHeight) };
     }
@@ -298,20 +357,21 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// The pinned quest's details in a pane, or the last step's (a quest's details, an item's card): made again when what
+    /// The shown quest's details in a pane, or the last step's (a quest's details, an item's card): made again when what
     /// they show or say changed; another quest or step comes in from 6 DIP below while the last one fades where it stood
-    /// (§12, §15 *Motion*). In Quests the pinned quest's needs are said in the answer's rows while it stands in them (§7).
+    /// (§12, §15 *Motion*). In Quests the shown quest's needs are said in the answer's rows while it stands in them (§7).
     /// </summary>
     private void ShowDetails(PaneSlot slot, SessionSnapshot s, bool motion, bool quests)
     {
         if (PaneQuest is null && slot.Frame.Reveal > 0)
             return;
-        if (s.Data is not { } data || PaneQuest is not { } pinned)
+        if (s.Data is not { } data || PaneQuest is not { } shownQuest)
         {
             ClearSlot(slot);
             return;
         }
-        var key = _paneSteps.Count > 0 ? _paneSteps[^1].Key : new CardKey.Quest(pinned);
+        var key = _paneSteps.Count > 0 ? _paneSteps[^1].Key : new CardKey.Quest(shownQuest);
+        ShowTabs(slot, s, data, quests);
         slot.Frame.ShowCrumbs(Crumbs(data));
         var widened = quests && _questMiddle == Session.QuestMiddle.Widened;
         FrameworkElement made;
@@ -329,20 +389,21 @@ public sealed partial class MainWindow
             // Its raid brief and the wiki's pictures of its places (§9, §10).
             var brief = _session.QuestBrief(data, quest);
             var shelf = _session.QuestPictureShelfOf(_session.QuestPictureSets(data, quest), inRaid: false);
+            var canMark = !quests && !ViewModel.InRaid && s.CanMark(quest);
             if (slot.Shown is QuestDetailsPane shown && slot.ShownKey == key)
             {
                 if (!Equals(slot.Of, madeOf))
                     shown.Show(details, inAnswer, chain);
                 shown.Widened = widened;
+                shown.CanMark = canMark;
                 shown.ShowWiki(brief, shelf);
                 shown.ShowSources(_session.QuestSourcesOf(data, quest));
                 slot.Of = madeOf;
                 return;
             }
             slot.Of = madeOf;
-            var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf, _session.QuestSourcesOf(data, quest)) { Motion = QuestsMotion, Widened = widened, OffersWeb = !quests };
+            var pane = new QuestDetailsPane(details, inAnswer, chain, brief, shelf, _session.QuestSourcesOf(data, quest)) { Motion = QuestsMotion, Widened = widened, OffersWeb = !quests, CanMark = canMark };
             pane.Chosen += q => Step(new CardKey.Quest(q), "chip");
-            pane.CardAsked += (anchor, q) => _cards.Click(anchor, new CardKey.Quest(q));
             pane.Asked += (question, q) =>
             {
                 Ask(question == QuestQuestion.Opens ? QuestAsk.Opens(q) : QuestAsk.Needs(q), "details");
@@ -376,7 +437,7 @@ public sealed partial class MainWindow
             made = new ScrollViewer
             {
                 Content = itemCard,
-                Padding = new Thickness(16, 12, 16, 24),
+                Padding = new Thickness(14, 12, 14, 20),
                 HorizontalScrollMode = ScrollMode.Disabled,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 IsTabStop = true,
@@ -415,7 +476,7 @@ public sealed partial class MainWindow
 
     /// <summary>What Quests' middle shows, or shows under the pictures (§16, *Head*: what the back button goes back to).</summary>
     private Session.QuestMiddle QuestMiddleUnder(Shturmap.Data.TarkovDev.GameData data) =>
-        QuestPin.Middle(_questChosen, pictures: false, branches: _questAnswer is { Graph: { Straight: false } },
+        QuestShown.Middle(_questChosen, pictures: false, branches: _questAnswer is { Graph: { Straight: false } },
             map: _questAsk is null && _questFilter.Map is not null,
-            links: _questChosen is { } quest && QuestPin.HasLinks(data, quest));
+            links: _questChosen is { } quest && QuestShown.HasLinks(data, quest));
 }

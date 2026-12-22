@@ -174,8 +174,8 @@ public class QuestWebTests
             Quest("branch", 0, Needs("s1")) with { Story = new ApiStory("chapter", null) },
             Quest("island", 0) with { Story = new ApiStory("chapter", null) },
             Quest("trader", 1, Needs("s13"))]);
-        Assert.True(QuestPin.HasLinks(data, "chapter"));
-        Assert.True(QuestPin.HasLinks(data, "island"));
+        Assert.True(QuestShown.HasLinks(data, "chapter"));
+        Assert.True(QuestShown.HasLinks(data, "island"));
         var expected = parts.Append("chapter").Order().ToArray();
         foreach (var id in new[] { "chapter", "s10", "s13" })
         {

@@ -443,7 +443,7 @@ public sealed partial class MainWindow
 
     // ---- 0.9.0-beta.1: the quest view's features ----
 
-    // A still on the plate for the Quests view, the pinned quest's pane, story progress and the optional keys: drawn by the map's
+    // A still on the plate for the Quests view, the quest details pane, story progress and the optional keys: drawn by the map's
     // code from made-up words (FeatureGlyphs.Plate), nothing of the player's quests, story or keys, and no real quest's name.
     private void PreviewPlate(string preview)
     {
@@ -459,7 +459,7 @@ public sealed partial class MainWindow
             "pane" => (PlatePicture.Pane, (IReadOnlyList<string>)
                 [AppTexts.WhatsNewExampleQuest, AppTexts.WhatsNewExampleBelongs, AppTexts.WhatsNewExampleBriefHead, AppTexts.WhatsNewExampleBriefOne,
                  AppTexts.WhatsNewExampleBriefTwo, AppTexts.WhatsNewExampleObjectivesHead, AppTexts.WhatsNewExampleObjectiveOne,
-                 AppTexts.WhatsNewExampleObjectiveTwo, AppTexts.WhatsNewExamplePinned],
+                 AppTexts.WhatsNewExampleObjectiveTwo],
                 AppTexts.WhatsNewPaneExample),
             "story" => (PlatePicture.Story, (IReadOnlyList<string>)
                 [AppTexts.WhatsNewExampleKindStory, AppTexts.WhatsNewExampleChapterNumbered(number: Num(1)),

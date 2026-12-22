@@ -1,0 +1,237 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
+using Shturmap.Session;
+
+namespace Shturmap.App.Controls;
+
+/// <summary>
+/// The pane the shown quest's details stand in, at the right of Plan and of the quest view (docs/QUESTVIEW.md §15, *The
+/// tabs*, *The pane*; owner, 2026-12-22): at its top, on <c>Rail</c>, a tab per marked quest and × at the right, or the
+/// words Quest details where there are no tabs; under it, while steps are open, ← Back and the breadcrumb
+/// <c>{quest} › {step} › …</c>; then the details (or a step's), which scroll inside. A landmark named <c>Quest
+/// details</c>.
+/// </summary>
+public sealed class QuestPane : Grid
+{
+    // A dependent animation drives the pane's allocated room as well as its slide (§12, §15).
+    public static readonly DependencyProperty RevealProperty = DependencyProperty.Register(
+        nameof(Reveal), typeof(double), typeof(QuestPane), new PropertyMetadata(0d, (sender, _) => ((QuestPane)sender).RevealChanged?.Invoke()));
+
+    public double Reveal
+    {
+        get => (double)GetValue(RevealProperty);
+        set => SetValue(RevealProperty, value);
+    }
+
+    public bool IsOpen { get; private set; }
+
+    public event Action? RevealChanged;
+
+    private Storyboard? _revealMotion;
+
+    public void SetOpen(bool open, bool motion)
+    {
+        if (IsOpen == open)
+            return;
+        var from = Reveal;
+        _revealMotion?.Stop();
+        _revealMotion = null;
+        Reveal = from;
+        IsOpen = open;
+        IsHitTestVisible = open;
+        if (!motion)
+        {
+            SettleReveal();
+            return;
+        }
+        var frames = new DoubleAnimationUsingKeyFrames { EnableDependentAnimation = true };
+        frames.KeyFrames.Add(new SplineDoubleKeyFrame
+        {
+            KeyTime = TimeSpan.FromMilliseconds(220), Value = open ? 1 : 0,
+            KeySpline = new KeySpline { ControlPoint1 = QuestMotion.InOut.ControlPoint1, ControlPoint2 = QuestMotion.InOut.ControlPoint2 },
+        });
+        Storyboard.SetTarget(frames, this);
+        Storyboard.SetTargetProperty(frames, nameof(Reveal));
+        var board = new Storyboard();
+        board.Children.Add(frames);
+        board.Completed += (_, _) =>
+        {
+            if (ReferenceEquals(_revealMotion, board))
+                SettleReveal();
+        };
+        _revealMotion = board;
+        board.Begin();
+        RevealChanged?.Invoke();
+    }
+
+    public void SettleReveal()
+    {
+        _revealMotion?.Stop();
+        _revealMotion = null;
+        Reveal = IsOpen ? 1 : 0;
+        RevealChanged?.Invoke();
+    }
+
+    private readonly WrapRow _tabs = new();
+    private readonly TextBlock _eyebrow;
+    private readonly WrapRow _steps;
+    private readonly Button _back;
+    private readonly ToolTip _closeTip = new();
+
+    public QuestPane()
+    {
+        Background = Res("GroundBrush");
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        AutomationProperties.SetLandmarkType(this, AutomationLandmarkType.Custom);
+        AutomationProperties.SetLocalizedLandmarkType(this, ViewTexts.PaneName);
+        AutomationProperties.SetName(this, ViewTexts.PaneName);
+
+        var row = new Grid { MinHeight = 42 };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        AutomationProperties.SetName(_tabs, ViewTexts.PaneTabsName);
+        row.Children.Add(_tabs);
+        _eyebrow = new TextBlock
+        {
+            Text = Caps.Of(ViewTexts.PaneName),
+            Style = (Style)Application.Current.Resources["EyebrowText"],
+            Margin = new Thickness(6, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+            TextWrapping = TextWrapping.Wrap,
+        };
+        row.Children.Add(_eyebrow);
+        CloseButton = new Button
+        {
+            Width = 40,
+            Height = 42,
+            Padding = new Thickness(0),
+            VerticalAlignment = VerticalAlignment.Top,
+            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+            BorderBrush = Res("LineBrush"),
+            BorderThickness = new Thickness(1, 0, 0, 0),
+            Content = new FontIcon { Glyph = "\uE711", FontSize = 12, Foreground = Res("MutedBrush") },
+        };
+        AutomationProperties.SetName(CloseButton, ViewTexts.PaneClose);
+        ToolTipService.SetToolTip(CloseButton, _closeTip);
+        SayCloseTip(null);
+        CloseButton.Click += (_, _) => CloseClicked?.Invoke();
+        SetColumn(CloseButton, 1);
+        row.Children.Add(CloseButton);
+        Children.Add(new Border
+        {
+            Background = Res("RailBrush"),
+            BorderBrush = Res("LineBrush"),
+            BorderThickness = new Thickness(0, 0, 0, 1),
+            Padding = new Thickness(8, 0, 0, 0),
+            Child = row,
+        });
+
+        _back = new Button
+        {
+            Padding = new Thickness(10, 4, 10, 4),
+            FontSize = 12.5,
+            BorderBrush = Res("LineStrongBrush"),
+            VerticalAlignment = VerticalAlignment.Center,
+            Content = new TextBlock { Text = ViewTexts.PaneBack, TextWrapping = TextWrapping.Wrap },
+        };
+        _back.Click += (_, _) => BackClicked?.Invoke();
+        _steps = new WrapRow { HorizontalSpacing = 6, VerticalSpacing = 2, Margin = new Thickness(14, 8, 14, 0), Visibility = Visibility.Collapsed };
+        SetRow(_steps, 1);
+        Children.Add(_steps);
+
+        Host = new Grid();
+        SetRow(Host, 2);
+        Children.Add(Host);
+    }
+
+    private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
+
+    /// <summary>×, at the row's right.</summary>
+    public Button CloseButton { get; }
+
+    /// <summary>×'s tooltip, ending with the global hotkeys' combination while they are on (docs/QUESTVIEW.md §17): it has
+    /// no room for a hint under it.</summary>
+    public void SayCloseTip(string? hint) => _closeTip.Content = hint is null ? ViewTexts.PaneClose : ViewTexts.PaneClose + "\n" + hint;
+
+    /// <summary>Where the details (or a step's) stand.</summary>
+    public Grid Host { get; }
+
+    public event Action? CloseClicked;
+
+    /// <summary>← Back in the line under the tabs.</summary>
+    public event Action? BackClicked;
+
+    /// <summary>A tab clicked: its quest.</summary>
+    public event Action<string>? TabClicked;
+
+    /// <summary>A breadcrumb's earlier part: its index, 0 for the shown quest.</summary>
+    public event Action<int>? CrumbClicked;
+
+    /// <summary>The tabs, each with its quest's name; with none the words Quest details stand there. A tab that stays is the
+    /// same control, so it keeps the keyboard's focus.</summary>
+    public void ShowTabs(IReadOnlyList<(QuestTab Tab, string Name)> tabs)
+    {
+        _eyebrow.Visibility = tabs.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        var old = _tabs.Children.OfType<QuestTabButton>().ToDictionary(b => b.QuestId, StringComparer.Ordinal);
+        for (var i = 0; i < tabs.Count; i++)
+        {
+            var (tab, name) = tabs[i];
+            if (!old.Remove(tab.QuestId, out var button))
+            {
+                button = new QuestTabButton(tab.QuestId);
+                button.Click += (_, _) => TabClicked?.Invoke(button.QuestId);
+                _tabs.Children.Insert(i, button);
+            }
+            else if (!ReferenceEquals(_tabs.Children[i], button))
+            {
+                _tabs.Children.Remove(button);
+                _tabs.Children.Insert(i, button);
+            }
+            button.Show(tab, name);
+        }
+        foreach (var gone in old.Values)
+            _tabs.Children.Remove(gone);
+    }
+
+    /// <summary>The breadcrumb: the shown quest's name and each step's, after ← Back; with one name or none, neither.</summary>
+    public void ShowCrumbs(IReadOnlyList<string> names)
+    {
+        _steps.Children.Clear();
+        _steps.Visibility = names.Count > 1 ? Visibility.Visible : Visibility.Collapsed;
+        if (names.Count <= 1)
+            return;
+        _steps.Children.Add(_back);
+        var note = (Style)Application.Current.Resources["NoteText"];
+        for (var i = 0; i < names.Count; i++)
+        {
+            if (i > 0)
+                _steps.Children.Add(new TextBlock { Text = "›", Style = note, Margin = new Thickness(0), VerticalAlignment = VerticalAlignment.Center });
+            if (i == names.Count - 1)
+            {
+                _steps.Children.Add(new TextBlock
+                {
+                    Text = names[i], Style = note, Foreground = Res("InkBrush"), Margin = new Thickness(0), TextWrapping = TextWrapping.Wrap,
+                    VerticalAlignment = VerticalAlignment.Center,
+                });
+                continue;
+            }
+            var at = i;
+            var link = new HyperlinkButton
+            {
+                Padding = new Thickness(0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Content = new TextBlock { Text = names[i], Style = note, Foreground = Res("AmberBrush"), Margin = new Thickness(0), TextWrapping = TextWrapping.Wrap },
+            };
+            link.Click += (_, _) => CrumbClicked?.Invoke(at);
+            _steps.Children.Add(link);
+        }
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer() => new FrameworkElementAutomationPeer(this);
+}

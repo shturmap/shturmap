@@ -16,7 +16,7 @@ snapshot %TEMP%\shturmap-qa\stable-graph\falling-skies-13
 # The same node again must leave its pin and the complete drawing alone.
 quests tile 68cc07e96a6359b02109da18
 wait 1
-snapshot %TEMP%\shturmap-qa\stable-graph\pinned-node-again
+snapshot %TEMP%\shturmap-qa\stable-graph\shown-node-again
 quests focus 68cc07e96a6359b02109da18
 wait 1
 snapshot %TEMP%\shturmap-qa\stable-graph\part-13-focused
@@ -26,9 +26,9 @@ snapshot %TEMP%\shturmap-qa\stable-graph\chapter-top
 quests web end
 wait 1
 snapshot %TEMP%\shturmap-qa\stable-graph\chapter-end
-quests unpin
+pane close
 wait 1
-snapshot %TEMP%\shturmap-qa\stable-graph\unpinned
+snapshot %TEMP%\shturmap-qa\stable-graph\closed
 
 # Chemical's branching trader line, then a drawn follow-up: the geometry and scroll must stay.
 quests story
@@ -38,7 +38,7 @@ snapshot %TEMP%\shturmap-qa\stable-graph\trader-line
 quests tile 597a160786f77477531d39d2
 wait 1
 snapshot %TEMP%\shturmap-qa\stable-graph\trader-follow-up
-quests pin 597a160786f77477531d39d2
+pane show 597a160786f77477531d39d2
 wait 1
-snapshot %TEMP%\shturmap-qa\stable-graph\row-unpinned
+snapshot %TEMP%\shturmap-qa\stable-graph\row-again
 exit
