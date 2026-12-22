@@ -129,7 +129,7 @@ public sealed partial class MainWindow
             return;
         var open = OpenObjectives(s);
         var order = RaidListOrder();
-        var candidates = s.RaidFix is null ? [] : open.Where(o => o.HasPlace && o.Distance is not null)
+        var candidates = s.RaidFix is null ? [] : open.GroupBy(o => o.QuestId, StringComparer.Ordinal).SelectMany(RaidRows.ToDo).Where(o => o.HasPlace && o.Distance is not null)
             .Select(o => new RaidCandidate(o.QuestId, o.ObjectiveId, o.Distance!.Value, order.GetValueOrDefault(o.QuestId, int.MaxValue),
                 ObjectiveOrder(s.Data, o.QuestId, o.ObjectiveId)))
             .ToList();
@@ -147,7 +147,7 @@ public sealed partial class MainWindow
         data?.Tasks.GetValueOrDefault(quest)?.Objectives?.FindIndex(o => o.Id == objective) is { } i and >= 0 ? i : int.MaxValue;
 
     /// <summary>What a raid adds to a quest in the pane (§8, *The quest's contents in a raid*): each objective's distance and
-    /// direction from the last fix, or why it has none, with those that have a place here first, nearest first.</summary>
+    /// direction from the last fix, or why it has none, in the order of <see cref="RaidRows.Order"/>.</summary>
     private static PaneRaid RaidOf(SessionSnapshot s, GameData data, string quest, IReadOnlyList<CardObjective> objectives)
     {
         var age = s.RaidFix is { } fix ? FixAge.Of(fix.At, DateTime.Now) : (TimeSpan?)null;
@@ -177,7 +177,7 @@ public sealed partial class MainWindow
         }
         return new PaneRaid(
             rows.DistinctBy(r => r.Card.ObjectiveId).ToDictionary(r => r.Card.ObjectiveId, r => Readout(r.Card, r.Here), StringComparer.Ordinal),
-            rows.OrderBy(r => r.Here is { HasPlace: true } ? 0 : 1).ThenBy(r => r.Here is { HasPlace: true, Distance: { } d } ? d : double.MaxValue).Select(r => r.Card.ObjectiveId).ToList(),
+            rows.OrderBy(r => RaidRows.Order(r.Here)).Select(r => r.Card.ObjectiveId).ToList(),
             PositionAge(age));
     }
 

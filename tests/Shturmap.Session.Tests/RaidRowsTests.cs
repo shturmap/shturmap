@@ -5,8 +5,11 @@ namespace Shturmap.Session.Tests;
 // The rows of a raid's quest lists (docs/QUESTVIEW.md §8, *A quest's row*; owner, 2026-12-22). Every quest is made up.
 public class RaidRowsTests
 {
-    private static ObjectiveView Objective(string quest, string id, double? distance, bool place = true, bool done = false, ObjectiveKind kind = ObjectiveKind.Exploration) =>
-        new(quest, "Quest " + quest, "Vask", id, "Objective " + id, done, place, distance, null, null, kind, null, TraderId: "vask");
+    private static ObjectiveView Objective(string quest, string id, double? distance, bool place = true, bool done = false, ObjectiveKind kind = ObjectiveKind.Exploration, bool optional = false) =>
+        new(quest, "Quest " + quest, "Vask", id, "Objective " + id, done, place, distance, null, null, kind, null, TraderId: "vask")
+        {
+            Optional = optional, Short = "Get " + id + (optional ? " (optional)" : ""), Phrase = new SynopsisPhrase(new SynopsisObjective("", 1, null, place), "Get", id, false),
+        };
 
     private static PlanQuestView Planned(string quest, string synopsis = "") => new(quest, "Quest " + quest, ObjectiveKind.Exploration, "vask") { Synopsis = synopsis };
 
@@ -32,7 +35,34 @@ public class RaidRowsTests
         Assert.Equal("n2", rows.Marked[0].Nearest?.ObjectiveId);
         // A ticked objective is no place to go to.
         Assert.Equal(90, rows.Complete[0].Nearest?.Distance);
-        Assert.Equal("Do b", rows.Complete[0].Open);
+        Assert.Equal("Get b1", rows.Complete[0].Open);
+        // What the distance is of stands first in the words.
+        Assert.Equal("Get n2, n1", rows.Marked[0].Open);
+    }
+
+    [Fact]
+    public void An_optional_objective_counts_only_where_nothing_required_is_open_here()
+    {
+        var rows = Rows([Objective("a", "cargo", 595), Objective("a", "body", 250, optional: true), Objective("b", "note", 60, optional: true), Objective("b", "b2", 10, done: true),
+            Objective("c", "c1", null, place: false, kind: ObjectiveKind.Elimination), Objective("c", "c2", 5, optional: true)], Plan(["a", "c"], []), []);
+        var (a, b, c) = (rows.Complete[0], rows.Progress[0], rows.Complete[1]);
+        Assert.Equal(("cargo", 595d, "Get cargo"), (a.Nearest!.ObjectiveId, a.Nearest.Distance, a.Open));
+        Assert.Equal(("note", "Get note (optional)"), (b.Nearest!.ObjectiveId, b.Open));
+        Assert.Equal((null, RaidInstead.Anywhere, "Get c1"), (c.Nearest, c.Instead, c.Open));
+    }
+
+    [Fact]
+    public void What_stands_for_the_distance_is_said_of_the_first_words()
+    {
+        var rows = Rows([Objective("a", "kill", null, place: false, kind: ObjectiveKind.Elimination), Objective("a", "spot", null, place: false)], Plan(["a"], []), []);
+        Assert.Equal((RaidInstead.OnThisMap, "Get spot, kill"), (rows.Complete[0].Instead, rows.Complete[0].Open));
+    }
+
+    [Fact]
+    public void A_quests_objectives_stand_required_before_optional_and_those_elsewhere_last()
+    {
+        ObjectiveView?[] all = [null, Objective("a", "body", 5, optional: true), Objective("a", "kill", null, place: false), Objective("a", "far", 300), Objective("a", "near", 20)];
+        Assert.Equal(["near", "far", "kill", "body", null], all.OrderBy(RaidRows.Order).Select(o => o?.ObjectiveId));
     }
 
     [Fact]

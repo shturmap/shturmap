@@ -140,6 +140,10 @@ public sealed record ObjectiveView(
     /// </summary>
     public string? Short { get; init; }
 
+    /// <summary>Those few words as a phrase, for a list of several (<see cref="QuestSynopsis.Join"/>); null where they are the
+    /// player's own screenshots' or there are none.</summary>
+    public SynopsisPhrase? Phrase { get; init; }
+
     /// <summary>
     /// What the hand-over mark's tooltip says ("Hand over to Therapist"), when a hand-over of the quest gives what this
     /// objective gets (<see cref="Shturmap.Data.TarkovDev.Handovers"/>); empty otherwise. It goes to the quest's

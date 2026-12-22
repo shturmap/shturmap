@@ -785,12 +785,16 @@ quest is shown. Outside what scrolls, from the top:
   this raid's next step)*. The summary line and the RAID heading go: the lists say it.
 - **A quest's row** is Plan's row (DESIGN.md, "Design system"): type glyph, name (14 semibold when shown), a line of
   what is still open here in a few words (12.5 `Muted`, at most two lines), then at the right the nearest open place's
-  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). Without a known place `On this
+  distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). What the distance is of stands first in the
+  words. Without a known place `On this
   map` or `Anywhere` stands for the distance (§11), `On this map` first where both hold. No need cells, portrait, ticks or single objectives in the rail: the pane has
   them. Marked quests first in their own group, each group nearest first; the row that is shown and the rows that are
   marked look as §15 says. A story part that waits for another (§19) says `Waiting for part {number}` as its second line
   and has neither a distance nor `Anywhere`, so it stands last in its group. Rows change place only at a new position,
   a tick, a mark or a log event, and at once, without motion.
+- **Required before optional** (owner, 2026-12-22): the words, the distance, NEXT and the tick shortcut go by a quest's
+  required objectives open on this map; by its optional ones, marked `(optional)`, only where no required one is open
+  here. In the pane and the short card the required ones stand before the optional ones (`RaidRows.ToDo`, `Order`).
 - **Operational rows** stay as they are (DESIGN.md, *Operational tasks*): no click, no marker, no card.
 - **While the raid loads** the head says the raid's length, CHECK YOUR KIT comes first, and the pane is closed: the
   map stands whole under the RAID LOADING cue. The pane comes with the raid's start.
@@ -812,7 +816,8 @@ what is left:
   quests *(build ruling)*. A quest beside the player that isn't marked doesn't come up by itself while a marked one
   has a place here.
 - **What NEXT is**: the nearest open objective with a place on this raid's map, among the marked quests; where none of
-  them has one, among all of the raid's active quests and active story parts, optional objectives included.
+  them has one, among all of the raid's active quests and active story parts, an optional objective only where its quest
+  has no required one open here.
   Operational tasks, unobserved, completed and failed quests, hand-overs and objectives without a place never count.
   Distance is the straight horizontal line from the raid map's last fix to the nearest supplied possible place; zones
   use their supplied position; height is a readout, not a distance. A fix from another map is not used.
@@ -874,7 +879,7 @@ what is left:
    per item with a 24 DIP cell, the name (13) and what it is for and where (12, `Muted`), counted as BRING counts,
    without prices, sources or having-it marks *(build ruling)*;
 3. `Open objectives`, at the head's right `Position {age} ago` (`Muted`, as the status bar's age ticks). First those
-   with a place on this map, nearest first: glyph, text, `{map} · {place}` as today's line, the distance (22, `Amber`)
+   with a place on this map, required before optional, nearest first: glyph, text, `{map} · {place}` as today's line, the distance (22, `Amber`)
    over its direction (relative to the facing for 45 s after a fix, then map directions; height where known; principle
    8), and the tick box. Then the others in the quest's order, `Muted`, with `On this map`, `Anywhere`, another map's name or `After
    raid` where the distance stands. Each with its several-places line, what it takes in today's words where the raid
