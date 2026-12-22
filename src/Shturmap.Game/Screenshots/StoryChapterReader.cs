@@ -16,6 +16,9 @@ public enum StoryPartState
 
     /// <summary>Its needs are met by the reading, but its objectives aren't on the screen.</summary>
     ProbablyStarted,
+
+    /// <summary>The game marks its objectives failed: another way through the chapter was taken.</summary>
+    Failed,
 }
 
 /// <summary>
@@ -42,6 +45,9 @@ public sealed record StoryBoxReading(SKRectI Box, bool? Ticked, bool Optional)
 {
     public string? ObjectiveId { get; init; }
     public int? Part { get; init; }
+
+    /// <summary>The game's red box, crossed or with a bar: a failed objective, never a ticked one.</summary>
+    public bool Failed { get; init; }
 }
 
 /// <summary>Catalogue facts only. Words are the objective's description, or words made from typed facts, never flavour text.</summary>
@@ -79,12 +85,12 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
     public async Task<StoryChapterReading?> ReadAsync(SKBitmap picture, CancellationToken ct = default)
     {
         var words = await ocr.ReadAsync(picture, leftOnly: true, ct: ct);
-        return Read(words, catalogue(), box => StoryCheckbox.Read(picture, box));
+        return Read(words, catalogue(), box => StoryCheckbox.Read(picture, box), failed: box => StoryCheckbox.Failed(picture, box));
     }
 
     /// <summary>Pure apart from the supplied pixel lookup. More than one part may be visible; ties and unknown words fail.</summary>
     public static StoryChapterReading? Read(PictureOcr picture, IReadOnlyList<StoryChapterCandidate> catalogue,
-        Func<SKRectI, bool?> checkbox, DateTimeOffset? readAt = null)
+        Func<SKRectI, bool?> checkbox, DateTimeOffset? readAt = null, Func<SKRectI, bool>? failed = null)
     {
         var lines = picture.Lines;
         int w = picture.Width, h = picture.Height;
@@ -114,7 +120,8 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             .Select(l => l.Y).DefaultIfEmpty(h * 0.94).Min();
         var scale = Math.Min(w / 2560.0, h / 1440.0);
         var size = Math.Max(10, (int)Math.Round(26 * scale));
-        var matches = new List<(int Part, StoryObjectiveCandidate Objective, bool Ticked)>();
+        var matches = new List<(int Part, StoryObjectiveCandidate Objective, bool Ticked, bool Failed)>();
+        var ties = new List<(int Box, List<(int Part, StoryObjectiveCandidate Objective)> Same, List<(int Part, StoryObjectiveCandidate Objective)> Best, string Text)>();
         var words = new Dictionary<string, string>(StringComparer.Ordinal);
         var uncertain = false;
         foreach (var line in lines.Where(l => l.Y > main.Bottom && l.Bottom < end && l.X >= left + 30 * scale
@@ -127,6 +134,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             var y = (int)Math.Round(line.Y + line.H / 2 - size / 2.0);
             var box = SKRectI.Create(x, y, size, size);
             bool? tick = null;
+            var lost = false;
             // OCR's glyph bounds aren't the box's bounds. A few pixels round their predicted centre find the frame.
             var offsets = Enumerable.Range(0, Math.Max(1, (int)Math.Ceiling(6 * scale)) + 1).SelectMany(n => n == 0 ? new[] { 0 } : new[] { -n, n }).ToList();
             foreach (var dy in offsets)
@@ -140,6 +148,13 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
                         tick = value;
                         break;
                     }
+                    if (failed?.Invoke(probe) == true)
+                    {
+                        box = probe;
+                        tick = false;
+                        lost = true;
+                        break;
+                    }
                 }
                 if (tick is not null)
                     break;
@@ -147,7 +162,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             // The smaller hint under an objective has no box and isn't an objective of its own.
             if (tick is null && line.H < main.H * 0.9)
                 continue;
-            boxes.Add(new StoryBoxReading(box, tick, isOptional));
+            boxes.Add(new StoryBoxReading(box, tick, isOptional) { Failed = lost });
             if (tick is null)
             {
                 if (!isOptional)
@@ -157,11 +172,19 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             var text = CleanObjectiveWords(line.Words.Count > 0
                 ? string.Join(" ", line.Words.Where(w => w.X + w.W <= box.Left || w.X >= box.Right).Select(w => w.Text))
                 : line.Text);
+            // The game puts "(FAILED)" before a failed objective's own words.
+            if (lost)
+                text = Regex.Replace(text, @"^\W?FAILED\W?\s+", "");
             var candidates = chapter.Parts.SelectMany((p, i) => p.Objectives.Where(o => o.Optional == isOptional)
                 .Select(o => (Part: i, Objective: o, Score: Score(text, o)))).Where(c => c.Score.Overlap > 0).ToList();
             var best = candidates.Count == 0 ? (Overlap: 0.0, Facts: 0) : candidates.Max(c => c.Score);
             var winners = candidates.Where(c => c.Score == best).ToList();
-            if (winners.Count != 1)
+            // Objectives of the very same words fit alike: a fact such as a part's trader says nothing about which one it is.
+            var same = winners.Count == 0 || winners[0].Objective.WordHashes.Count == 0 ? winners : candidates.Where(c => c.Score.Overlap == best.Overlap
+                && c.Objective.WordHashes.SequenceEqual(winners[0].Objective.WordHashes)).ToList();
+            if (!isOptional && (winners.Count > 1 || same.Count > 1))
+                ties.Add((boxes.Count - 1, same.Union(winners).Select(c => (c.Part, c.Objective)).ToList(), winners.Select(c => (c.Part, c.Objective)).ToList(), text));
+            else if (winners.Count != 1)
             {
                 if (!isOptional)
                     uncertain = true;
@@ -171,8 +194,24 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
                 words[winners[0].Objective.Id] = text;
                 boxes[^1] = boxes[^1] with { ObjectiveId = winners[0].Objective.Id, Part = winners[0].Part + 1 };
                 if (!isOptional)
-                    matches.Add((winners[0].Part, winners[0].Objective, tick.Value));
+                    matches.Add((winners[0].Part, winners[0].Objective, tick.Value, lost));
             }
+        }
+        // A chapter can say the same words in several parts (waiting for a trader's word, three times in one chapter): the line
+        // is the one part's that needs a part the screen shows. Where none or several do, the best fit's, if there is one.
+        var shown = matches.Select(m => chapter.Parts[m.Part].Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var (index, same, best, text) in ties)
+        {
+            var following = same.Where(f => chapter.Parts[f.Part].Needs.Any(shown.Contains)).ToList();
+            if (following.Count != 1 && best.Count != 1)
+            {
+                uncertain = true;
+                continue;
+            }
+            var (part, objective) = following.Count == 1 ? following[0] : best[0];
+            words[objective.Id] = text;
+            boxes[index] = boxes[index] with { ObjectiveId = objective.Id, Part = part + 1 };
+            matches.Add((part, objective, boxes[index].Ticked == true, boxes[index].Failed));
         }
         if (uncertain || matches.Count == 0)
             return new StoryChapterReading(chapter.Id, Enumerable.Repeat(StoryPartState.Unread, chapter.Parts.Count).ToArray())
@@ -212,8 +251,12 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
             // The game lists some required conditions under Optional objectives, so a ticked part is also done where another
             // part on the screen needs it completed.
             var neededDone = current.Any(other => other != i && chapter.Parts[other].RequiresDone.Contains(chapter.Parts[i].Id));
-            parts[i] = seen.All(m => m.Ticked) && (neededDone || required.SetEquals(seen.Select(m => m.Objective.Id)))
-                ? StoryPartState.Done : StoryPartState.Active;
+            // One with an open box left is still active.
+            if (seen.Any(m => m.Failed) && seen.All(m => m.Failed || m.Ticked))
+                parts[i] = StoryPartState.Failed;
+            else
+                parts[i] = seen.All(m => m.Ticked) && (neededDone || required.SetEquals(seen.Select(m => m.Objective.Id)))
+                    ? StoryPartState.Done : StoryPartState.Active;
         }
         var readStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal);
         for (var i = 0; i < chapter.Parts.Count; i++)
@@ -227,7 +270,7 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         }
         return new StoryChapterReading(chapter.Id, parts)
         {
-            State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Select(i => i + 1).ToList(),
+            State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Where(i => parts[i] != StoryPartState.Failed).Select(i => i + 1).ToList(),
             PartStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal),
         };
     }

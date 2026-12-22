@@ -9,7 +9,7 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private static readonly DateTimeOffset At = new(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
-    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null, string[]? ObjectiveWords = null, StoryPartState[]? PartStates = null, int[]? Ticked = null);
+    private sealed record Truth(string File, bool Story, string? Chapter, string? State, int[] CurrentParts, int MainBoxes, int OptionalBoxes, string? Failure = null, string[]? ObjectiveWords = null, StoryPartState[]? PartStates = null, int[]? Ticked = null, int[]? Failed = null);
 
     [Fact]
     public async Task Local_story_dumps_recognise_every_screen_and_read_all_visible_boxes()
@@ -150,14 +150,17 @@ public sealed class StoryReaderFixtureTests(ITestOutputHelper output)
         }
         if (read is not null)
             for (var i = 0; i < read.Boxes.Count; i++)
+            {
                 Check<bool?>($"box {i} ticked", truth.Ticked?.Contains(i) == true, read.Boxes[i].Ticked);
+                Check($"box {i} failed", truth.Failed?.Contains(i) == true, read.Boxes[i].Failed);
+            }
         return differences;
     }
 
     private sealed class DumpReader(PictureOcr ocr, IReadOnlyList<StoryChapterCandidate> catalogue, SKBitmap pixels) : IStoryChapterReader
     {
         public Task<StoryChapterReading?> ReadAsync(SKBitmap picture, CancellationToken ct = default) =>
-            Task.FromResult(StoryChapterReader.Read(ocr, catalogue, box => ReadBox(pixels, box), At));
+            Task.FromResult(StoryChapterReader.Read(ocr, catalogue, box => ReadBox(pixels, box), At, box => StoryCheckbox.Failed(pixels, box)));
 
         private static bool? ReadBox(SKBitmap picture, SKRectI box)
         {

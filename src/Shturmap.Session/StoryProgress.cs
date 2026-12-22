@@ -137,6 +137,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
             StoryPartState.Active => stale ? SessionTexts.StoryProbablyActive(age: age) : SessionTexts.QuestActive,
             StoryPartState.NotStarted => stale ? SessionTexts.StoryProbablyNotStarted(age: age) : SessionTexts.QuestNotStarted,
             StoryPartState.ProbablyStarted => SessionTexts.StoryProbablyStarted,
+            StoryPartState.Failed => SessionTexts.QuestLost,
             _ => null,
         };
         // A part read as done stays done: no block of its own, its chapter's line under the word.
@@ -176,7 +177,7 @@ public static class StoryProgress
 
     /// <summary>
     /// A reading taken into its chapter's record (§19): each part as read by id, in play order; a part read as
-    /// done before stays done, and an unread part (or one the reading lacks) keeps its last state. Null for a reading of no
+    /// done before stays done, a failed one failed while off the screen, and an unread part (or one the reading lacks) keeps its last state. Null for a reading of no
     /// chapter the data has, or of none at all: nothing changes.
     /// </summary>
     public static StoryTaken? Take(GameData data, StoryChapterReading reading, StoryRecord? before, DateTime shotAt)
@@ -190,7 +191,9 @@ public static class StoryProgress
             var read = reading.PartStates.Count > 0 ? reading.PartStates.GetValueOrDefault(steps[i], StoryPartState.Unread)
                 : i < reading.Parts.Count ? reading.Parts[i] : StoryPartState.Unread;
             StoryPartState? had = before?.Parts.TryGetValue(steps[i], out var h) == true ? h : null;
-            var now = had == StoryPartState.Done ? StoryPartState.Done : read == StoryPartState.Unread ? had : read;
+            // A failed part that has left the screen reads as not started: it stays failed until the game shows it again.
+            var now = had == StoryPartState.Done ? StoryPartState.Done
+                : read == StoryPartState.Unread || had == StoryPartState.Failed && read is StoryPartState.NotStarted or StoryPartState.ProbablyStarted ? had : read;
             if (now is not { } state || state == StoryPartState.Unread)
                 continue;
             parts[steps[i]] = state;
