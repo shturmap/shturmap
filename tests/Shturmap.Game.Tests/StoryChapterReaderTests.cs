@@ -382,6 +382,19 @@ public sealed class StoryChapterReaderTests
         Assert.Equal(StoryChapterReader.CurrentPartNotIdentified, Of(one, two, Wait("wait-one", "two"), Wait("wait-two", "two")).Failure);
     }
 
+    // The way not taken: the part on the screen needs another failed, so that one is no way on for the parts that need it done.
+    [Fact]
+    public void A_part_needed_failed_is_failed_and_opens_no_part_of_the_other_way()
+    {
+        var offer = Part("offer", "Accept the harbour master's offer", "one");
+        var refused = Part("refused", "Locate the copper antenna on Test Coast") with { Needs = ["offer"], Requirements = [new("offer", ["failed"])] };
+        var read = Read(Lines(), Part("one", "Locate the silver dish"), offer, Part("taken", "Locate the iron mast", "offer"), refused);
+        Assert.Equal(StoryPartState.Done, read.PartStates["one"]);
+        Assert.Equal(StoryPartState.Failed, read.PartStates["offer"]);
+        Assert.Equal(StoryPartState.NotStarted, read.PartStates["taken"]);
+        Assert.Equal(StoryPartState.Active, read.PartStates["refused"]);
+    }
+
     [Theory]
     [InlineData(18, true)]
     [InlineData(26, true)]

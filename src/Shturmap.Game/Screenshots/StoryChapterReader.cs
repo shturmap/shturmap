@@ -241,9 +241,13 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
         if (firstMain is not null && !firstMain.Needs.Any(byId.ContainsKey))
             foreach (var earlier in chapter.Parts.Where(p => mainLine.Contains(p.Id)).TakeWhile(p => p.Id != firstMain.Id))
                 predecessors.Add(earlier.Id);
+        // What a part reached needs failed, and only failed, is a way not taken, never one done: read as done it would open the
+        // parts of another ending.
+        var lostNeeds = chapter.Parts.Where((p, i) => predecessors.Contains(p.Id) || current.Contains(i)).SelectMany(p => p.Requirements)
+            .Where(r => r.States is ["failed"]).Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal);
         for (var i = 0; i < chapter.Parts.Count; i++)
             if (predecessors.Contains(chapter.Parts[i].Id))
-                parts[i] = StoryPartState.Done;
+                parts[i] = lostNeeds.Contains(chapter.Parts[i].Id) ? StoryPartState.Failed : StoryPartState.Done;
         foreach (var i in current)
         {
             var required = chapter.Parts[i].Objectives.Where(o => !o.Optional).Select(o => o.Id).ToHashSet(StringComparer.Ordinal);
