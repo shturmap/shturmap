@@ -176,6 +176,8 @@ public sealed partial class DeskReaderTests : IDisposable
     [InlineData("3/31", 3, 3)]
     [InlineData("380/4ØØ\\", 380, 400)]
     [InlineData("-60/60", 60, 60)]
+    // A letter before a whole number is junk beside it.
+    [InlineData("A40/4Ø", 40, 40)]
     // A magazine's "50/50" read with an s for the 5 (QA pass of 2026-10-19).
     [InlineData("sØ/SØ", 50, 50)]
     public void A_printed_condition_is_read_as_the_game_prints_it(string text, int current, int max) =>
@@ -184,6 +186,8 @@ public sealed partial class DeskReaderTests : IDisposable
     [Theory]
     [InlineData("250")]
     [InlineData("gli")]
+    // A letter before the first digit is a digit misread: "20/20" is unread then, never "0/20" (build ruling, 2026-12-22).
+    [InlineData("iØ/2Ø")]
     [InlineData(null)]
     public void A_count_is_no_condition(string? text) => Assert.Null(DeskReader.PrintOf(text));
 
@@ -1323,6 +1327,41 @@ public sealed partial class DeskReaderTests : IDisposable
         Assert.True(cut.FootHidden);
         Assert.Null(cut.Print);
         Assert.Equal(Id(5), In(reading.Page!, "stash", c => c.I == 4 && c.J == 7).ItemId);
+    }
+
+    // A stack's count is digits, with their lookalikes; never a number after a zero (a load's slash lost), a "1" (never
+    // printed) or a word (build ruling, 2026-12-22).
+    [Theory]
+    [InlineData("50", 50)]
+    [InlineData("5Ø", 50)]
+    [InlineData("sØ", 50)]
+    [InlineData("2Ø9", 209)]
+    [InlineData("997 059", 997059)]
+    [InlineData("so", null)]
+    [InlineData("078", null)]
+    [InlineData("1", null)]
+    [InlineData("0/8", null)]
+    [InlineData("B0x", null)]
+    [InlineData("", null)]
+    [InlineData(null, null)]
+    public void A_stacks_count_is_digits_alone(string? text, int? count) => Assert.Equal(count, DeskReader.CountOf(text));
+
+    // The numbers of two digits Windows' recognition leaves unread standing alone ("50" on every stack of a round) are read
+    // in a line (build ruling, 2026-12-22).
+    [Theory]
+    [InlineData(2560, 1440)]
+    [InlineData(1920, 1080)]
+    public async Task A_count_left_unread_alone_is_read_in_a_line(int width, int height)
+    {
+        var page = new StashReaderTests.Page(width, height).Start();
+        var (x, y) = page.StashOrigin;
+        page.Grid(x, y, 10, 4, 1);
+        int[] counts = [50, 80, 20, 60, 209];
+        for (var n = 0; n < counts.Length; n++)
+            page.Item(x, y, 1, 2 * n, 1, 1, 1, "Hollin", counts[n].ToString(System.Globalization.CultureInfo.InvariantCulture), art: new SKColor(60, 66, 58));
+        using var picture = page.Bitmap.Copy();
+        var reading = await Reader().ReadAsync(picture, new DeskCatalogue(Catalogue), DateTimeOffset.MinValue, Ct);
+        Assert.Equal(counts, reading.Page!.Region("stash")!.Cells.OrderBy(c => c.I).Select(c => c.Count));
     }
 
     // Picture 17 of the owner's second test (2026-10-25): the recognition may read the game's 6 as a G ("GL31" for the 6L31

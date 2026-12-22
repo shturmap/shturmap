@@ -297,6 +297,18 @@ internal static class StashPicture
         return lit;
     }
 
+    /// <summary>The bitmap in grey by its brightest channel with only the game's light print left on black: what is darker
+    /// than 100 goes black, 220 and more white. A count's print is 204 to 255 (DeskReader.CountInk).</summary>
+    public static SKBitmap Print(SKBitmap inner)
+    {
+        var print = Lit(inner);
+        var bytes = print.GetPixelSpan().ToArray();
+        for (var i = 0; i + 3 < bytes.Length; i += 4)
+            bytes[i] = bytes[i + 1] = bytes[i + 2] = (byte)Math.Clamp((bytes[i] - 100) * 255 / 120, 0, 255);
+        System.Runtime.InteropServices.Marshal.Copy(bytes, 0, print.GetPixels(), bytes.Length);
+        return print;
+    }
+
     /// <summary>The bitmap as Windows' recognition takes it.</summary>
     public static SoftwareBitmap ToSoftwareBitmap(SKBitmap bitmap)
     {

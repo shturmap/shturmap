@@ -523,6 +523,15 @@ day, for the in-raid glance: "Which pictures", below):
     stands with its count and condition, under a window in any grid (`DeskCell.FootHidden`).
   - **An item that may lie either way lies the way that takes no other item's label** (build ruling, 2026-12-22), where it
     is read by its label alone (a Key case standing right of a three by three took that one's column).
+  - **A letter right before a print's first digit is a digit misread** where what is left has fewer digits than the
+    maximum (build ruling, 2026-12-22): the print is unread, never what is left of it ("20/20" read "iØ/2Ø" said 0/20).
+  - **A count left unread** where print as light as a count's shows (build ruling, 2026-12-22) is read twice more, by
+    Windows' recognition still and never PaddleOCR: its print alone, white on black, at half the enlargement; then larger,
+    with a word drawn before it, in a line with it (`StashReader.ReadPrintAsync`). Windows says nothing to some numbers of
+    two digits standing alone ("50" and "80"), however large or clean, and reads them in a line. A stack of one digit isn't
+    taken from these two readings: the found-in-raid mark's circle reads as one. A stack's count is digits
+    and their lookalikes alone, never a "1", never a number that begins with a zero (`DeskReader.CountOf`). Near a name and
+    not on it, a label is read as its print alone too.
   - Compartments whose tops (or lefts) stand within a quarter of a cell are on one row of their region (until now within
     4 px: a pocket's frame found 5 px above the others' made the pockets three rows high).
   - In a raid the glance reads as before (a region the foot cuts left out, a lattice under a heading no region's grid;

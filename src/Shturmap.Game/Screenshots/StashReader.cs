@@ -521,6 +521,72 @@ public sealed class StashReader
         }, ct);
     }
 
+    /// <summary>
+    /// The count band as its print alone, white on black (StashPicture.Print), for a number the plain and the lit reading
+    /// left unread (build ruling, 2026-12-22; docs/DESIGN.md §2, *For the stash desk*, "A count left unread"): first at half
+    /// the enlargement, then at one and a half times it with a word drawn before the number, in a line with it: Windows'
+    /// recognition says nothing to some numbers of two digits standing alone, whatever their size ("50" and "80", its own
+    /// words for them "so" and "BO"), and reads them in a line. The first that <paramref name="reads"/> takes, or null.
+    /// </summary>
+    internal Task<string?> ReadPrintAsync(SKBitmap bitmap, SKRectI rect, int pitch, Func<string, bool> reads, CancellationToken ct)
+    {
+        var band = CountBand(rect, pitch);
+        var zoom = ZoomFor(pitch);
+        return _pool.UseAsync<string?>(async recognize =>
+        {
+            async Task<string> ReadAsync(int by, bool word)
+            {
+                using var block = StashPicture.Block(bitmap, band, band.Width * by, band.Height * by, StashPicture.Sampling);
+                using var print = StashPicture.Print(block);
+                using var lined = word ? WithWord(print, by) : null;
+                if (word && lined is null)
+                    return "";
+                using var framed = StashPicture.Framed(lined ?? print, Margin, SKColors.Black);
+                using var soft = StashPicture.ToSoftwareBitmap(framed);
+                return Joined(await recognize(soft));
+            }
+            var alone = await ReadAsync(Math.Max(1, zoom / 2), false);
+            if (reads(alone))
+                return alone;
+            var inLine = await ReadAsync(zoom * 3 / 2, true);
+            if (!inLine.StartsWith(Word, StringComparison.OrdinalIgnoreCase))
+                return null;
+            var number = inLine[Word.Length..].Trim();
+            return reads(number) ? number : null;
+        }, ct);
+    }
+
+    private const string Word = "Count 7";
+
+    // A count's print with a word drawn before it, as tall as its digits and on their line; null where it shows none. The
+    // word ends in a digit, so that the number after it is read as one more of its digits, not as letters.
+    private static SKBitmap? WithWord(SKBitmap print, int zoom)
+    {
+        int left = print.Width, top = print.Height, bottom = -1;
+        for (var y = 0; y < print.Height; y++)
+        {
+            for (var x = 0; x < print.Width; x++)
+            {
+                if (print.GetPixel(x, y).Red <= 128)
+                    continue;
+                (left, top, bottom) = (Math.Min(left, x), Math.Min(top, y), Math.Max(bottom, y));
+            }
+        }
+        if (bottom <= top)
+            return null;
+        using var face = SKTypeface.FromFamilyName("Bahnschrift");
+        using var font = new SKFont(face ?? SKTypeface.Default, (bottom - top) / 0.7f);
+        using var white = new SKPaint { Color = SKColors.White, IsAntialias = true };
+        var width = font.MeasureText(Word) + 1.5f * zoom;
+        var room = (int)Math.Ceiling(Math.Max(0, width - left)) + 2;
+        var lined = new SKBitmap(new SKImageInfo(print.Width + room, print.Height, SKColorType.Bgra8888, SKAlphaType.Premul));
+        using var canvas = new SKCanvas(lined);
+        canvas.Clear(SKColors.Black);
+        canvas.DrawBitmap(print, room, 0);
+        canvas.DrawText(Word, room + left - width, bottom + 1, SKTextAlign.Left, font, white);
+        return lined;
+    }
+
     private static string Joined(OcrResult result) => string.Join(" ", result.Lines.Select(l => l.Text)).Trim();
 
     // A band of the picture, enlarged and set in a dark margin, as one line of text; lit, in grey by its brightest

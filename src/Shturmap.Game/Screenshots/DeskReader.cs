@@ -881,7 +881,7 @@ public sealed partial class DeskReader
             if (ids.Count > 0 && !bottomHidden)
             {
                 (countText, print) = await CountAsync(bitmap, pixels, pitch, ct);
-                count = print is null ? StashLabels.Count(countText) : 1;
+                count = print is null ? CountOf(countText) ?? 1 : 1;
                 fir = StashMarks.Seen(bitmap, pixels, pitch);
             }
             var cell = new DeskCell(i0 + at.I, j0 + at.J, at.W, at.H, ids) { Count = count, Print = print, FoundInRaid = fir, Holds = HoldsOf(sized), FootHidden = bottomHidden };
@@ -1035,6 +1035,35 @@ public sealed partial class DeskReader
     // one in the wider band (a slot's "147/147" past the one-cell band's reach; QA pass of 2026-10-19, F4).
     private async Task<(string? Text, DeskPrint? Print)> CountAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct)
     {
+        var read = await CountAsReadAsync(bitmap, pixels, pitch, ct);
+        if (read.Print is not null || CountOf(read.Text) is not null)
+            return read;
+        if (MagazineMark(bitmap, pixels, pitch) is { } mark)
+            pixels = new SKRectI(Math.Min(mark, pixels.Right - pitch / 2), pixels.Top, pixels.Right, pixels.Bottom);
+        // Neither way read a number where print shows (build ruling, 2026-12-22): the print alone, then in a line. A stack of
+        // one digit isn't taken from them: the found-in-raid mark's circle reads as one ("3", "6").
+        var lineRead = TwoPixelLine(bitmap, pixels, pitch);
+        if (!CountInk(bitmap, StashReader.CountBand(pixels, pitch), PrintLevel, PrintPixels) ||
+            await _labels.ReadPrintAsync(bitmap, pixels, pitch, t => PrintOf(t, lineRead) is not null || CountOf(t) >= 10, ct) is not { } text)
+            return read;
+        return (text, PrintOf(text, lineRead));
+    }
+
+    /// <summary>A stack's count as read: digits alone, their lookalikes with them where one is read as a digit; null where the
+    /// text is no count (a "1" is never printed, nor a zero before a number: "0/8" read "078"). A count of six digits is money's.</summary>
+    internal static int? CountOf(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text) || !text.Any(c => char.IsAsciiDigit(c) || c is 'Ø' or 'ø'))
+            return null;
+        var digits = new string(text.Where(c => !char.IsWhiteSpace(c)).Select(c => c switch
+        {
+            'O' or 'o' or 'Ø' or 'ø' => '0', 'S' or 's' => '5', 'l' or 'I' => '1', _ => c,
+        }).ToArray()).Trim('-', '—', '–', '.', ',', '\'', '"', '|', '\\');
+        return digits.Length is > 0 and <= 6 && digits[0] != '0' && digits.All(char.IsAsciiDigit) && int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) is > 1 and var count ? count : null;
+    }
+
+    private async Task<(string? Text, DeskPrint? Print)> CountAsReadAsync(SKBitmap bitmap, SKRectI pixels, int pitch, CancellationToken ct)
+    {
         // The band starts right of a magazine's loaded mark (layout round, 2026-10-28: the AVS rig's three MPX magazines,
         // "0/41" read "10/41", the mark's glyph a "1").
         if (MagazineMark(bitmap, pixels, pitch) is { } mark)
@@ -1069,7 +1098,7 @@ public sealed partial class DeskReader
 
     /// <summary>Whether a count's band shows print: a few pixels light in their brightest channel (the game's white print and
     /// its red one alike, as the lit reading takes them).</summary>
-    internal static bool CountInk(SKBitmap bitmap, SKRectI band)
+    internal static bool CountInk(SKBitmap bitmap, SKRectI band, int level = CountInkLevel, int pixels = CountInkPixels)
     {
         var light = 0;
         for (var y = Math.Max(0, band.Top); y < Math.Min(bitmap.Height, band.Bottom); y++)
@@ -1077,7 +1106,7 @@ public sealed partial class DeskReader
             for (var x = Math.Max(0, band.Left); x < Math.Min(bitmap.Width, band.Right); x++)
             {
                 var c = bitmap.GetPixel(x, y);
-                if (Math.Max(c.Red, Math.Max(c.Green, c.Blue)) >= CountInkLevel && ++light >= CountInkPixels)
+                if (Math.Max(c.Red, Math.Max(c.Green, c.Blue)) >= level && ++light >= pixels)
                     return true;
             }
         }
@@ -1092,6 +1121,10 @@ public sealed partial class DeskReader
     private const int CountInkLevel = 90;
     private const int CountInkPixels = 3;
 
+    // A number's own print, for the readings after the first two: at least so many pixels as light as it is.
+    private const int PrintLevel = 190;
+    private const int PrintPixels = 12;
+
     /// <summary>A printed "current/max" as the recognition reads it: junk before the first digit and after the last dropped
     /// (the cell's line read as "\" or "|"), and a "1" after the maximum that makes it more than the current's reach (the
     /// line of a window's grid, two pixels wide, read as a digit: "400/4001", "3/31") taken off when what is left still
@@ -1103,7 +1136,14 @@ public sealed partial class DeskReader
         var t = text.Trim().TrimEnd('\\', '|', '"', '\'', '.', ',', ' ');
         var start = t.IndexOfAny("0123456789OØSsIl".ToCharArray());
         if (start > 0)
+        {
+            // A letter right before it is a digit misread where what is left has fewer digits than the maximum ("20/20" read
+            // "iØ/2Ø"): the print is unread then, never "0/20" (build ruling, 2026-12-22).
+            var slash = t.IndexOf('/');
+            if (char.IsLetter(t[start - 1]) && slash > start && slash - start < t[(slash + 1)..].Trim().Length)
+                return null;
             t = t[start..];
+        }
         if (DeskPrint.Parse(t) is not { } print)
             return null;
         var max = print.Max.ToString(System.Globalization.CultureInfo.InvariantCulture);
