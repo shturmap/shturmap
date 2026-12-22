@@ -14,7 +14,8 @@ public sealed record RaidRowGroups(IReadOnlyList<RaidRow> Marked, IReadOnlyList<
 /// <summary>
 /// The rows of a raid's lists (docs/QUESTVIEW.md §8; owner, 2026-12-22): the marked quests in their own group, those of
 /// any map last in it; then what this raid can complete, what it only moves on, and the quests of any map. A quest with
-/// nothing open here has no row: a hand-over is done at the trader.
+/// nothing open here has no row: a hand-over is done at the trader. A story part that waits for another says so and has no
+/// distance, so it stands last in its group (§19).
 /// </summary>
 public static class RaidRows
 {
@@ -26,7 +27,7 @@ public static class RaidRows
     public static RaidRowGroups Of(IEnumerable<ObjectiveView> objectives, MapPlanView? plan, IReadOnlySet<string> marks, IEnumerable<PlanQuestView> anyMap,
         IComparer<string>? names = null)
     {
-        var planned = (plan?.Finish ?? []).Concat(plan?.Progress ?? []).GroupBy(q => q.QuestId, StringComparer.Ordinal)
+        var planned = (plan?.Finish ?? []).Concat(plan?.Progress ?? []).Concat(plan?.Waiting ?? []).GroupBy(q => q.QuestId, StringComparer.Ordinal)
             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var completes = (plan?.Finish ?? []).Select(q => q.QuestId).ToHashSet(StringComparer.Ordinal);
         var rows = objectives.GroupBy(o => o.QuestId, StringComparer.Ordinal)
@@ -36,6 +37,8 @@ public static class RaidRows
                 var first = g.First();
                 var open = g.Where(o => !o.Done && o.Kind != ObjectiveKind.Trader).ToList();
                 var inPlan = planned.GetValueOrDefault(g.Key);
+                if (inPlan is { Waiting: true })
+                    return new RaidRow(g.Key, first.QuestName, inPlan.Kind, inPlan.Synopsis, null, Anywhere: false);
                 return new RaidRow(g.Key, first.QuestName, inPlan?.Kind ?? QuestTaxonomy.QuestKind(g.Select(o => o.Kind)),
                     inPlan?.Synopsis ?? "", open.Where(o => o is { HasPlace: true, Distance: not null }).MinBy(o => o.Distance), !open.Any(o => o.HasPlace));
             })
@@ -44,7 +47,7 @@ public static class RaidRows
             .ToList();
         var listed = rows.Select(r => r.QuestId).ToHashSet(StringComparer.Ordinal);
         var any = anyMap.Where(q => !listed.Contains(q.QuestId))
-            .Select(q => new RaidRow(q.QuestId, q.Name, q.Kind, q.Synopsis, null, Anywhere: true)).ToList();
+            .Select(q => new RaidRow(q.QuestId, q.Name, q.Kind, q.Synopsis, null, Anywhere: !q.Waiting)).ToList();
         return new RaidRowGroups(
             [.. rows.Where(r => marks.Contains(r.QuestId)), .. any.Where(r => marks.Contains(r.QuestId))],
             rows.Where(r => !marks.Contains(r.QuestId) && completes.Contains(r.QuestId)).ToList(),

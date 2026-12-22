@@ -50,7 +50,7 @@ scroller included; the app log has no WARN or ERROR line.
   chapter's row carries the same block under "5 steps", part 2 under it "Probably active · last seen n s ago" with no
   block of its own.
 - `stale`: The Labyrinth chosen: its state line gone, the block alone under "Story"; part 1 Done, part 2 Probably active,
-  parts 3 to 5 Probably not started (a reading names the parts it saw; the others it read as not started), each with
+  part 3 Waiting for part 2, parts 4 and 5 Probably not started (a reading names the parts it saw; the others are inferred), each of these two with
   its age.
 - `log-started`: the notice "Tour · part 5: started", the part named by its chapter and number, never ": started"
   with no name.
@@ -66,6 +66,10 @@ scroller included; the app log has no WARN or ERROR line.
   parts in view.", without UNDO; nothing else changed.
 - `overview`: the head "STORY · 1 UP TO DATE · 1 POSSIBLY OUT OF DATE · 8 NOT READ YET".
 - `aged`: eight days on: "STORY · 2 POSSIBLY OUT OF DATE · 8 NOT READ YET", the lines "From your screenshot · 8 days".
+
+- `plan-waiting`, `details-waiting`: Falling Skies with part 1 done and part 6 active, on Shoreline: part 7 stands last under
+  PROGRESS with "Waiting for part 6" under its name, no mark of it on the map, nothing of it under BRING, and the counts
+  leave it out; shown at the right it says WAITING FOR PART 6 and its place is on the map.
 
 At 900x560 the same, the details under the web; the overview's head and the how-to wrap, nothing cut.
 

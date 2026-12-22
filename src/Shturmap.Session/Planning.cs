@@ -27,7 +27,11 @@ public sealed record RequirementView(RequirementKind Kind, string Text, string F
 /// <param name="StartsGroup">The first row of a later effort group in its section: a hairline goes above it.</param>
 /// <param name="Note">For a PROGRESS row, why it only progresses here, in a few words (<see cref="Planning.ProgressNote"/>); else empty.</param>
 public sealed record PlanQuestView(string QuestId, string Name, ObjectiveKind Kind, string? TraderId = null, string Synopsis = "",
-    EffortGroup Group = EffortGroup.GoThere, bool StartsGroup = false, string Note = "");
+    EffortGroup Group = EffortGroup.GoThere, bool StartsGroup = false, string Note = "")
+{
+    /// <summary>A story part that waits for another to end (docs/QUESTVIEW.md §19): its <see cref="Synopsis"/> says so.</summary>
+    public bool Waiting { get; init; }
+}
 
 /// <summary>One suggested map for the next raid.</summary>
 public sealed record MapPlanView(
@@ -37,7 +41,12 @@ public sealed record MapPlanView(
     IReadOnlyList<PlanQuestView> Progress,
     IReadOnlyList<RequirementView> Requirements,
     int RaidMinutes,
-    IReadOnlyList<string> Bosses);
+    IReadOnlyList<string> Bosses)
+{
+    /// <summary>The story parts with work on the map that wait for another part (docs/QUESTVIEW.md §19): listed after
+    /// <see cref="Progress"/>, in no count, need or score.</summary>
+    public IReadOnlyList<PlanQuestView> Waiting { get; init; } = [];
+}
 
 /// <summary>Turns tarkov.dev quests and maps into the planner's terms and its results into display text.</summary>
 public static class Planning
@@ -53,10 +62,33 @@ public static class Planning
     /// from the objectives that are left (<see cref="Open"/>).</param>
     /// <param name="picksByMap">The picks map by map, by <see cref="PickKey"/> (owner, 2026-10-04: picks are kept per
     /// map): where given, each map counts its own picks.</param>
+    /// <param name="waiting">Which of the active quests wait for another part, and for which (<see cref="StoryProgress.Waiting"/>):
+    /// no work, so they suggest no map.</param>
     public static IReadOnlyList<MapPlanView> Suggest(GameData data, IEnumerable<string> activeQuestIds, IReadOnlySet<string>? picks = null,
-        IReadOnlySet<string>? done = null, IReadOnlyDictionary<string, IReadOnlySet<string>>? picksByMap = null, StoryView? story = null) =>
-        RaidPlanner.Rank(Quests(data, activeQuestIds, done), Maps(data), top: int.MaxValue, picks: picks,
-            picksOn: picksByMap is null ? null : map => picksByMap.GetValueOrDefault(NameOf(data, map))).Select(p => ToView(data, p, story)).ToList();
+        IReadOnlySet<string>? done = null, IReadOnlyDictionary<string, IReadOnlySet<string>>? picksByMap = null, StoryView? story = null,
+        IReadOnlyDictionary<string, int>? waiting = null)
+    {
+        var active = activeQuestIds.ToList();
+        return RaidPlanner.Rank(Quests(data, Workable(active, waiting), done), Maps(data), top: int.MaxValue, picks: picks,
+            picksOn: picksByMap is null ? null : map => picksByMap.GetValueOrDefault(NameOf(data, map)))
+            .Select(p => ToView(data, p, story) with { Waiting = WaitingOn(data, active, p.Map, done, story, waiting) }).ToList();
+    }
+
+    private static IEnumerable<string> Workable(IEnumerable<string> active, IReadOnlyDictionary<string, int>? waiting) =>
+        active.Where(id => waiting?.ContainsKey(id) != true);
+
+    // The waiting parts with work on the map, each saying what it waits for where a row says what to do.
+    private static IReadOnlyList<PlanQuestView> WaitingOn(GameData data, IEnumerable<string> active, PlanMap map, IReadOnlySet<string>? done, StoryView? story,
+        IReadOnlyDictionary<string, int>? waiting)
+    {
+        if (waiting is not { Count: > 0 })
+            return [];
+        var plan = RaidPlanner.Plan(Quests(data, active.Where(waiting.ContainsKey), done), map);
+        return plan.Finish.Concat(plan.Progress).Select(q => WaitingRow(QuestView(data, q.Quest, story), waiting)).ToList();
+    }
+
+    private static PlanQuestView WaitingRow(PlanQuestView row, IReadOnlyDictionary<string, int> waiting) =>
+        row with { Synopsis = SessionTexts.StoryWaitsForPart(number: waiting[row.QuestId]), Waiting = true };
 
     private static string NameOf(GameData data, PlanMap map) => data.Maps.TryGetValue(map.Id, out var m) ? m.NormalizedName : map.Id;
 
@@ -87,13 +119,14 @@ public static class Planning
 
     /// <summary>
     /// The quests of a plan card for the rail: the picks first, in a group of their own, then COMPLETE and PROGRESS
-    /// without them (owner, 2026-10-03: the quests you want to tackle first). The effort hairlines are drawn anew for
+    /// without them (owner, 2026-10-03: the quests you want to tackle first); the waiting story parts stand last in
+    /// PROGRESS. The effort hairlines are drawn anew for
     /// what is left; the picks, a short list chosen by hand, get none. Without picks, the sections as planned.
     /// </summary>
     public static PlanSections Sections(MapPlanView plan, IReadOnlySet<string> picks)
     {
         if (picks.Count == 0)
-            return new(Array.Empty<PlanQuestView>(), plan.Finish, plan.Progress);
+            return new(Array.Empty<PlanQuestView>(), plan.Finish, plan.Waiting.Count == 0 ? plan.Progress : [.. plan.Progress, .. plan.Waiting]);
         static IReadOnlyList<PlanQuestView> Regroup(IEnumerable<PlanQuestView> rows)
         {
             var list = new List<PlanQuestView>();
@@ -103,9 +136,11 @@ public static class Planning
         }
         var picked = plan.Finish.Where(q => picks.Contains(q.QuestId))
             .Concat(plan.Progress.Where(q => picks.Contains(q.QuestId)))
+            .Concat(plan.Waiting.Where(q => picks.Contains(q.QuestId)))
             .Select(q => q with { StartsGroup = false })
             .ToList();
-        return new(picked, Regroup(plan.Finish.Where(q => !picks.Contains(q.QuestId))), Regroup(plan.Progress.Where(q => !picks.Contains(q.QuestId))));
+        return new(picked, Regroup(plan.Finish.Where(q => !picks.Contains(q.QuestId))),
+            [.. Regroup(plan.Progress.Where(q => !picks.Contains(q.QuestId))), .. plan.Waiting.Where(q => !picks.Contains(q.QuestId))]);
     }
 
     /// <summary>
@@ -116,7 +151,7 @@ public static class Planning
     /// active quests, without the objectives ticked as done.</param>
     /// <param name="map">The map, by <see cref="PickKey"/>.</param>
     public static bool CanMark(IReadOnlyList<MapPlanView> plans, IReadOnlyList<PlanQuestView> anyMap, string map, string questId) =>
-        plans.Where(p => p.NormalizedName == map).SelectMany(p => p.Finish.Concat(p.Progress)).Concat(anyMap).Any(q => q.QuestId == questId);
+        plans.Where(p => p.NormalizedName == map).SelectMany(p => p.Finish.Concat(p.Progress).Concat(p.Waiting)).Concat(anyMap).Any(q => q.QuestId == questId);
 
     /// <summary>A BRING row in the rail's order (<see cref="BringOrder"/>).</summary>
     /// <param name="ForPicks">It serves at least one picked quest.</param>
@@ -192,11 +227,14 @@ public static class Planning
 
     /// <summary>The plan for one map (whether or not it ranks), e.g. for the bring-list when a raid loads.</summary>
     /// <param name="done">The objectives the player ticked as done: left out, as in <see cref="Suggest"/>.</param>
-    public static MapPlanView? PlanFor(GameData data, IEnumerable<string> activeQuestIds, string normalizedName, IReadOnlySet<string>? done = null, StoryView? story = null)
+    public static MapPlanView? PlanFor(GameData data, IEnumerable<string> activeQuestIds, string normalizedName, IReadOnlySet<string>? done = null, StoryView? story = null,
+        IReadOnlyDictionary<string, int>? waiting = null)
     {
+        var active = activeQuestIds.ToList();
         var id = data.MapByNormalizedName(normalizedName)?.Id;
         var map = Maps(data).FirstOrDefault(m => id is not null && m.MapIds.Contains(id));
-        return map is null ? null : ToView(data, RaidPlanner.Plan(Quests(data, activeQuestIds, done), map), story);
+        return map is null ? null : ToView(data, RaidPlanner.Plan(Quests(data, Workable(active, waiting), done), map), story)
+            with { Waiting = WaitingOn(data, active, map, done, story, waiting) };
     }
 
     /// <summary>
@@ -210,9 +248,11 @@ public static class Planning
     /// shows the line part by part, so each boss can be linked to its markers.</summary>
     public static string LengthText(MapPlanView plan) => plan.RaidMinutes > 0 ? SessionTexts.PlanRaidLength(minutes: plan.RaidMinutes) : "";
 
-    /// <summary>Active quests whose in-raid work fits any map.</summary>
-    public static IReadOnlyList<PlanQuestView> AnyMap(GameData data, IEnumerable<string> activeQuestIds, IReadOnlySet<string>? done = null, StoryView? story = null) =>
-        RaidPlanner.AnyMap(Quests(data, activeQuestIds, done)).Select(q => QuestView(data, q, story)).ToList();
+    /// <summary>Active quests whose in-raid work fits any map, the waiting story parts last.</summary>
+    public static IReadOnlyList<PlanQuestView> AnyMap(GameData data, IEnumerable<string> activeQuestIds, IReadOnlySet<string>? done = null, StoryView? story = null,
+        IReadOnlyDictionary<string, int>? waiting = null) =>
+        RaidPlanner.AnyMap(Quests(data, activeQuestIds, done)).Select(q => QuestView(data, q, story))
+            .Select(q => waiting?.ContainsKey(q.QuestId) == true ? WaitingRow(q, waiting) : q).OrderBy(q => q.Waiting).ToList();
 
     private static List<PlanQuest> Quests(GameData data, IEnumerable<string> ids, IReadOnlySet<string>? done = null) =>
         ids.Select(id => data.Tasks.GetValueOrDefault(id)).OfType<ApiTask>().Select(t => Open(ToPlan(t, data), done)).ToList();

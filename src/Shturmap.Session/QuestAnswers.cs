@@ -495,7 +495,7 @@ public static class QuestAnswers
                 case QuestMark.Failed:
                     return SessionTexts.QuestViewFailedInLog;
                 case QuestMark.Active:
-                    return SessionTexts.QuestViewAlreadyActive;
+                    return quests.GetValueOrDefault(task.Id)?.WaitsForPart is { } number ? SessionTexts.StoryWaitsForPart(number: number) : SessionTexts.QuestViewAlreadyActive;
             }
             var unmet = new List<string>();
             var stateNeed = false;

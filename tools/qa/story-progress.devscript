@@ -95,6 +95,16 @@ snapshot %TEMP%\shturmap-qa\story-progress\overview
 story age 8
 wait 1
 snapshot %TEMP%\shturmap-qa\story-progress\aged
+# A part that waits for another (owner, 2026-12-22): listed on Shoreline, its place on the map only once it is shown.
+story read 68cbcdc4c964ab83cc0c928e done 1 active 6
+quests plan
+map shoreline
+wait 9
+snapshot %TEMP%\shturmap-qa\story-progress\plan-waiting
+pane show 678f9df57252f8f0ae02f2d6
+wait 2
+snapshot %TEMP%\shturmap-qa\story-progress\details-waiting
+pane close
 # Active story work, made-up own words, chapter filters and a placed objective on Woods.
 story words 68cbcdc4c964ab83cc0c928e 15
 pane close

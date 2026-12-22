@@ -4,6 +4,7 @@ using Shturmap.Core.Logs;
 using Shturmap.Core.Quests;
 using Shturmap.Data.TarkovDev;
 using Shturmap.Game.Screenshots;
+using Shturmap.Map;
 
 namespace Shturmap.Session;
 
@@ -111,7 +112,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
 
     /// <summary>
     /// What a story quest carries (§19): a chapter its line; a part its chapter's line and its state as read: Done, Active,
-    /// Not started, or Probably started · not on the screen; possibly out of date, Probably active or Probably not
+    /// Not started, Probably started · not on the screen, or Waiting for part 6; possibly out of date, Probably active or Probably not
     /// started with the reading's age; none where
     /// unread. Null for any other quest, and for a story quest the logs show (it keeps the logs' state).
     /// </summary>
@@ -136,7 +137,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
             StoryPartState.Done => SessionTexts.QuestViewDone,
             StoryPartState.Active => stale ? SessionTexts.StoryProbablyActive(age: age) : SessionTexts.QuestActive,
             StoryPartState.NotStarted => stale ? SessionTexts.StoryProbablyNotStarted(age: age) : SessionTexts.QuestNotStarted,
-            StoryPartState.ProbablyStarted => SessionTexts.StoryProbablyStarted,
+            StoryPartState.ProbablyStarted => status?.WaitsForPart is { } number ? SessionTexts.StoryWaitsForPart(number: number) : SessionTexts.StoryProbablyStarted,
             StoryPartState.Failed => SessionTexts.QuestLost,
             _ => null,
         };
@@ -277,7 +278,8 @@ public static class StoryProgress
         return new StoryView(chapters);
     }
 
-    /// <summary>Active and probably-started screenshot parts join the quest pipeline; log states and inferred completions win.</summary>
+    /// <summary>Active and probably-started screenshot parts join the quest pipeline; log states and inferred completions win.
+    /// A probably-started part that another active part waits for is told so (<see cref="QuestStatus.WaitsForPart"/>).</summary>
     public static Dictionary<string, QuestStatus> WithActive(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, StoryView story)
     {
         var result = quests.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
@@ -286,8 +288,36 @@ public static class StoryProgress
                 foreach (var id in chapter.Value)
                     if (record.Parts.GetValueOrDefault(id) is StoryPartState.Active or StoryPartState.ProbablyStarted
                         && (result.GetValueOrDefault(id) is null or { State: QuestState.NotStarted }))
-                        result[id] = new QuestStatus(id, QuestState.Active, ObservationSource.StoryScreenshot, record.ShotAt);
+                        result[id] = new QuestStatus(id, QuestState.Active, ObservationSource.StoryScreenshot, record.ShotAt)
+                        {
+                            WaitsForPart = record.Parts[id] == StoryPartState.ProbablyStarted ? WaitsFor(data, result, record, chapter.Value, id) : null,
+                        };
         return result;
+    }
+
+    // The number of the part that ends when this one starts, while the reading has it active and the logs don't show it over
+    // (§19, *Waiting for another part*); null where none does.
+    private static int? WaitsFor(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, StoryRecord record, IReadOnlyList<string> parts, string id)
+    {
+        for (var i = 0; i < parts.Count; i++)
+            if (record.Parts.GetValueOrDefault(parts[i]) == StoryPartState.Active && QuestFacts.Of(data).StoryWaits[id].Contains(parts[i])
+                && quests.GetValueOrDefault(parts[i])?.State is not (QuestState.Completed or QuestState.Failed))
+                return i + 1;
+        return null;
+    }
+
+    /// <summary>The waiting parts among the quests, each with the number of the part it waits for: what a plan leaves out of
+    /// its work (<see cref="Planning"/>).</summary>
+    public static IReadOnlyDictionary<string, int> Waiting(IReadOnlyDictionary<string, QuestStatus> quests) =>
+        quests.Values.Where(q => q is { State: QuestState.Active, WaitsForPart: not null })
+            .ToDictionary(q => q.QuestId, q => q.WaitsForPart!.Value, StringComparer.Ordinal);
+
+    /// <summary>The map's marks and zones without those of the waiting parts, but for the quest the player has open.</summary>
+    public static MapContent? OnMap(MapContent? content, IReadOnlyDictionary<string, QuestStatus> quests, string? open)
+    {
+        bool Hidden(string? quest) => quest is not null && quest != open && quests.GetValueOrDefault(quest)?.WaitsForPart is not null;
+        return content is null || !content.Markers.Any(m => Hidden(m.Group)) && !content.Zones.Any(z => Hidden(z.Group)) ? content
+            : content with { Markers = content.Markers.Where(m => !Hidden(m.Group)).ToList(), Zones = content.Zones.Where(z => !Hidden(z.Group)).ToList() };
     }
 
     /// <summary>The parts read as done, as observations for the quests' states (§19, *Answers, goal rows and Plan*): a part

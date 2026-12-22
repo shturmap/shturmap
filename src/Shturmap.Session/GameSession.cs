@@ -1807,11 +1807,15 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         Announce(kind == CueKind.Transit ? new ViewCue(CueKind.Transit, _raidMap.Name) : KitCue(CueKind.RaidLoading, _raidMap, "loading"));
     }
 
+    // One map's plan from the active quests, whether or not it is suggested.
+    private MapPlanView? PlanOn(MapIdentity map) => _data is null ? null
+        : Planning.PlanFor(_data, _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId), map.NormalizedName, _done, StoryNow(),
+            StoryProgress.Waiting(_quests));
+
     // The kit reminder for a map (Planning.Kit): what every active quest needs there, picks first.
     private Planning.KitList KitOn(MapIdentity map)
     {
-        var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId);
-        return _data is null ? Planning.KitList.Empty : Planning.Kit(Planning.PlanFor(_data, active, map.NormalizedName, _done, StoryNow()), PicksOn(map));
+        return Planning.Kit(PlanOn(map), PicksOn(map));
     }
 
     // A raid loading's or a group pick's cue with the kit pictured (owner, 2026-10-03: the text notice "Loading … ·
@@ -1874,8 +1878,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                 break;
             case RaidLoading:
                 var rank = _plan.ToList().FindIndex(p => p.NormalizedName == _raidMap?.NormalizedName);
-                var plan = _data is null || _raidMap is null ? null
-                    : Planning.PlanFor(_data, _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId), _raidMap.NormalizedName, _done, StoryNow());
+                var plan = _raidMap is null ? null : PlanOn(_raidMap);
                 // The plan's COMPLETE and PROGRESS quests, to check later which of them the raid actually completed.
                 Study.Game("raid.loading", ("raidMap", _raidMap?.NormalizedName), ("planRank", rank < 0 ? null : rank + 1), ("planTop", _plan.FirstOrDefault()?.NormalizedName),
                     ("bring", plan?.Requirements.Select(r => r.Text).ToList() ?? []),
@@ -2081,8 +2084,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             _picks.Adopt(_mode, quest => mapsOf.Value.GetValueOrDefault(quest) ?? []);
         }
         var picksByMap = _picks?.ByMap(_mode);
-        _plan = _data is null ? [] : Planning.Suggest(_data, active, done: _done, picksByMap: picksByMap, story: StoryNow());
-        _anyMap = _data is null ? [] : Planning.AnyMap(_data, active, _done, StoryNow());
+        var waiting = StoryProgress.Waiting(_quests);
+        _plan = _data is null ? [] : Planning.Suggest(_data, active, done: _done, picksByMap: picksByMap, story: StoryNow(), waiting: waiting);
+        _anyMap = _data is null ? [] : Planning.AnyMap(_data, active, _done, StoryNow(), waiting);
     }
 
     // ---- ticks: the objectives the player says are done ----
@@ -2423,7 +2427,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
             AnyMap = _anyMap,
             MapPlan = _data is not null && railMap is not null
                 ? _plan.FirstOrDefault(p => p.NormalizedName == railMap.NormalizedName)
-                  ?? Planning.PlanFor(_data, _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId), railMap.NormalizedName, _done, StoryNow())
+                  ?? PlanOn(railMap)
                 : null,
             LastRaid = _lastRaidState is ({ } state, var endedAt, var endInLog) && _data?.CreateResolver().Resolve(state.ScenePath, state.LocationId) is { } lastMap
                 ? new LastRaidView(lastMap.Name, endInLog ? WallClock.Elapsed(state.RaidStartedAt!.Value, endedAt, Zone) : TimeSpan.Zero, state.Side, endedAt) { LengthKnown = endInLog }

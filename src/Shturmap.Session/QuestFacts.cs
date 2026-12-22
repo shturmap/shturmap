@@ -33,6 +33,7 @@ internal sealed class QuestFacts
                 id => (data.Tasks[id].TaskRequirements ?? []).Select(r => r.Task)), StringComparer.Ordinal);
         ChapterOf = Chapters.SelectMany(c => c.Value.Select(step => (step, c.Key))).DistinctBy(x => x.step)
             .ToDictionary(x => x.step, x => x.Key, StringComparer.Ordinal);
+        StoryWaits = Waits(data, Chapters);
         Story = StoryList(data, Chapters);
         var labels = TwinLabels(data);
         foreach (var (id, label) in StepLabels(data, Chapters))
@@ -67,6 +68,12 @@ internal sealed class QuestFacts
     /// <summary>The chapter that lists a story step.</summary>
     public IReadOnlyDictionary<string, string> ChapterOf { get; }
 
+    /// <summary>
+    /// For a story part, the parts of its chapter that end by its start (§19): a part whose only objective is that this one
+    /// starts, as while a trader takes his time. While one of those is active, this part can't have started.
+    /// </summary>
+    public ILookup<string, string> StoryWaits { get; }
+
     /// <summary>The facts of a catalogue in the language in use.</summary>
     public static QuestFacts Of(GameData data)
     {
@@ -76,6 +83,16 @@ internal sealed class QuestFacts
         Cache.AddOrUpdate(data, facts);
         return facts;
     }
+
+    private static ILookup<string, string> Waits(GameData data, IReadOnlyDictionary<string, IReadOnlyList<string>> chapters) =>
+        chapters.Values.SelectMany(steps => steps.Select(waiter => (waiter, next: StartsWhenOver(data.Tasks[waiter])))
+                .Where(w => w.next is not null && w.next != w.waiter && steps.Contains(w.next)))
+            .ToLookup(w => w.next!, w => w.waiter, StringComparer.Ordinal);
+
+    // The quest whose start is all a part waits for: its one objective is met once that quest is started, or already failed.
+    private static string? StartsWhenOver(ApiTask task) =>
+        task.Objectives is [{ Type: "condition", Condition: "Quest", ConditionFacts: { Target: { } target, States: var states } }]
+            && states.Contains("started") && states.All(s => s is "started" or "failed") ? target : null;
 
     private static List<string> StoryList(GameData data, IReadOnlyDictionary<string, IReadOnlyList<string>> chapters)
     {

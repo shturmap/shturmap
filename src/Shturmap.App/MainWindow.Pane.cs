@@ -303,7 +303,10 @@ public sealed partial class MainWindow
             PlanQuestPane.SettleReveal();
         if (up)
             ShowDetails(_planSlot, s, motion && was, quests: false);
+        var before = Linked.ShownQuest;
         Linked.ShownQuest = up ? PaneQuest : null;
+        if (before != Linked.ShownQuest)
+            ShowWaitingPlaces(s, before);
         ShowOnMap();
         var offered = ViewModel.InRaid ? _raidPane.Offered : !up && !_deskChosen && !_questsChosen && QuestToOpen(s) is not null;
         QuestDetailsButton.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
@@ -319,6 +322,18 @@ public sealed partial class MainWindow
         if (scene.ShownQuest == quest)
             return;
         scene.ShownQuest = quest;
+        Map.Redraw();
+    }
+
+    // A story part that waits for another has its places on the map only while its details are open (§19).
+    private void ShowWaitingPlaces(SessionSnapshot s, string? before)
+    {
+        bool Waits(string? quest) => quest is not null && s.Quests.GetValueOrDefault(quest)?.WaitsForPart is not null;
+        if (_previewing is not null || Map.Scene is not { } scene || !_scenes.Holds(s.Definition?.Key) || !Waits(before) && !Waits(Linked.ShownQuest))
+            return;
+        var content = StoryProgress.OnMap(s.Content, s.Quests, Linked.ShownQuest);
+        scene.Markers = content?.Markers ?? [];
+        scene.Zones = content?.Zones ?? [];
         Map.Redraw();
     }
 

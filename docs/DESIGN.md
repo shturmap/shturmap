@@ -960,7 +960,8 @@ opens a chapter in the game's story screen and takes a screenshot with the game'
   For an unlinked current main-line part, earlier main-sequence ids retain the earlier-parts inference;
   outside roots never complete the main sequence. Other unseen parts whose prerequisites are all satisfied by
   the reading are probably started, with their own text and possibly-active work, never done (owner, 2026-12-20;
-  QUESTVIEW §19); unmet needs stay not started. The visible part is active unless all its required objectives are
+  QUESTVIEW §19); one that starts only when an active part ends stays listed and says it waits for that part
+  (owner, 2026-12-22); unmet needs stay not started. The visible part is active unless all its required objectives are
   ticked, or all its visible ones are and another visible part needs it completed: the game lists some required
   conditions under Optional objectives *(build ruling, 2026-12-22)*. A part is failed where one of its visible required
   objectives is and none of them is open. Where several parts have an objective of the very same words, the line is the one
