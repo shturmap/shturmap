@@ -30,6 +30,9 @@ public static class QuestCorrections
         /// the modes they stand in and their raid brief. A section of its own, so a build that doesn't know it shows none
         /// of them rather than all of them unmarked.</summary>
         public IReadOnlyList<JsonObject> WikiParts { get; init; } = [];
+
+        /// <summary>The story chapters' endings, forks and ways (<see cref="TarkovDev.StoryEndings"/>), in a section of their own too.</summary>
+        public IReadOnlyList<JsonObject> StoryEndings { get; init; } = [];
     }
     public sealed record Done(JsonObject Entry, string Status, bool SourcesDiffer = false, JsonNode? Other = null);
     public sealed record Result(IReadOnlyDictionary<string, ApiTask> Tasks, IReadOnlyList<Done> Done, int? Run = null, LoadProblem? Problem = null)
@@ -40,6 +43,9 @@ public static class QuestCorrections
 
         /// <summary>Item names by id, for items tarkov.dev has none for.</summary>
         public IReadOnlyDictionary<string, string> ItemNames { get; init; } = new Dictionary<string, string>();
+
+        /// <summary>The story chapters' endings, for the mode.</summary>
+        public IReadOnlyList<StoryEndings> StoryEndings { get; init; } = [];
 
         /// <summary>Where the file came from: "downloaded" (the repository's, at runtime) or "build" (the copy the build
         /// carries).</summary>
@@ -88,6 +94,7 @@ public static class QuestCorrections
                 Pictures = QuestWiki.ReadPictures(root["pictures"]),
                 ItemNames = (root["itemNames"] as JsonArray ?? []).Select(ValidateItemName).ToList(),
                 WikiParts = (root["wikiParts"] as JsonArray ?? []).Select(ValidateWikiPart).ToList(),
+                StoryEndings = (root["storyEndings"] as JsonArray ?? []).Select(ValidateEndings).ToList(),
             };
         }
         catch (Exception e) when (e is InvalidOperationException or FormatException)
@@ -99,6 +106,12 @@ public static class QuestCorrections
     private static JsonObject ValidateItemName(JsonNode? node) =>
         node is JsonObject item && !string.IsNullOrEmpty(item["item"]?.GetValue<string>()) && item["name"]?.GetValue<string>() is { Length: > 0 and <= 80 }
             && item["page"]?.GetValue<long>() is > 0 && item["rev"]?.GetValue<long>() is > 0 ? item : throw new JsonException("Invalid item name.");
+
+    private static JsonObject ValidateEndings(JsonNode? node)
+    {
+        _ = StoryEndings.Read(node, null);
+        return (JsonObject)node!;
+    }
 
     private static JsonObject ValidateWikiPart(JsonNode? node)
     {
@@ -326,6 +339,7 @@ public static class QuestCorrections
         return new(result, done, document.Run)
         {
             Briefs = briefs, Pictures = document.Pictures,
+            StoryEndings = document.StoryEndings.Select(e => StoryEndings.Read(e, GameData.Slug(mode))).ToList(),
             ItemNames = document.ItemNames.GroupBy(i => i["item"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.First()["name"]!.GetValue<string>(), StringComparer.Ordinal),
         };
     }

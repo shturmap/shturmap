@@ -39,9 +39,10 @@ internal static class QuestRunWikiParts
     /// <summary>
     /// The published parts a new file keeps. A game part the published file didn't have takes the place of the wiki part it
     /// says the most of: its objectives go, by the game's words or by type, items and count, the part with its last one,
-    /// and what needed it needs the game's. One that fits several wiki parts alike replaces none and is named.
+    /// and what needed it needs the game's, as do the chapter's <paramref name="endings"/>. One that fits several wiki parts alike replaces none and is named.
     /// </summary>
-    public static List<JsonObject> Carry(IReadOnlyList<JsonObject> parts, IReadOnlyList<JsonObject>? run, IReadOnlyList<JsonObject> published, out List<string> notes)
+    public static List<JsonObject> Carry(IReadOnlyList<JsonObject> parts, IReadOnlyList<JsonObject>? run, IReadOnlyList<JsonObject> published, out List<string> notes,
+        IReadOnlyList<JsonObject>? endings = null)
     {
         notes = [];
         var kept = parts.Select(p => p.DeepClone().AsObject()).ToList();
@@ -68,6 +69,8 @@ internal static class QuestRunWikiParts
             kept.Remove(part);
             foreach (var need in kept.SelectMany(p => p["unlockedBy"] as JsonArray ?? []).OfType<JsonArray>().Where(n => n[0]!.GetValue<string>() == Text(part, "id")))
                 need[0] = id;
+            foreach (var chapter in endings ?? [])
+                QuestRunStoryEndings.Rename(chapter, Text(part, "id")!, id);
         }
         return kept;
     }

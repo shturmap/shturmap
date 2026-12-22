@@ -238,6 +238,12 @@ public sealed class QuestCorrectionsTests
             facts.Remove("brief");
             Short(facts);
         }
+        // The endings: ids, names and short notes, with a way for every part of the chapter.
+        foreach (var endings in file.StoryEndings)
+        {
+            Assert.Null(Shturmap.Cli.QuestRun.QuestRunStoryEndings.Problem(endings, [.. file.Quests, .. file.WikiParts]));
+            Short(endings);
+        }
         static void Short(JsonNode? node)
         {
             if (node is JsonObject obj)
