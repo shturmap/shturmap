@@ -182,6 +182,62 @@ public class DeskCellsTests
         Assert.Equal(opacity, DeskCells.Of(Cell(1, 1, Flea(1, tint: step)), DeskCells.Small).Tint);
     }
 
+    // The short name a grid image prints at its top never shows (2026-12-22, the guns by their presets' images): under the
+    // figure's band where the image has its cell's shape; else not drawn, the rest whole in the room there is. Here a gun of
+    // four by two in its cell and in the sling's box; a preset of three by one in a cell of four by two; one of five by two
+    // in a cell of three by one, folded; one of six by two standing upright.
+    [Theory]
+    [InlineData(4, 2, 253, 127, false, false)]
+    [InlineData(5, 2, 316, 127, true, false)]
+    [InlineData(5, 2, 253, 127, true, true)]
+    [InlineData(4, 2, 190, 64, false, true)]
+    [InlineData(3, 1, 316, 127, false, true)]
+    [InlineData(2, 5, 379, 127, false, true)]
+    [InlineData(1, 2, 127, 64, false, true)]
+    public void The_name_a_picture_prints_never_shows(int cols, int rows, int pixelWidth, int pixelHeight, bool slot, bool cut)
+    {
+        foreach (var (size, band) in new[] { (40.0, 13.5), (72.0, 21.0) })
+        {
+            double w = cols * size - 2, h = rows * size - 2;
+            var art = DeskCells.Art(w, h, band, pixelWidth, pixelHeight, slot)!;
+            var turned = rows > cols;
+            Assert.Equal((turned, cut), (art.Turned, art.Cut > 0));
+            Assert.Equal(pixelWidth / (double)pixelHeight, art.Width / art.Height, 6);
+            // What is drawn, as it stands in the cell: inside it, in its middle across.
+            var (left, top, right, bottom) = (art.Left, art.Top + art.Cut, art.Left + art.Width, art.Top + art.Height);
+            if (turned)
+            {
+                double cx = art.Left + art.Width / 2, cy = art.Top + art.Height / 2;
+                (left, top, right, bottom) = (cx - art.Height / 2, cy - art.Width / 2, cx + art.Height / 2 - art.Cut, cy + art.Width / 2);
+            }
+            Assert.True(left >= -0.01 && top >= -0.01 && right <= w + 0.01 && bottom <= h + 0.01, $"{left:0},{top:0} to {right:0},{bottom:0} in {w}×{h}");
+            Assert.Equal(w, left + right, 6);
+            var name = DeskCells.NameRows * art.Width / pixelWidth;
+            if (cut)
+                Assert.Equal(name, art.Cut, 6);
+            else
+                Assert.True(name <= band + 0.01, $"the name's {name:0.0} under a band of {band}");
+            if (cut && !turned)
+                Assert.True(top >= band - 0.01);
+        }
+    }
+
+    // An image one row high has its item in the rows of its name: in a slot of another shape, or one it would be enlarged in
+    // past the band, the icon stands instead, whole and without a name (null): a pistol in the holster's box and in the
+    // glance's strip, a face cover of one cell in its box, the armband. A long rifle's icon would be less than two fifths as wide.
+    [Theory]
+    [InlineData(78, 78, 127, 64, true)]
+    [InlineData(326, 78, 127, 64, true)]
+    [InlineData(78, 78, 64, 64, true)]
+    [InlineData(78, 28, 64, 64, true)]
+    [InlineData(198, 78, 316, 64, false)]
+    [InlineData(78, 38, 127, 64, false)]
+    public void A_one_row_picture_gives_way_to_the_icon_in_a_slot_of_another_shape(double w, double h, int pixelWidth, int pixelHeight, bool icon)
+    {
+        Assert.Equal(icon, DeskCells.Art(w, h, 13.5, pixelWidth, pixelHeight, slot: true) is null);
+        Assert.NotNull(DeskCells.Art(w, h, 13.5, pixelWidth, pixelHeight, slot: false));
+    }
+
     // The loadout's slot cells: 80×40 DIP a slot, 164×40 a weapon (*What it mirrors*, LOADOUT); a grid cell its footprint.
     [Fact]
     public void Slots_are_two_cells_wide_and_weapons_four_and_a_gap()

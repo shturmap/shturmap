@@ -46,6 +46,9 @@ internal sealed record DeskPlace(DeskRegionKind Kind, SKRectI? SlotBox, IReadOnl
 
     /// <summary>The areas of the windows this window lies over (their outline holds its bar): they hide none of its cells.</summary>
     public IReadOnlyList<SKRectI> Over { get; init; } = [];
+
+    /// <summary>How many windows lie over this one, one over the other: 0 for one nothing is seen to lie over.</summary>
+    public int Under { get; init; }
 }
 
 /// <summary>What the layout found on a picture: the screen, the loadout's slot boxes, the regions, the stash's grid, the
@@ -711,6 +714,13 @@ internal static class DeskLayout
             var parts = own.Concat(found).OrderBy(f => f.Top).ThenBy(f => f.Left).ToList();
             notes.Add($"panel {Note(outline)}: {parts.Count} compartments" + (above.Count > 0 ? $", under {above.Count} window(s)" : ""));
             windows[n] = windows[n] with { Parts = parts, Area = SKRectI.Inflate(outline, 1, 1), Over = below.Select(b => SKRectI.Inflate(b, 1, 1)).ToList() };
+        }
+        // How deep each lies, for the desk's order (owner, 2026-12-22): one more than the deepest window lying over it, as many
+        // rounds as there are windows.
+        foreach (var _ in windows.ToList())
+        {
+            for (var n = 0; n < windows.Count; n++)
+                windows[n] = windows[n] with { Under = windows.Where(o => windows[n].Area is { } area && o.Over.Contains(area)).Select(o => o.Under + 1).DefaultIfEmpty(0).Max() };
         }
         return windows;
     }

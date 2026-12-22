@@ -173,6 +173,16 @@ public sealed record DeskRegion(string Key, DeskRegionKind Kind, int Cols, int R
     /// player, all in the stash, or split, then in neither).</summary>
     public IReadOnlyList<string> SameNameIn { get; init; } = [];
 
+    /// <summary>For a window: the part its container was last seen in, ON YOU or STASH, kept while no container of its name is
+    /// on the page, so its contents count where they counted (owner, 2026-12-22; <see cref="DeskPage.PartOf"/>). Null for one
+    /// whose container no reading has shown.</summary>
+    public DeskPart? LastIn { get; init; }
+
+    /// <summary>For a window: how many windows lie over it, one over the other, on its screenshot; 0 for the one on top and
+    /// where the reading can't tell. Only on a reading: the page keeps the windows in that order
+    /// (<see cref="DeskLedger.Stacked"/>).</summary>
+    public int Under { get; init; }
+
     /// <summary>The grid's compartments in its units (a rig's pockets, the pockets, the special slots), for the mirror.</summary>
     public IReadOnlyList<DeskRect> Parts { get; init; } = [];
 
@@ -277,6 +287,26 @@ public sealed record DeskPage(DateTimeOffset ReadAt, IReadOnlyList<DeskRegion> R
         DeskHolds.Contents => WindowOf(region, cell) is null,
         _ => false,
     };
+
+    /// <summary>
+    /// The part a region counts in: the loadout and the middle column ON YOU, the stash STASH, the LOOT pane LOOT; an attached
+    /// window its container's region's; one attached to none where all containers of its name are, neither when they are split,
+    /// and with none on the page where its container was last seen (<see cref="DeskRegion.LastIn"/>; owner, 2026-12-22; until
+    /// then in neither).
+    /// </summary>
+    public DeskPart PartOf(DeskRegion region) => PartOf(region, []);
+
+    private DeskPart PartOf(DeskRegion region, HashSet<string> seen)
+    {
+        if (region.Kind != DeskRegionKind.ContainerWindow)
+            return region.IsLoot ? DeskPart.Loot : region.OnYou ? DeskPart.OnYou : DeskPart.Stash;
+        if (!seen.Add(region.Key))
+            return DeskPart.Neither;
+        if (region.AttachedTo is { } anchor)
+            return Region(anchor.Region) is { } holder ? PartOf(holder, seen) : DeskPart.Neither;
+        var parts = region.SameNameIn.Select(Region).OfType<DeskRegion>().Select(r => PartOf(r, seen)).Distinct().ToList();
+        return parts.Count switch { 0 => region.LastIn ?? DeskPart.Neither, 1 => parts[0], _ => DeskPart.Neither };
+    }
 
     /// <summary>The regions in reading order (docs/DESIGN.md §4, *What it mirrors*, A(2)): LOADOUT, TACTICAL RIG, POCKETS,
     /// SPECIAL SLOTS, BACKPACK, POUCH, STASH, each attached window right after the region its container is in (a window
