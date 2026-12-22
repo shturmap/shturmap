@@ -11,7 +11,7 @@ public static class FilmGrain
     public const int Side = 512;
 
     /// <summary>One standard deviation of the dots, in levels of 255.</summary>
-    public const double Strength = 3;
+    public const double Strength = 2;
 
     /// <summary>No dot is further off its ground than this many deviations, so the muted words keep at least 4.5:1
     /// against the lightest one.</summary>
