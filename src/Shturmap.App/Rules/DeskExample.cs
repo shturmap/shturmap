@@ -351,6 +351,10 @@ public static class DeskExample
     /// <summary>The regions reading <paramref name="reading"/>'s screenshot shows: those it dated anew.</summary>
     public static int Shown(int reading) => Page(Math.Clamp(reading, 1, Readings)) is var page ? page.Regions.Count(r => r.ReadAt == page.ReadAt) : 0;
 
+    /// <summary>A made-up page with a window taken off (its × clicked), as the session makes it (<see cref="DeskLedger.Without"/>).</summary>
+    public static DeskView Without(DeskView view, string window, Func<string, string>? traderName) =>
+        view with { Sheet = DeskSheet.Of(DeskLedger.Without(view.Sheet.Page, window), view.FactsOf, view.Flea, Keep, default, traderName) };
+
     public static DeskView View(int reading, GameMode mode, int counter, Func<string, string>? traderName, DateTimeOffset now,
         IReadOnlyDictionary<DeskCellKey, string>? picks = null, double priced = 1, DateTimeOffset? first = null)
     {

@@ -102,8 +102,6 @@
 
   <!-- The details scroll inside; the view's memory keeps where they stood. A larger text size or a long quest scrolls here,
        nothing is cut. -->
-  <Grid>
-  <controls:WornSign x:Name="Sign" />
   <ScrollViewer x:Name="Scroller" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled" IsTabStop="True"
                 AutomationProperties.Name="{x:Bind Details.Card.Name}">
     <StackPanel x:Name="Body" Padding="14,12,14,20" Spacing="16" MaxWidth="720" HorizontalAlignment="Left" VerticalAlignment="Top">
@@ -397,5 +395,4 @@
       </Border>
     </StackPanel>
   </ScrollViewer>
-  </Grid>
 </UserControl>

@@ -301,6 +301,56 @@ public sealed class DeskLedgerTests : IDisposable
         Assert.Equal(DeskPart.Neither, never.PartOf(never.Region("window:keys")!));
     }
 
+    // The × at a window's head (owner, 2026-12-22): that window alone leaves the page and the file; one opened from it stays,
+    // attached to none, and counts on where it did; its container's contents are unseen again. A screenshot that doesn't show
+    // it open leaves it off, one that does brings it back. The page it had goes back whole (UNDO). Nothing else is ever taken.
+    [Fact]
+    public void A_window_taken_off_stays_off_until_a_screenshot_shows_it_open()
+    {
+        var items = Window("Items", [Wallet], Case(0, 0), Cell(3, 0, 1, 1, Salewa));
+        var stash = Stash(Cell(4, 4, 2, 2, Wallet) with { Holds = DeskHolds.Contents });
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, stash, items, Keys(0, 20)));
+        ledger.Apply(GameMode.Pvp, Page(0, stash, items));
+        var path = Path.Combine(_root, "desk.json");
+        ledger.Save(path);
+
+        Assert.All(new[] { "stash", "window:none" }, key => Assert.Null(ledger.Remove(GameMode.Pve, key)));
+        Assert.False(ledger.Dirty);
+        var had = ledger.Remove(GameMode.Pve, "window:items")!;
+        Assert.True(ledger.Dirty);
+        ledger.Save(path);
+        foreach (var page in new[] { ledger.Page(GameMode.Pve)!, DeskLedger.Load(path).Page(GameMode.Pve)! })
+        {
+            Assert.Equal(["stash", "window:keys"], page.Regions.Select(r => r.Key).Order());
+            var keys = page.Region("window:keys")!;
+            Assert.Equal((null, 0, 20, DeskPart.Stash), (keys.AttachedTo, keys.SameName, keys.Cells.Count, page.PartOf(keys)));
+            Assert.True(page.Unseen(page.Region("stash")!, page.Region("stash")!.Cells.Single()));
+        }
+        Assert.NotNull(ledger.Page(GameMode.Pvp)!.Region("window:items"));
+
+        Assert.Null(ledger.Apply(GameMode.Pve, Page(1, stash)).Page.Region("window:items"));
+        var back = ledger.Apply(GameMode.Pve, Page(2, stash, items));
+        Assert.Contains("window:items", back.Changed);
+        Assert.Equal("window:items", back.Page.Region("window:keys")!.AttachedTo!.Region);
+        Assert.False(back.Page.Unseen(back.Page.Region("stash")!, back.Page.Region("stash")!.Cells.Single()));
+
+        ledger.Remove(GameMode.Pve, "window:keys");
+        ledger.Restore(GameMode.Pve, had);
+        Assert.Same(had, ledger.Page(GameMode.Pve));
+    }
+
+    // A page of one window alone with that window taken off is no page: the next reading is the mode's first.
+    [Fact]
+    public void The_last_window_taken_off_leaves_no_page()
+    {
+        var ledger = new DeskLedger();
+        ledger.Apply(GameMode.Pve, Page(0, Keys(0, 20)));
+        Assert.NotNull(ledger.Remove(GameMode.Pve, "window:keys"));
+        Assert.Null(ledger.Page(GameMode.Pve));
+        Assert.True(ledger.Apply(GameMode.Pve, Page(1, Stash())).First);
+    }
+
     // A file written before 2026-12-22 doesn't say which part a window counts in: it is remembered from where the window is
     // attached in the file, for the reading that shows its container no more.
     [Fact]

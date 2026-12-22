@@ -1,7 +1,7 @@
 namespace Shturmap.App.Rules;
 
 /// <summary>
-/// The ground of a marked quest's row (docs/DESIGN.md §4, *Grain and the worn sign*; owner, 2026-12-22): the mark's colour at
+/// The ground of a marked quest's row (docs/DESIGN.md §4, *Film grain*; owner, 2026-12-22): the mark's colour at
 /// 11 % on the ground the row lies on, as one solid colour, so no grain stands behind its words.
 /// </summary>
 public static class MarkGround

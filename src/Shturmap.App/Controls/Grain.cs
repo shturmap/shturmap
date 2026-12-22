@@ -10,7 +10,7 @@ using Shturmap.App.Rules;
 
 namespace Shturmap.App.Controls;
 
-/// <summary>Whether the window's grounds carry their grain and the worn sign: not in a Windows contrast theme.</summary>
+/// <summary>Whether the window's grounds carry their grain: not in a Windows contrast theme.</summary>
 internal static class Atmosphere
 {
     private static ThemeSettings? _theme;
@@ -29,7 +29,7 @@ internal static class Atmosphere
 }
 
 /// <summary>
-/// The film grain on a ground of the window (docs/DESIGN.md §4, *Grain and the worn sign*; owner, 2026-12-22): the first child
+/// The film grain on a ground of the window (docs/DESIGN.md §4, *Film grain*; owner, 2026-12-22): the first child
 /// of the panel whose ground it lies on, so everything else stands over it. One square of <see cref="FilmGrain"/> for all of
 /// them, a dot one pixel of the screen at any scaling, laid side by side. It is still, takes no pointer and no room, and is
 /// nothing to a screen reader.
