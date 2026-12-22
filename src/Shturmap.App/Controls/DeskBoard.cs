@@ -766,7 +766,7 @@ public sealed partial class DeskBoard : Grid
 
     // POCKETS and SPECIAL SLOTS side by side: their heads' cells as tall as the taller, so their grids stand level as the
     // game's do where one head takes more lines than the other (SPECIAL SLOTS, three cells wide, dated "· 1 JAN 14:02").
-    private static void Level(StackPanel pair)
+    private void Level(StackPanel pair)
     {
         var heads = pair.Children.OfType<Panel>().Select(b => b.Children.FirstOrDefault() as Grid).OfType<Grid>()
             .Select(cell => (Cell: cell, Texts: Texts(cell).ToList())).Where(h => h.Texts.Count > 0).ToList();
@@ -779,7 +779,14 @@ public sealed partial class DeskBoard : Grid
         {
             var tallest = heads.Max(h => h.Cell.Children.Max(c => c.DesiredSize.Height));
             foreach (var (cell, _) in heads)
+            {
+                if (cell.MinHeight == tallest)
+                    continue;
                 cell.MinHeight = tallest;
+                // What stands under them moves: a stem drawn before then hung a line too high (2026-12-22, on a page built
+                // anew with nothing coming in).
+                _stemsDue = true;
+            }
         }
         foreach (var text in heads.SelectMany(h => h.Texts))
             text.SizeChanged += (_, _) => Even();
