@@ -126,8 +126,11 @@ public static class DeskPageRules
     public static bool InFront(DeskRegion region, DeskPage page) =>
         region.Kind == DeskRegionKind.ContainerWindow && region.Missed == 0 && !SteppedBack(region, page);
 
-    /// <summary>The room a window's head keeps for its × right of the words: the button's 24 DIP and 4 before it.</summary>
-    public const double CloseRoom = 28;
+    /// <summary>The room a window's head keeps for its × right of the words: the button's 24 DIP and 6 before it, so the
+    /// keyboard's focus ring, 3 DIP out from the button, stands clear of the last letter (UI QA pass, 2026-12-22; 4 until
+    /// then).</summary>
+    public const double CloseRoom = 30;
+
     /// <summary>The least cell a window wider than its column is drawn at in the column's width: smaller, its figures no longer
     /// fit their cells, so it takes the free width right of the column first (<see cref="WindowCell"/>).</summary>
     public const double LeastWindowCell = 32;

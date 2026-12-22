@@ -655,7 +655,13 @@ public sealed partial class DeskBoard : Grid
         foreach (var cell in _cellViews)
             cell.Pinned = _pinned.Contains(cell.Key);
         StartSweep(view, size);
-        if (focused >= 0 && _closes.Count > 0)
+        // A window brought back by the keyboard's UNDO takes the keyboard to its ×.
+        var returned = _focusReturned is { } had ? _closes.Where(c => !had.Contains(c.Region)).ToList() : [];
+        if (returned.Count > 0)
+            _focusReturned = null;
+        if (returned is [var (_, back)])
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => back.Focus(FocusState.Keyboard));
+        else if (focused >= 0 && _closes.Count > 0)
         {
             var same = _closes.FindIndex(c => c.Region == focusedRegion);
             var next = _closes[same >= 0 ? same : Math.Min(focused, _closes.Count - 1)].Close;
@@ -863,6 +869,13 @@ public sealed partial class DeskBoard : Grid
 
     // The windows' heads as drawn, each with its ×: what a notice over the desk may not cover.
     private readonly List<FrameworkElement> _windowHeads = [];
+
+    // While a removed window is on its way back by the keyboard's UNDO: the windows with a × before.
+    private HashSet<string>? _focusReturned;
+
+    /// <summary>UNDO was pressed on the keyboard: the window it brings back gets the keyboard, on its × (UI QA pass,
+    /// 2026-12-22: its notice gone, the focus fell to the first button of the window). False: it brought none back.</summary>
+    internal void FocusReturned(bool coming) => _focusReturned = coming ? _closes.Select(c => c.Region).ToHashSet(StringComparer.Ordinal) : null;
 
     /// <summary>Where the notices of this size stand over the desk, centred: their lowest edge, in DIP from the desk's top, clear
     /// of the windows' heads and the scroll mark's words (<see cref="DeskPageRules.NoticeFoot"/>).</summary>

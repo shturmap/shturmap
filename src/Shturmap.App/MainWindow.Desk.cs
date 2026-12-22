@@ -579,12 +579,19 @@ public sealed partial class MainWindow
         if (_noticeUndo is not { } undo || !ViewModel.NoticeOpen)
             return "desk: no notice offers UNDO";
         Study.Ui("desk.undo", ("how", how));
+        // Pressed on the keyboard: the window it brings back gets the keyboard, as the button goes with its notice.
+        // Not a story chapter's UNDO, which changes no page of the desk.
+        if (undo.Reading is not null && NoticeUndo.FocusState == FocusState.Keyboard)
+            StashDesk.FocusReturned(coming: true);
         ViewModel.NoticeOpen = false;
         DropNoticeUndo();
         _noticeTimer.Stop();
         var done = await undo.Run();
         if (!done)
+        {
+            StashDesk.FocusReturned(coming: false);
             AppLog.Info("Desk UNDO came too late: a reading came since");
+        }
         return done ? "desk: page put back" : "desk: UNDO too late, a reading came since";
     }
 

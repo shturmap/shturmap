@@ -3677,9 +3677,11 @@ through the same timer and player, at its real volume.
     and done with needs a way off it. Every container window, in front, under the stash or folded, has a × right of its
     head's words: the app's small close cross ("Icons", 10 px in a 24 DIP button), muted, on the raised ground while pointed
     at. Its tooltip and its name for a screen reader say what it does and to which: "Remove from the desk: Key case". The
-    keyboard reaches it by Tab, and stays on the next window's × after a removal. LOADOUT, the middle column and the stash
-    have none, nor has the in-raid glance, whose page goes by itself. A head keeps 28 DIP for it, so its words wrap before
-    it. While a screenshot is read the windows it shows have none: its reading would bring them back at once.
+    keyboard reaches it by Tab, and stays on the next window's × after a removal; UNDO pressed on it gives it to the × of the
+    window brought back (UI QA pass, 2026-12-22). LOADOUT, the middle column and the stash have none, nor has the in-raid
+    glance, whose page goes by itself. A head keeps 30 DIP for it, so its words wrap before
+    it and its focus ring stands 3 DIP clear of them (28 and 1 until the UI QA pass, 2026-12-22). While a
+    screenshot is read the windows it shows have none: its reading would bring them back at once.
     A click takes that window off the page and out of `desk.json`, its contents out of the totals; its container's figure
     ends in "+" again. A window opened from it stays, attached to none, and counts on where it did (`DeskRegion.LastIn`).
     It copies no price and pins no card, nothing comes in, the totals change at once, and the page stays where it is
