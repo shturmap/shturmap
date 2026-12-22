@@ -4829,7 +4829,8 @@ spawns below).
   Interchange at the smallest window, "A Fuel Matter" and "The Bunker" on Reserve read as one). A name a line above or
   below another may end just short of it: the two read as two lines. A selected label that finds no free place goes on
   the right anyway, over symbols but never over another label: where a label stands there, on the first of its other
-  sides that no label takes, and with all four under labels not at all (a UI check of 2026-11-01: at the smallest
+  sides that no label takes, and with all four under labels not at all; the player's marker and tag are drawn over it, so
+  a side clear of them comes first (UI QA pass of 2026-12-22) (a UI check of 2026-11-01: at the smallest
   window on Streets the held Ballet Lover's name went on its right over its door's key name, "Skybridge 46-48", lit too
   and placed before it, and read "SkBallet Lover18"; `LabelTests`); trimmed with "…" where it would run past the map's
   right edge. A side that would start past the map's left edge isn't free, nor, for a picked or pointed-at

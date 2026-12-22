@@ -234,6 +234,28 @@ public class LabelTests
             $"{quest.Box} against {key.Box}");
     }
 
+    // The player at the shown quest's place, his marker and tag on the name's right and symbols on its other sides: the name
+    // goes over a symbol rather than under him.
+    [Fact]
+    public void The_shown_quests_name_moves_clear_of_the_player_and_his_tag()
+    {
+        var (camera, scene) = View(
+        [
+            Quest("a", 0, 0, "Falling water", group: "a"),
+            new("extract:l", MarkerKind.ExtractPmc, new WorldPoint(-40, 0, 0), ""),
+            new("extract:u", MarkerKind.ExtractPmc, new WorldPoint(0, 0, 32), ""),
+            new("extract:d", MarkerKind.ExtractPmc, new WorldPoint(0, 0, -32), ""),
+        ]);
+        scene.ShownQuest = "a";
+        scene.ShowGrid = true;
+        Assert.NotEqual(1, Assert.Single(MapRenderer.Layout(camera, scene, 1).Labels, l => l.Of.InPane).Side);
+        var now = DateTime.Now;
+        scene.Player = new PlayerFix(new WorldPoint(35, 0, 0), null, now);
+        var label = Assert.Single(MapRenderer.Layout(camera, scene, 1, now).Labels, l => l.Of.InPane);
+        Assert.Equal(1, label.Side);
+        Assert.False(label.Box.IntersectsWith(SKRect.Create(535 - 14, 500 - 14, 28 + 60, 28)), $"{label.Box}");
+    }
+
     [Fact]
     public void A_lit_name_longer_than_the_limit_moves_in_trimmed_to_it_and_reads_whole_where_its_right_has_room()
     {
