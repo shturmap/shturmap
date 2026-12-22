@@ -588,5 +588,5 @@ public sealed partial class MainWindow
     private Session.QuestMiddle QuestMiddleUnder(Shturmap.Data.TarkovDev.GameData data) =>
         QuestShown.Middle(_questChosen, pictures: false, branches: _questAnswer is { Graph: { Straight: false } },
             map: _questAsk is null && _questFilter.Map is not null,
-            links: _questChosen is { } quest && QuestShown.HasLinks(data, quest));
+            links: _questChosen is { } quest && QuestShown.HasLinks(data, quest), endings: _endings is not null);
 }

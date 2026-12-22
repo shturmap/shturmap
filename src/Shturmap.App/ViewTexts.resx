@@ -1548,4 +1548,12 @@
     <value>Remove {item} from the search</value>
     <comment>Quest view, the × on an item chosen in the search field: its tooltip and its name for a screen reader. {item}: the item's name.</comment>
   </data>
+  <data name="EndingsGraphName" xml:space="preserve">
+    <value>The ways through {chapter}</value>
+    <comment>Quests, screen reader: the graph of a story chapter's decisions, parts and endings. {chapter}: the chapter's name, for example "The Ticket".</comment>
+  </data>
+  <data name="PicturesBackEndings" xml:space="preserve">
+    <value>← Back to the endings</value>
+    <comment>A quest's pictures in the quest view, over the ways to a story chapter's endings: the button that closes them and shows the ways again.</comment>
+  </data>
 </root>

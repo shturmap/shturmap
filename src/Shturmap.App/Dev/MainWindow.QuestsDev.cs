@@ -119,6 +119,11 @@ public sealed partial class MainWindow
                 if (quest is null || !QuestWebPane.DevClick(quest))
                     return $"quests tile {arg}: no such tile in the web";
                 break;
+            case "endings":
+                // Something of a story chapter's endings clicked (docs/QUESTVIEW.md §21), by its key: stretch:codes, end:savior, past.
+                if (EndingsPane.Visibility != Visibility.Visible || !EndingsPane.DevClick(arg))
+                    return $"quests endings {arg}: nothing by that key in the middle";
+                break;
             case "focus":
                 // A tile in the web given the keyboard's focus, as Tab brings it there, and into view.
                 if (quest is null || QuestWebPane.TileOf(quest) is not { } tile)
@@ -331,6 +336,12 @@ public sealed partial class MainWindow
     // where it is scrolled; or the goal graph's tiles a row, its size and where it is scrolled.
     private string DevWeb()
     {
+        if (EndingsPane is { Visibility: Visibility.Visible, Layout: { } ways })
+        {
+            var at = EndingsPane.Scroll;
+            return string.Create(CultureInfo.InvariantCulture,
+                $"endings [{string.Join(' ', ways.Boxes.Select(b => b.Box.Key + (b.Box.Now ? "!" : "")))}]{(ways.Narrow ? " narrow" : "")} {ways.Width:0}x{ways.Height:0} in {at.ViewportWidth:0}x{at.ViewportHeight:0} at {at.VerticalOffset:0}");
+        }
         if (QuestWebPane.GoalLayout is { } goal)
         {
             var at = QuestWebPane.Scroll;
@@ -348,7 +359,7 @@ public sealed partial class MainWindow
     // "quests web left|right|top|end|<x> <y>": the web's scroller moved, as the wheel, the keys or a drag move it.
     private void DevScrollWeb(string where)
     {
-        var scroll = QuestWebPane.Scroll;
+        var scroll = EndingsPane.Visibility == Visibility.Visible ? EndingsPane.Scroll : QuestWebPane.Scroll;
         scroll.UpdateLayout();
         var parts = where.Split(' ', StringSplitOptions.RemoveEmptyEntries);
         (double? X, double? Y) to = where switch

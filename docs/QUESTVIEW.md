@@ -1390,7 +1390,8 @@ it and this text differ, this text wins.
   chosen, one line at its top left, 18 DIP in and 14 down, `Choose a quest in the list, or search above, to see its
   details here.` (`NoteText`, `Muted`) *(build ruling)*; a chosen quest with quest links (it needs a quest or leads to
   one), or a story chapter or part with known chapter membership, §5's stable web, under §6's words where a straight
-  answer shows *(build ruling, 2026-12-19: the single-tile web is what goes)*. Otherwise, a chosen quest with no quest
+  answer shows *(build ruling, 2026-12-19: the single-tile web is what goes)*; for a story chapter with several endings
+  and its parts, §21's endings in its place (owner, 2026-12-22). Otherwise, a chosen quest with no quest
   links, the details widen into the middle: the pane takes the middle's room and its own, without the splitter, its
   head row across the whole width, its content in one column at most 900 DIP wide, centred *(spec ruling)*, picture
   thumbnails in rows of up to three. The middle changes at once between these.

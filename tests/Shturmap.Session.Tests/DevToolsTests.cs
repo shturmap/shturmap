@@ -31,6 +31,11 @@ public sealed class DevToolsTests : IDisposable
         Assert.Equal(new[] { 1 }, reading.Active);
         Assert.True(DevScript.QuestsReads(steps[1]));
         Assert.NotEmpty(DevScript.Parse("story words test-chapter 0").Errors);
+        // Parts read as failed, and something of the endings clicked (docs/QUESTVIEW.md §21).
+        (steps, errors) = DevScript.Parse("story read test-chapter done 1-2 failed 3 active 4\nquests endings end:savior");
+        Assert.Empty(errors);
+        Assert.Equal(new[] { 3 }, DevScript.StoryOf(steps[0])!.Failed);
+        Assert.True(DevScript.QuestsReads(steps[1]));
     }
 
     [Theory]

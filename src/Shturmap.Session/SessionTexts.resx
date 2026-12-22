@@ -1607,4 +1607,140 @@
     <value>Part {number}</value>
     <comment>Quests, a story chapter with several endings: which part of the chapter a box, row or decision stands for, under its title. {number}: the part's number in the chapter.</comment>
   </data>
+  <data name="EndingsContinued" xml:space="preserve">
+    <value>{part}, continued</value>
+    <comment>Quests, a story chapter with several endings: the number line of a part that goes on after a decision ("Part 17, continued"). {part}: EndingsPart.</comment>
+  </data>
+  <data name="EndingsInChapter" xml:space="preserve">
+    <value>In {chapter}, part {number}</value>
+    <comment>Quests, a story chapter with several endings: where a decision is made that belongs to another chapter ("In Falling Skies, part 13"). {chapter}: that chapter's name; {number}: the part's number there.</comment>
+  </data>
+  <data name="EndingsParts" xml:space="preserve">
+    <value>{count, plural, one {# part} other {# parts}}</value>
+    <comment>Quests, a story chapter with several endings: how many parts a box of the graph holds.</comment>
+  </data>
+  <data name="EndingsPartsRange" xml:space="preserve">
+    <value>{least} or {most} parts</value>
+    <comment>Quests, a story chapter with several endings: how many parts a box holds while a decision not made yet changes how many ("5 or 6 parts"). {least}, {most}: the two numbers, the second always the larger.</comment>
+  </data>
+  <data name="EndingsPartsDone" xml:space="preserve">
+    <value>{count, plural, one {# part} other {# parts}}, done</value>
+    <comment>Quests, a story chapter with several endings: a box all of whose parts are done.</comment>
+  </data>
+  <data name="EndingsDoneOf" xml:space="preserve">
+    <value>{done} of {all} done</value>
+    <comment>Quests, a story chapter with several endings: how many of a box's parts are done ("1 of 5 done").</comment>
+  </data>
+  <data name="EndingsDoneSoFar" xml:space="preserve">
+    <value>Done so far</value>
+    <comment>Quests, a story chapter with several endings: the title of the box at the top of the graph that stands for every part and decision already done.</comment>
+  </data>
+  <data name="EndingsShow" xml:space="preserve">
+    <value>Show</value>
+    <comment>Quests, a story chapter with several endings: link in the box EndingsDoneSoFar; it shows every part already done in its place in the graph.</comment>
+  </data>
+  <data name="EndingsAllShown" xml:space="preserve">
+    <value>Everything done is shown</value>
+    <comment>Quests, a story chapter with several endings: the box over the graph while the parts already done stand in place.</comment>
+  </data>
+  <data name="EndingsFold" xml:space="preserve">
+    <value>Fold it</value>
+    <comment>Quests, a story chapter with several endings: link in the box EndingsAllShown; it folds the parts already done into one box again.</comment>
+  </data>
+  <data name="EndingsDoneShow" xml:space="preserve">
+    <value>{count} done · Show</value>
+    <comment>Quests, a story chapter with several endings: button over an open box's parts, or over the list's steps; it shows the parts already done, which are left out until then. {count}: how many.</comment>
+  </data>
+  <data name="EndingsCloses" xml:space="preserve">
+    <value>Closes {endings} for good.</value>
+    <comment>Quests, a story chapter with several endings: what an answer of a decision does ("Closes Savior and Debtor for good."). {endings}: the endings' names, EndingsNames.</comment>
+  </data>
+  <data name="EndingsClosedForGood" xml:space="preserve">
+    <value>{count, plural, one {{endings} is} other {{endings} are}} closed for good.</value>
+    <comment>Quests, a story chapter with several endings: what the player's answer to a decision closed ("Savior and Debtor are closed for good."). {endings}: the endings' names; {count}: how many they are.</comment>
+  </data>
+  <data name="EndingsClosedWhy" xml:space="preserve">
+    <value>Closed {why}.</value>
+    <comment>Quests, a story chapter with several endings: why an ending can't be reached any more ("Closed when you refused Kerman's offer."). {why}: the reason, from the corrections file.</comment>
+  </data>
+  <data name="EndingsNames" xml:space="preserve">
+    <value>{first} and {last}</value>
+    <comment>A list of endings' names in a sentence ("Savior, Debtor and Fallen"). {first}: every name but the last, joined with QuestViewListSeparator; {last}: the last name.</comment>
+  </data>
+  <data name="EndingsOpen" xml:space="preserve">
+    <value>Open</value>
+    <comment>Quests, a story chapter with several endings: the state of an ending that can still be reached.</comment>
+  </data>
+  <data name="EndingsYours" xml:space="preserve">
+    <value>Your ending</value>
+    <comment>Quests, a story chapter with several endings: the state of the only ending that can still be reached.</comment>
+  </data>
+  <data name="EndingsClosed" xml:space="preserve">
+    <value>Closed</value>
+    <comment>Quests, a story chapter with several endings: the state of an ending that can't be reached any more.</comment>
+  </data>
+  <data name="EndingsReached" xml:space="preserve">
+    <value>Reached</value>
+    <comment>Quests, a story chapter with several endings: the state of the ending the player reached.</comment>
+  </data>
+  <data name="EndingsKeepsakesOnly" xml:space="preserve">
+    <value>Keepsakes only</value>
+    <comment>Quests, a story chapter with several endings: the reward of an ending that pays no money and gives no cases.</comment>
+  </data>
+  <data name="EndingsReward" xml:space="preserve">
+    <value>{money}, {cases, plural, one {# case} other {# cases}}</value>
+    <comment>Quests, a story chapter with several endings: an ending's reward in short ("$40,000, 8 cases"). {money}: the sum with its currency sign; {cases}: how many containers for the stash it gives.</comment>
+  </data>
+  <data name="EndingsRoubles" xml:space="preserve">
+    <value>{amount} ₽</value>
+    <comment>A sum of roubles in short. {amount}: the number, already grouped.</comment>
+  </data>
+  <data name="EndingsDollars" xml:space="preserve">
+    <value>${amount}</value>
+    <comment>A sum of dollars in short. {amount}: the number, already grouped.</comment>
+  </data>
+  <data name="EndingsEuros" xml:space="preserve">
+    <value>€{amount}</value>
+    <comment>A sum of euros in short. {amount}: the number, already grouped.</comment>
+  </data>
+  <data name="EndingsFromWiki" xml:space="preserve">
+    <value>From the wiki</value>
+    <comment>Quests, a story chapter with several endings: on a part that only the Escape from Tarkov Wiki tells of, not the game's data.</comment>
+  </data>
+  <data name="EndingsOptional" xml:space="preserve">
+    <value>Optional</value>
+    <comment>Quests, a story chapter with several endings: on a part that comes up only sometimes.</comment>
+  </data>
+  <data name="EndingsInBoth" xml:space="preserve">
+    <value>In both cases</value>
+    <comment>Quests, a story chapter with several endings: a small head over parts that follow whichever answer was given; the parts before stood under a head like "If you kept the case".</comment>
+  </data>
+  <data name="EndingsFor" xml:space="preserve">
+    <value>For {ending}</value>
+    <comment>Quests, a story chapter with several endings: beside the answer of a decision that the ending the player chose needs. {ending}: its name.</comment>
+  </data>
+  <data name="EndingsNeededFor" xml:space="preserve">
+    <value>Needed for {ending}.</value>
+    <comment>Screen reader, a story chapter with several endings: said after an answer that the ending the player chose needs. {ending}: its name.</comment>
+  </data>
+  <data name="EndingsYourChoice" xml:space="preserve">
+    <value>Your choice</value>
+    <comment>Quests, a story chapter with several endings: on the answer the player gave.</comment>
+  </data>
+  <data name="EndingsDecideNow" xml:space="preserve">
+    <value>Decide now</value>
+    <comment>Quests, a story chapter with several endings: on a decision the player stands before in the game.</comment>
+  </data>
+  <data name="EndingsRunningNow" xml:space="preserve">
+    <value>Running now</value>
+    <comment>Quests, a story chapter with several endings: on a part with a time limit that has started.</comment>
+  </data>
+  <data name="EndingsOnTheWayTo" xml:space="preserve">
+    <value>On the way to {endings}.</value>
+    <comment>Screen reader, a story chapter with several endings: said after a part. {endings}: the names of the endings it leads to, EndingsNames.</comment>
+  </data>
+  <data name="EndingsLastRaid" xml:space="preserve">
+    <value>Last raid: {part}.</value>
+    <comment>Screen reader, a story chapter with several endings: said after an ending. {part}: the title of its last part.</comment>
+  </data>
 </root>

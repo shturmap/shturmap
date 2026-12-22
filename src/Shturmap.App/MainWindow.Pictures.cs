@@ -119,6 +119,7 @@ public sealed partial class MainWindow
         {
             Session.QuestMiddle.Graph => ViewTexts.PicturesBackGraph,
             Session.QuestMiddle.Web => ViewTexts.PicturesBackWeb,
+            Session.QuestMiddle.Endings => ViewTexts.PicturesBackEndings,
             Session.QuestMiddle.Map => ViewTexts.PicturesBackMap,
             _ => ViewTexts.PicturesBackDetails,
         };

@@ -941,6 +941,9 @@ public enum QuestMiddle
     /// <summary>A map chosen in the map menu (§3): that map.</summary>
     Map,
 
+    /// <summary>A story chapter with several endings, or a part of it (§21): the ways to them.</summary>
+    Endings,
+
     /// <summary>Nothing shown: one line at its top left.</summary>
     Empty,
 
@@ -979,12 +982,13 @@ public static class QuestShown
             || (task.TaskRequirements ?? []).Any(r => r.Task != questId && data.Tasks.ContainsKey(r.Task))
             || data.Tasks.Values.Any(t => t.Id != questId && (t.TaskRequirements ?? []).Any(r => r.Task == questId)));
 
-    /// <summary>Quests' middle (§15): pictures open, a branching answer's graph, a chosen map, the line with nothing
-    /// shown, the web around a shown quest with links, else the widened details.</summary>
-    public static QuestMiddle Middle(string? shown, bool pictures, bool branches, bool map, bool links) =>
+    /// <summary>Quests' middle (§15): pictures open, a branching answer's graph, a chosen map, a story chapter's endings
+    /// (§21), the line with nothing shown, the web around a shown quest with links, else the widened details.</summary>
+    public static QuestMiddle Middle(string? shown, bool pictures, bool branches, bool map, bool links, bool endings = false) =>
         pictures ? QuestMiddle.Pictures
         : branches ? QuestMiddle.Graph
         : map ? QuestMiddle.Map
+        : endings ? QuestMiddle.Endings
         : shown is null ? QuestMiddle.Empty
         : links ? QuestMiddle.Web
         : QuestMiddle.Widened;

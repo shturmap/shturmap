@@ -120,6 +120,8 @@ public sealed class StoryPath
 
     public StoryKnown Known { get; }
 
+    public string ChapterName => _data.Tasks[Endings.Chapter].Name;
+
     /// <summary>The chapter was read at least once.</summary>
     public bool Read => Chapter.Record is not null;
 
@@ -209,14 +211,27 @@ public sealed class StoryPath
     public StoryAhead Ahead(string ending)
     {
         var way = Way(ending).Where(p => !IsDone(p) && p is not StoryStep { Optional: true }).ToList();
-        // Parts of the chapter itself, once each; what only a time limit missed brings isn't counted before it is.
-        var own = Endings.Parts.ToDictionary(p => p.Part, StringComparer.Ordinal);
-        var open = Endings.Forks.Where(f => !Known.Answers.ContainsKey(f.Id)).ToList();
-        var counted = way.Where(p => own.TryGetValue(p.Part, out var part) && !open.Any(f => Words.Forks[f.Id].Timed && part.On.ContainsKey(f.Id))).Select(p => p.Part).Distinct().ToList();
-        var counts = open.Where(f => counted.Any(p => own[p].On.ContainsKey(f.Id)))
-            .SelectMany(f => f.Sides.Select(s => counted.Count(p => own[p].On.GetValueOrDefault(f.Id) is not { } on || on == s.Id))).DefaultIfEmpty(counted.Count).ToList();
-        return new StoryAhead(counts.Min(), counts.Max(), way.Count(p => p is StoryChoice));
+        // Parts of the chapter itself, once each.
+        var own = Endings.Parts.Select(p => p.Part).ToHashSet(StringComparer.Ordinal);
+        return Count(way.Select(p => p.Part).Where(own.Contains).Distinct()) with { Decisions = way.Count(p => p is StoryChoice) };
     }
+
+    /// <summary>How many of these parts the player will have: fewer and more where an answer not given yet changes it. What
+    /// only a time limit missed brings isn't counted before it is.</summary>
+    public StoryAhead Count(IEnumerable<string> parts)
+    {
+        var own = Endings.Parts.ToDictionary(p => p.Part, p => p.On, StringComparer.Ordinal);
+        IReadOnlyDictionary<string, string> On(string part) => own.GetValueOrDefault(part) ?? new Dictionary<string, string>();
+        var open = Endings.Forks.Where(f => !Known.Answers.ContainsKey(f.Id)).ToList();
+        var counted = parts.Where(p => !open.Any(f => Words.Forks[f.Id].Timed && On(p).ContainsKey(f.Id))).ToList();
+        // A decision whose answer all of them wait for alike changes nothing between them.
+        var counts = open.Where(f => counted.Where(own.ContainsKey).Select(p => On(p).GetValueOrDefault(f.Id)).Distinct().Count() > 1)
+            .SelectMany(f => f.Sides.Select(s => counted.Count(p => On(p).GetValueOrDefault(f.Id) is not { } on || on == s.Id))).DefaultIfEmpty(counted.Count).ToList();
+        return new StoryAhead(counts.Min(), counts.Max(), 0);
+    }
+
+    /// <summary>A line of the words holds for the answers given and those still open.</summary>
+    public bool Holds(StoryLine line) => line.On.All(o => o.Value.Contains(Known.Answers.GetValueOrDefault(o.Key) ?? StoryLine.Undecided));
 
     public static bool IsDone(StoryPlace place) => place is StoryStep { Done: true } or StoryChoice { Taken: not null };
 
@@ -248,6 +263,17 @@ public sealed class StoryPath
     /// <summary>The parts during or after the last raid of an ending: no step of its way.</summary>
     public IReadOnlyList<string> Afterwards(string ending) =>
         Endings.Parts.Where(p => p.Aside && p.Endings.Contains(ending) && Words.Stretches.All(s => s.Parts.All(x => x.Part != p.Part))).Select(p => p.Part).ToList();
+
+    /// <summary>The endings a part leads to; every one for another chapter's.</summary>
+    public IReadOnlyList<string> On(StoryStep step) => Endings.Parts.FirstOrDefault(p => p.Part == step.Part)?.Endings is { } own ? Words.Order.Where(own.Contains).ToList() : Words.Order;
+
+    /// <summary>Only the wiki tells of the part.</summary>
+    public bool IsFromWiki(string part) => _data.Tasks.GetValueOrDefault(part)?.Story?.WikiLicence is not null;
+
+    /// <summary>The chapter and the number of a part of another chapter; null for one of this chapter's.</summary>
+    public (string Chapter, int Number)? Elsewhere(string part) =>
+        QuestFacts.Of(_data).ChapterOf.GetValueOrDefault(part) is { } chapter && chapter != Endings.Chapter
+            ? (_data.Tasks[chapter].Name, QuestFacts.Of(_data).Chapters[chapter].ToList().IndexOf(part) + 1) : null;
 
     /// <summary>"Part 7", or "Falling Skies · part 13" for another chapter's.</summary>
     public string Number(string part) =>
@@ -285,7 +311,10 @@ public sealed class StoryPath
         {
             StoryStepState.Done => _states.GetValueOrDefault(part) == StoryStepState.Done && _data.Tasks.TryGetValue(part, out var t) && _story.Note(_data, _quests, t)?.Part is { } said ? said : SessionTexts.QuestViewDone,
             StoryStepState.NotRead => SessionTexts.StoryNotRead,
-            _ => _data.Tasks.TryGetValue(part, out var t) && _states.GetValueOrDefault(part) == state ? _story.Note(_data, _quests, t)?.Part ?? (state == StoryStepState.Active ? SessionTexts.QuestActive : null) : null,
+            StoryStepState.Active => _data.Tasks.TryGetValue(part, out var t) ? _story.Note(_data, _quests, t)?.Part ?? SessionTexts.QuestActive : SessionTexts.QuestActive,
+            // Not started says nothing; what probably started, or waits for another part, does.
+            _ => _states.GetValueOrDefault(part) == state && Chapter.Record?.Parts.GetValueOrDefault(part) == StoryPartState.ProbablyStarted
+                && _data.Tasks.TryGetValue(part, out var t) ? _story.Note(_data, _quests, t)?.Part : null,
         };
         return new StoryStep(part, title ?? (continued ? null : Words.FirstTitles.GetValueOrDefault(part)) ?? Words.Titles[part],
             _data.Tasks.TryGetValue(part, out var task) ? QuestCards.KindOf(task) : ObjectiveKind.Trader, state, continued, optional) { Word = word };
@@ -313,7 +342,7 @@ public sealed class StoryPath
             if (choices.TryGetValue(part.Part, out var id))
             {
                 if (Holds(part))
-                    units.Add(new Unit(Fork(id), part.Endings, part.On));
+                    units.Add(new Unit(Fork(id) is var fork ? fork with { Choice = fork.Choice with { Head = HeadOf(part) } } : fork, part.Endings, part.On));
             }
             else if (Words.Stretches.FirstOrDefault(s => s.Parts.Any(p => p.Part == part.Part && !p.Continued && !p.Optional)) is { } stretch)
             {
