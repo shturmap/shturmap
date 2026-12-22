@@ -34,6 +34,9 @@ public sealed record PictureBoardFrames(IReadOnlyList<PictureFrame> Frames, stri
     public static PictureBoardFrames None { get; } = new([], null);
 }
 
+/// <summary>A credit line for the pictures of a quest under one licence, and the wiki page they stand on.</summary>
+public sealed record PictureCredits(string Line, Uri Page);
+
 /// <summary>
 /// Which pictures the details show, and how (docs/QUESTVIEW.md §10, *States*, *Rendering and availability*). A kept
 /// picture shows, offline too. Online, a pending one is Loading and a failed one the failed frame. Offline, what isn't
@@ -52,7 +55,8 @@ public static class QuestPictureShelf
         foreach (var set in sets)
         {
             var shown = new List<(QuestPicture Picture, PictureFrameState State, string? Path)>();
-            foreach (var picture in set.Pictures)
+            // Never without its author's name: the credits couldn't give it (QuestWiki leaves such a record out too).
+            foreach (var picture in set.Pictures.Where(p => !string.IsNullOrWhiteSpace(p.Uploader)))
             {
                 var load = loads(picture);
                 if (load is { Outcome: PictureOutcome.Shown, Path: { } path })
@@ -108,6 +112,23 @@ public static class QuestPictureShelf
         string.IsNullOrWhiteSpace(picture.Licence)
             ? SessionTexts.QuestViewPictureCreditNoLicence(uploader: picture.Uploader)
             : SessionTexts.QuestViewPictureCredit(uploader: picture.Uploader, licence: Whole(picture.Licence));
+
+    /// <summary>
+    /// The quest's credit lines for the pictures under the objectives shown, in their order (owner, 2026-12-22; §10): one per
+    /// licence, naming every uploader once. They link to the wiki page the pictures stand on, the quest's or a story part's
+    /// chapter's; the large view has each picture's own credit with its file's page.
+    /// </summary>
+    /// <param name="objectives">The objectives whose thumbnails show now, from the top; not those folded away.</param>
+    public static IReadOnlyList<PictureCredits> Credits(PictureShelf shelf, IReadOnlyList<string> objectives) =>
+        objectives.Distinct(StringComparer.Ordinal).SelectMany(o => shelf.Sets.Where(s => s.Set.Objective == o)).SelectMany(s => s.Frames).Select(f => f.Picture)
+            .GroupBy(p => p.Licence?.Trim() ?? "", StringComparer.Ordinal)
+            .Select(g =>
+            {
+                var uploaders = string.Join(SessionTexts.QuestViewPicturesCreditSeparator, g.Select(p => p.Uploader).Distinct(StringComparer.Ordinal));
+                return new PictureCredits(g.Key.Length == 0 ? SessionTexts.QuestViewPicturesCreditNoLicence(uploaders: uploaders)
+                    : SessionTexts.QuestViewPicturesCredit(uploaders: uploaders, licence: Whole(g.Key)), QuestWiki.PageUrl(g.First().Page));
+            })
+            .ToList();
 
     private static string Whole(string licence) => licence.Replace(' ', '\u00A0').Replace("-", "-\u2060", StringComparison.Ordinal);
 }

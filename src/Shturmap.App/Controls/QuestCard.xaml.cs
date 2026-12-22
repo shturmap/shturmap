@@ -132,11 +132,11 @@ public sealed partial class QuestCard : UserControl, ICard
             {
                 var frames = set.Frames.Select(f =>
                 {
-                    var view = new PictureFrameView(f, inRaid: true, motion: false);
+                    var view = new PictureFrameView(f, card: true, motion: false);
                     view.Opened += v => PicturesAsked?.Invoke(View.QuestId, v.Frame.Picture, v.Thumb!);
                     return view;
                 });
-                slot.Children.Add(new PictureRows(frames));
+                slot.Children.Add(new PictureRows(frames, most: 2));
             }
         slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
     }

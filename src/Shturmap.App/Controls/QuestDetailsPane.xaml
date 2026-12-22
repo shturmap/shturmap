@@ -93,7 +93,7 @@
              notes are the element's*). -->
         <controls:TickBox Grid.Column="4" ObjectiveId="{x:Bind Card.ObjectiveId}" Ticked="{x:Bind Card.Done}" VerticalAlignment="Top"
                           Visibility="{x:Bind controls:QuestCard.ShownIfTrue(Card.Tickable)}" />
-        <!-- The wiki's pictures of its place (§10), two to a row, filled from the details' shelf: from the words' left to
+        <!-- The wiki's pictures of its place (§10), filled from the details' shelf: from the words' left to
              the row's right edge. -->
         <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="4" Tag="{x:Bind Card.ObjectiveId}" Loaded="OnPicturesSlotLoaded" Spacing="8" />
       </Grid>
@@ -190,6 +190,8 @@
             </DataTemplate>
           </ItemsControl.ItemTemplate>
         </ItemsControl>
+        <!-- In a raid the credit of the pictures above it (§8); else under the last objective with pictures (§10). -->
+        <StackPanel x:Name="OpenCredits" Margin="29,0,0,0" />
         <StackPanel x:Name="DonePanel" Visibility="{x:Bind ShownIfAny(DoneObjectives)}">
           <Button x:Name="DoneRow" Style="{StaticResource BareRowButton}" Click="OnDoneClick"
                   AutomationProperties.Name="{x:Bind DoneWords(DoneObjectives)}" AutomationProperties.ItemStatus="Collapsed">

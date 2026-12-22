@@ -44,6 +44,9 @@ row shows them, the credit). The pane stands beside them as it was.
   `← Back to map`.
 - `raid-large`: one large in the raid.
 - `raid-closed`: Shootout Picnic held in the pane; the pictures closed, the map back.
+- `demo-pane`: Chemical - Part 4 in the pane, its three made-up thumbnails, a caption alone under each; under the last
+  objective with pictures the credit: two lines, as the pictures stand under two licences, each naming its author, a
+  link to the wiki. No author of a picture shown is missing (`QuestPictureShelfTests`).
 - `demo-grid`: Chemical - Part 4's three made-up pictures: the first down the whole first column, two beside it.
 - `demo-large`: `Picture 3 of 3`, Next → disabled.
 - `demo-preview` (its `card.png`): Background Check's preview card with the made-up brief and thumbnails.

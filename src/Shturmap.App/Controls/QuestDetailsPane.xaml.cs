@@ -132,6 +132,7 @@ public sealed partial class QuestDetailsPane : UserControl
         _slots.RemoveAll(slot => !slot.IsLoaded);
         foreach (var slot in _slots)
             Fill(slot);
+        ShowCredits();
         // The quest's own differences close Needs; one whose objective isn't shown stands after the objectives.
         var shown = Details.Card.Objectives.Select(o => o.ObjectiveId).ToHashSet(StringComparer.Ordinal);
         NeedsSources.Children.Clear();
@@ -168,7 +169,51 @@ public sealed partial class QuestDetailsPane : UserControl
         Fill(slot);
     }
 
-    // The objective's sets, two frames to a row; nothing where it has none (no empty frame, §10).
+    // The pictures' credit (§10): once, under the last objective whose pictures show, one done while they are unfolded
+    // too; in a raid under the open objectives (§8). Made again only when it says something else.
+    private (StackPanel Host, StackPanel Lines, IReadOnlyList<PictureCredits> Said)? _creditShown;
+    private IReadOnlyList<PictureCredits> _credits = [];
+    private string? _creditUnder;
+
+    private void ShowCredits()
+    {
+        if (OpenCredits is null)
+            return;
+        bool Pictured(string objective) => _shelf.Sets.Any(s => s.Set.Objective == objective);
+        var open = OpenObjectives.Concat(Parts.SelectMany(p => p.Objectives)).Select(o => o.Card.ObjectiveId).Where(Pictured).ToList();
+        var done = DoneRows.Visibility == Visibility.Visible ? DoneObjectives.Select(o => o.Card.ObjectiveId).Where(Pictured).ToList() : [];
+        IReadOnlyList<string> shown = [.. open, .. done];
+        _credits = QuestPictureShelf.Credits(_shelf, shown);
+        _creditUnder = InRaid && open.Count > 0 ? null : shown.LastOrDefault();
+        PlaceCredits(_creditUnder is null ? OpenCredits : _slots.LastOrDefault(s => s.IsLoaded && s.Tag as string == _creditUnder));
+    }
+
+    // Into its objective's slot, which comes with its row: a slot loaded later takes it as it fills.
+    private void PlaceCredits(StackPanel? host)
+    {
+        if (_creditShown is { } was)
+        {
+            if (was.Host == host && host.Children.Contains(was.Lines) && was.Said.SequenceEqual(_credits))
+                return;
+            was.Host.Children.Remove(was.Lines);
+            _creditShown = null;
+        }
+        if (host is null)
+            return;
+        // Made anew where they move: a row the list took away keeps its parts, and an element has one parent.
+        var lines = new StackPanel { Spacing = 2 };
+        foreach (var credit in _credits)
+        {
+            var link = Wiki.Link(credit.Line, credit.Page, 11);
+            ToolTipService.SetToolTip(link, SessionTexts.QuestViewPicturesCreditTip);
+            link.Click += (_, _) => Study.Ui("pictures.credit", ("quest", Details.Card.QuestId));
+            lines.Children.Add(link);
+        }
+        host.Children.Add(lines);
+        _creditShown = (host, lines, _credits);
+    }
+
+    // The objective's sets, in rows as wide as they fit; nothing where it has none (no empty frame, §10).
     private void Fill(StackPanel slot)
     {
         slot.Children.Clear();
@@ -181,12 +226,14 @@ public sealed partial class QuestDetailsPane : UserControl
         {
             var frames = set.Frames.Select(f =>
             {
-                var view = new PictureFrameView(f, inRaid: false, Motion);
+                var view = new PictureFrameView(f, card: false, Motion);
                 view.Opened += v => PicturesAsked?.Invoke(Details.Card.QuestId, v.Frame.Picture, v.Thumb!);
                 return view;
             });
-            slot.Children.Add(new PictureRows(frames, _widened ? 3 : 2));
+            slot.Children.Add(new PictureRows(frames, _widened ? 3 : int.MaxValue));
         }
+        if (objective == _creditUnder)
+            PlaceCredits(slot);
         slot.Margin = slot.Children.Count > 0 ? new Thickness(0, 6, 0, 2) : new Thickness(0);
     }
 
@@ -248,6 +295,7 @@ public sealed partial class QuestDetailsPane : UserControl
         Fill(DoneObjectives, cards.Where(o => o.Done || over).ToList());
         foreach (var row in OpenObjectives)
             row.Readout = _raid?.Readouts.GetValueOrDefault(row.Card.ObjectiveId);
+        ShowCredits();
     }
 
     // The rows that say the same stay, moved where the order changed.
@@ -291,6 +339,7 @@ public sealed partial class QuestDetailsPane : UserControl
     {
         Take(details, inAnswer, chain);
         Bindings.Update();
+        ShowCredits();
         ShowNotes();
         ShowMark();
     }
@@ -325,6 +374,7 @@ public sealed partial class QuestDetailsPane : UserControl
         DoneRows.Visibility = open ? Visibility.Visible : Visibility.Collapsed;
         AutomationProperties.SetItemStatus(DoneRow, open ? "Expanded" : "Collapsed");
         DoneChevron.Glyph = open ? "\uE70D" : "\uE76C";
+        ShowCredits();
     }
 
     private void OnMoreClick(object sender, RoutedEventArgs e) => ToggleMore();
@@ -350,8 +400,7 @@ public sealed partial class QuestDetailsPane : UserControl
 
     /// <summary>
     /// Widened into Quests' middle for a quest with no quest links (docs/QUESTVIEW.md §15, *The middle in Quests*): one
-    /// column at most 900 DIP wide, centred, picture thumbnails in rows of up to three; else at most 720 from the left,
-    /// two to a row.
+    /// column at most 900 DIP wide, centred, picture thumbnails in rows of up to three; else at most 720 from the left.
     /// </summary>
     public bool Widened
     {

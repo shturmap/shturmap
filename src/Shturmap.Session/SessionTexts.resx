@@ -1352,6 +1352,22 @@
     <value>Picture: {uploader}, Escape from Tarkov Wiki</value>
     <comment>Quest view, the credit under a picture of an objective's place where the wiki names no licence for it, a link to the picture's page on the wiki. {uploader}: the wiki user who uploaded the picture. 'Escape from Tarkov Wiki' is the wiki's name, not translated.</comment>
   </data>
+  <data name="QuestViewPicturesCredit" xml:space="preserve">
+    <value>Pictures: {uploaders}, Escape from Tarkov Wiki · {licence} ↗</value>
+    <comment>A quest's details, one line under its objectives' small pictures: their credit, a link to the quest's page on the wiki. {uploaders}: the wiki users who uploaded them, with QuestViewPicturesCreditSeparator between them. {licence}: the pictures' licence, as the wiki names it, 'CC BY-NC-SA 3.0'. 'Escape from Tarkov Wiki' is the wiki's name, not translated. The arrow says it leaves Shturmap.</comment>
+  </data>
+  <data name="QuestViewPicturesCreditNoLicence" xml:space="preserve">
+    <value>Pictures: {uploaders}, Escape from Tarkov Wiki ↗</value>
+    <comment>As QuestViewPicturesCredit, for pictures the wiki names no licence for. {uploaders}: the wiki users who uploaded them. 'Escape from Tarkov Wiki' is the wiki's name, not translated.</comment>
+  </data>
+  <data name="QuestViewPicturesCreditSeparator" xml:space="preserve">
+    <value>, </value>
+    <comment>Between two wiki users' names in QuestViewPicturesCredit, with its space.</comment>
+  </data>
+  <data name="QuestViewPicturesCreditTip" xml:space="preserve">
+    <value>Open the quest's wiki page</value>
+    <comment>Tooltip of the line that credits a quest's small pictures (QuestViewPicturesCredit).</comment>
+  </data>
   <data name="QuestViewPictureLoading" xml:space="preserve">
     <value>Loading picture…</value>
     <comment>Quest view, in a picture's frame while the picture is still being downloaded from the wiki.</comment>
