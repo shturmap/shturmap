@@ -2087,7 +2087,7 @@ that may be missing here without a reason *(build ruling, 2026-12-22)*.
   each picture, each needed key and each row of an item table is used or left out for a reason. From the other side,
   each objective done at a place, or with something to find, has a brief, a picture or a spot, or a reason. What has
   neither is OPEN, is printed, and fails the check (docs/UPDATES.md, step 1).
-- **The reasons are a closed list** (`WikiLeftOut`): `rewards`, `trivia`, `dialogue`, `build` (a weapon's parts),
+- **The reasons are a closed list** (`WikiLeftOut`): `rewards`, `trivia`, `dialogue`, `build` (a weapon's parts, gear no objective asks for),
   `links` (a list of links, told in the chapters linked), `icon`, `licence` (§10: not free to show), `condition` (who gets the
   quest), `objective` (says what the objective already says), `repeats`, `pictured` (told by its picture), `outside`
   (done in a menu, nothing to know), `source` (where an item is bought), `mode`, `old` (not in the game now) and

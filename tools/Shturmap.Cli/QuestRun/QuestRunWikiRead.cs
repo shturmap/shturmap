@@ -166,7 +166,7 @@ internal sealed class QuestRunWikiRead(IReadOnlyList<JsonObject> records)
                         if (files?.FirstOrDefault(f => !shown.Contains(f)) is { } missing)
                             throw Bad($"the section shows no {missing}");
                         if (review["item"]?.GetValue<string>() is { } item)
-                            files = WikiText.ItemTables(section.Body).Any(r => r.Items.Count > 0 && r.Items[0].Target == item) ? ["item:" + item] : throw Bad($"the section's table has no {item}");
+                            files = WikiText.ItemTables(section.Body, equipment: true).Any(r => r.Items.Count > 0 && r.Items[0].Target == item) ? ["item:" + item] : throw Bad($"the section's table has no {item}");
                         if (review["key"]?.GetValue<string>() is { } key)
                             files = QuestRunKeys.Needed(section).Contains(key) ? ["key:" + key] : throw Bad($"the section needs no {key}");
                         if (review["map"]?.GetValue<string>() is { } map)

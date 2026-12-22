@@ -32,7 +32,7 @@ internal static class WikiLeftOut
         [Trivia] = "trivia",
         [Condition] = "who is given the quest, and when",
         [Dialogue] = "the trader's words, or the page's lead",
-        [Build] = "an example of a weapon's build",
+        [Build] = "an example of a weapon's build, or gear no objective asks for",
         [Links] = "links to other pages",
         [Objective] = "says no more than the objective does",
         [Repeats] = "another picture or section of the page shows or says the same",
@@ -82,7 +82,7 @@ internal static class WikiSections
 
     private static string? ByHeading(string heading) => heading.TrimEnd(':').ToLowerInvariant() switch
     {
-        "rewards" or "reward" or "initial equipment" => WikiLeftOut.Rewards,
+        "rewards" or "reward" => WikiLeftOut.Rewards,
         "trivia" => WikiLeftOut.Trivia,
         "dialogue" or "failure dialogue" or "description" => WikiLeftOut.Dialogue,
         "build" or "builds" => WikiLeftOut.Build,

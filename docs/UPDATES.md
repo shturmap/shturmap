@@ -129,7 +129,8 @@ of the pages changed since they were read (`--offline` leaves that out). For an 
 
 It reads the pages' source, so after a change to how it reads them, compare with the rendered pages too: the pictures
 `action=parse` shows against the file's. On 2026-12-22 that found gallery lines without `File:`, which the source's
-reader had passed over. `wiki-left-out --list` prints every counted entry as a JSON line for such a comparison.
+reader had passed over. `wiki-left-out --list` prints every counted entry as a JSON line for such a comparison. The same day the comparison
+found the tables under `Initial Equipment`, which had been taken for rewards.
 
 Installed versions read `data/quest-corrections.json` from `main`. Before pushing it, check out the last release's tag
 beside this one, copy the file over its own, and run its Data and Session tests.
