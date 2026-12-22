@@ -378,6 +378,25 @@ public sealed class MapScene
     private IReadOnlySet<string> _kept = Nothing;
 
     /// <summary>
+    /// The quest shown at the right (its group), or null: brackets of ink stand around each of its open places, its name is
+    /// in ink, and its places out of view get chevrons (owner, 2026-12-22; docs/QUESTVIEW.md §15). As a pick it makes
+    /// nothing else step back.
+    /// </summary>
+    public string? ShownQuest
+    {
+        get => _shownQuest;
+        set
+        {
+            if (value == _shownQuest)
+                return;
+            _shownQuest = value;
+            LayoutVersion++;
+        }
+    }
+
+    private string? _shownQuest;
+
+    /// <summary>
     /// The objective NEXT names (its id, as its markers' ids carry it), or null: where its quest is picked, the guide line
     /// leads from the player to its nearest place (owner, 2026-12-22). The map decides nothing of its own, so the line
     /// and NEXT never name different quests.

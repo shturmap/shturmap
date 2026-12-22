@@ -12,6 +12,7 @@ public enum LegendSymbol
     PlayerOutOfView,
     Ping,
     KeptQuest,
+    ShownQuest,
     KeptLock,
     Guide,
     OutOfView,
@@ -77,6 +78,7 @@ public static class MapLegend
         // A position on this map: the next one pings here.
         If(scene.Player is not null, LegendSymbol.Ping);
         If(picked, LegendSymbol.KeptQuest);
+        If(places.Any(m => m.Kind != MarkerKind.ObjectiveDone && m.Group == scene.ShownQuest), LegendSymbol.ShownQuest);
         If(scene.Markers.Any(m => m.Kind == MarkerKind.Lock && m.Group is not null && scene.KeptKeys.Contains(m.Group)), LegendSymbol.KeptLock);
         If(scene.Player is not null && scene.Next is { } next && places.Any(m => MapRenderer.ObjectiveOf(m) == next && m.Group is { } quest && scene.Kept.Contains(quest)), LegendSymbol.Guide);
         // Chevrons point to places out of view: cyan to a pick's, so only where a pick has a place; gold to those of
@@ -146,6 +148,7 @@ public static class MapLegend
         new(LegendSymbol.ExtractListed, MapTexts.LegendExtractListed),
         new(LegendSymbol.ExtractNotListed, MapTexts.LegendExtractNotListed),
         new(LegendSymbol.Transit, MapTexts.LegendTransit),
+        new(LegendSymbol.ShownQuest, MapTexts.LegendShownQuest),
         new(LegendSymbol.PlayerOutOfView, MapTexts.LegendPlayerOutOfView),
         new(LegendSymbol.KeptLock, MapTexts.LegendKeptLock),
         new(LegendSymbol.Joined, MapTexts.LegendJoined),
@@ -238,6 +241,10 @@ public static partial class MapRenderer
             case LegendSymbol.KeptQuest:
                 scene.Kept = new HashSet<string> { "legend" };
                 Marker(Quest(MarkerKind.Objective), 0.85f);
+                break;
+            case LegendSymbol.ShownQuest:
+                scene.ShownQuest = "legend";
+                Marker(Quest(MarkerKind.Objective), 0.65f);
                 break;
             case LegendSymbol.KeptLock:
                 // The door of a key a picked quest needs: the lock's group is the key's, which the quest names.

@@ -304,8 +304,22 @@ public sealed partial class MainWindow
         if (up)
             ShowDetails(_planSlot, s, motion && was, quests: false);
         Linked.ShownQuest = up ? PaneQuest : null;
+        ShowOnMap();
         var offered = ViewModel.InRaid ? _raidPane.Offered : !up && !_deskChosen && !_questsChosen && QuestToOpen(s) is not null;
         QuestDetailsButton.Visibility = offered ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    // The quest shown, on the map drawn: Plan's or the raid's, or the one Quests' middle shows (§15, *On the map*); a
+    // preview of another map has none, as it has no marks.
+    private void ShowOnMap()
+    {
+        if (Map.Scene is not { } scene)
+            return;
+        var quest = _questMapOf is not null ? _questChosen : _previewing is null ? Linked.ShownQuest : null;
+        if (scene.ShownQuest == quest)
+            return;
+        scene.ShownQuest = quest;
+        Map.Redraw();
     }
 
     // The pane's tabs (§15, *The tabs*): the map's marks and the quest shown, a raid's Next before them (§8); none in Quests.

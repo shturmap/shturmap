@@ -319,7 +319,10 @@ public sealed partial class MainWindow
         var quests = list.Matching.Order(StringComparer.Ordinal).ToList();
         var of = (wanted.NormalizedName, string.Join(' ', quests));
         if (_questMapOf == of && _previewing == wanted.NormalizedName)
+        {
+            ShowOnMap();
             return;
+        }
         _questMapOf = of;
         if (shownData.MapByNormalizedName(wanted.NormalizedName) is not { } map || shownData.DefinitionFor(wanted.NormalizedName) is not { } definition
             || _session.Artwork is null)
@@ -335,6 +338,7 @@ public sealed partial class MainWindow
         var content = MapContentBuilder.Build(shownData, map.Id, quests, s.Done);
         Map.SetScene(new MapScene(definition, artwork, artwork is null ? TilesFor(definition, map.Name) : null)
             { Markers = content.Markers, Zones = content.Zones, Containers = content.Containers, Held = HeldOnMap(s) });
+        ShowOnMap();
         Map.Redraw();
         _scenes.Forget();
         if (fresh)

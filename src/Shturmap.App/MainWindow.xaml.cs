@@ -1210,6 +1210,7 @@ public sealed partial class MainWindow : Window
         scene.Kept = latest.PicksOn(latest.Map?.NormalizedName);
         // The guide line leads to what NEXT names, on the raid's own map.
         scene.Next = latest.LooksAtAnotherMap ? null : _raidNext?.ObjectiveId;
+        ShowOnMap();
         // The extracts the game's own list named this raid, once a screenshot showed it (owner, 2026-10-05): they are lit,
         // the others are drawn hollow, the ones marked "??:??:??" carry a "?". Only on the raid's own map.
         var exitsRead = latest.ExitsReadAt is not null && !latest.LooksAtAnotherMap;

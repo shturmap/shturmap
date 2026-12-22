@@ -282,7 +282,10 @@ public sealed partial class MapView : Grid
         }
         _fitPending = view is null;
         if (view is { } v)
+        {
             _camera.Restore(v.Center, v.Zoom);
+            KeepWhole();
+        }
         else
             _taps.NewMap();
         _seenFix = null;
@@ -620,9 +623,20 @@ public sealed partial class MapView : Grid
                 from.Center.Y + (to.Center.Y - from.Center.Y) * e), zoom);
             Invalidate();
             if (t >= 1)
+            {
+                KeepWhole();
                 StopViewAnimation();
+            }
         };
         CompositionTarget.Rendering += _viewAnimation;
+    }
+
+    // A view put back or moved to that shows the whole map counts as whole, as 0's does: it stays whole as the view's room
+    // changes (three screenshot taps, the map back after a preview; docs/QUESTVIEW.md §15).
+    private void KeepWhole()
+    {
+        if (_scene is { } scene)
+            Sized().KeepWhole(scene.Projection.WorldRect, 24 * PixelScale, Camera.LabelRoom * UiScale);
     }
 
     /// <summary>Stops a move of the view under way (<see cref="AnimateView"/>, or a zoom of the wheel, the keys, the
@@ -717,6 +731,7 @@ public sealed partial class MapView : Grid
         _fitPending = false;
         _centerAfterFit = false;
         _camera.Restore(view.Center, view.Zoom);
+        KeepWhole();
         Invalidate();
     }
 
