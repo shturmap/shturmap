@@ -613,10 +613,14 @@ public class DeskPageRulesTests
         Assert.Equal("Not attached: WZ ×2 on the page, on you and in the stash; counted in neither", DeskPageRules.NotAttached(Region("window:wz")));
         Assert.Null(DeskPageRules.NotAttached(Region("window:zhuk")));
         Assert.Null(DeskPageRules.NotAttached(Region("stash")));
+        // One that counts like an attached one says nothing: its one cell is another window's, or its container is out of the
+        // picture (owner, 2026-12-22).
+        foreach (var count in new[] { 0, 1 })
+            Assert.Null(DeskPageRules.NotAttached(Region("window:wz") with { Part = DeskPart.Stash, Region = Region("window:wz").Region with { SameName = count } }));
         var alone = Region("window:wz") with { Part = DeskPart.Stash, Region = Region("window:wz").Region with { SameName = 3, SameNameIn = ["stash"] } };
         Assert.Equal("Not attached: WZ ×3 on the page", DeskPageRules.NotAttached(alone));
-        var none = alone with { Region = alone.Region with { SameName = 0 } };
-        Assert.Equal("Not attached: no WZ on the page", DeskPageRules.NotAttached(none));
+        var none = alone with { Part = DeskPart.Neither, Region = alone.Region with { SameName = 0 } };
+        Assert.Equal("Its container isn't on the page, so no total counts it.", DeskPageRules.NotAttached(none));
     }
 
     [Fact]

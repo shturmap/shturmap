@@ -350,7 +350,11 @@
   </data>
   <data name="DeskNotAttached" xml:space="preserve">
     <value>{count, plural, =0 {Not attached: no {name} on the page} one {Not attached: {name} ×# on the page} other {Not attached: {name} ×# on the page}}</value>
-    <comment>The stash desk, muted under the head of a container's open window that can't be tied to one cell: several containers of its name are on the page, or none. {count}: how many; {name}: the window's title, a game name ("WZ").</comment>
+    <comment>The stash desk, muted under the head of a container's open window that can't be tied to one cell: several containers of its name are on the page. {count}: how many (two or more since 2026-12-22); {name}: the window's title, a game name ("WZ").</comment>
+  </data>
+  <data name="DeskNotInTotal" xml:space="preserve">
+    <value>Its container isn't on the page, so no total counts it.</value>
+    <comment>The stash desk, muted under the head of a container's open window whose container no screenshot has shown yet, on the player or in the stash: its items count in neither total of the head line (ON YOU, STASH).</comment>
   </data>
   <data name="DeskNotAttachedSplit" xml:space="preserve">
     <value>{count, plural, one {Not attached: {name} ×# on the page, on you and in the stash; counted in neither} other {Not attached: {name} ×# on the page, on you and in the stash; counted in neither}}</value>

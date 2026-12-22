@@ -760,18 +760,25 @@ public static class DeskPageRules
         };
     }
 
-    /// <summary>A window attached to none says so under its head, muted: how many containers of its name the page holds
-    /// ("Not attached: WZ ×3 on the page"), and where they are split between ON YOU and the stash, that it counts in
-    /// neither. Null for any other region.</summary>
+    /// <summary>A window attached to none says under its head, muted, what the player can't see otherwise: which of several
+    /// containers of its name it is, the page can't tell ("Not attached: WZ ×3 on the page"), and where they are split between
+    /// ON YOU and the stash, that it counts in neither; where no reading has shown its container, that no total counts it.
+    /// Null for any other region, and for a window that counts like the attached ones, its container out of the picture or its
+    /// one cell another window's (owner, 2026-12-22; until then "Not attached: no WZ on the page", and "WZ ×1", which said
+    /// nothing).</summary>
     public static string? NotAttached(DeskRegionSheet sheet)
     {
         var region = sheet.Region;
         if (region.Kind != DeskRegionKind.ContainerWindow || region.AttachedTo is not null)
             return null;
         var title = region.Title ?? "";
-        return sheet.Part == DeskPart.Neither && region.SameName > 1
-            ? RuleTexts.DeskNotAttachedSplit(count: region.SameName, name: title)
-            : RuleTexts.DeskNotAttached(count: region.SameName, name: title);
+        return (sheet.Part == DeskPart.Neither, region.SameName > 1) switch
+        {
+            (true, true) => RuleTexts.DeskNotAttachedSplit(count: region.SameName, name: title),
+            (false, true) => RuleTexts.DeskNotAttached(count: region.SameName, name: title),
+            (true, false) => RuleTexts.DeskNotInTotal,
+            _ => null,
+        };
     }
 
     /// <summary>

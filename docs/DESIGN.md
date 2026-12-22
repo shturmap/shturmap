@@ -3505,8 +3505,11 @@ through the same timer and player, at its real volume.
       below). **Several containers of one name** (three wallets): the window's grid stands under its name after the
       region that holds them all, attached to none, with a muted line saying so ("Not attached: 3 wallets on the
       page"), and counts in that region's total; split between ON YOU and the stash, counted in neither, and its line
-      says so. The windows
-      attached to none stand last among the windows. **Two containers of one name** are both kept (build ruling,
+      says so. A line stands only where it says something the head and the totals don't (owner, 2026-12-22;
+      `DeskPageRules.NotAttached`): a window whose one container of its name has another window of its own, or whose
+      container the page doesn't show and which counts where it did, has none; one no total counts says so ("Its container
+      isn't on the page, so no total counts it."). The windows
+      attached to none stand last among the folded ones. **Two containers of one name** are both kept (build ruling,
       2026-12-22; until then a window was its title alone, and a second Key case took the first one's place and its keys
       off the page; `DeskLedger.Placed`, `Likeness`): a window is another look at the page's window of its name when two
       thirds of the emptier look's items are in the fuller one, wherever they lie (the game's SORT moves them all), or
