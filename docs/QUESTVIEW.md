@@ -1272,9 +1272,9 @@ it and this text differ, this text wins.
   double click never closes what it opened. **Departs from DESIGN.md**, "Quest cards", item 2 (a click on the quest
   holds its card).
 - **Marking** (owner, 2026-12-22) is the other thing one can do with a quest, and has one control in two places. *On a
-  row* in Plan and in a raid, the marker at the row's right end, always there: the highlighter glyph (`E7E6`, today's
-  pen) in `Muted`, `Ink` on `Raised` under the pointer, and filled in the quest's mark colour once marked; its target is 34
-  DIP wide and the row high, at least 28. *In the pane's head*, a labelled button, 32 DIP high, the glyph and `Mark
+  row* in Plan and in a raid, the marker at the row's right end, always there: the highlighter glyph (a slanted pen
+  over its line, our own drawing) in `Muted`, `Ink` on `Raised` under the pointer, and filled in the quest's mark colour
+  once marked; its target is 34 DIP wide and the row high, at least 28. *In the pane's head*, a labelled button, 32 DIP high, the glyph and `Mark
   for raid` on `Panel` in a `LineStrong` frame (`Amber` under the pointer); marked, `Marked` in a frame of the mark's
   colour on 14 % of it. A click marks or takes the mark off. Only an active quest with something left to do on the map
   planned, or the raid's, can be marked (DESIGN.md, "Picks"); others have no button. Marking changes neither the quest
