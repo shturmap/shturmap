@@ -97,7 +97,7 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
         QuestFacts.Of(data).Chapters.Select(c =>
         {
             var state = Of(c.Key);
-            var active = c.Value.Any(id => quests.GetValueOrDefault(id)?.State == QuestState.Active
+            var active = !(state.Record is { } record && StoryProgress.Finished(data, c.Key, record, quests)) && c.Value.Any(id => quests.GetValueOrDefault(id)?.State == QuestState.Active
                 || (quests.GetValueOrDefault(id) is null or { State: QuestState.NotStarted }
                     && state.Record?.Parts.GetValueOrDefault(id) is StoryPartState.Active or StoryPartState.ProbablyStarted));
             var word = state.Freshness switch
@@ -284,7 +284,7 @@ public static class StoryProgress
     {
         var result = quests.ToDictionary(p => p.Key, p => p.Value, StringComparer.Ordinal);
         foreach (var chapter in QuestFacts.Of(data).Chapters)
-            if (story.Of(chapter.Key).Record is { } record)
+            if (story.Of(chapter.Key).Record is { } record && !Finished(data, chapter.Key, record, quests))
                 foreach (var id in chapter.Value)
                     if (record.Parts.GetValueOrDefault(id) is StoryPartState.Active or StoryPartState.ProbablyStarted
                         && (result.GetValueOrDefault(id) is null or { State: QuestState.NotStarted }))
@@ -294,6 +294,11 @@ public static class StoryProgress
                         };
         return result;
     }
+
+    /// <summary>Whether one of a chapter's endings was reached: what its other ways left unfinished is over with it (§21).</summary>
+    internal static bool Finished(GameData data, string chapter, StoryRecord record, IReadOnlyDictionary<string, QuestStatus> quests) =>
+        data.QuestCorrections?.StoryEndings.FirstOrDefault(e => e.Chapter == chapter)?.Endings.Any(e =>
+            record.Parts.GetValueOrDefault(e.Last) == StoryPartState.Done || quests.GetValueOrDefault(e.Last)?.State == QuestState.Completed) == true;
 
     // The number of the part that ends when this one starts, while the reading has it active and the logs don't show it over
     // (§19, *Waiting for another part*); null where none does.

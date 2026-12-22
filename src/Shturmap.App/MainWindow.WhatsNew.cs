@@ -144,6 +144,7 @@ public sealed partial class MainWindow
             "lab" => FeatureGlyph.Lab,
             "hotkeys" => FeatureGlyph.Hotkeys,
             "raid-quests" => FeatureGlyph.RaidQuests,
+            "endings" => FeatureGlyph.Endings,
             _ => null,
         };
         if (feature is { } f)
@@ -308,7 +309,7 @@ public sealed partial class MainWindow
             "tasks" => AppTexts.PreviewExampleTasks,
             "textsize" or "hotkeys" => AppTexts.PreviewExampleSetting,
             "quests" or "pane" or "raid-quests" => AppTexts.PreviewExampleQuests,
-            "story" => AppTexts.PreviewExampleStory,
+            "story" or "endings" => AppTexts.PreviewExampleStory,
             _ when item.Preview.StartsWith("stash", StringComparison.Ordinal) => AppTexts.PreviewExampleStash,
             _ => AppTexts.PreviewExample,
         };
@@ -358,7 +359,7 @@ public sealed partial class MainWindow
             case "reading":
                 PreviewReading(wanted, data, motion);
                 break;
-            case "quests" or "pane" or "story" or "hotkeys" or "raid-quests":
+            case "quests" or "pane" or "story" or "hotkeys" or "raid-quests" or "endings":
                 PreviewPlate(item.Preview);
                 break;
             case "lab":

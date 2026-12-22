@@ -205,7 +205,7 @@ The rail keeps its 384 DIP width. From the top:
   (tooltip `Story chapters`) shows only the Story group. In the view the strip filters; it does not hold Plan's focus.
 - **Chapter filters** (owner, 2026-12-20): under the Story cell, a wrapping row has one keyboard-reachable chip per
   chapter. Its name accompanies an active mark, a current-reading check, a possibly-out-of-date mark or an unread
-  circle. Choosing a chip selects Story and that chapter with its parts; choosing it again clears the chapter.
+  circle; one with a reached ending has no active mark. Choosing a chip selects Story and that chapter with its parts; choosing it again clears the chapter.
   A portrait or the Story cell clears the chapter choice. Clear filters clears it too. No sideways scrolling.
 - **Map** (owner, 2026-12-18), for planning a raid: a menu `Map` with `All maps` and every map an objective names, in
   the data's language, under the strip across the rail's width, in today's menu style *(spec ruling, 2026-12-18:

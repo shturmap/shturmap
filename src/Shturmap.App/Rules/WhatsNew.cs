@@ -38,13 +38,13 @@ public static class WhatsNew
     /// 0.7.3's, Halloween's bats on Customs, whatever the date ("halloween"), and Infected Factory as the data and the app
     /// draw it ("infected"); and for 0.9.0-beta.1's, the Quests view's search and goal graph ("quests"), a pinned quest's pane
     /// ("pane"), story progress as chips and parts ("story"), The Lab's map drawn like the others ("lab") and the optional
-    /// keys ("hotkeys"), and for 0.9.0-beta.2's, the quests through a raid ("raid-quests"), each plate drawn by the app from
-    /// made-up words.
+    /// keys ("hotkeys"), and for 0.9.0-beta.2's, the quests through a raid ("raid-quests") and a story chapter's
+    /// endings ("endings"), each plate drawn by the app from made-up words.
     /// </summary>
     public static readonly IReadOnlySet<string> Previews = new HashSet<string>(StringComparer.Ordinal)
         { "replay", "extracts", "clock", "joined", "leaders", "stash", "stash-card", "stash-given", "notes", "desk", "tasks", "textsize", "glance", "grid",
           "desk-look", "prices", "grid-pointer", "halloween", "infected", "taps", "reading",
-          "quests", "pane", "story", "lab", "hotkeys", "raid-quests" };
+          "quests", "pane", "story", "lab", "hotkeys", "raid-quests", "endings" };
 
     /// <summary>
     /// Whether a line's preview stages a map of its own (the replay, the extract list, the objectives on one spot, the

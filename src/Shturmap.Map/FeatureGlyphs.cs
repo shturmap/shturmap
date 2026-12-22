@@ -59,6 +59,9 @@ public enum FeatureGlyph
     /// <summary>The quests through a raid (0.9.0-beta.2): marked rows at the left, the next quest's pane at the right, a line
     /// from the player's dot to its place between them.</summary>
     RaidQuests,
+
+    /// <summary>A story chapter's endings (0.9.0-beta.2): a decision's diamond, its two ways, an ending open and one closed.</summary>
+    Endings,
 }
 
 /// <summary>The plates of 0.9.0's betas' previews (<see cref="FeatureGlyphs.Plate"/>).</summary>
@@ -78,6 +81,9 @@ public enum PlatePicture
 
     /// <summary>A raid's quests by distance, two marked, and the next one's pane beside them.</summary>
     RaidQuests,
+
+    /// <summary>A decision with its two answers and the three endings they lead to, one of them closed.</summary>
+    Endings,
 }
 
 /// <summary>
@@ -538,6 +544,32 @@ public static partial class MapRenderer
                 canvas.DrawCircle(24, 25, 2.2f, you);
                 using var place = FillOf(PickColors[0]);
                 canvas.DrawCircle(32, 10, 2.2f, place);
+                break;
+            }
+            case FeatureGlyph.Endings:
+            {
+                // A decision's diamond with two ways down: the one taken in amber to an open ending, the other faint to a closed one.
+                using var edge = StrokeOf(lineStrong, 1);
+                using var lit = StrokeOf(Amber, 1.4f);
+                using var text = StrokeOf(Muted, 1.2f);
+                using var decision = FillOf(Amber);
+                PlateLines(canvas, edge, (28, 13), (28, 15.5f), (42.5f, 15.5f), (42.5f, 20));
+                PlateLines(canvas, lit, (28, 13), (28, 15.5f), (13.5f, 15.5f), (13.5f, 20));
+                using (var diamond = new SKPathBuilder())
+                {
+                    diamond.MoveTo(28, 2);
+                    diamond.LineTo(33.5f, 7.5f);
+                    diamond.LineTo(28, 13);
+                    diamond.LineTo(22.5f, 7.5f);
+                    diamond.Close();
+                    using var path = diamond.Detach();
+                    canvas.DrawPath(path, decision);
+                }
+                canvas.DrawRect(SKRect.Create(4.5f, 20.5f, 18, 10), lit);
+                canvas.DrawRect(SKRect.Create(33.5f, 20.5f, 18, 10), edge);
+                using var open = StrokeOf(Ink, 1.4f);
+                canvas.DrawLine(8.5f, 25.5f, 18.5f, 25.5f, open);
+                canvas.DrawLine(37.5f, 25.5f, 47.5f, 25.5f, text);
                 break;
             }
         }

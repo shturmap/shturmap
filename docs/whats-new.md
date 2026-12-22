@@ -22,7 +22,8 @@ or `reading` (the made-up desk read anew: its item frames as outlines under the 
 last two left being read), and from 0.9.0-beta.1 `quests` (a made-up search with its suggestions, and a made-up quest's line as a
 graph), `pane` (a made-up quest's pane: its brief, its objectives with pictures), `story` (made-up chapter chips and
 parts done and active), `lab` (The Lab's map as the data and the app draw it) or `hotkeys` (the optional keys on made-up
-key caps), and from 0.9.0-beta.2 `raid-quests` (made-up quests by distance, two marked, and the next one's pane beside them).
+key caps), and from 0.9.0-beta.2 `raid-quests` (made-up quests by distance, two marked, and the next one's pane beside them)
+or `endings` (a made-up decision, its two answers and three endings, one of them closed).
 A beta's section has its own number, and a player who has seen an earlier beta's still gets it. A click on a line holds its preview; What's New
 opens no tour. A new feature gets a key of its own with its picture and preview (`Rules.WhatsNew.Previews`, the
 app's `MainWindow.WhatsNewPreviews`), never the tour. An older version's line about the tour (`tour`, `tour:5`)
@@ -42,6 +43,7 @@ translated. A version the translation lacks, or whose lines aren't this section'
 ## 0.9.0-beta.2 · Mungo
 
 - raid-quests · Your quests through the raid · Mark them on their rows. In the raid they stand by distance; the next opens at the right.
+- endings · The Ticket's endings · All four in Quests: what each means for you, and which decisions close it.
 
 ## 0.9.0-beta.1 · Mungo
 

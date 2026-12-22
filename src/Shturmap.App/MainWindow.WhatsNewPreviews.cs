@@ -443,7 +443,7 @@ public sealed partial class MainWindow
 
     // ---- 0.9.0's betas: the quest view's features ----
 
-    // A still on the plate for the Quests view, the quest details pane, story progress, the optional keys and the quests in a raid: drawn by the map's
+    // A still on the plate for the Quests view, the quest details pane, story progress, the optional keys, the quests in a raid and a chapter's endings: drawn by the map's
     // code from made-up words (FeatureGlyphs.Plate), nothing of the player's quests, story or keys, and no real quest's name.
     private void PreviewPlate(string preview)
     {
@@ -473,6 +473,11 @@ public sealed partial class MainWindow
                  AppTexts.WhatsNewExampleQuestNumbered(number: Num(3)), Distance(390), ViewTexts.RaidNextLabel, AppTexts.WhatsNewExampleObjectivesHead,
                  AppTexts.WhatsNewExampleObjectiveOne, AppTexts.WhatsNewExampleObjectiveTwo],
                 AppTexts.WhatsNewRaidQuestsExample),
+            "endings" => (PlatePicture.Endings, (IReadOnlyList<string>)
+                [AppTexts.WhatsNewExampleDecision, AppTexts.WhatsNewExampleAnswerNumbered(number: Num(1)), AppTexts.WhatsNewExampleAnswerNumbered(number: Num(2)),
+                 AppTexts.WhatsNewExampleEndingNumbered(number: Num(1)), AppTexts.WhatsNewExampleEndingNumbered(number: Num(2)),
+                 AppTexts.WhatsNewExampleEndingNumbered(number: Num(3)), SessionTexts.EndingsOpen, SessionTexts.EndingsClosed],
+                AppTexts.WhatsNewEndingsExample),
             _ => (PlatePicture.Hotkeys, (IReadOnlyList<string>)
                 [ViewTexts.SettingsHotkeys, "Ctrl+Alt+K", "Ctrl+Alt+J", "Ctrl+Alt+P", ViewTexts.HotkeyPrevious, ViewTexts.HotkeyNext, ViewTexts.HotkeyPin],
                 AppTexts.WhatsNewHotkeysExample),
