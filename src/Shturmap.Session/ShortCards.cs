@@ -13,14 +13,13 @@ public static class ShortCards
     /// <param name="open">The open objectives in their order.</param>
     /// <param name="shown">What the open card shows already; empty as it opens.</param>
     /// <param name="pointed">The objective whose place or row the pointer is on, if it is one's.</param>
-    /// <param name="most">Fewer lines where the text is larger; never fewer than two.</param>
+    /// <param name="most">Fewer objectives where they need more room; one always stands.</param>
     /// <returns>The objectives to show, and how many open ones aren't among them.</returns>
-    public static (IReadOnlyList<string> Shown, int More) Lines(IReadOnlyList<string> open, IReadOnlyList<string> shown, string? pointed, int most = Most)
+    public static (IReadOnlyList<string> Shown, int More) Lines(IReadOnlyList<string> open, IReadOnlyList<string> shown, string? pointed, int most = int.MaxValue)
     {
         if (shown.Count == 0)
         {
-            most = Math.Max(2, most);
-            var first = open.Count <= most ? [.. open] : open.Take(most - 1).ToList();
+            var first = open.Take(Math.Max(1, Math.Min(most, open.Count <= Most ? Most : Most - 1))).ToList();
             if (pointed is not null && open.Contains(pointed) && !first.Contains(pointed))
                 first[^1] = pointed;
             shown = first;

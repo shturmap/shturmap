@@ -1333,8 +1333,8 @@ it and this text differ, this text wins.
   says in their place (§8); what to bring as cells, one or two with their names, more with their counts alone, in a raid
   what is still needed (§8, *Keep for this quest*). A story chapter shows its current part's. Pointing at one
   objective, its row or its place, puts that one among those shown, never under `and {count} more`; another place of
-  the same quest makes the card anew. 330 DIP wide, at most 260 high: larger text drops the wiki line, the names of what to bring,
-  then objectives, rather than making a taller card.
+  the same quest makes the card anew. 330 DIP wide, at most 260 high: with longer words or larger text the wiki line goes, then the names of what to
+  bring, then whole objectives into `and {count} more`; an objective is never cut short, and only a single one that needs more makes the card taller.
   **Ticks** (owner, 2026-12-22): each objective has the pane's tick box and does what that does. Ticked, it stays where it
   is, struck through, and another click takes the tick off; no objective moves up in its place until the card closes.
   **It can be entered** (owner, 2026-12-22): the pointer may go onto it, by the rules item cards have (DESIGN.md,

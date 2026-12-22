@@ -30,7 +30,8 @@ public sealed record ShortCardView(string QuestId, string Name, ObjectiveKind Ki
 /// </summary>
 public sealed partial class ShortCard : UserControl, ICard
 {
-    /// <summary>The most it is tall, whatever the text's size: larger text shows fewer objectives.</summary>
+    /// <summary>The most it is tall, whatever the text's size: longer words or larger text show fewer objectives, each whole.
+    /// Only a single one that needs more makes it taller.</summary>
     private const double Tallest = 260;
 
     private const double Cell = 28;
@@ -132,7 +133,7 @@ public sealed partial class ShortCard : UserControl, ICard
         _wiki.Visibility = _wiki.Text.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
         _state.Text = view.State;
         _state.Visibility = view.State.Length > 0 ? Visibility.Visible : Visibility.Collapsed;
-        Lay(ShortCards.Most);
+        Lay();
         if (before is null || !Rules.RowLists.Same(before.Bring, view.Bring, CardNeed.Same))
             Bring(view.Bring);
     }
@@ -141,7 +142,7 @@ public sealed partial class ShortCard : UserControl, ICard
     /// opens.</summary>
     public void Fit()
     {
-        for (var most = ShortCards.Most; ; most--)
+        while (true)
         {
             TextScale.Probe(this);
             Measure(new Windows.Foundation.Size(double.PositiveInfinity, double.PositiveInfinity));
@@ -151,24 +152,23 @@ public sealed partial class ShortCard : UserControl, ICard
             {
                 _tight = true;
                 _wiki.Visibility = Visibility.Collapsed;
-                most++;
                 continue;
             }
             if (!_cells)
             {
                 _cells = true;
                 Bring(View.Bring);
-                most++;
                 continue;
             }
-            if (most <= 2)
+            var fewer = _shown.Count - 1;
+            if (fewer < 1)
                 return;
             _shown = [];
-            Lay(most - 1);
+            Lay(fewer);
         }
     }
 
-    private void Lay(int most)
+    private void Lay(int most = int.MaxValue)
     {
         (_shown, var more) = ShortCards.Lines(View.Lines.Where(l => !l.Done).Select(l => l.ObjectiveId).ToList(), _shown, _pointed, most);
         var lines = _shown.Select(id => View.Lines.FirstOrDefault(l => l.ObjectiveId == id)).OfType<ShortCardLine>().ToList();
@@ -195,7 +195,7 @@ public sealed partial class ShortCard : UserControl, ICard
             {
                 Root = root,
                 Glyph = new KindGlyph { Margin = new Thickness(0, 1, 0, 0) },
-                Text = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 3, 0, 3) },
+                Text = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 3, 0, 3) },
                 Far = new TextBlock { FontSize = 13, TextWrapping = TextWrapping.Wrap, MaxWidth = 140, TextAlignment = TextAlignment.Right, Margin = new Thickness(0, 3, 0, 3) },
                 Box = new TickBox { ObjectiveId = line.ObjectiveId },
             };
