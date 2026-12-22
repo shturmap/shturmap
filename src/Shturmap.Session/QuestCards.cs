@@ -42,6 +42,10 @@ public sealed record CardObjective(string QuestId, string ObjectiveId, Objective
     /// <summary>The items of a worded hand-over or find of more than three, any of which will do, behind "Show the
     /// items" ("Hand over 5 of these 38 items"); empty where its words name them (docs/QUESTVIEW.md §7).</summary>
     public IReadOnlyList<string> Alternatives { get; init; } = [];
+
+    /// <summary>Whether two rows say the same, their items too: then the one on screen stays (the app's RowLists).</summary>
+    public static bool Same(CardObjective a, CardObjective b) =>
+        a == b with { Alternatives = a.Alternatives } && a.Alternatives.SequenceEqual(b.Alternatives);
 }
 
 /// <summary>A key or an item to take into the raid for this quest.</summary>
@@ -70,6 +74,10 @@ public sealed record CardNeed(string QuestId, RequirementKind Kind, string ItemI
     /// highlight, though it pictures <see cref="ItemId"/>, the first. One item for a plain row.
     /// </summary>
     public IReadOnlyList<string> Alternatives { get; init; } = [ItemId];
+
+    /// <summary>Whether two rows say the same, their items too: then the one on screen stays (the app's RowLists).</summary>
+    public static bool Same(CardNeed a, CardNeed b) =>
+        a == b with { Alternatives = a.Alternatives } && a.Alternatives.SequenceEqual(b.Alternatives);
 }
 
 /// <summary>A quest named on a card (e.g. one this quest unlocks), to point at for its own card.</summary>

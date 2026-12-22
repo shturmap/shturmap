@@ -27,7 +27,12 @@ public sealed partial class ItemCard : UserControl, ICard
 
     public void Show(ItemCardView view)
     {
-        View = view;
+        // The rows on screen stay where they say the same (RowLists), as the rail's do.
+        View = View is not { } shown ? view : view with
+        {
+            Get = Rules.RowLists.Keep(shown.Get, view.Get),
+            Uses = Rules.RowLists.Keep(shown.Uses, view.Uses),
+        };
         Bindings.Update();
     }
 

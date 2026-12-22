@@ -50,7 +50,13 @@ public sealed partial class QuestCard : UserControl, ICard
 
     public void Show(QuestCardView view)
     {
-        View = view;
+        // The rows on screen stay where they say the same (RowLists), as the rail's do: a snapshot built every row anew.
+        View = View is not { } shown ? view : view with
+        {
+            Objectives = Rules.RowLists.Keep(shown.Objectives, view.Objectives, CardObjective.Same),
+            Needs = Rules.RowLists.Keep(shown.Needs, view.Needs, CardNeed.Same),
+            Unlocks = Rules.RowLists.Keep(shown.Unlocks, view.Unlocks),
+        };
         Bindings.Update();
         ShowNotes();
         ViewLink.Visibility = OffersView?.Invoke() == true ? Visibility.Visible : Visibility.Collapsed;

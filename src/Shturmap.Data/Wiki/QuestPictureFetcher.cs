@@ -197,6 +197,12 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
     {
         var loads = new List<Task<PictureLoad>>();
         var start = false;
+        // The files are read before the lock: the start's background reads every kept picture's, and a card or the details
+        // asking for one on the window's thread waited for all of them (0.3 s with 1365 kept).
+        var read = new Dictionary<string, (Kept? Kept, PictureLoad? Load)>(StringComparer.Ordinal);
+        foreach (var picture in pictures)
+            if (!_loads.ContainsKey(picture.File) && !read.ContainsKey(picture.File))
+                read[picture.File] = ReadKept(picture.File);
         lock (_gate)
         {
             foreach (var picture in pictures)
@@ -211,9 +217,9 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
                 var done = new TaskCompletionSource<PictureLoad>(TaskCreationOptions.RunContinuationsAsynchronously);
                 _loads[picture.File] = done.Task;
                 loads.Add(done.Task);
-                var kept = Read(picture.File);
-                if (kept is not null && BodyOf(kept) is { } body && _time.GetUtcNow() - kept.CheckedAt < CheckAge)
-                    done.TrySetResult(new(PictureOutcome.Shown, body));
+                var (kept, shown) = read[picture.File];
+                if (shown is not null)
+                    done.TrySetResult(shown);
                 else
                     _queue[picture.File] = new Queued(picture, done, kept, tier, ++_seq);
             }
@@ -225,6 +231,14 @@ public sealed class QuestPictureFetcher(HttpClient wiki, string folder, Action<s
         else
             Wake();
         return loads;
+    }
+
+    // The file's note, and its load where the picture is kept and checked lately enough to be shown without asking.
+    private (Kept? Kept, PictureLoad? Load) ReadKept(string file)
+    {
+        var kept = Read(file);
+        return (kept, kept is not null && BodyOf(kept) is { } body && _time.GetUtcNow() - kept.CheckedAt < CheckAge
+            ? new(PictureOutcome.Shown, body) : null);
     }
 
     private void Wake()

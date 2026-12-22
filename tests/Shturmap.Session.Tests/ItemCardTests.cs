@@ -141,6 +141,26 @@ public class ItemCardTests
         ], Uses(data, Beanie, "Dandies"));
     }
 
+    [Fact]
+    public void A_card_made_again_says_the_same_row_by_row_until_something_changes()
+    {
+        // The open card keeps its rows on screen where the next snapshot's say the same. A row holds a list, which a record
+        // compares by reference: the rows made again are never equal.
+        var data = Data(Revision);
+        QuestCardView Made(int markers = 1) => QuestCards.Build(markers == 1 ? data : Data(Revision with { Objectives = Revision.Objectives![..markers] }),
+            States(QuestState.Active, "Revision"), "Revision")!;
+        var (shown, again, other) = (Made(), Made(), Made(markers: 2));
+        Assert.NotEqual(shown.Needs[0], again.Needs[0]);
+        Assert.All(shown.Objectives.Zip(again.Objectives), p => Assert.True(CardObjective.Same(p.First, p.Second)));
+        Assert.All(shown.Needs.Zip(again.Needs), p => Assert.True(CardNeed.Same(p.First, p.Second)));
+        Assert.False(CardNeed.Same(shown.Needs[0], other.Needs[0]));
+        Assert.False(CardNeed.Same(shown.Needs[0], shown.Needs[0] with { Alternatives = [Marker, Key] }));
+        var row = shown.Objectives[0] with { Alternatives = [Marker, Key] };
+        Assert.True(CardObjective.Same(row, row with { Alternatives = [Marker, Key] }));
+        Assert.False(CardObjective.Same(row, shown.Objectives[0]));
+        Assert.False(CardObjective.Same(row, row with { Live = "121 m" }));
+    }
+
     // ---- what the cards say for the linked highlight (the review of 2026-10-04, E3 and E4) ----
 
     [Fact]

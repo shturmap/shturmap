@@ -11,7 +11,7 @@ namespace Shturmap.App.Controls;
 public sealed partial class KindGlyph : Grid
 {
     public static readonly DependencyProperty KindProperty = DependencyProperty.Register(
-        nameof(Kind), typeof(ObjectiveKind), typeof(KindGlyph), new PropertyMetadata(ObjectiveKind.Trader, (d, _) => ((KindGlyph)d).Update()));
+        nameof(Kind), typeof(ObjectiveKind), typeof(KindGlyph), new PropertyMetadata(ObjectiveKind.Trader, (d, _) => ((KindGlyph)d).KindChanged()));
 
     public static readonly DependencyProperty BrushProperty = DependencyProperty.Register(
         nameof(Brush), typeof(Brush), typeof(KindGlyph), new PropertyMetadata(null, (d, _) => ((KindGlyph)d).Recolour()));
@@ -21,9 +21,8 @@ public sealed partial class KindGlyph : Grid
         Width = 16;
         Height = 16;
         VerticalAlignment = VerticalAlignment.Top;
-        Update();
         // Its tooltip names the type in the language in use.
-        SaidAgain.OnLanguage(this, Update);
+        SaidAgain.OnLanguage(this, Say);
     }
 
     public ObjectiveKind Kind
@@ -38,7 +37,27 @@ public sealed partial class KindGlyph : Grid
         set => SetValue(BrushProperty, value);
     }
 
-    private void Update()
+    // The shape is made at the first layout, of the type it has by then, and again only for another type: made at once, then
+    // for its type and again as it came into the window, each glyph read its shape's markup three times.
+    protected override Windows.Foundation.Size MeasureOverride(Windows.Foundation.Size availableSize)
+    {
+        if (_icon is null)
+            Make();
+        return base.MeasureOverride(availableSize);
+    }
+
+    private void KindChanged()
+    {
+        if (_icon is not null)
+            Make();
+        // In the window by now it has its tooltip, of the type before; otherwise it gets it as it comes in.
+        if (IsLoaded)
+            Say();
+    }
+
+    private void Say() => ToolTipService.SetToolTip(this, QuestTaxonomy.Tip(Kind));
+
+    private void Make()
     {
         // The breath's transform goes to the new shape.
         if (_icon is not null)
@@ -54,7 +73,6 @@ public sealed partial class KindGlyph : Grid
             Height = 15,
             Fill = FillBrush(),
         };
-        ToolTipService.SetToolTip(this, QuestTaxonomy.Tip(Kind));
         Children.Add(icon);
         _icon = icon;
         Breathe(_scale?.ScaleX ?? 1, _opacity);
@@ -67,9 +85,7 @@ public sealed partial class KindGlyph : Grid
     // (Sentry SHTURMAP-9).
     private void Recolour()
     {
-        if (_icon is null)
-            Update();
-        else
+        if (_icon is not null)
             _icon.Fill = FillBrush();
     }
 
