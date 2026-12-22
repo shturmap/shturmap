@@ -415,6 +415,8 @@ public static class ReadingLog
             text.Append(", slots covered: ").Append(string.Join(", ", r.CoveredSlots));
         if (r.Partial)
             text.Append(", read in part");
+        if (r.Unreadable)
+            text.Append(", its cells not found");
         return text.ToString();
     }
 

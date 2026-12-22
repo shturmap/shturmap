@@ -224,9 +224,13 @@ public sealed record DeskRegion(string Key, DeskRegionKind Kind, int Cols, int R
     /// unseen.</summary>
     public bool Cut { get; init; }
 
-    /// <summary>Whether contents of the region itself went unseen (a looted part not searched yet, or cut by the pane's or
-    /// the column's scrolling): its total is at least what was read, "+".</summary>
-    public bool ContentsUnseen => Search != DeskSearch.Searched || Cut;
+    /// <summary>In a raid's reading, whether the region's heading showed and its cells couldn't be found (build ruling,
+    /// 2026-12-22): it says so, never empty or worth nothing.</summary>
+    public bool Unreadable { get; init; }
+
+    /// <summary>Whether contents of the region itself went unseen (a looted part not searched yet, cut by the pane's or the
+    /// column's scrolling, or its cells not found): its total is at least what was read, "+".</summary>
+    public bool ContentsUnseen => Search != DeskSearch.Searched || Cut || Unreadable;
 
     /// <summary>Whether the region is the LOOT pane's (a body's or a container's, in a raid).</summary>
     public bool IsLoot => Kind is DeskRegionKind.LootSlots or DeskRegionKind.LootRig or DeskRegionKind.LootPockets or DeskRegionKind.LootBackpack

@@ -80,8 +80,9 @@ internal static class DeskLoot
     /// <paramref name="lattices"/> the windows' lattices the grid finding saw (a container's grid among them); both are
     /// taken where they lie in the pane.
     /// </summary>
+    /// <param name="whole">A container's grid framed from its place under the head (<see cref="DeskPane.Anchored"/>), or null.</param>
     public static DeskLootFound Find(IReadOnlyList<DeskWord> words, DeskWord head, IReadOnlyList<SKRectI> frames, IReadOnlyList<SKRectI> lattices,
-        int w, int bottom, int pitch)
+        int w, int bottom, int pitch, SKRectI? whole = null)
     {
         var k = pitch / 84.0;
         var pane = new SKRectI(head.X - pitch, head.Bottom, w, bottom);
@@ -124,6 +125,11 @@ internal static class DeskLoot
                 var rows = (int)Math.Round((top.Top - pane.Top - 10 * k) / pitch);
                 compartments[compartments.IndexOf(top)] = new SKRectI(top.Left, top.Top - rows * pitch, top.Right, top.Bottom);
             }
+            // Beside a bright world its frame was found round a few of its cells only, or not at all (build ruling, 2026-12-22:
+            // a body's grid of five by five read as the one cell framed all round): the whole one, where it holds them all.
+            if (whole is { } grid && compartments.All(c => SKRectI.Inflate(grid, pitch / 4, pitch / 4).Contains(c)) &&
+                !compartments.Any(c => DeskLayout.SameCells(c, grid, pitch)))
+                compartments = [grid];
             var place = new DeskPlace(DeskRegionKind.Loot, null, compartments)
             {
                 Search = state,
@@ -155,7 +161,9 @@ internal static class DeskLoot
             var state = searching.Any(x => Math.Abs(x.MidY - word.MidY) < 0.45 * pitch && x.X > word.Right) ? DeskSearch.Searching
                 : unsearched.Any(x => x.Y > word.Bottom && x.Y < next) ? DeskSearch.Unsearched
                 : DeskSearch.Searched;
-            parts.Add(new DeskPlace(partKind, slot, own) { Search = state, Cut = own.Any(c => c.Bottom >= pane.Bottom - pitch / 4) });
+            // A heading right at the pane's foot has its grid below it, out of view (build ruling, 2026-12-22).
+            var below = own.Count == 0 && word.Bottom + pitch > pane.Bottom;
+            parts.Add(new DeskPlace(partKind, slot, own) { Search = state, Cut = below || own.Any(c => c.Bottom >= pane.Bottom - pitch / 4) });
         }
         return new DeskLootFound(kind ?? "BODY", pane, slots, parts);
     }

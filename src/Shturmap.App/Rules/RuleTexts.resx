@@ -744,6 +744,10 @@
     <value>MORE BELOW</value>
     <comment>The in-raid glance's plate: a looted grid the game's LOOT pane had scrolled past its foot, so more of it is unseen; followed by "+". Capitals.</comment>
   </data>
+  <data name="GlanceUnreadable" xml:space="preserve">
+    <value>COULDN'T BE READ</value>
+    <comment>The in-raid glance's plate, in the place of a looted part's or container's cells: Shturmap saw its heading on the screenshot but couldn't make out its cells, so what is in it is unknown; followed by "+". Capitals; the frame it stands in is four cells wide (160 DIP at the smallest).</comment>
+  </data>
   <data name="GlanceAlso" xml:space="preserve">
     <value>ALSO</value>
     <comment>The in-raid glance's plate, the first word of the line that names the looted parts it had no room to draw, each with its total: "ALSO · BACKPACK 412k+ ₽ · POCKETS 23k ₽". Capitals.</comment>
