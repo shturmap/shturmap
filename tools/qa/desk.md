@@ -53,9 +53,9 @@ $app.WaitForExit()
 - The stills go to `%TEMP%\shturmap-qa\desk\entry`, `first`, `end`, `window`, `card`, `copy`, `rule`, `pinned`,
   `pinshown`, `pinmore`, `trader`, `noflea`, `pick`, `picked`, `kept`, `same`, `plan`, `show`, `raid`, `after` and `back` (until
   2026-10-25 `fold` and `unfold` stood where `kept` does, and `kept` was today's `back`); then `--culture de-DE`,
-  `--window 900x560` (40 DIP cells, one column in the same order, LOADOUT first, scrolling) and `--window 1600x900` (40
-  DIP, three columns: LOADOUT, the middle column and the stash with the two windows under it, whose column runs past
-  the desk, so the page scrolls; LOADOUT and the middle column whole) for the other runs, and `--window 2560x1440` (as
+  `--window 900x560` (40 DIP cells, one column in the same order, the two windows, then LOADOUT, scrolling) and
+  `--window 1600x900` (40 DIP, three columns: LOADOUT, the middle column and the stash with the two windows over it, whose
+  column runs past the desk, so the page scrolls; LOADOUT and the middle column whole) for the other runs, and `--window 2560x1440` (as
   large as the work area allows: a desk of 2176 × 1330 DIP takes 64 DIP, four columns, the windows right of the stash,
   unscrolled) (docs/QA.md, "Replay scripts").
 - `--verbose`: the app log (`$qa\data\logs`) has every step and the lines `Example desk: reading 1 of 3`, `Stash desk
@@ -77,7 +77,8 @@ $app.WaitForExit()
 - **first**: the game's GEAR tab's shape, every region under its own head, none dated or dimmed: left LOADOUT; in the
   middle TACTICAL RIG, POCKETS beside SPECIAL SLOTS (their grids level), BACKPACK, POUCH; right STASH, ten cells wide;
   the windows ZHUK · IN THE BACKPACK and WZ, with the muted "Not attached: WZ ×2 on the page, on you and in the stash;
-  counted in neither", right of the stash where the desk is wide enough (2560×1440), else under it. POUCH's place: an
+  counted in neither", right of the stash where the desk is wide enough (2560×1440), else over it (owner, 2026-12-22;
+  until then under it). POUCH's place: an
   empty slot box and beside it a dashed frame five cells by two, "NOT IN A SCREENSHOT YET" muted inside it. The head
   line ends "ON YOU 3.70 M+ ₽ · STASH 7.46 M+ ₽ · KEEP 2 · 6 · 3" (what the sales bring, not the cells' listing
   prices; until 2026-10-25, with the made-up POUCH, 5.56 M+ and KEEP 2 · 7 · 3).
@@ -86,8 +87,9 @@ $app.WaitForExit()
   BODY ARMOR · EYEWEAR; ON SLING (five cells wide) · HOLSTER; ON BACK (five wide) · SHEATH. The earpiece, face cover,
   eyewear, on-back and sheath boxes empty (the cell's ground in its frame); the helmet and the armband with the "?"
   plate, their art at half strength and a range ("~40–59k", "0.3–350k"); the body armour "~74k" over "98/147"; the
-  dog tag's "900" after the person glyph; the AK in its wide box and the Glock "~…k+" (mods unseen), each gun's picture
-  at the box's top so the band covers the name it prints, the AK's "30/30". No name cut or over its neighbour's; in
+  dog tag's "900" after the person glyph; the AK in its wide box and the Glock "~…k+" (mods unseen), each gun
+  assembled (its default preset's picture, 2026-12-22), the AK filling its box, the Glock whole under its box's band, no
+  name printed by a picture showing anywhere, the stash's AK small and whole in its four cells by one, the AK's "30/30". No name cut or over its neighbour's; in
   German "GESICHTSBEDECKUNG" over FACE COVER set smaller to fit its box. In the grids:
   a dark band across each item's top with its figure at the right after the price tag or the person; "~" before an
   estimate, "+" after the wallet's and the item case's figure; the IFAK's "166/300" without an arrow, the Analgin's
@@ -97,25 +99,25 @@ $app.WaitForExit()
   the cell nothing was said of only its frame; the rig's and the Zhuk window's compartments a few DIP apart, as the
   game sets them (the Zhuk's ten pockets of one by two, a graphics card turned in one); the rig's and the backpack's
   own containers in their slot boxes left of their grids. A stem from the Zhuk's cell to its window's head, never
-  across an item's picture (UI QA re-check, 2026-10-19, F2) nor a slot box: at 1600×900, the window under the stash,
-  out of the cell's lower right corner along the Grizzly's bottom edge to the backpack's right edge, and down the gap
-  between the middle column and the stash into the head; at 2560×1440, the window right of the stash, up that gap to
+  across an item's picture (UI QA re-check, 2026-10-19, F2) nor a slot box: at 1600×900, the window over the stash,
+  out of the cell's lower right corner along the Grizzly's bottom edge to the backpack's right edge, and up the gap
+  between the middle column and the stash into the head (down it to the folded window in `kept`); at 2560×1440, the window right of the stash, up that gap to
   the lane over the columns, across over STASH's head and down the gap left of the windows into the head; at 900×560,
   one column, out of the cell's left edge's middle, down between the backpack's slot box and its grid to under the box,
-  and down the page's left margin past POUCH and STASH (`window` shows it). No grid under LOADOUT's boxes; at 1600×900
-  LOADOUT and the middle column whole and the stash's ten columns whole beside them, the page scrolling for the windows
-  under the stash; at 2560×1440 unscrolled. Keys and meds at a full print ("4/4", "100/100") without "~". No red or
+  and up the page's left margin past LOADOUT and the WZ window (`window` shows it). No grid under LOADOUT's boxes; at 1600×900
+  LOADOUT and the middle column whole and the stash's ten columns whole beside them, the page scrolling for the stash
+  under the windows; at 2560×1440 unscrolled. Keys and meds at a full print ("4/4", "100/100") without "~". No red or
   green anywhere on the page. POCKETS' and SPECIAL SLOTS' heads right over their grids, as near as every other head
   stands to its own, under a line left empty for the date a later reading gives them (UI QA pass of step 2, F1; the UI
   QA re-check of 2026-10-25: until then the heads stood at the top of that room, 23 px over their grids), their grids
   level. The names over LOADOUT's boxes of a row on one baseline; in German "GESICHTSBEDECKUNG" at its row's size
   without the spacing, within its box (F5). At 900×560 and 1600×900 the scroll mark at the desk's foot, over the
   page: "MORE BELOW ▾" muted in the eyebrows' small spaced capitals at the page's left margin (German
-  „MEHR DARUNTER ▾“), on the desk's ground with a short fade of the page above it (at 900×560 over ON BACK's and
-  SHEATH's boxes, at 1600×900 over the WZ window); none at 2560×1440, where the page fits (F3; DESIGN.md §4, *Its
+  „MEHR DARUNTER ▾“), on the desk's ground with a short fade of the page above it (at 900×560 over LOADOUT's first
+  boxes, at 1600×900 over the stash's last rows); none at 2560×1440, where the page fits (F3; DESIGN.md §4, *Its
   place*).
-- **end** (the WZ window's cell, the page's last, pointed at): the page scrolled to its end, the WZ window's grid whole
-  at the foot and the scroll mark gone; the rail shows the roubles' card ("NOT ON THE FLEA"). At 2560×1440 the page
+- **end** (the stash's Grizzly, among the page's last items, pointed at): the page scrolled to its end, the stash's
+  grid whole at the foot and the scroll mark gone; the rail shows the Grizzly's card. At 2560×1440 the page
   doesn't scroll and nothing moves.
 - **window**: the Zhuk's cell gold-tinted with an amber frame, its window's head on gold, the stem in amber; the rail
   says "One of 2 items".
@@ -161,17 +163,18 @@ $app.WaitForExit()
   160k, the listing prices); the notice "One of 3 items: pick it on the card first".
 - **picked**: the violet keycard's card in the rail; on the page the cell's "?" plate gone, its art at full strength, its
   figure the violet's.
-- **kept** (a reading that showed and changed the backpack alone): the page in the shape and at the cell size of
-  `first`, nothing moved; the backpack has the LEDX at 3,4 with its notch, its head undated and at full strength; every
+- **kept** (a reading that showed and changed the backpack alone): the page at its top, in the shape and at the cell size of
+  `first`; the backpack has the LEDX at 3,4 with its notch, its head undated and at full strength; every
   other region read (LOADOUT, TACTICAL RIG, POCKETS, SPECIAL SLOTS, STASH) stepped back where it stands (the newest look in
   front, 2026-10-27; desk-look.md): its grid, boxes and slot names faint (25 %), no figure, count or change on its
   cells, the ZHUK and WZ windows each folded to its head in a hairline frame with "▸", its head ending in its date and time, "· 1 JAN 14:02" in UTC (in German "· 1. JAN., 14:02"); SPECIAL SLOTS' head
   wrapped before its "·", its name gone up into the line left empty in `first` and the date whole on the second line,
-  where the name stood; POCKETS' head on that line, its grid level with SPECIAL SLOTS'. Nothing under a head moved
+  where the name stood; POCKETS' head on that line, its grid level with SPECIAL SLOTS'. The folded windows stand after
+  the stash, which so moves up to its column's top at 1600×900 (at 900×560 everything moves up by them, at 2560×1440
+  nothing). But for that nothing under a head moved
   from `first`: every grid, box and head at the same y but SPECIAL SLOTS' name, a line up, scrolled alike (UI QA pass
   of step 2, F1: at 121e0f2 everything under POCKETS and SPECIAL SLOTS stood 13 px lower than in `first`; compare the
-  rows where the brightness steps, which the stepping back leaves in place, not the pixels; only the windows' tail is
-  shorter, folded). POUCH's frame as in `first`, not faint (never read). The head line's totals the new ones ("ON YOU 4.60 M+ ₽ · … · KEEP 3 · 6 · 3"). The selected
+  rows where the brightness steps, which the stepping back leaves in place, not the pixels). POUCH's frame as in `first`, not faint (never read). The head line's totals the new ones ("ON YOU 4.60 M+ ₽ · … · KEEP 3 · 6 · 3"). The selected
   violet keycard's pick kept.
 - **same**: as kept: a reading that changed nothing changed nothing, and stepped nothing back anew; the backpack full.
 - **plan**: the map and Plan's rail back, PLAN's half raised with the amber bar and PLAN in amber, DESK muted; the

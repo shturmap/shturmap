@@ -147,9 +147,12 @@ public sealed class DeskLedger
     /// slot box, "empty" for "not read"; docs/DESIGN.md §4, *A region never read*); one that has keeps its own.</summary>
     public static bool HeadingAlone(DeskRegion region) => region.Partial && region.Cells.Count == 0 && region.Parts.Count == 0;
 
-    // A window attached to nothing (no container of its name on the page) that enough readings in a row didn't show.
+    // A window attached to nothing (no container of its name on the page) that enough readings in a row didn't show; never one
+    // whose title names a container and in which items were read (owner, 2026-12-22): a real look at a real container, whose
+    // contents go on counting. What the rule is for has neither: misread headings and a region's grid taken for a window.
     private static bool Gone(DeskRegion region) =>
-        region.Kind == DeskRegionKind.ContainerWindow && region.AttachedTo is null && region.SameName == 0 && region.Missed >= MissedToDrop;
+        region.Kind == DeskRegionKind.ContainerWindow && region.AttachedTo is null && region.SameName == 0 && region.Missed >= MissedToDrop &&
+        (region.TitleIds.Count == 0 || region.ReadCells == 0);
 
     /// <summary>
     /// Whether a container's region reads another container in its slot than the page's version holds (owner,
@@ -391,7 +394,7 @@ public sealed class DeskLedger
                         : region.Covered.Any(r => r.Overlaps(c.Rect)) && !region.Cells.Any(n => !n.IsSlot && n.Rect.Overlaps(c.Rect)));
                 merged = region with { Cells = region.Cells.Concat(kept).OrderBy(c => c.IsSlot ? 0 : 1).ThenBy(c => c.J).ThenBy(c => c.I).ToList() };
             }
-            merged = merged with { Covered = [], CoveredSlots = [], Unread = 0, Partial = false, ReadAt = reading.ReadAt, Missed = 0 };
+            merged = merged with { Covered = [], CoveredSlots = [], Unread = 0, Partial = false, Under = 0, LastIn = before?.LastIn, ReadAt = reading.ReadAt, Missed = 0 };
             // A reading too blank to stand for the region: the page's version stays, unchanged, shown all the same.
             if (before is not null && Blank(before, region, merged))
             {
@@ -423,8 +426,10 @@ public sealed class DeskLedger
                 regions.Add(region with { Missed = region.Missed + 1 });
         }
         var page = Attach(new DeskPage(reading.ReadAt, regions));
+        page = page with { Regions = Stacked(page.Regions, reading.Regions.Where(r => r.Kind == DeskRegionKind.ContainerWindow).ToDictionary(r => r.Key, r => r.Under, StringComparer.Ordinal)) };
         // A window attached to nothing that three readings in a row didn't show leaves the page (owner, 2026-10-25): what the
-        // reading made of a misread heading or a region's grid, which nothing would ever take away.
+        // reading made of a misread heading or a region's grid, which nothing would ever take away. A real container's stays
+        // (Gone).
         // The windows opened from it are attached anew without it, and leave with it when they were unseen as long: until
         // 2026-12-22 one stood on attached to a region the page no longer had, in no total (build ruling).
         var dropped = new HashSet<string>(StringComparer.Ordinal);
@@ -442,6 +447,25 @@ public sealed class DeskLedger
                 changed.Remove(window.Key);
         }
         return new Merged(page, changed, refused, keptFrom, dropped, reading);
+    }
+
+    /// <summary>
+    /// A page's regions with a screenshot's windows in the order they stand in on the desk (owner, 2026-12-22): the one on top
+    /// in the game first, as far as the reading tells which lies over which (<see cref="DeskRegion.Under"/>); else a window
+    /// before the one its container is in. Every other region keeps its place.
+    /// </summary>
+    /// <param name="under">The screenshot's windows by their key on the page, each with how many lie over it.</param>
+    internal static IReadOnlyList<DeskRegion> Stacked(IReadOnlyList<DeskRegion> regions, IReadOnlyDictionary<string, int> under)
+    {
+        int Depth(DeskRegion window)
+        {
+            var depth = 0;
+            for (var at = window; depth < regions.Count && at?.AttachedTo is { } a; depth++)
+                at = regions.FirstOrDefault(r => r.Key == a.Region);
+            return depth;
+        }
+        var windows = new Queue<DeskRegion>(regions.Where(r => under.ContainsKey(r.Key)).OrderBy(r => under[r.Key]).ThenByDescending(Depth));
+        return regions.Select(r => under.ContainsKey(r.Key) ? windows.Dequeue() : r).ToList();
     }
 
     /// <summary>
@@ -476,8 +500,15 @@ public sealed class DeskLedger
             else
                 regions[w] = window with { AttachedTo = null, SameName = holders.Count, SameNameIn = holders.Select(h => h.Region.Key).Distinct().ToList() };
         }
-        return page with { Regions = regions };
+        return Remembered(page with { Regions = regions });
     }
+
+    // Each window with the part it counts in, for a page that has lost its container (DeskRegion.LastIn).
+    private static DeskPage Remembered(DeskPage page) => page with
+    {
+        Regions = page.Regions.Select(r => r.Kind == DeskRegionKind.ContainerWindow && page.PartOf(r) is var part and (DeskPart.OnYou or DeskPart.Stash)
+            ? r with { LastIn = part } : r).ToList(),
+    };
 
     // The cells of a page (outside the window itself) that are containers a window's title names.
     private static List<(DeskRegion Region, DeskCell Cell)> Holders(IEnumerable<DeskRegion> regions, DeskRegion window) =>
@@ -524,7 +555,8 @@ public sealed class DeskLedger
                 // readings missed it: its windows attached to nothing are taken as long unseen (the owner's file of
                 // 2026-10-19 carried four such, made of misread headings and the POUCH's grid).
                 var regions = (page.Regions ?? []).Select(r => FromFile(r, page.ReadAt)).OfType<DeskRegion>().Where(r => !Junk(r) && !Gone(r)).ToList();
-                ledger._pages[mode] = new DeskPage(page.ReadAt, regions);
+                // A file written before 2026-12-22 doesn't say which part its windows count in: as they are attached now.
+                ledger._pages[mode] = Remembered(new DeskPage(page.ReadAt, regions));
             }
             return ledger;
         }
@@ -576,6 +608,7 @@ public sealed class DeskLedger
         AttachedTo = r.AttachedTo is { } a ? new AnchorFile(a.Region, a.I, a.J, a.Slot) : null,
         SameName = r.SameName > 0 ? r.SameName : null,
         SameNameIn = r.SameNameIn.Count > 0 ? r.SameNameIn.ToList() : null,
+        LastIn = r.LastIn switch { DeskPart.OnYou => "you", DeskPart.Stash => "stash", _ => null },
         Parts = r.Parts.Count > 0 ? r.Parts.Select(p => new[] { p.I, p.J, p.W, p.H }).ToList() : null,
         ReadAt = r.ReadAt == DateTimeOffset.MinValue ? pageAt : r.ReadAt,
         Missed = r.Missed > 0 ? r.Missed : null,
@@ -601,6 +634,7 @@ public sealed class DeskLedger
             AttachedTo = r.AttachedTo is { } a ? new DeskAnchor(a.Region, a.I, a.J, a.Slot) : null,
             SameName = r.SameName ?? 0,
             SameNameIn = r.SameNameIn ?? [],
+            LastIn = r.LastIn switch { "you" => DeskPart.OnYou, "stash" => DeskPart.Stash, _ => null },
             Parts = (r.Parts ?? []).Where(p => p is { Length: 4 }).Select(p => new DeskRect(p[0], p[1], p[2], p[3])).ToList(),
             ReadAt = r.ReadAt ?? pageAt,
             // Written before 2026-10-25 (no time of its own): a window attached to nothing is taken as long unseen.
@@ -656,6 +690,7 @@ internal sealed record RegionFile(string Key, string Kind, int Cols, int Rows, L
     public AnchorFile? AttachedTo { get; init; }
     public int? SameName { get; init; }
     public List<string>? SameNameIn { get; init; }
+    public string? LastIn { get; init; }
     public List<int[]>? Parts { get; init; }
     public DateTimeOffset? ReadAt { get; init; }
     public int? Missed { get; init; }

@@ -1244,7 +1244,7 @@ quoting it anywhere new.
   item is its receiver alone, without stock, grip, magazine or sight, and its icon was barely a weapon ("When a weapon
   is required for a quest … barely recognisable as a weapon using that icon"). Every cell that pictures a gun (BRING's
   rows and cells, the quest card's objective and BRING cells, the item card, the kit cue, a hand-over's cell; the desk's and
-  the in-raid glance's cells since 2026-12-22, by the preset's grid image, owner) shows the
+  the in-raid glance's cells since 2026-12-22, by the preset's grid image, owner, and with them the desk's card) shows the
   icon of the gun's default preset instead (tarkov.dev's `properties.defaultPreset`: an item of its own, the gun
   assembled as the traders sell it, its icon at the same `assets.tarkov.dev/<id>-icon.webp`, 64×64, about 1.7 KB: an
   item icon like any other, fetched and kept under the terms above), in the same square cell. Links, the item card
@@ -2024,7 +2024,7 @@ off in a Windows contrast theme, take no pointer and are nothing to a screen rea
   not behind a marked quest's row: its tint is one solid colour, worked out on the ground the row lies on
   (`Rules.MarkGround`), and its muted words are `MutedOnMark`, at least 4.5:1 on every mark's colour
   (`DesignTokenTests`). One square of 512 × 512 dots, a dot one pixel of the screen at any scaling, laid side by
-  side without a seam, never stretched. Its strength is one standard deviation of 5 levels of 255, cut at 2.5
+  side without a seam, never stretched. Its strength is one standard deviation of 3 levels of 255 (owner, 2026-12-22, in place of 5), cut at 2.5
   deviations; the limit is `Muted` at 4.5:1 against the lightest dot on `Rail`, which 6 levels would reach
   (`FilmGrainTests`).
 - *The worn radiation sign* (`WornSign`) in the empty room under a quest's details, at its lower right, `#1A1B17` on `Ground`,
@@ -3349,10 +3349,12 @@ through the same timer and player, at its real volume.
     art's own 64 px) in steps of 8 (each a whole number of pixels at every Windows scale from 100 to 200 %) at which the
     three columns (LOADOUT's eight cells, the middle column's widest row, the stash's ten; *What it mirrors*) fit the
     desk's width and the stash fits its height, the windows in a fourth column right of the stash where the width
-    allows, else under the stash. **Windows never shrink the page** (owner, 2026-10-27, in the chat, on the windows that
+    allows, else in the stash's column, the newest screenshot's over it, the others under it (owner, 2026-12-22; until
+    then all under it). **Windows never shrink the page** (owner, 2026-10-27, in the chat, on the windows that
     shrank the desk: "windows never shrink the page; it scrolls for them"; docs/NEXT.md, 2026-10-26, *Decided after the
     build*; `DeskPageRules.Arrangement.Held`): a container's window never counts in the height the cells must fit, the
-    cell size stays the desk's own and the page scrolls further for them; nothing seen is lost. Not taken: a closed case's
+    cell size stays the desk's own and the page scrolls further for them, for the stash under them where they stand over
+    it (2026-12-22); nothing seen is lost. Not taken: a closed case's
     window leaving the page (its contents would leave the totals), both, or no change. Until then the windows under the
     stash and the windows' own column counted, so each case opened shrank the cells (on the owner's page on a 2560
     monitor's desk 80 DIP with no window, 56 with one or two, 48 with three, 40 from six). The size follows the desk's
@@ -3380,7 +3382,8 @@ through the same timer and player, at its real volume.
     scrolling; the made-up desk at 64 on a 2560 monitor's desk, its two windows beside the stash, unscrolled, at 72 on a
     desk of 2544 × 1401, at 40 in three columns at 1600×900 with its windows under the stash, whose column then runs past
     the desk, so the page scrolls (LOADOUT and the middle column fit), and at 40 in one column at 900×560, LOADOUT first,
-    scrolling. Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
+    scrolling (at these last two sizes the newest screenshot's windows stand first since 2026-12-22, the cells as they
+    were). Until 2026-10-25 the cells filled the desk (owner, 2026-10-19, after trying step C: "there is a lot of
     wasted screen space … Find the optimal solution"; the coordinator's rule): the largest size at which the page's
     widest row fit the width and its tallest column the height, the page flowed into as many columns as that took, what
     was folded counting as its fold line, so every reading could change the size and the shape (the owner's page,
@@ -3398,11 +3401,13 @@ through the same timer and player, at its real volume.
     game's column, TACTICAL RIG, then POCKETS and SPECIAL SLOTS side by side, then BACKPACK, then POUCH, each under its
     own head, a container region (the rig, the backpack, the pouch) its own container's slot box, two cells square, at
     the left and its grid right of it on one row, as the game draws them; right, STASH, ten cells wide, its rows as read;
-    the windows (below) in a fourth column right of the stash where the desk's width allows, else under the stash. The
-    three columns never move for a window. Nothing folds and nothing re-flows: a screenshot of the stash alone leaves
+    the windows (below) in a fourth column right of the stash where the desk's width allows, else in the stash's: **the
+    newest screenshot's windows at its top, the stash under them** (owner, 2026-12-22; `DeskPageRules.InFront`, `Blocks`;
+    until then every window under the stash, where the case just opened was out of view), an earlier screenshot's after
+    the stash. LOADOUT and the middle column never move for a window. Nothing folds and nothing re-flows: a screenshot of the stash alone leaves
     LOADOUT and the middle column where they stood, one that changed the backpack brings the backpack's cells in where
-    it stands. At the smallest window the same blocks stand in one column in the same order (*Its place*), LOADOUT
-    first and the stash past the middle column, scrolling. The game scrolls the middle column and the stash each on its
+    it stands. At the smallest window the same blocks stand in one column in the same order (*Its place*), the
+    newest screenshot's windows, then LOADOUT, and the stash past the middle column, scrolling. The game scrolls the middle column and the stash each on its
     own, so a screenshot is one page of each and shows some regions and not others: a region never read stands as its
     place, a region not in the last screenshot keeps its last reading, marked (both below). Until 2026-10-25 the regions
     stood in reading order in one column, or the gear's and the stash's where both fit (the addendum, A(2); its other
@@ -3425,7 +3430,8 @@ through the same timer and player, at its real volume.
       baseline a pixel lower, so a name without its spacing keeps a thousandth of an em). A box draws its item as a cell
       does (the art, the figure top right, the "?" plate, the keep notch, the condition, the count; *The cell*) at the
       box's size and the page's type sizes, its art the item's
-      grid image at the box's top, so the figure's band covers the short name it prints (a weapon's wide); an empty slot
+      grid image, never turned (*The cell*, *The picture*; until 2026-12-22 always at the box's top, a pistol half under
+      its figure's band over an empty half box); an empty slot
       is an empty box, the cell's ground in its frame. No grid under the boxes. Until 2026-10-25 a strip of slot cells
       (80×40 DIP a slot, 164×40 a weapon) one per filled slot, without names (the card named the slot), the empty ones
       left out: the boxes' height was the strip's reason, which a fixed shape no longer weighs.
@@ -3465,7 +3471,12 @@ through the same timer and player, at its real volume.
       at once, without motion (the desk moves four ways and no more, *Fun*), and stepped back again when the pointer
       leaves it. Its cards and clicks as ever, and the totals count it all along. **The fixed layout stays** (layout A,
       2026-10-25): nothing of LOADOUT, the middle column or the stash changes height or place when a region steps back or
-      is pointed at; only the windows' tail gets shorter, and it stands at the page's foot. The decision page as first
+      is pointed at; only the windows' tail gets shorter, and it stands at the page's foot. **What is open in the game
+      stands first** (owner, 2026-12-22): the newest screenshot's windows at the top of their column, over the stash; the
+      next screenshot sends those it doesn't show after the stash, whole while their look lasts, the newest first, then
+      folded. **A new reading brings the page back to its top** (owner, 2026-12-22; `DeskBoard`), where those windows
+      are: once a reading, as its outline comes up, at once and without motion; scrolled after that, the page stays where
+      the player put it. The decision page as first
       written folded old regions to their heads, which changes the page's height: that was the fold of 2026-10-19 to 25,
       which the owner replaced with the fixed layout, so only the windows fold. Not taken: A (a new page after a raid by
       itself), C (a list of what is worth acting on over the grid), D (CLEAR kept as built). **Its head is dated** as
@@ -3490,8 +3501,11 @@ through the same timer and player, at its real volume.
     - **A container in a grid** (a bag in a bag, a Zhuk rig in the backpack) is a cell with its own price, its figure
       ending in "+" (*The cell*), until a screenshot with its floating window open (the same or a later one) is read.
       Then the window's grid stands under a head of its own, "<NAME> · IN THE <REGION>" ("ZHUK · IN THE BACKPACK"),
-      in the windows' place (right of the stash, else under it; until 2026-10-25 right after its region), in reading
-      order, a stem from it to its cell; pointing at either lights the other (the linked highlight,
+      in the windows' place (*The newest look in front*; until 2026-10-25 right after its region), a stem from it to its
+      cell. **Of one screenshot's windows the one on top in the game stands first** (owner, 2026-12-22;
+      `DeskPlace.Under`, `DeskLedger.Stacked`): a Key case opened from an Items case over the Items case. The layout tells
+      it where one window's title bar stands inside another's outline; where no window covers another, the one attached
+      stands before the one it is attached to. Pointing at either lights the other (the linked highlight,
       "Visual language"). The cell may lie under its own window: it is read from its label where that shows, with its
       footprint (owner's second test, 2026-10-25: the Beta 2 backpack in the backpack's grid, its top row over its
       window; §2, *The layout round*). The "+" drops, the cell's figure stays the container's own, and the contents
@@ -3502,8 +3516,11 @@ through the same timer and player, at its real volume.
       below). **Several containers of one name** (three wallets): the window's grid stands under its name after the
       region that holds them all, attached to none, with a muted line saying so ("Not attached: 3 wallets on the
       page"), and counts in that region's total; split between ON YOU and the stash, counted in neither, and its line
-      says so. The windows
-      attached to none stand last among the windows. **Two containers of one name** are both kept (build ruling,
+      says so. A line stands only where it says something the head and the totals don't (owner, 2026-12-22;
+      `DeskPageRules.NotAttached`): a window whose one container of its name has another window of its own, or whose
+      container the page doesn't show and which counts where it did, has none; one no total counts says so ("Its container
+      isn't on the page, so no total counts it."). The windows
+      attached to none stand last among the folded ones. **Two containers of one name** are both kept (build ruling,
       2026-12-22; until then a window was its title alone, and a second Key case took the first one's place and its keys
       off the page; `DeskLedger.Placed`, `Likeness`): a window is another look at the page's window of its name when two
       thirds of the emptier look's items are in the fuller one, wherever they lie (the game's SORT moves them all), or
@@ -3512,7 +3529,8 @@ through the same timer and player, at its real volume.
       screenshot: so where the items tell too little (one or two of them, a look too blank, the same kinds in other
       amounts, as money is), it is one container for as long as the page shows no second of its name. A container has one
       window: of two windows with the same one cell to attach to, the one attached to it already stays, else none is.
-      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long.
+      A window opened from one that leaves the page is attached anew without it, or leaves with it when unseen as long
+      and not kept (*What leaves the page*).
       **A weapon's mods** are unseen the same way: its figure is the bare gun's, with the "+".
     The desk never guesses contents, and a total counts only the cells read. The mirror is drawn from catalogue art
     (tarkov.dev's grid images, §3) at the positions and footprints read; no pixel of the screenshot is kept.
@@ -3549,7 +3567,13 @@ through the same timer and player, at its real volume.
     name on the page) that three readings in a row didn't show is dropped; a window with no cell read (no item, no "one of
     N") whose title names no container of the catalogue, or that has none, is never kept, read or loaded (owner's second
     test, 2026-10-25: a pistol's rounds "0/17" in the stash, read "Ø/17", made a window of one cell of nothing; until then
-    only a window of no cell and no title). A window attached to its container stays however long it goes unseen. Each
+    only a window of no cell and no title). A window attached to its container stays however long it goes unseen. **So does
+    a container's window whose container is out of the picture** (owner, 2026-12-22; `DeskLedger.Gone`,
+    `DeskRegion.LastIn`): one whose title names a container of the catalogue and in which items were read stays however
+    many readings show neither it nor its container (the stash scrolled on), and its contents count on in the part, ON YOU
+    or the stash, its container was last seen in. The three readings are for every other window. Until then a stash
+    scrolled past its cases lost their contents from its total, and the cases three readings later. Nothing on the desk
+    takes a single window away: settings' CLEAR THE DESK and the new page after a raid take the whole page. Each
     region keeps when the screenshot that last showed it was taken and how many readings have missed it since (§8, "The desk file"; for the
     head's "BACKPACK · 23:08", above).
   - **The head line** (the addendum, B1; until 2026-10-25 *The head line and the fold*). Over the page, in muted capitals, "ON YOU 1.01 M ₽ · STASH
@@ -3644,6 +3668,15 @@ through the same timer and player, at its real volume.
     left (a page of no region) shows as a page and can be cleared the same way.
   - **The cell** (B1): the game's layout, with the price where the game prints the short name. Built (step B,
     2026-10-19, part 2: the view; what gives way where a cell is narrow, *As built*).
+    - **The picture** is the item's grid image, a gun's its default preset's (§3), and the short name it prints never shows
+      in a cell with its figure (2026-12-22; `DeskCells.Art`; a stepped-back cell, which has no band, shows it faint). An
+      image of its cell's shape fills the cell, its name under the figure's band. Of any other the strip with the name isn't
+      drawn: one turned a quarter with its cell fills it without the strip, which ran down its side; a gun's preset of
+      another footprint than the cell read (the player's own is folded or has other parts), and a slot's item of another
+      shape, stand in the room under the band. An image one row high has its item in that strip too, so in a slot of another
+      shape the item's square icon, which prints no name, stands instead: a pistol in the holster's box, a face cover, the
+      armband; not a long rifle's, less than two fifths as wide there. The cell keeps the screenshot's footprint. The in-raid
+      glance's slots follow the same rule since 2026-12-22; until then they had the icon always, a rifle a sliver in it.
     - **Top right**, the cell's figure: where the flea is the better sale (its net at the last low after the fee at
       least the best trader's price), the flea's listing price at the last low as the flea shows it ("1.00 M"); else the
       best trader's price (owner, 2026-10-19, after the test: the Dorm 104 key showed "~11k", its net, while the flea
@@ -3807,7 +3840,8 @@ through the same timer and player, at its real volume.
     nothing and its word goes; a changed one comes in where it stands, as a reading's changed region does; at the end the
     totals count up. The page under way is the page in hand with the regions read so far merged in as the reading's end
     merges them and the outline where nothing is read yet (`DeskUnderway.Compose`); its time stays the page's, so nothing
-    steps back before the reading is taken. A one-line notice, "Reading your screenshot…", only where 1.5 s pass with no
+    steps back before the reading is taken. The windows the screenshot shows stand first from the outline on, and the page
+    is back at its top with it (owner, 2026-12-22; *What it mirrors*). A one-line notice, "Reading your screenshot…", only where 1.5 s pass with no
     desk on screen for the reading (a Tasks screen, a picture of nothing the app reads, a slow first reading); once up it
     stands 2 s at the least, so it can be read, and goes when the reading is done or the desk comes up with it, or at
     those 2 s where that came sooner (`DeskReadingRules.NoticeAfter`, `NoticeStands`). The status bar's READING is the
@@ -6491,7 +6525,9 @@ reading's screenshot time) and `regions` in the order taken; a region: `key` (`l
 `backpack`, `pouch`, `stash`, `window:<its folded title>`, with `#2` and so on for a further container of the name),
 `kind`, `cols` and `rows`, its compartments (`parts`, each
 `[i, j, w, h]`), a window's `title` (the container's name as printed), `titleIds` (the items its title may name),
-`attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `readAt` (the time of
+`attachedTo` (`region`, `i`, `j`, or a `slot`) or, attached to none, `sameName` and `sameNameIn`; `lastIn` (`you` or
+`stash`, the part a window's container was last seen in; 2026-12-22, and a file without it takes the part the window
+counts in as it is read back); `readAt` (the time of
 the screenshot that last showed the region) and `missed` (how many readings in a row since didn't show it, when one or
 more; both owner, 2026-10-25); and `cells`, each with `i`, `j`, `w`, `h`, `ids` (one item, several for "one of N", none
 for unread), a slot's `slot`, `count` when more than one, `print` ("46/50"), `fir`, `holds` (`contents`, `mods`) and a
@@ -6502,7 +6538,8 @@ back so, the next reading the mode's first. Settings' CLEAR THE DESK (2026-11-01
 before its first reading; the other mode stays. Item ids and the containers' names only: no pixel,
 no path, no other word. Read back, a window with
 no cell read whose title names no container (or that has none; until the owner's second test of 2026-10-25 only one of
-no cell and no title), and one attached to nothing that `missed` three readings, are left out (§4, *What it mirrors*); a
+no cell and no title), and one attached to nothing that `missed` three readings and isn't a container's window with items
+read in it (2026-12-22), are left out (§4, *What it mirrors*); a
 file written before 2026-10-25 has neither `readAt` nor `missed` on its regions: they take the page's `readAt`, and its
 windows attached to nothing, unseen for how long it can't say, are left out (the owner's file of 2026-10-19 lost
 "*ACE COVER", "ÄRMBANI" and two windows of no name so, and kept its Keys and Junk windows, attached to their cases).
@@ -7069,7 +7106,8 @@ what runs on under a window or a tooltip, and a shape of several items, by the l
 1440p picture in all. The page goes to the desk's
 ledger (`GameSession.Desk`: `DeskLedger.Apply`, `desk.json`, the window's attachment; a region read too blank keeps the
 page's, one read in part keeps the page's rest, cut at the column's foot, under a window or not in view, and a window
-attached to nothing that three readings didn't show leaves the page, and the app log says each; 2026-10-25; a window
+attached to nothing that three readings didn't show leaves the page, a container's window with items read in it excepted
+since 2026-12-22, and the app log says each; 2026-10-25; a window
 with no cell read whose title names no container is never kept, the owner's second test of 2026-10-25), and a reading asks for the item file again when it is due,
 as the desk on screen does (`RefreshDeskPrices`, `WatchDeskPricesAsync`, `DeskPricesTiming`; §3; five minutes from
 2026-10-26 until 2026-10-27; ten minutes, a reading's alone, until 2026-10-26; an hour until 2026-10-19). Then, outside the gate, the readings log's file (`ReadingLog`;

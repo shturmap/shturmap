@@ -19,7 +19,8 @@ namespace Shturmap.App.Controls;
 /// docs/DESIGN.md §4, "Screen anatomy", *The stash desk*): the head line over the page, then the game's GEAR tab's shape
 /// in three columns, every region in its place whether or not the last screenshot showed it: LOADOUT as the game's slot
 /// grid, each box under its slot's name; TACTICAL RIG, POCKETS beside SPECIAL SLOTS, BACKPACK and POUCH, a container's
-/// slot box beside its grid; STASH; the windows in a fourth column or under the stash (<see cref="DeskPageRules.Layout"/>:
+/// slot box beside its grid; STASH; the windows in a fourth column, or the newest screenshot's over the stash and the earlier
+/// ones' under it (owner, 2026-12-22; <see cref="DeskPageRules.Layout"/>:
 /// the cell's size by the desk's size alone, 40 to 128 DIP). A region no reading showed is its head over a dashed frame
 /// ("NOT IN A SCREENSHOT YET"); the newest look's regions stand full, one of an earlier look steps back where it stands,
 /// faint, its figures not shown, its head saying since when ("BACKPACK · 23:08"), an earlier look's window folds to its head
@@ -89,6 +90,7 @@ public sealed partial class DeskBoard : Grid
     private Dictionary<(string Path, int Width), BitmapImage> _art = [];
 
     private DeskView? _view;
+    private int _topReading;
     private string _builtShape = "";
     private bool _stemsDue;
     private (double OnYou, double Stash) _from;
@@ -276,6 +278,11 @@ public sealed partial class DeskBoard : Grid
             _sweepStart = null;
         var cells = Build(motion ? entering : null);
         ShowAge(DateTimeOffset.Now);
+        // A new screenshot's page is seen from its top, where its windows stand (owner, 2026-12-22): once a
+        // reading, at once, from its outline on, so a page scrolled while it is read stays where it was scrolled to.
+        if (view is not null && view.Reading > _topReading)
+            _scroll.ChangeView(null, 0, null, disableAnimation: true);
+        _topReading = view?.Reading ?? _topReading;
         // No page: the next counts up from nothing, as a first showing does (What's New's desk preview shows the same page anew).
         if (view is null)
         {
@@ -505,8 +512,8 @@ public sealed partial class DeskBoard : Grid
     // The cell's size and the columns for the page as it stands now (DeskPageRules.Layout), each head with the room of its
     // dated form whether it is dated or not, so a date never changes the layout (UI QA pass of step 2, F1).
     private DeskPageRules.Arrangement LayoutNow(DeskView view) =>
-        DeskPageRules.Layout(view.Sheet.Regions.Select(r => r.Region).ToList(), DeskWidth(), DeskHeight(), TextFactor,
-            r => DeskPageRules.Head(r, view.Sheet.Page));
+        DeskPageRules.Layout(view.Sheet.Page.Regions, DeskWidth(), DeskHeight(), TextFactor, r => DeskPageRules.Head(r, view.Sheet.Page),
+            view.Sheet.Page.ReadAt);
 
     // ---- the page ----
 

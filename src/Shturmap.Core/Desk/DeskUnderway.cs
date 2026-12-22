@@ -18,7 +18,8 @@ public sealed record DeskUnderway(IReadOnlySet<string> Reading, bool HadPage)
     /// they stood (one more reading unseen only once the reading is taken); and for each region of the outline not read yet,
     /// its item frames (cells of no item) where the page has nothing at their place, or the outline whole where the region
     /// isn't on the page or its grid has another shape (another container). The page's time stays the one before the reading,
-    /// so no region steps back before the reading is taken. The regions not read yet, and those read so far that changed
+    /// so no region steps back before the reading is taken; the screenshot's windows are of its time from the outline on, and
+    /// stand in front, a folded one unfolded (owner, 2026-12-22). The regions not read yet, and those read so far that changed
     /// (their cells come in, as a reading's do).
     /// </summary>
     public static (DeskPage Page, IReadOnlySet<string> Reading, IReadOnlySet<string> Changed) Compose(DeskPage? before, DeskPage outline,
@@ -26,7 +27,10 @@ public sealed record DeskUnderway(IReadOnlySet<string> Reading, bool HadPage)
     {
         // The outline's windows are keyed as the screenshot has them, the page's as the ledger keeps them (DeskLedger.Placed).
         var outlined = read.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
-        var readKeys = DeskLedger.Placed(before, new DeskPage(outline.ReadAt, read)).Regions.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+        var placed = DeskLedger.Placed(before, new DeskPage(outline.ReadAt, read)).Regions;
+        var readKeys = placed.Select(r => r.Key).ToHashSet(StringComparer.Ordinal);
+        // The screenshot's windows, each with how many lie over it: they stand in front from the outline on.
+        var under = placed.Where(r => r.Kind == DeskRegionKind.ContainerWindow).ToDictionary(r => r.Key, r => r.Under, StringComparer.Ordinal);
         var changed = new HashSet<string>(StringComparer.Ordinal);
         var regions = new List<DeskRegion>();
         if (read.Count > 0)
@@ -63,6 +67,8 @@ public sealed record DeskUnderway(IReadOnlySet<string> Reading, bool HadPage)
                 };
             }
             reading.Add(frames.Key);
+            if (frames.Kind == DeskRegionKind.ContainerWindow)
+                under[frames.Key] = frames.Under;
             var at = regions.FindIndex(r => r.Key == frames.Key);
             if (at < 0)
             {
@@ -82,6 +88,7 @@ public sealed record DeskUnderway(IReadOnlySet<string> Reading, bool HadPage)
             if (fresh.Count > 0)
                 regions[at] = had with { Cells = had.Cells.Concat(fresh).ToList() };
         }
-        return (new DeskPage(before?.ReadAt ?? outline.ReadAt, regions), reading, changed);
+        var windows = regions.Select(r => reading.Contains(r.Key) && r.Kind == DeskRegionKind.ContainerWindow ? r with { ReadAt = outline.ReadAt, Missed = 0 } : r).ToList();
+        return (new DeskPage(before?.ReadAt ?? outline.ReadAt, DeskLedger.Stacked(windows, under)), reading, changed);
     }
 }

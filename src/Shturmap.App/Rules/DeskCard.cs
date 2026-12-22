@@ -30,7 +30,11 @@ public sealed record DeskCardTrader(string TraderId, string Name, string Price);
 public sealed record DeskCardSource(string? TraderId, string Text, bool Craft);
 
 /// <summary>A "?" cell's candidate: its name and figure, a click picks it.</summary>
-public sealed record DeskCardCandidate(string ItemId, string Name, string Figure, DeskSource Source);
+public sealed record DeskCardCandidate(string ItemId, string Name, string Figure, DeskSource Source)
+{
+    /// <summary>The item whose icon pictures it: a gun's default preset, the gun assembled; else its own.</summary>
+    public string PictureId { get; init; } = ItemId;
+}
 
 /// <summary>What the card needs besides the cell: the item file's facts, the flea's rules, the copy rule, the names, when the
 /// item file was had (the age's last resort: an item's own scan time says it), the time now, and an item's wiki page as the
@@ -50,6 +54,9 @@ public sealed record DeskCardContext(Func<string, DeskItemFacts?> Facts, DeskFle
 public sealed record DeskCardWords
 {
     public required string ItemId { get; init; }
+
+    /// <summary>The item whose icon pictures it: a gun's default preset, the gun assembled; else its own.</summary>
+    public required string PictureId { get; init; }
 
     /// <summary>The slot's name in muted capitals over the item's ("HEADWEAR"), or null for a grid's cell.</summary>
     public string? Slot { get; init; }
@@ -158,11 +165,13 @@ public static class DeskCards
                 .Select(c => (c.Id, Value: c.Facts is null ? null : DeskValues.Of(c.Facts, cell.Count, cell.Print, cell.FoundInRaid, context.Flea)))
                 .OrderByDescending(c => c.Value?.Value ?? -1)
                 .Select(c => new DeskCardCandidate(c.Id, context.ItemName(c.Id), c.Value is { Source: not DeskSource.None } v
-                    ? DeskNumbers.Figure(v.Value, v.Value, false, v.Estimate, false) : "—", c.Value?.Source ?? DeskSource.None))
+                    ? DeskNumbers.Figure(v.Value, v.Value, false, v.Estimate, false) : "—", c.Value?.Source ?? DeskSource.None)
+                    { PictureId = context.Facts(c.Id)?.PictureId ?? c.Id })
                 .ToList();
             return new DeskCardWords
             {
                 ItemId = cell.Ids.FirstOrDefault() ?? "",
+                PictureId = sheet.PictureId ?? cell.Ids.FirstOrDefault() ?? "",
                 Slot = SlotName(cell.Slot),
                 Name = RuleTexts.DeskCardOneOf(count: cell.Ids.Count),
                 Copy = copy,
@@ -206,6 +215,7 @@ public static class DeskCards
         return new DeskCardWords
         {
             ItemId = id,
+            PictureId = sheet.PictureId ?? id,
             Slot = SlotName(cell.Slot),
             Name = context.ItemName(id),
             Liquidity = figure?.Liquidity ?? DeskLiquidity.Unknown,

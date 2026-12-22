@@ -46,6 +46,14 @@ public sealed record DeskCellMarks(string? Figure, double FigureSize, DeskSource
     public bool PlateLow { get; init; }
 }
 
+/// <summary>Where a cell's grid image stands (<see cref="DeskCells.Art"/>), in DIP from the cell's inside.</summary>
+/// <param name="Width">The image's width as it is, before it is turned; and its height.</param>
+/// <param name="Left">Its left before it is turned about its middle; and its top.</param>
+/// <param name="Turned">A quarter turned, clockwise.</param>
+/// <param name="Cut">How much of its top isn't drawn: the strip its short name stands in; 0 where the figure's band covers
+/// that.</param>
+public sealed record DeskArt(double Width, double Height, double Left, double Top, bool Turned, double Cut);
+
 /// <summary>The rules of a desk cell's marks (docs/DESIGN.md §4, *The cell*; step B part 2, 2026-10-19).</summary>
 public static class DeskCells
 {
@@ -120,6 +128,44 @@ public static class DeskCells
         DeskKeepLevel.Hideout => DeskNotch.Hideout,
         _ => DeskNotch.None,
     };
+
+    /// <summary>The rows at a grid image's top its short name stands in: its letters end at the 16th on the images of the
+    /// guns' 164 default presets (2026-12-22).</summary>
+    public const int NameRows = 16;
+
+    // A grid image's height where its item is one row high.
+    private const int OneRow = 64;
+
+    /// <summary>
+    /// A grid image's place in its cell, so that the short name it prints never shows (docs/DESIGN.md §4, *The cell*). An
+    /// image of the cell's shape fills it, its name under the figure's band. Of any other the strip its name stands in isn't
+    /// drawn: one turned a quarter, whose name runs down its side, fills the cell without it; one of another shape than its
+    /// cell (a gun's preset where the player's is folded or has other parts) stands in the room under the band. Null in a
+    /// slot for an image one row high (a pistol, a face cover, an armband), whose item reaches into that strip: the item's
+    /// icon stands there, whole and without a name, unless it would be less than two fifths as wide (a long rifle).
+    /// </summary>
+    /// <param name="width">The cell's inside, and its height.</param>
+    /// <param name="band">The figure's band at its top.</param>
+    /// <param name="pixelWidth">The image's own size, and its height.</param>
+    /// <param name="slot">A slot, in its box or the in-raid glance's strip: the image is never turned.</param>
+    public static DeskArt? Art(double width, double height, double band, int pixelWidth, int pixelHeight, bool slot)
+    {
+        double w = pixelWidth, h = pixelHeight, kept = Math.Max(1, h - NameRows);
+        if (!slot && (w > h * 1.2 && height > width * 1.2 || h > w * 1.2 && width > height * 1.2))
+        {
+            // What is left of it in the cell's middle: the strip lies at its right once turned.
+            var turned = Math.Min(width / kept, height / w);
+            return new DeskArt(w * turned, h * turned, (width + NameRows * turned - w * turned) / 2, (height - h * turned) / 2, true, NameRows * turned);
+        }
+        var fit = Math.Min(width / w, height / h);
+        if (Math.Abs(Math.Log(w / h * height / width)) < 0.1 && NameRows * fit <= band)
+            return new DeskArt(w * fit, h * fit, (width - w * fit) / 2, (height - h * fit) / 2, false, 0);
+        var room = Math.Max(1, height - band);
+        var under = Math.Min(width / w, room / kept);
+        if (slot && pixelHeight <= OneRow && Math.Min(width, height) * 2.5 >= w * under)
+            return null;
+        return new DeskArt(w * under, h * under, (width - w * under) / 2, band + (room - kept * under) / 2 - NameRows * under, false, NameRows * under);
+    }
 
     /// <summary>A cell's width in a grid or a strip of slots (the in-raid glance's LOOT pane; the desk's LOADOUT until
     /// 2026-10-25, whose slots now stand in boxes, <see cref="DeskPageRules.LoadoutBoxes"/>): a grid cell its footprint, a
