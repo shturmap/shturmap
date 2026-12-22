@@ -37,6 +37,13 @@ public sealed record QuestObservation(GameMode Mode, string QuestId, QuestState 
 public sealed record QuestStatus(string QuestId, QuestState State, ObservationSource? Source, DateTime? At, string? ImpliedBy = null)
 {
     public bool IsImplied => ImpliedBy is not null;
+
+    /// <summary>The number of the chapter's part this story part waits for (docs/QUESTVIEW.md §19): listed with the active
+    /// quests, but no work yet. Told anew each time the states are resolved, never stored.</summary>
+    public int? WaitsForPart { get; init; }
+
+    /// <summary>Active with work to do now: what plans, counts, NEXT and Bring go by.</summary>
+    public bool CanBeWorkedOn => State == QuestState.Active && WaitsForPart is null;
 }
 
 /// <summary>A quest's prerequisite: which quest, and which states of it satisfy the requirement.</summary>

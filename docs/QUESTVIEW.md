@@ -785,8 +785,9 @@ quest is shown. Outside what scrolls, from the top:
   distance (15, `Amber`) over its direction, and the marker (§15, *Marking*). `Anywhere` stands for a distance where
   an open objective needs no place. No need cells, portrait, ticks or single objectives in the rail: the pane has
   them. Marked quests first in their own group, each group nearest first; the row that is shown and the rows that are
-  marked look as §15 says. Rows change place only at a new position, a tick, a mark or a log event, and at once,
-  without motion.
+  marked look as §15 says. A story part that waits for another (§19) says `Waiting for part {number}` as its second line
+  and has neither a distance nor `Anywhere`, so it stands last in its group. Rows change place only at a new position,
+  a tick, a mark or a log event, and at once, without motion.
 - **Operational rows** stay as they are (DESIGN.md, *Operational tasks*): no click, no marker, no card.
 - **While the raid loads** the head says the raid's length, CHECK YOUR KIT comes first, and the pane is closed: the
   map stands whole under the RAID LOADING cue. The pane comes with the raid's start.
@@ -886,8 +887,9 @@ every open objective of every quest. The nearest always comes first, so what is 
 **A Scav raid** *(build ruling)*: a Scav makes no quest progress, so the rail keeps the Scav's own lists (FIND IN RAID
 and the ways out, DESIGN.md, *Scav raid*) under the same head, EXIT and OR; there is no NEXT, no marker, no pane and
 no button for it. An unknown side has the PMC's view; its switch to Scav closes the pane, and back opens it. **Story
-parts** (owner, 2026-12-20) are quests here: an active part joins the lists, NEXT and the tabs; its head keeps the
-screenshot's age and doubt (§19); one without a supplied place offers no distance and can't be NEXT.
+parts** (owner, 2026-12-20) are quests here: an active part joins the lists, NEXT and the tabs, one that
+waits for another part the lists alone, or a tab where it is marked (§19); its head keeps the screenshot's
+age and doubt (§19); one without a supplied place offers no distance and can't be NEXT.
 
 **Floors**: a place on another floor keeps its arrow and floor letter on the map and its height in the objective's
 direction line; the floor picker stays at the map's lower right, clear of `‹ Quest details`. Showing a quest never
@@ -1581,9 +1583,22 @@ the game wrote and updates that chapter. It never shows a story state as certain
   when their reading is possibly out of date. A probably-started part counts as possibly active, never done. Log
   states and inferred completions take precedence. Unknown and not-started parts contribute no active work. Plan
   counts and lists, map marks, NEXT, the pane and the short card share this rule.
-  Successful current-part matches retain the screenshot's objective lines by objective id in the mode's local story
-  record, including Undo. Those words supply the objectives and the part title after its chapter name; typed words
-  remain the fallback and appear on a second muted objective line when different. Details add a small provenance note. No text is retained from a failed match, flavour text or
+- **Waiting for another part** (owner, 2026-12-22): some parts start by themselves when another part of the chapter ends,
+  often a wait for a trader. While that other part is active such a part isn't hidden: it stays in every list a
+  probably-started part is in and says `Waiting for part {number}`, the other part's number, in place of `Probably
+  started · not on the screen`; possibly out of date, with the chapter's age as any other part.
+  - *Which parts* *(build ruling, 2026-12-22)*: a part read as probably started, while a part of its chapter read as active
+    has one objective only, that this part starts (or has started or failed). A waiting part with other objectives,
+    or one that waits for a completion, makes no part wait. It is told from the kept record and the catalogue
+    whenever the states are resolved and is stored nowhere, so older readings gain it. Once the other part is done or
+    failed, or the logs show this one started, it goes on as any other part.
+  - *No work yet* *(build ruling, 2026-12-22)*: it is never NEXT, has no guide line, counts in no `Complete` or
+    `Progress`, suggests no map and brings nothing into `Bring`. Plan and a raid list it last under `Progress`, or
+    in its place among the marked quests or under `Any map`, with the words where a row says what to do; on a map with
+    nothing else of yours the card's summary says them. Its places are drawn on the map only while its details are open.
+- **Local words** (owner, 2026-12-20): successful current-part matches retain the screenshot's objective lines by
+  objective id in the mode's local story record, including Undo. Those words supply the objectives and the
+  part title after its chapter name; typed words remain the fallback and appear on a second muted objective line when different. Details add a small provenance note. No text is retained from a failed match, flavour text or
   unrelated regions. Diagnostics report counts; these local words never enter logs, reports or shipped data.
 - **What is kept** *(build ruling)*: per game mode, `story.<mode>` in shturmap.db: per chapter the screenshot file's
   time, matched objective words and each part's state as read: `done`, `active`, `probably started`, `not started`,
@@ -1600,7 +1615,7 @@ the game wrote and updates that chapter. It never shows a story state as certain
 - **What the player sees, wherever a chapter or part stands** (its list row, the details' head, an answer's row, a
   tile): instead of today's honest words `Story progress isn't in the game's log`:
   - fresh: `From your screenshot · {age}` (`Muted`), each part's state word as read (`Done`, `Active`,
-    `Probably started · not on the screen`, `Not started`);
+    `Probably started · not on the screen`, `Waiting for part {number}`, `Not started`);
   - possibly out of date: `From your screenshot · {age} · {raids} raids since`, in a block with a dotted 2 DIP `Amber`
     rule at its left and `POSSIBLY OUT OF DATE` (`StatusText`, `Amber`) as §6's state need; a part read as active or
     not started then says `Probably active · last seen {age} ago` or `Probably not started · last seen {age} ago`; done

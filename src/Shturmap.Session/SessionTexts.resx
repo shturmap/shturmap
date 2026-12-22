@@ -1496,6 +1496,10 @@
     <value>Probably started · not on the screen</value>
     <comment>Quest view: a story part whose needs the screenshot's done or active parts satisfy, although its own objectives are not visible. It counts as possibly active, never done. The same words remain when the screenshot is possibly out of date, beside the chapter's age and freshness.</comment>
   </data>
+  <data name="StoryWaitsForPart" xml:space="preserve">
+    <value>Waiting for part {number}</value>
+    <comment>Quest view, Plan and the raid's lists: a story part that can't be played yet, because it starts by itself once another part of the same chapter is over (often a wait for a trader). It stands in place of StoryProbablyStarted, and in a list's row where the row says what to do. {number}: the other part's number in the chapter.</comment>
+  </data>
   <data name="StoryProbablyNotStarted" xml:space="preserve">
     <value>Probably not started · last seen {age} ago</value>
     <comment>Quest view: a story part the player's screenshot showed not started, once the screenshot is possibly out of date. {age}: how old the screenshot is.</comment>

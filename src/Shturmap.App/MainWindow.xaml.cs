@@ -878,11 +878,12 @@ public sealed partial class MainWindow : Window
         var inRaid = s.Raid.Phase != RaidPhase.Menu;
         QuestLine Line(PlanQuestView q, IReadOnlySet<string> picks) => new(q.QuestId, q.Kind, q.Name, q.TraderId, s.Data?.TraderName(q.TraderId) ?? "")
         {
+            Synopsis = q.Synopsis,
             SteppedBack = TraderFocus.StepsBack(_heldTrader, inRaid, q.TraderId, picks.Contains(q.QuestId)),
             Note = string.Join(" · ", new[] { q.Note, s.Data is { } data ? Planning.StoryLine(data, q.QuestId, s.Story, s.Quests) : "" }.Where(line => line.Length > 0)),
         };
         QuestLine OnMap(PlanQuestView q, MapPlanView p) => Line(q, s.PicksOn(p.NormalizedName)) with
-            { Needs = Chips(s, p, q.QuestId), Synopsis = q.Synopsis, StartsGroup = q.StartsGroup };
+            { Needs = Chips(s, p, q.QuestId), StartsGroup = q.StartsGroup };
         // The picks first, in a group of their own; COMPLETE and PROGRESS without them (Planning.Sections). The cards on
         // screen stay while they say the same (RowLists): a rebuilt row loses the pointer resting on it.
         vm.Plans = RowLists.Keep(vm.Plans, plans.Select((p, i) =>
@@ -894,7 +895,9 @@ public sealed partial class MainWindow : Window
             return new PlanCard(
                 p.NormalizedName,
                 p.MapName,
-                CardOnly(p, i) || NoQuests(p) ? AppTexts.PlanNoneOfYourQuests(map: p.MapName) : Summary(p.Finish.Count, p.Progress.Count),
+                // Only story parts that wait for another here: that is what the card says of the map.
+                NoQuests(p) && p.Waiting.Count > 0 ? string.Join(" · ", p.Waiting.Select(q => q.Synopsis).Distinct())
+                    : CardOnly(p, i) || NoQuests(p) ? AppTexts.PlanNoneOfYourQuests(map: p.MapName) : Summary(p.Finish.Count, p.Progress.Count),
                 Planning.FactsLine(p),
                 i == openIndex,
                 sections.Finish.Select(q => OnMap(q, p)).ToList(),
@@ -905,7 +908,7 @@ public sealed partial class MainWindow : Window
                 marked)
             {
                 Marked = [.. marked, .. i == openIndex ? s.AnyMap.Where(q => s.Picks.Contains(q.QuestId)).Select(q => Line(q, s.Picks)) : []],
-                Markable = p.Finish.Count + p.Progress.Count + s.AnyMap.Count > 0,
+                Markable = p.Finish.Count + p.Progress.Count + p.Waiting.Count + s.AnyMap.Count > 0,
                 ShortSummary = NoQuests(p) ? "" : PlanList.Count(ShortSummary(p.Finish.Count, p.Progress.Count), trader, HeldCountOn(p)),
                 RowSteppedBack = !inRaid && PlanList.StepsBack(trader, HeldCountOn(p)),
                 DetailParts = LinePart.Line(new[] { new LinePart(Planning.LengthText(p)) }.Concat(BossParts(s, p.NormalizedName, p.Bosses))),
@@ -1116,7 +1119,7 @@ public sealed partial class MainWindow : Window
 
         vm.Hint = s.Data is null ? AppTexts.HintLoading
             : vm.NoGameLogs ? "" // the no-game line says why there is nothing to plan
-            : !vm.InRaid && s.Plan.Count == 0 ? AppTexts.HintNoQuestOnAMap
+            : !vm.InRaid && s.Plan.Count == 0 && s.MapPlan?.Waiting is not { Count: > 0 } ? AppTexts.HintNoQuestOnAMap
             : vm.InRaid && !vm.ScavRaid && !s.Objectives.Any(o => !o.Done) ? AppTexts.HintNothingLeftHere(count: s.ActiveQuestCount)
             : "";
         vm.Attribution = AttributionFor(_previewMap ?? s.Definition);
@@ -1197,9 +1200,10 @@ public sealed partial class MainWindow : Window
         scene.Floor = ShownFloor(latest);
         // A quest just completed: its places that go now ring out first (MainWindow.Completion).
         var before = scene.Markers;
-        scene.Markers = latest.Content?.Markers ?? [];
+        var content = StoryProgress.OnMap(latest.Content, latest.Quests, Linked.ShownQuest);
+        scene.Markers = content?.Markers ?? [];
         NoteRemoved(before, scene.Markers);
-        scene.Zones = latest.Content?.Zones ?? [];
+        scene.Zones = content?.Zones ?? [];
         scene.Containers = latest.Content?.Containers ?? [];
         // Before the picks and the focus: a quest brings the locks of the keys it needs here along, and the bosses its kill
         // objectives target.
@@ -1410,7 +1414,7 @@ public sealed partial class MainWindow : Window
         var artwork = await ArtworkFor(definition, map.Name);
         if (_previewing != normalizedName)
             return;
-        var active = s.Quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId);
+        var active = s.Quests.Values.Where(q => q.CanBeWorkedOn).Select(q => q.QuestId);
         var content = MapContentBuilder.Build(data, map.Id, active, s.Done);
         Map.SetScene(new MapScene(definition, artwork, artwork is null ? TilesFor(definition, map.Name) : null)
             { Markers = content.Markers, Zones = content.Zones, Containers = content.Containers, Held = HeldOnMap(s) });

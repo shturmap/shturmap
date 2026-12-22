@@ -258,6 +258,18 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
                 parts[i] = seen.All(m => m.Ticked) && (neededDone || required.SetEquals(seen.Select(m => m.Objective.Id)))
                     ? StoryPartState.Done : StoryPartState.Active;
         }
+        MarkProbablyStarted(chapter, parts);
+        return new StoryChapterReading(chapter.Id, parts)
+        {
+            State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Where(i => parts[i] != StoryPartState.Failed).Select(i => i + 1).ToList(),
+            PartStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal),
+        };
+    }
+
+    /// <summary>The parts not on the screen whose needs the parts read as done or active meet: probably started.</summary>
+    /// <param name="parts">The chapter's parts as read, in play order; changed in place.</param>
+    public static void MarkProbablyStarted(StoryChapterCandidate chapter, StoryPartState[] parts)
+    {
         var readStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal);
         for (var i = 0; i < chapter.Parts.Count; i++)
         {
@@ -268,11 +280,6 @@ public sealed class StoryChapterReader(PictureOcrReader ocr, Func<IReadOnlyList<
                         || seen == StoryPartState.Active && r.States.Contains("active"))))
                 parts[i] = StoryPartState.ProbablyStarted;
         }
-        return new StoryChapterReading(chapter.Id, parts)
-        {
-            State = state, ReadAt = readAt, Boxes = boxes, ObjectiveWords = words, CurrentParts = current.Where(i => parts[i] != StoryPartState.Failed).Select(i => i + 1).ToList(),
-            PartStates = chapter.Parts.Select((p, i) => (p.Id, State: parts[i])).ToDictionary(p => p.Id, p => p.State, StringComparer.Ordinal),
-        };
     }
 
     /// <summary>Remove a short OCR checkbox token where word positions are unavailable, including older kept readings.</summary>

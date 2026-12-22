@@ -140,7 +140,7 @@ public sealed partial class MainWindow
         var phrases = new HashSet<string>(names, StringComparer.Ordinal);
         if (_snapshot is { } s)
         {
-            var rows = s.Plan.Append(s.MapPlan).OfType<Shturmap.Session.MapPlanView>().SelectMany(p => p.Finish.Concat(p.Progress)).Concat(s.AnyMap);
+            var rows = s.Plan.Append(s.MapPlan).OfType<Shturmap.Session.MapPlanView>().SelectMany(p => p.Finish.Concat(p.Progress).Concat(p.Waiting)).Concat(s.AnyMap);
             foreach (var phrase in rows.SelectMany(r => r.Synopsis.Split(" · ")).Concat(s.Objectives.Select(o => o.Short)).Concat(_layoutTourPhrases))
             {
                 if (!string.IsNullOrWhiteSpace(phrase))

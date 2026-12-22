@@ -140,7 +140,7 @@ public sealed partial class MainWindow
     private static List<ObjectiveView> OpenObjectives(SessionSnapshot s) => s.Objectives.Where(o => !o.Done && QuestActive(s, o.QuestId)).ToList();
 
     private static bool QuestActive(SessionSnapshot s, string quest) =>
-        s.Quests.TryGetValue(quest, out var status) && status.State == QuestState.Active;
+        s.Quests.TryGetValue(quest, out var status) && status.CanBeWorkedOn;
 
     private static int ObjectiveOrder(GameData? data, string quest, string objective) =>
         data?.Tasks.GetValueOrDefault(quest)?.Objectives?.FindIndex(o => o.Id == objective) is { } i and >= 0 ? i : int.MaxValue;

@@ -253,7 +253,7 @@ public sealed partial class GameSession
         var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToList();
         return shown.Select(s => s.MapKey).OfType<string>().Distinct(StringComparer.Ordinal)
             .Where(key => !_plan.Any(p => p.NormalizedName == key))
-            .Select(key => Planning.PlanFor(data, active, key, _done))
+            .Select(key => Planning.PlanFor(data, active, key, _done, StoryNow(), StoryProgress.Waiting(_quests)))
             .OfType<MapPlanView>()
             .OrderBy(p => p.MapName, StringComparer.Create(Shturmap.Core.UiLanguage.Culture, ignoreCase: true))
             .ToList();
