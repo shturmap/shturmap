@@ -56,7 +56,7 @@ internal static class QuestRunCommand
             Judge(args);
             return;
         }
-        if (args.Count > 0 && args[0] is "story-review" or "story-check" && !args.Contains("--help"))
+        if (args.Count > 0 && args[0] is "story-review" or "story-check" or "wiki-review" or "wiki-left-out" && !args.Contains("--help"))
         {
             await StoryAsync(args);
             return;
@@ -137,7 +137,7 @@ internal static class QuestRunCommand
         }
     }
 
-    private const string StoryUsage = "       quest-run story-review <file of JSON lines> | quest-run story-check";
+    private const string StoryUsage = "       quest-run story-review <file of JSON lines> | quest-run story-check | quest-run wiki-review <file of JSON lines> | quest-run wiki-left-out [--offline]";
 
     private static async Task StoryAsync(IReadOnlyList<string> args)
     {
@@ -150,6 +150,28 @@ internal static class QuestRunCommand
                 var (json, changed) = QuestRunStoryReview.Apply(File.ReadAllText(path), File.ReadAllLines(args[1]));
                 File.WriteAllText(path, json, new System.Text.UTF8Encoding(false));
                 Console.WriteLine($"{changed} reviews applied; run {QuestCorrections.Parse(json).Run}.");
+            }
+            else if (args[0] == "wiki-review" && args.Count == 2)
+            {
+                var manifest = QuestRunWikiLeftOut.Newest(Path.Combine(AppPaths.Default.Root, "quest-run"));
+                var pages = QuestRunWikiLeftOut.Pages(manifest, QuestRunPictures.Quests(manifest)).ToDictionary(p => p.Page, p => (p.Rev, p.Sections));
+                var (json, changed) = QuestRunWikiRead.Apply(File.ReadAllText(path), File.ReadAllLines(args[1]), pages);
+                File.WriteAllText(path, json, new System.Text.UTF8Encoding(false));
+                Console.WriteLine($"{changed} reviews applied; run {QuestCorrections.Parse(json).Run}.");
+            }
+            else if (args[0] == "wiki-left-out" && (args.Count == 1 || args.Count == 2 && args[1] == "--offline"))
+            {
+                var manifest = QuestRunWikiLeftOut.Newest(Path.Combine(AppPaths.Default.Root, "quest-run"));
+                var units = QuestRunWikiLeftOut.Run(manifest, File.ReadAllText(path));
+                var moved = new List<string>();
+                if (args.Count == 1)
+                {
+                    using var client = WikiApi.CreateClient(CachedHttp.UserAgent);
+                    moved = await QuestRunWikiLeftOut.MovedAsync(manifest, new WikiApi(client, Path.Combine(AppPaths.Default.CacheRoot, "wiki")));
+                }
+                Console.Write(QuestRunWikiLeftOut.Report(units, moved));
+                if (moved.Count > 0 || units.Any(u => u.Became is null))
+                    Environment.ExitCode = 2;
             }
             else if (args[0] == "story-check" && args.Count == 1)
             {

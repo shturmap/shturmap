@@ -21,7 +21,12 @@ internal static partial class QuestRunBriefs
     /// <summary>A section is cut to this many characters for the question.</summary>
     public const int SectionLength = 2500;
 
-    public const int MinLines = 2, MaxLines = 3, MaxLineLength = 160;
+    public const int MinLines = 2, MaxLines = 3, MostLines = 12, MaxLineLength = 160;
+
+    /// <summary>The most lines a brief may have: <see cref="MaxLines"/>, and more where the page tells of several places, a
+    /// line for each section or bullet beyond them (one of these locations, a spawn list by map), up to <see cref="MostLines"/>.</summary>
+    internal static int LinesFor(JsonObject input) => Math.Clamp((input["sections"] as JsonArray ?? []).OfType<JsonObject>()
+        .Where(s => !WikiSections.IsObjectives(s["section"]!.GetValue<string>())).Sum(s => 1 + s["text"]!.GetValue<string>().Count(c => c == '•')), MaxLines, MostLines);
 
     // A number whole: a leading point (".338") and thousands separators or decimals ("1,000,000", "2.5") included.
     [GeneratedRegex(@"(?:(?<![\d.,])\.)?\d+(?:[.,]\d+)*")]
@@ -117,8 +122,8 @@ internal static partial class QuestRunBriefs
     {
         if (answer is not JsonObject brief || brief["lines"] is not JsonArray lines)
             return "a brief answer is an object with lines, or none or unsure";
-        if (lines.Count is < MinLines or > MaxLines)
-            return $"a brief has {MinLines} or {MaxLines} lines";
+        if (lines.Count < MinLines || lines.Count > LinesFor(input))
+            return $"a brief has {MinLines} {(LinesFor(input) == MinLines + 1 ? "or" : "to")} {LinesFor(input)} lines";
         var sections = (input["sections"] as JsonArray ?? []).OfType<JsonObject>()
             .ToDictionary(s => s["section"]!.GetValue<string>(), s => s["text"]!.GetValue<string>(), StringComparer.Ordinal);
         var also = string.Join(" ", (input["objectives"] as JsonArray ?? []).Select(o => o?.GetValue<string>()).Append(input["quest"]?.GetValue<string>())
@@ -153,7 +158,7 @@ internal static partial class QuestRunBriefs
 
     /// <summary>Asks the brief questions; the draft's brief records of the answers that pass <see cref="Problem"/>,
     /// under the site's licence, by quest.</summary>
-    public static List<JsonObject> Records(IEnumerable<WikiQuest> quests, JudgementBook book, string? site)
+    public static List<JsonObject> Records(IEnumerable<WikiQuest> quests, JudgementBook book, string? site, WikiMapNames? maps = null)
     {
         var records = new List<JsonObject>();
         foreach (var quest in quests)
@@ -161,15 +166,30 @@ internal static partial class QuestRunBriefs
             if (Question(quest) is not { } question || book.Ask(question)?.Answer is not JsonObject answer || site is null
                 || Problem(question.Input, answer) is not null)
                 continue;
+            var sections = quest.Scope ?? (maps is null ? [] : WikiSections.Parse(quest.Content));
             records.Add(new JsonObject
             {
                 ["quest"] = quest.Id, ["lang"] = "en", ["page"] = quest.Page, ["rev"] = quest.Rev, ["title"] = quest.Title, ["licence"] = site,
                 ["lines"] = new JsonArray([.. answer["lines"]!.AsArray().OfType<JsonObject>().Select(l => (JsonNode)new JsonObject
                 {
                     ["text"] = l["text"]!.GetValue<string>().Trim(), ["section"] = l["section"]!.GetValue<string>(), ["anchor"] = l["section"]!.GetValue<string>(),
-                })]),
+                }).Select(l => WithMaps((JsonObject)l!, sections, maps))]),
             });
         }
         return records;
+    }
+
+    /// <summary>A line with the maps it tells of, by id: those its words name, else those of the headings over it. A line
+    /// with none is told on every map.</summary>
+    private static JsonNode WithMaps(JsonObject line, IReadOnlyList<WikiSection> sections, WikiMapNames? maps)
+    {
+        if (maps is null)
+            return line;
+        var named = maps.In(line["text"]!.GetValue<string>());
+        if (named.Count == 0 && sections.FirstOrDefault(s => s.Anchor == line["anchor"]!.GetValue<string>()) is { } section)
+            named = section.Above.Append(section.Heading).Reverse().Select(maps.In).FirstOrDefault(m => m.Count > 0) ?? [];
+        if (named.Count > 0)
+            line["maps"] = new JsonArray([.. named.Select(m => (JsonNode)maps.IdOf(m))]);
+        return line;
     }
 }

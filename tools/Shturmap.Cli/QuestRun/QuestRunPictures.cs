@@ -18,6 +18,10 @@ internal sealed record WikiQuest(string Id, string Name, string Trader, long Pag
     public bool OnlyObjectives { get; init; } = true;
     public List<(string Section, string Text)>? BriefSections { get; init; }
     public List<(string Section, GalleryPicture Picture)>? Pictures { get; init; }
+
+    /// <summary>A story part's sections: those of its chapter's page that tell of it; null for a trader quest, whose page
+    /// is all its own.</summary>
+    public List<WikiSection>? Scope { get; init; }
     public Dictionary<string, List<MarkCandidate>> ZoneCandidates { get; init; } = [];
 
     /// <summary>Trader objective texts in tarkov.dev's order, or a story part's matched wiki lines.</summary>
@@ -35,11 +39,17 @@ internal sealed record WikiQuest(string Id, string Name, string Trader, long Pag
 internal sealed record PictureCredit(string File, string? FilePage, string? Uploader, string? Author, string? Licence, List<string> Templates);
 
 /// <summary>A gallery picture of a quest page that a model placed under one of the quest's objectives.</summary>
-internal sealed record PlacedPicture(string Quest, string Objective, string Page, string File, string? Caption, int Order);
+internal sealed record PlacedPicture(string Quest, string Objective, string Page, string File, string? Caption, int Order)
+{
+    /// <summary>The map it was taken on, by id, and the place there (<see cref="QuestRunPictures.Where"/>).</summary>
+    public string? Map { get; init; }
+
+    public string? Place { get; init; }
+}
 
 /// <summary>
 /// The wiki's pictures of the quests' places for the quest view (docs/QUESTVIEW.md §10, DESIGN.md §3). The gallery
-/// pictures of the quests' pages, outside their Rewards and Requirements, including maps (also read by the wiki-maps
+/// pictures of the quests' pages, in every section <see cref="WikiSections"/> reads, including maps (also read by the wiki-maps
 /// step), each a picture question: which objective it shows. Credits come from the file
 /// pages (online: one request per <see cref="WikiApi.Batch"/> files not listed yet, kept in the shared cache's
 /// wiki\credits.json; offline: that listing alone), snapshotted per run. The draft takes a picture only with a file
@@ -54,8 +64,6 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
 
     private string SiteInfoPath => Path.Combine(cacheRoot, "wiki", "siteinfo.json");
 
-    private static readonly string[] LeftOut = ["Rewards", "Requirements"];
-
     internal static JsonNode? Data(QuestRunManifest manifest, string name)
     {
         var item = manifest.Items.FirstOrDefault(i => i.Source == "tarkov.dev" && i.Key == name);
@@ -64,7 +72,7 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
 
     /// <summary>Trader quests of both modes (each id once, PvE's first) with a wiki page, and, with the cross-check's
     /// facts, story parts whose objective lines matched that page.</summary>
-    public static List<WikiQuest> Quests(QuestRunManifest manifest, IReadOnlyList<QuestFact>? facts = null)
+    public static List<WikiQuest> Quests(QuestRunManifest manifest, IReadOnlyList<QuestFact>? facts = null, QuestRunWikiRead? read = null)
     {
         var pages = manifest.Items.Where(i => i.Source == "wiki" && i.Key.StartsWith("page:", StringComparison.Ordinal))
             .ToDictionary(i => long.Parse(i.Key[5..], CultureInfo.InvariantCulture));
@@ -136,30 +144,68 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
                 t => JsonTranslator.Text(t["name"]?.GetValue<string>() ?? t["id"]!.GetValue<string>(), traderTexts));
             var story = QuestRunSpt.Read(spt.Path, spt.Hash, QuestRunFacts.MapIds(manifest));
             var zones = QuestRunStory.ReadZones(manifest.Items.FirstOrDefault(i => i.Source == "game" && i.Key == "zones")?.DataPath);
-            foreach (var part in QuestRunStoryBriefs.Parts(story, QuestRunStoryBriefs.Pages(manifest), facts, maps, traders, zones))
+            foreach (var part in QuestRunStoryBriefs.Parts(story, QuestRunStoryBriefs.Pages(manifest), facts, maps, traders, zones, ItemNames(manifest), read))
                 found[part.Id] = part;
         }
         return found.Values.OrderBy(q => q.Id, StringComparer.Ordinal).ToList();
         static string MapId(JsonNode? m) => m is JsonValue v ? v.GetValue<string>() : m?["id"]?.GetValue<string>() ?? "";
     }
 
-    /// <summary>The page's gallery pictures in page order, each with the heading above it, outside Rewards and
-    /// Requirements, including map pictures.</summary>
+    /// <summary>Item names by id: tarkov.dev's English ones, and the corrections file's for quest items it has none for.</summary>
+    internal static IReadOnlyDictionary<string, string> ItemNames(QuestRunManifest manifest)
+    {
+        var names = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var mode in new[] { "pve", "regular" })
+            // Quest items' names stand with the tasks.
+            foreach (var (key, name) in QuestRunFacts.Texts(Data(manifest, mode + "/items_en")).Concat(QuestRunFacts.Texts(Data(manifest, mode + "/tasks_en"))))
+                if (key.EndsWith(" Name", StringComparison.Ordinal))
+                    names.TryAdd(key[..^5], name);
+        if (QuestRunCorrections.RepositoryRoot() is { } root && Path.Combine(root, "data", "quest-corrections.json") is var path && File.Exists(path))
+            foreach (var item in QuestCorrections.Parse(File.ReadAllText(path)).ItemNames)
+                names[item["item"]!.GetValue<string>()] = item["name"]!.GetValue<string>();
+        return names;
+    }
+
+    /// <summary>The run's maps by id, with their wiki titles.</summary>
+    internal static WikiMapNames MapNames(QuestRunManifest manifest)
+    {
+        var mode = manifest.Items.Any(i => i.Source == "tarkov.dev" && i.Key == "pve/maps") ? "pve" : "regular";
+        return new(QuestRunFacts.Entries(Data(manifest, mode + "/maps")?["data"]?["maps"])
+            .Select(m => (Id: m["id"]?.GetValue<string>(), Title: TdQuest.WikiTitleOf(m["wiki"]?.GetValue<string>())))
+            .Where(m => m.Id is not null && m.Title is not null).ToDictionary(m => m.Id!, m => m.Title!, StringComparer.Ordinal));
+    }
+
+    /// <summary>The page's pictures in page order, each with the heading above it, including map pictures: those of every
+    /// section that is read (<see cref="WikiSection.LeftOut"/>), one file once with all its captions.</summary>
     public static List<(string Section, GalleryPicture Picture)> Gallery(string content)
     {
-        var found = new List<(string, GalleryPicture)>();
-        content = content.ReplaceLineEndings("\n");
-        foreach (Match g in Regex.Matches(content, @"<gallery[^>]*>.*?</gallery>", RegexOptions.Singleline | RegexOptions.IgnoreCase))
+        return OnceEach(WikiSections.Parse(content).Where(s => s.LeftOut is null).SelectMany(s => WikiSections.Pictures(s).Select(p => (s.Heading, p))));
+    }
+
+    /// <summary>Each file once, in its first section, with the captions of all.</summary>
+    internal static List<(string Section, GalleryPicture Picture)> OnceEach(IEnumerable<(string Section, GalleryPicture Picture)> pictures) =>
+        pictures.GroupBy(p => p.Picture.File).Select(g =>
         {
-            var before = content[..g.Index];
-            var top = Regex.Matches(before, @"^==\s*([^=].*?)\s*==[ \t]*$", RegexOptions.Multiline).LastOrDefault()?.Groups[1].Value;
-            var near = Regex.Matches(before, @"^(=+)\s*(.+?)\s*\1[ \t]*$", RegexOptions.Multiline).LastOrDefault()?.Groups[2].Value;
-            if (top is not null && LeftOut.Contains(WikiText.StripMarkup(top), StringComparer.OrdinalIgnoreCase))
-                continue;
-            foreach (var picture in WikiGallery.Pictures(g.Value))
-                found.Add((WikiText.StripMarkup(near ?? ""), picture));
-        }
-        return found.DistinctBy(f => f.Item2.File).ToList();
+            var captions = g.Select(p => WikiText.StripMarkup(p.Picture.Caption)).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            return captions.Count > 1 ? (g.First().Section, g.First().Picture with { Caption = string.Join("; ", captions) }) : g.First();
+        }).ToList();
+
+    /// <summary>
+    /// Where each of a quest's pictures was taken, by file: the map's id (<see cref="WikiSections.Pictures"/>, else the only
+    /// map of its objective, which the caller knows) and the place: the heading over it where that names one, neither a map
+    /// nor the objective itself ("RB-BK", "Second spawn"). A file shown for places on several maps has none.
+    /// </summary>
+    internal static Dictionary<string, (string? Map, string? Place)> Where(WikiQuest quest, WikiMapNames maps)
+    {
+        var lines = quest.Steps.Concat(quest.Objectives.Select(o => o["text"]?.GetValue<string>() ?? "")).ToList();
+        return (quest.Scope ?? WikiSections.Parse(quest.Content).Where(s => s.LeftOut is null).ToList())
+            .SelectMany(s => WikiSections.Pictures(s, maps).Select(p => (p.File, Map: p.Map is { } m ? maps.IdOf(m) : null, Place: PlaceOf(s))))
+            .GroupBy(p => "File:" + p.File, StringComparer.Ordinal)
+            .ToDictionary(g => g.Key, g => (g.Select(p => p.Map).Distinct().Count() == 1 ? g.First().Map : null,
+                g.Select(p => p.Place).Distinct().Count() == 1 ? g.First().Place : null), StringComparer.Ordinal);
+
+        string? PlaceOf(WikiSection s) => s.Level < 3 || s.Heading.Length > 40 || maps.In(s.Heading).Count > 0
+            || s.Heading.Split('/').Any(part => lines.Any(l => QuestRunStoryBriefs.Covers(part, l))) ? null : s.Heading;
     }
 
     /// <summary>The picture questions of a quest: which of all its objectives the picture shows.</summary>
@@ -217,19 +263,23 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
     }
 
     /// <summary>Asks the picture questions; the pictures whose answer names an objective.</summary>
-    public static List<PlacedPicture> Place(IEnumerable<WikiQuest> quests, JudgementBook book)
+    public static List<PlacedPicture> Place(IEnumerable<WikiQuest> quests, JudgementBook book, WikiMapNames? maps = null)
     {
         var placed = new List<PlacedPicture>();
         foreach (var quest in quests)
+        {
+            var where = maps is null ? [] : Where(quest, maps);
             foreach (var (question, file, caption, order) in Questions(quest))
             {
                 var answer = book.Ask(question);
                 var ids = answer?.Word is { } word ? new List<string> { word } : QuestRunJudge.SetIds(answer?.Answer) ?? [];
                 if (ids.Count == 0 || ids.Any(id => !quest.Objectives.Any(o => o["id"]!.GetValue<string>() == id)))
                     continue;
+                var (map, place) = where.GetValueOrDefault(file);
                 foreach (var id in ids)
-                    placed.Add(new PlacedPicture(quest.Id, id, quest.Title, file, caption, order));
+                    placed.Add(new PlacedPicture(quest.Id, id, quest.Title, file, caption, order) { Map = map, Place = place });
             }
+        }
         return placed;
     }
 
@@ -345,11 +395,16 @@ internal sealed class QuestRunPictures(WikiApi wiki, string cacheRoot)
             var shown = licence == "site" ? site : licence;
             if (shown is null)
                 continue;
-            records.Add(new JsonObject
+            var record = new JsonObject
             {
                 ["quest"] = p.Quest, ["objective"] = p.Objective, ["page"] = p.Page, ["file"] = p.File, ["filePage"] = filePage,
                 ["uploader"] = uploader, ["licence"] = shown, ["caption"] = p.Caption,
-            });
+            };
+            if (p.Map is not null)
+                record["map"] = p.Map;
+            if (p.Place is not null)
+                record["place"] = p.Place;
+            records.Add(record);
         }
         return records;
     }

@@ -54,7 +54,9 @@ internal static class QuestRunCorrections
         var repository = RepositoryRoot();
         var published = repository is null ? null : Path.Combine(repository, "data", "quest-corrections.json");
         var list = facts as IReadOnlyList<QuestFact> ?? facts.ToList();
-        var wikiQuests = QuestRunPictures.Quests(manifest, list);
+        var read = QuestRunWikiRead.Of(published is not null && File.Exists(published) ? File.ReadAllText(published) : null);
+        var wikiQuests = QuestRunPictures.Quests(manifest, list, read);
+        var mapNames = QuestRunPictures.MapNames(manifest);
         List<JsonObject>? quests = null;
         if (QuestRunFacts.StorySource(manifest) is { } spt)
         {
@@ -74,10 +76,13 @@ internal static class QuestRunCorrections
         // The raid briefs and the pictures, from the answers the run's snapshot counts (docs/QUESTVIEW.md §9, §10).
         var book = QuestRunJudge.Read(manifest);
         var (site, credits) = QuestRunPictures.Credits(manifest);
-        var briefs = QuestRunBriefs.Records(wikiQuests, book, site);
-        var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book), site, credits);
+        var briefs = QuestRunBriefs.Records(wikiQuests, book, site, mapNames);
+        var pictures = QuestRunPictures.Records(QuestRunPictures.Place(wikiQuests, book, mapNames), site, credits);
+        // What was read by hand on the pages, while its sections stay as they were.
+        var (holding, dropped) = read.Against(QuestRunWikiLeftOut.Pages(manifest, wikiQuests).ToDictionary(p => p.Page, p => p.Sections));
+        manifest.Notes.AddRange(dropped);
         var draft = Build(manifest.Run, list, loaded, published is not null && File.Exists(published) ? File.ReadAllText(published) : null, quests,
-            briefs, pictures);
+            briefs, pictures, holding);
         File.WriteAllText(Path.Combine(runFolder, "corrections.draft.json"), draft.Json, new UTF8Encoding(false));
         File.WriteAllText(Path.Combine(runFolder, "corrections.diff.txt"), draft.Diff, new UTF8Encoding(false));
         manifest.Corrections = draft.Summary;
@@ -86,7 +91,8 @@ internal static class QuestRunCorrections
 
     public static CorrectionsDraft Build(int run, IEnumerable<QuestFact> current,
         IReadOnlyDictionary<string, IReadOnlyDictionary<string, ApiTask>> loaded, string? published = null,
-        IReadOnlyList<JsonObject>? quests = null, IReadOnlyList<JsonObject>? briefs = null, IReadOnlyList<JsonObject>? pictures = null)
+        IReadOnlyList<JsonObject>? quests = null, IReadOnlyList<JsonObject>? briefs = null, IReadOnlyList<JsonObject>? pictures = null,
+        IReadOnlyList<JsonObject>? wikiRead = null)
     {
         var facts = current.OrderBy(f => f.Fact, StringComparer.Ordinal).ToList();
         var entries = new List<JsonObject>();
@@ -271,7 +277,9 @@ internal static class QuestRunCorrections
         for (var i = 0; i < (pictures?.Count ?? 0); i++)
             output.AppendLine("  " + pictures![i].ToJsonString() + (i + 1 == pictures.Count ? "" : ","));
         // Names for quest items tarkov.dev has none for are read by hand (story-review); the app uses one only while that holds.
-        foreach (var (section, records) in new[] { ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts), ("storyEndings", endings) })
+        var readByHand = QuestRunWikiRead.Sorted(wikiRead ?? QuestRunWikiRead.Of(published).Records).ToList();
+        foreach (var (section, records) in new[] { ("itemNames", last?.ItemNames ?? []), ("wikiParts", wikiParts), ("storyEndings", endings),
+            (QuestRunWikiRead.Section, (IReadOnlyList<JsonObject>)readByHand) })
         {
             if (records.Count == 0)
                 continue;

@@ -180,7 +180,7 @@ internal static class QuestRunFacts
             book.Known.AddRange(QuestRunJudge.KnownZones(storyTasks, storyTexts, storyCat, zones, named));
         }
         // The raid briefs and the pictures' places (docs/QUESTVIEW.md §9, §10): questions for a model.
-        var wikiQuests = QuestRunPictures.Quests(manifest, facts);
+        var wikiQuests = QuestRunPictures.Quests(manifest, facts, QuestRunWikiRead.Published());
         manifest.Counts["story brief questions"] = wikiQuests.Count(q => q.Story && QuestRunBriefs.Question(q) is not null);
         var site = QuestRunPictures.Credits(manifest).Site;
         manifest.Counts["briefs answered"] = QuestRunBriefs.Records(wikiQuests, book, site).Count;
