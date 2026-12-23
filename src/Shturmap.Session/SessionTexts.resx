@@ -508,6 +508,10 @@
     <value>One of {count, plural, one {# place} other {# places}} it can be</value>
     <comment>Quest card, under an objective whose thing can be at several places: what each '?' on the map means. {count}: how many places.</comment>
   </data>
+  <data name="QuestSeveralPlaces" xml:space="preserve">
+    <value>One of several places it can be</value>
+    <comment>Quest card, in place of 'One of 3 places it can be' where one of the maps it can be on has no known place, so there are more than the map shows.</comment>
+  </data>
   <data name="HandoverTo" xml:space="preserve">
     <value>{count, plural, =1 {Hand over to {trader}} other {Hand over ×# to {trader}}}</value>
     <comment>Quest card and raid card, the hand-over mark's tooltip: what the objective gets goes to the trader after the raid. {count}: how many; {trader}: the trader's name.</comment>

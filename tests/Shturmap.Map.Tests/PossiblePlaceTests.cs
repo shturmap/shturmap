@@ -56,7 +56,7 @@ public class PossiblePlaceTests
             Tasks = new Dictionary<string, ApiTask> { ["q"] = quest },
         };
 
-        Assert.Equal(1, MapContentBuilder.PlacesItCanBe(objective));
+        Assert.Equal(1, MapContentBuilder.PlacesItCanBe(data, objective));
         var marker = Assert.Single(MapContentBuilder.Build(data, "map-1", ["q"], new HashSet<string>()).Markers, m => m.Group == "q");
         Assert.Equal(MarkerKind.Objective, marker.Kind);
     }
@@ -68,6 +68,29 @@ public class PossiblePlaceTests
     {
         var objective = new ApiObjective("o1", "findQuestItem", "Obtain the log", false, ["map-1"], null,
             [new ApiPossibleLocation("map-1", [At(10, 20), At(10, 20, 6)]), new ApiPossibleLocation("map-1", [At(10, 20)])], 1, "log", null, null, null, null, false);
-        Assert.Equal(2, MapContentBuilder.PlacesItCanBe(objective));
+        Assert.Equal(2, MapContentBuilder.PlacesItCanBe(With(TestMap("streets-of-tarkov")), objective));
+    }
+
+    // Another map it can be on has no known spot: the one that is known is a "maybe" too, and no number is right.
+    [Fact]
+    public void A_map_without_a_known_spot_makes_the_known_ones_maybe_here_and_leaves_the_number_open()
+    {
+        var streets = TestMap("streets-of-tarkov");
+        var woods = streets with { Id = "map-2", Name = "Woods", NormalizedName = "woods" };
+        var objective = new ApiObjective("o1", "findQuestItem", "Obtain the patch", false, ["map-1", "map-2"], null,
+            [new ApiPossibleLocation("map-1", [At(10, 20)])], 1, "patch", null, null, null, null, false);
+        var plain = With(streets);
+        var data = new GameData
+        {
+            Mode = plain.Mode, Language = "en", Maps = new Dictionary<string, ApiMap> { [streets.Id] = streets, [woods.Id] = woods },
+            Traders = plain.Traders, MapDefinitions = plain.MapDefinitions, CheckedAt = plain.CheckedAt,
+            Tasks = new Dictionary<string, ApiTask> { ["q"] = new("q", "Made-up patch", null, null, null, null, false, false, null, null, null, false, null, [objective], null) },
+        };
+        Assert.Null(MapContentBuilder.PlacesItCanBe(data, objective));
+        Assert.Equal(MarkerKind.PossibleLocation, Assert.Single(MapContentBuilder.Build(data, "map-1", ["q"], new HashSet<string>()).Markers, m => m.Group == "q").Kind);
+        // Without any known spot there is nothing to say.
+        Assert.Equal(0, MapContentBuilder.PlacesItCanBe(data, objective with { PossibleLocations = null }));
+        // A map the data doesn't have counts for none.
+        Assert.Equal(1, MapContentBuilder.PlacesItCanBe(data, objective with { Maps = ["map-1", "map-9"] }));
     }
 }
