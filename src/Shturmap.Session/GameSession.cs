@@ -2326,7 +2326,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
                     bearing, o.Quest.Trader, Planning.NeedKey(_data, o.Quest, o.Objective, sameArtwork, o.Places.Count > 0))
                 {
                     Short = story.Words(_data, o.Quest, o.Objective.Id) ?? (shorts.GetValueOrDefault(o.Objective.Id)?.Text is { } few ? (optional ? SessionTexts.ObjectiveOptional(objective: few) : few) : null),
-                    Phrase = story.Words(_data, o.Quest, o.Objective.Id) is null ? shorts.GetValueOrDefault(o.Objective.Id) : null,
+                    Phrase = !story.Titles(_data, o.Quest) ? shorts.GetValueOrDefault(o.Objective.Id) : null,
                     Handover = QuestCards.HandoverText(_data, o.Quest, o.Objective.Id),
                     HandoverCount = QuestCards.HandoverCount(o.Quest, o.Objective.Id),
                     ItemId = QuestCards.ItemOf(o.Objective),

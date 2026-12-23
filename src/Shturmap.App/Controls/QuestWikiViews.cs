@@ -93,8 +93,8 @@ public sealed partial class BriefView : Grid
         AutomationProperties.SetName(this, SessionTexts.QuestViewBriefHead);
     }
 
-    // The line in body type 14 at 1.4, its source mark after its last word: [n] in Amber 11, underlined under the pointer, a
-    // hit box of at least 26 × 26 DIP.
+    // The line in body type 14 at 1.4, its source mark after its last word and never on a line without it (the no-break
+    // space): [n] in Amber 11, underlined under the pointer, a hit box of at least 26 × 26 DIP.
     private static RichTextBlock Line(RaidBrief brief, RaidBriefLine line, int n)
     {
         var block = new RichTextBlock
@@ -103,7 +103,7 @@ public sealed partial class BriefView : Grid
             TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = false,
         };
         var paragraph = new Paragraph();
-        paragraph.Inlines.Add(new Run { Text = line.Text + " " });
+        paragraph.Inlines.Add(new Run { Text = line.Text + "\u00A0" });
         var words = Wiki.Text(SessionTexts.QuestViewBriefSource(n: n), 11, "AmberBrush");
         words.TextWrapping = TextWrapping.NoWrap;
         words.VerticalAlignment = VerticalAlignment.Center;

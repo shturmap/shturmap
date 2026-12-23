@@ -140,8 +140,8 @@ public sealed record ObjectiveView(
     /// </summary>
     public string? Short { get; init; }
 
-    /// <summary>Those few words as a phrase, for a list of several (<see cref="QuestSynopsis.Join"/>); null where they are the
-    /// player's own screenshots' or there are none.</summary>
+    /// <summary>Those few words as a phrase, for a list of several (<see cref="QuestSynopsis.Join"/>); null where the
+    /// quest's name carries the player's own screenshots' words or there are none.</summary>
     public SynopsisPhrase? Phrase { get; init; }
 
     /// <summary>

@@ -86,6 +86,10 @@ public sealed class StoryView(IReadOnlyDictionary<string, StoryChapterState> cha
             && Of(chapter).Record?.ObjectiveWords.GetValueOrDefault(objectiveId) is { } words
             && StoryChapterReader.CleanObjectiveWords(words) is { Length: > 0 } clean ? clean : null;
 
+    /// <summary>Whether a part's name carries an objective the player's screenshots gave: its rows then say no more, in Plan
+    /// and in a raid.</summary>
+    public bool Titles(GameData data, ApiTask task) => (task.Objectives ?? []).Any(o => Words(data, task, o.Id) is not null);
+
     public string Name(GameData data, ApiTask task)
     {
         var title = (task.Objectives ?? []).OrderBy(o => o.Optional).Select(o => Words(data, task, o.Id)).FirstOrDefault(w => w is not null);

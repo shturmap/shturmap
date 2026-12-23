@@ -8,7 +8,9 @@ namespace Shturmap.Core.Quests;
 /// <param name="Count">The objective's count field; 1 when it has none.</param>
 /// <param name="Type">tarkov.dev's objective type ("shoot", "plantItem", …).</param>
 /// <param name="HasPlace">The objective has a marker on the map shown: the map says where, so its place phrase can go.</param>
-public sealed record SynopsisObjective(string Description, int Count, string? Type, bool HasPlace);
+/// <param name="FewWords">The description is Shturmap's own few words for an objective the data gives no text for (a story
+/// part's, "Get Bogatyrs patch"): they stand as they are, count and all.</param>
+public sealed record SynopsisObjective(string Description, int Count, string? Type, bool HasPlace, bool FewWords = false);
 
 /// <summary>One objective's few words: a verb and what it acts on.</summary>
 /// <param name="Fallback">The text starts with no known verb, so it is shown as written, less the map's name.</param>
@@ -179,6 +181,14 @@ public static partial class QuestSynopsis
     /// <summary>One objective's phrase. <paramref name="mapList"/> comes from <see cref="MapList"/>.</summary>
     internal static SynopsisPhrase Phrase(SynopsisObjective o, Regex? mapList, bool shortForm)
     {
+        if (o.FewWords)
+        {
+            // Only plain items share their verb ("Get flash drive, note"); of the rest a joined line could read as another
+            // ("Complete or fail A, B", "Find A, B in raid").
+            var own = o.Description;
+            var plain = !own.Contains(" or ", StringComparison.Ordinal) && !own.EndsWith(" in raid", StringComparison.Ordinal);
+            return own.Split(' ', 2) is ["Get" or "Find", _] words && plain ? new SynopsisPhrase(o, words[0], words[1], false) : new SynopsisPhrase(o, own, "", false);
+        }
         var text = Spaces().Replace(o.Description.Trim(), " ").TrimEnd('.');
         if (mapList is not null)
             text = Spaces().Replace(mapList.Replace(text, ""), " ").Trim();

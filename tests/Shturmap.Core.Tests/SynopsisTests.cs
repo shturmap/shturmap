@@ -178,6 +178,18 @@ public class SynopsisTests
         Assert.Equal("Kill Reshala", Line("Customs", O(""), O("Locate and neutralize Reshala", type: "shoot")));
 
     [Fact]
+    public void Few_words_of_our_own_stand_as_they_are_and_only_plain_items_share_their_verb()
+    {
+        static SynopsisObjective Few(string text, int count = 1) => O(text, count, "condition", place: true) with { FewWords = true };
+        Assert.Equal("Get note in bottle ×3, old map", Line("Customs", Few("Get note in bottle ×3", 3), Few("Get old map")));
+        Assert.Equal("Find red lamp · Find blue lamp in raid · Find green lamp or white lamp",
+            Line("Customs", Few("Find red lamp"), Few("Find blue lamp in raid"), Few("Find green lamp or white lamp")));
+        Assert.Equal("Find tape marked B.C.", Line("Customs", Few("Find tape marked B.C.")));
+        Assert.Equal("Complete or fail Red Barn · Complete Blue Barn", Line("Customs", Few("Complete or fail Red Barn"), Few("Complete Blue Barn")));
+        Assert.Empty(QuestSynopsis.Problems(QuestSynopsis.Of([Few("Get note in bottle ×3", 3), Few("Complete Blue Barn")], ["Customs"], AllMaps)));
+    }
+
+    [Fact]
     public void The_check_finds_an_added_word()
     {
         var source = O("Eliminate Scavs on Customs", 5, "shoot");
