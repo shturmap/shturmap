@@ -19,6 +19,15 @@ public sealed partial class PaneStrip : Button
     private readonly FontIcon _chevron = new() { FontSize = 10, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
     private readonly Upright _upright = new() { HorizontalAlignment = HorizontalAlignment.Center };
     private readonly TextBlock _words;
+    // The keyboard's focus ring, inside: the window's edge is right beside the strip, and the system's isn't drawn there.
+    private readonly Border _ring = new()
+    {
+        BorderBrush = (Brush)Application.Current.Resources["SystemControlFocusVisualPrimaryBrush"],
+        BorderThickness = new Thickness(2),
+        Child = new Border { BorderBrush = (Brush)Application.Current.Resources["GroundBrush"], BorderThickness = new Thickness(1) },
+        IsHitTestVisible = false,
+        Visibility = Visibility.Collapsed,
+    };
     private bool _lying;
     private bool _over;
 
@@ -27,7 +36,6 @@ public sealed partial class PaneStrip : Button
         Style = (Style)Application.Current.Resources["BareRowButton"];
         _words = new TextBlock
         {
-            Text = Caps.Of(ViewTexts.PaneName),
             Style = (Style)Application.Current.Resources["EyebrowText"],
             Margin = new Thickness(0),
             TextWrapping = TextWrapping.NoWrap,
@@ -35,15 +43,28 @@ public sealed partial class PaneStrip : Button
         _upright.Children.Add(_words);
         _parts.Children.Add(_chevron);
         _parts.Children.Add(_upright);
-        _ground.Child = _parts;
+        var all = new Grid();
+        all.Children.Add(_parts);
+        all.Children.Add(_ring);
+        _ground.Child = all;
         Content = _ground;
-        AutomationProperties.SetName(this, ViewTexts.PaneName);
+        UseSystemFocusVisuals = false;
+        GotFocus += (_, _) => _ring.Visibility = FocusState == FocusState.Keyboard ? Visibility.Visible : Visibility.Collapsed;
+        LostFocus += (_, _) => _ring.Visibility = Visibility.Collapsed;
+        Say();
         AutomationProperties.SetAccessibilityView(_chevron, Microsoft.UI.Xaml.Automation.Peers.AccessibilityView.Raw);
         PointerEntered += (_, _) => Over(true);
         PointerExited += (_, _) => Over(false);
         PointerCanceled += (_, _) => Over(false);
         Lay();
         Paint();
+    }
+
+    /// <summary>Its words, in the language in use.</summary>
+    public void Say()
+    {
+        _words.Text = Caps.Of(ViewTexts.PaneName);
+        AutomationProperties.SetName(this, ViewTexts.PaneName);
     }
 
     /// <summary>Whether it lies along the bottom edge.</summary>

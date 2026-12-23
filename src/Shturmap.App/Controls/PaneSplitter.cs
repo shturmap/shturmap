@@ -38,7 +38,7 @@ public sealed class PaneSplitter : ContentControl
             Child = _grip,
         };
         Paint();
-        AutomationProperties.SetName(this, ViewTexts.PaneWidthName);
+        Say();
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.SizeWestEast);
         PointerEntered += (_, _) => { _over = true; Paint(); };
         PointerExited += (_, _) => { _over = false; Paint(); };
@@ -62,6 +62,9 @@ public sealed class PaneSplitter : ContentControl
     public event Action<double, bool>? Resized;
 
     private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
+
+    /// <summary>Its name, in the language in use.</summary>
+    public void Say() => AutomationProperties.SetName(this, ViewTexts.PaneWidthName);
 
     private void Paint() => _grip.Fill = Res(_over || _drag is not null ? "AmberBrush" : "LineStrongBrush");
 

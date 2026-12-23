@@ -74,6 +74,9 @@ internal sealed class LayoutCheck
     private readonly List<Shown> _shown = [];
     private readonly List<Problem> _problems = [];
     private readonly HashSet<FrameworkElement> _overflowing = [];
+
+    // DIP: text drawn smaller than this isn't read.
+    private const double SmallestText = 6;
     // How many elements lie above the picture's own (a popup's frame, the window's): names are looked for below them.
     private int _rootDepth;
 
@@ -83,10 +86,11 @@ internal sealed class LayoutCheck
     /// <param name="Culture">The culture texts are formatted in and the thread's ("en-US", "de-DE").</param>
     /// <param name="Names">Names that stay as they are in every language: the game data's (in <see cref="Key"/>'s
     /// form) and the releases' names.</param>
+    /// <param name="Cramped">What the picture has too little room for, where the window says so itself.</param>
     /// <param name="OuterWindow">The window's outer size in pixels, title bar and frame included.</param>
     /// <param name="Expected">Lines its texts file must hold, in the language in use: texts the picture always shows.</param>
     public sealed record Context(bool Pseudo, string Language, string Culture, IReadOnlySet<string> Names, (int Width, int Height) OuterWindow,
-        IReadOnlyList<string> Expected);
+        IReadOnlyList<string> Expected, string? Cramped = null);
 
     private LayoutCheck(UIElement picture, Context context)
     {
@@ -166,6 +170,8 @@ internal sealed class LayoutCheck
         foreach (var text in LayoutWords.Missing(_context.Expected, _shown.Select(Line)))
             Report("missing", picture, [.. outer, picture], text, BoundsOf(picture) ?? _window, true,
                 "a text this picture always shows isn't in it: a text bound in XAML that was never set, or a part gone");
+        if (_context.Cramped is { } cramped)
+            Report("overflow", picture, [.. outer, picture], "", BoundsOf(picture) ?? _window, true, cramped);
     }
 
     private void Walk(DependencyObject node, List<DependencyObject> chain, List<Clip> clips, bool inScrollBar)
@@ -289,6 +295,10 @@ internal sealed class LayoutCheck
     // its line, or sticking out of what clips it. Returns where its letters are (its box where they fit).
     private Rect CheckText(TextBlock tb, string text, Rect box, List<DependencyObject> chain, List<Clip> clips, bool inView)
     {
+        // Shrunk with what it stands in (a Viewbox) until no one reads it; its longer side, as it may stand upright.
+        var drawn = tb.FontSize * Math.Max(box.Width, box.Height) / Math.Max(1, Math.Max(tb.ActualWidth, tb.ActualHeight));
+        if (drawn < SmallestText)
+            Report("overflow", tb, chain, text, box, inView, $"drawn at {drawn:0.0} DIP, too small to read: what it stands in has no room for it");
         var mayTrim = Fit.GetMayTrim(tb);
         if (tb.TextTrimming != TextTrimming.None)
         {

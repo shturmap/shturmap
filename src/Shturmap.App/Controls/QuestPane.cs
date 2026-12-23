@@ -92,7 +92,10 @@ public sealed class QuestPane : Grid
     private readonly TextBlock _eyebrow;
     private readonly WrapRow _steps;
     private readonly Button _back;
+    private readonly TextBlock _backWords = new() { TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight };
     private readonly StackPanel _empty;
+    private readonly TextBlock _emptyHead = new() { Style = (Style)Application.Current.Resources["TitleText"], TextWrapping = TextWrapping.Wrap };
+    private readonly TextBlock _emptyWords = new() { Style = (Style)Application.Current.Resources["NoteText"], TextWrapping = TextWrapping.Wrap };
     private readonly ToolTip _closeTip = new();
 
     public QuestPane()
@@ -103,8 +106,6 @@ public sealed class QuestPane : Grid
         RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         AutomationProperties.SetLandmarkType(this, AutomationLandmarkType.Custom);
-        AutomationProperties.SetLocalizedLandmarkType(this, ViewTexts.PaneName);
-        AutomationProperties.SetName(this, ViewTexts.PaneName);
 
         var grain = new Grain { Ground = 11 };
         SetRowSpan(grain, 4);
@@ -112,7 +113,6 @@ public sealed class QuestPane : Grid
         var row = new Grid { MinHeight = 42 };
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        AutomationProperties.SetName(_tabs, ViewTexts.PaneTabsName);
         _tabs.TabFocusNavigation = KeyboardNavigationMode.Once;
         var rowGrain = new Grain { Margin = new Thickness(-8, 0, 0, 0) };
         SetColumnSpan(rowGrain, 2);
@@ -120,7 +120,6 @@ public sealed class QuestPane : Grid
         row.Children.Add(_tabs);
         _eyebrow = new TextBlock
         {
-            Text = Caps.Of(ViewTexts.PaneName),
             Style = (Style)Application.Current.Resources["EyebrowText"],
             Margin = new Thickness(6, 0, 8, 0),
             VerticalAlignment = VerticalAlignment.Center,
@@ -138,7 +137,6 @@ public sealed class QuestPane : Grid
             BorderThickness = new Thickness(1, 0, 0, 0),
             Content = new FontIcon { Glyph = "\uE711", FontSize = 12, Foreground = Res("MutedBrush") },
         };
-        AutomationProperties.SetName(CloseButton, ViewTexts.PaneClose);
         ToolTipService.SetToolTip(CloseButton, _closeTip);
         SayCloseTip(null);
         CloseButton.Click += (_, _) => CloseClicked?.Invoke();
@@ -177,7 +175,7 @@ public sealed class QuestPane : Grid
             FontSize = 12.5,
             BorderBrush = Res("LineStrongBrush"),
             VerticalAlignment = VerticalAlignment.Center,
-            Content = new TextBlock { Text = ViewTexts.PaneBack, TextWrapping = TextWrapping.Wrap, TextLineBounds = TextLineBounds.Tight },
+            Content = _backWords,
         };
         _back.Click += (_, _) => BackClicked?.Invoke();
         _steps = new WrapRow { HorizontalSpacing = 6, VerticalSpacing = 2, Margin = new Thickness(14, 8, 14, 0), Visibility = Visibility.Collapsed };
@@ -186,14 +184,28 @@ public sealed class QuestPane : Grid
 
         // With nothing to show: a heading and what the pane is for (§15, *Nothing to show*).
         _empty = new StackPanel { Padding = new Thickness(14, 18, 14, 0), Spacing = 6, MaxWidth = 440, HorizontalAlignment = HorizontalAlignment.Left, Visibility = Visibility.Collapsed };
-        _empty.Children.Add(new TextBlock { Text = ViewTexts.PaneEmptyHead, Style = (Style)Application.Current.Resources["TitleText"], TextWrapping = TextWrapping.Wrap });
-        _empty.Children.Add(new TextBlock { Text = ViewTexts.PaneEmptyWords, Style = (Style)Application.Current.Resources["NoteText"], TextWrapping = TextWrapping.Wrap });
+        _empty.Children.Add(_emptyHead);
+        _empty.Children.Add(_emptyWords);
         SetRow(_empty, 3);
         Children.Add(_empty);
 
         Host = new Grid();
         SetRow(Host, 3);
         Children.Add(Host);
+        Say();
+    }
+
+    /// <summary>Its own words, in the language in use.</summary>
+    public void Say()
+    {
+        AutomationProperties.SetLocalizedLandmarkType(this, ViewTexts.PaneName);
+        AutomationProperties.SetName(this, ViewTexts.PaneName);
+        AutomationProperties.SetName(_tabs, ViewTexts.PaneTabsName);
+        AutomationProperties.SetName(CloseButton, ViewTexts.PaneClose);
+        _eyebrow.Text = Caps.Of(ViewTexts.PaneName);
+        _backWords.Text = ViewTexts.PaneBack;
+        _emptyHead.Text = ViewTexts.PaneEmptyHead;
+        _emptyWords.Text = ViewTexts.PaneEmptyWords;
     }
 
     private static Brush Res(string key) => (Brush)Application.Current.Resources[key];

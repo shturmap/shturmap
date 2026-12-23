@@ -83,7 +83,12 @@ public sealed partial class MainWindow
             if (!QuestsQuestPane.IsOpen && QuestsQuestPane.Reveal == 0)
                 ClearSlot(_questSlot);
         };
-        MapPanel.SizeChanged += (_, _) => ArrangePlanPane();
+        MapPanel.SizeChanged += (_, _) =>
+        {
+            // Past the narrow window's width the tour gives the pane its place back, or takes it.
+            ViewChanged();
+            ArrangePlanPane();
+        };
         MapControls.SizeChanged += (_, _) => ArrangePlanPane();
         // A rail row or a card's row clicked: a quest row in Plan's or a raid's rail shows its quest; inside a pane a
         // quest or an item opens as a step; everything else holds its card as before (DESIGN.md, "Quest cards").
@@ -311,6 +316,28 @@ public sealed partial class MainWindow
         return true;
     }
 
+    // Where the pane or its strip stands now.
+    private PanePlace PaneStands => PanePlaces.Of(_snapshot?.Data is not null, ViewModel.InRaid, RaidShowsQuests, _deskChosen, _questsChosen, _tourHoldsFollow,
+        Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked });
+
+    // Where it stood when last shown.
+    private PanePlace _paneStood;
+
+    /// <summary>Another view is up (Plan, Desk, Quests), or the tour opened or closed: the pane and its strip go or come at
+    /// once, not with the next snapshot. A raid's follow its snapshots (<see cref="UpdateRaidDetails"/>).</summary>
+    private void ViewChanged()
+    {
+        ViewModel.DeskUp = _deskChosen;
+        ViewModel.QuestsUp = _questsChosen;
+        ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
+        if (!_paneLoaded || ViewModel.InRaid || PaneStands == _paneStood || _snapshot is not { } s)
+            return;
+        ShowPlanPane(s);
+        QuestsQuestPane.SetOpen(PaneStands == PanePlace.Quests && _paneState.Open, motion: false);
+        QuestsQuestPane.SettleReveal();
+        ArrangeQuestPane();
+    }
+
     private void ShowPanes(SessionSnapshot s)
     {
         if (_questsChosen)
@@ -335,14 +362,15 @@ public sealed partial class MainWindow
     /// beside it; closed, its strip. Before the game data stands there is neither.</summary>
     private void ShowPlanPane(SessionSnapshot s, bool motion = false)
     {
-        var plan = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
+        _paneStood = PaneStands;
+        var here = _paneStood == PanePlace.Map;
         // Nothing chosen yet: the map's first marked quest, where there is one (§15).
-        if (plan && s.Data is { } known && _paneState.Offer(s.PickSlots.Keys.Where(known.Tasks.ContainsKey)))
+        if (here && !ViewModel.InRaid && s.Data is { } known && _paneState.Offer(s.PickSlots.Keys.Where(known.Tasks.ContainsKey)))
             AppLog.Info($"Quest details: {_questChosen} shown (first marked)");
         // Where there was no pane a moment ago, at the start, from the desk or after a Scav's raid, it stands there at once.
         motion &= _planStripHere;
-        _planStripHere = s.Data is not null && (ViewModel.InRaid ? RaidShowsQuests : plan);
-        var up = (ViewModel.InRaid || plan) && PaneOpen && s.Data is not null;
+        _planStripHere = here;
+        var up = here && PaneOpen;
         var was = PlanQuestPane.IsOpen;
         PlanQuestPane.SetOpen(up, motion);
         // View changes and a raid finish any running slide at once.

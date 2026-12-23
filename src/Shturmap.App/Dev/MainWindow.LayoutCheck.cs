@@ -30,7 +30,8 @@ public sealed partial class MainWindow
             var pseudo = UiLanguage.Code == UiLanguage.Pseudo
                          || string.Equals(CultureInfo.CurrentUICulture.Name, UiLanguage.Pseudo, StringComparison.OrdinalIgnoreCase);
             var context = new Dev.LayoutCheck.Context(pseudo, UiLanguage.Code, CultureInfo.CurrentUICulture.Name, await LayoutNamesAsync(),
-                (AppWindow.Size.Width, AppWindow.Size.Height), LayoutExpected(Path.GetFileNameWithoutExtension(path)));
+                (AppWindow.Size.Width, AppWindow.Size.Height), LayoutExpected(Path.GetFileNameWithoutExtension(path)),
+                Path.GetFileName(path) == "tour.png" ? TourCramped() : null);
             await Dev.LayoutCheck.RunAsync(element, path, pixels, rendered.PixelWidth, rendered.PixelHeight, context);
         }
         catch (Exception e)
@@ -82,6 +83,14 @@ public sealed partial class MainWindow
             await StashDesk.ScrollToAsync(was);
             _layoutScreens = false;
         }
+    }
+
+    // A chapter that frames its example on the map needs some of the map between the notes and the band.
+    private string? TourCramped()
+    {
+        var room = Map.ActualHeight - TourHead - TourFoot;
+        return TourOpen && TourChapters[_tourAt].Stage is ("pick" or "key" or "raid") && room < TourFraming
+            ? FormattableString.Invariant($"the tour's example has {room:0} DIP of the map between its notes and the chapter's band") : null;
     }
 
     // What each picture always shows, as its texts file writes it, in the language in use (LayoutWords.Missing): texts
