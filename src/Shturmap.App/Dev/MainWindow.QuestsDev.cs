@@ -304,6 +304,9 @@ public sealed partial class MainWindow
             case "open":
                 OpenPane("dev");
                 break;
+            case "strip":
+                (_questsChosen ? QuestPaneStrip : PlanPaneStrip).Over(arg == "over");
+                break;
             case "done":
                 _questDetails?.ToggleDone();
                 break;

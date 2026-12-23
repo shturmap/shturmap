@@ -51,8 +51,6 @@ public sealed partial class MainWindow
     {
         _questSlot = new PaneSlot(QuestsQuestPane);
         _planSlot = new PaneSlot(PlanQuestPane);
-        _paneState = new QuestPaneState(_session.GetSetting, _session.SetSetting);
-        _paneWidth = PaneWidth.Parse(_session.GetSetting(PaneWidth.Setting));
         foreach (var (splitter, pane) in new[] { (QuestSplitter, QuestsQuestPane), (PlanSplitter, PlanQuestPane) })
         {
             splitter.Measure = () => (PaneWidth.In(_paneWidth, MapPanel.ActualWidth), MapPanel.ActualWidth);
@@ -94,6 +92,19 @@ public sealed partial class MainWindow
         _cards.Suppress = key => key is CardKey.Quest q && q.Id == PaneQuest && (PlanPaneShown || _questsChosen);
         Rail.SizeChanged += (_, _) => FitRaidRail();
         RaidFixed.SizeChanged += (_, _) => FitRaidRail();
+    }
+
+    private bool _paneLoaded;
+
+    // Open or closed and as wide as the player left it, once the settings are there: they open with the session's start,
+    // after the window.
+    private void LoadPaneOnce()
+    {
+        if (_paneLoaded)
+            return;
+        _paneLoaded = true;
+        _paneState = new QuestPaneState(_session.GetSetting, _session.SetSetting);
+        _paneWidth = PaneWidth.Parse(_session.GetSetting(PaneWidth.Setting));
     }
 
     /// <summary>The quest in the pane; in a raid the one followed or held (§8), which leaves Plan's as it was.</summary>

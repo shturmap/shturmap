@@ -8,7 +8,7 @@ namespace Shturmap.App.Controls;
 
 /// <summary>
 /// The strip a closed quest pane leaves at the right edge (docs/QUESTVIEW.md §15, *The strip*; owner, 2026-12-22): 18 DIP on
-/// <c>Rail</c> behind the splitter's 1 DIP <c>Line</c> rule, a chevron where the pane's × stands, and under it the pane's
+/// <c>Panel</c> behind the splitter's 1 DIP <c>Line</c> rule, a chevron where the pane's × stands, and under it the pane's
 /// name set upright; in a window narrower than 1100 DIP one line along the bottom edge. A click anywhere on it opens the
 /// pane.
 /// </summary>
@@ -61,7 +61,8 @@ public sealed partial class PaneStrip : Button
 
     private static Brush Res(string key) => (Brush)Application.Current.Resources[key];
 
-    private void Over(bool over)
+    /// <summary>As the pointer's coming onto it or leaving it makes it look.</summary>
+    internal void Over(bool over)
     {
         _over = over;
         Paint();
@@ -69,9 +70,10 @@ public sealed partial class PaneStrip : Button
 
     private void Paint()
     {
-        _ground.Background = Res(_over ? "RaisedBrush" : "RailBrush");
+        _ground.Background = Res(_over ? "RaisedBrush" : "CardBrush");
         _ground.BorderBrush = Res(_over ? "LineStrongBrush" : "LineBrush");
-        _chevron.Foreground = _words.Foreground = Res(_over ? "InkBrush" : "MutedBrush");
+        _chevron.Foreground = Res("InkBrush");
+        _words.Foreground = Res(_over ? "InkBrush" : "MutedOnMarkBrush");
     }
 
     private void Lay()
@@ -116,8 +118,9 @@ public sealed partial class PaneStrip : Button
             var child = Children[0];
             var size = child.DesiredSize;
             child.RenderTransform = _on ? new RotateTransform { Angle = 90 } : null;
-            // Turned about its own top left, its text runs down at the left of that point.
-            child.Arrange(new Rect(new Point(_on ? size.Height : 0, 0), size));
+            // Turned about its own top left, its text runs down at the left of that point. Capitals have nothing below their
+            // line, an eighth of its height: without that they stand in the middle.
+            child.Arrange(new Rect(new Point(_on ? size.Height * 0.875 : 0, 0), size));
             return room;
         }
     }

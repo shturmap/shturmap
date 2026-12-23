@@ -806,7 +806,7 @@ what is left:
   | 1600 × 900 | 770 × 828 | 1198 × 828 |
   | 1920 × 1080 | 1090 × 1008 | 1518 × 1008 |
   | 2560 × 1400 | 1730 × 1328 | 2158 × 1328 |
-  | 900 × 560 | 516 wide, the quest under it | 516 × 488 |
+  | 900 × 560 | 516 wide, the quest under it | 516 × 463, the strip under it |
 
 **Which quest: Next, or the one clicked**
 
@@ -1378,10 +1378,11 @@ it and this text differ, this text wins.
   padding 12 × 14.
 - **The strip** (owner, 2026-12-22, in place of a button on the map): while the pane is closed, a strip stands at the
   right edge over the middle's whole height, in Plan, in Quests (under its search header) and in a PMC's raid, whether or
-  not a quest was shown before: at least 18 DIP wide, wider with larger text, on `Rail` with the splitter's 1 DIP `Line`
+  not a quest was shown before: at least 18 DIP wide, wider with larger text, on `Panel`, a step lighter than
+  the rails, with the splitter's 1 DIP `Line`
   rule at its left; a chevron, 10 px, where the pane's × stands, and under it `QUEST DETAILS` (`EyebrowText`) turned a
-  quarter to the right, both `Muted`. Under the pointer the ground is `Raised`, the rule `LineStrong`, chevron and words
-  `Ink`. It has its own column, so it covers no map, control, floor list or grid strip. In a narrow window it is one line
+  quarter to the right, the chevron `Ink` and the words `MutedOnMark`, so a closed pane is found at the first start.
+  Under the pointer the ground is `Raised`, the rule `LineStrong`, chevron and words `Ink`. It has its own column, so it covers no map, control, floor list or grid strip. In a narrow window it is one line
   along the bottom edge, its chevron up, a `Line` rule above it. A click anywhere on it, or Enter or Space, opens the
   pane: on the quest shown last, else on Plan's first marked one, else on *Nothing to show*; in a raid as §8 says. Not on
   the desk or for a Scav, where there is no pane, nor before the game data stands.

@@ -690,6 +690,7 @@ public sealed partial class MainWindow : Window
         HoldTraderOnStart(s);
         ReadExampleTasksOnStart(s);
         UpdateDesk(s);
+        LoadPaneOnce();
         UpdateQuests(s);
         ShowDeskExampleOnStart(s);
         UpdateGlance(s);
