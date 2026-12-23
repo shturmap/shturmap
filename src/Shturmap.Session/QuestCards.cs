@@ -261,7 +261,7 @@ public static partial class QuestCards
             ? new CardObjective(task.Id, o.Id, kind, text, where, item, "", Done: true, Ticked: TickedText(day), Tickable: true, Handover: handover)
             : new CardObjective(task.Id, o.Id, kind, text, where, item, live, Tickable: active, Handover: handover);
         // Where its thing can be at several places, the card says what the map's "?" on each of them means.
-        var places = Shturmap.Map.MapContentBuilder.PlacesItCanBe(o);
+        var places = Shturmap.Map.MapContentBuilder.PlacesItCanBe(data, o);
         // A quest item to stash is in no BRING row (it is got in the quest); its objective says what it takes instead
         // (owner, 2026-10-13: One Less Loose End's card didn't name the lab journal as needed).
         var with = !row.Done && Planning.QuestItemFrom(data, task, o) is { } from ? SessionTexts.NeedWith(item: from) : "";
@@ -269,7 +269,7 @@ public static partial class QuestCards
         {
             HandoverCount = count,
             HandoverTraderId = count > 0 ? task.Trader : null,
-            Possible = places > 1 && !row.Done ? SessionTexts.QuestPossiblePlaces(count: places) : "",
+            Possible = row.Done ? "" : places is { } number ? number > 1 ? SessionTexts.QuestPossiblePlaces(count: number) : "" : SessionTexts.QuestSeveralPlaces,
             With = with,
             PictureId = item is null ? null : ItemSources.PictureOf(sources, item),
             Alternatives = alternatives ?? [],

@@ -5400,7 +5400,10 @@ own language").
 **The map's "?" in words** (owner, 2026-10-06: "It should be displayed in the raid tooltip to explain"): an objective
 whose thing can be at several places has a line under its map names, the "?" as the map draws it (a small dark plate
 with a gold hairline) and "One of 4 places it can be", in the pane, in a raid too
-(`CardObjective.Possible`); its distance is to the nearest of them. A done one has no such line.
+(`CardObjective.Possible`); its distance is to the nearest of them. A done one has no such line. Where one of the
+maps the objective names has no known place, there are more places than the map shows: each known one, a single one
+too, has the "?", and the line gives no number, "One of several places it can be" (build ruling, 2026-12-23;
+`MapContentBuilder.PlacesItCanBe`, the one rule for both).
 **Sources differ** (owner, 2026-12-18, approved from the third version of a clickable mock-up; built with the
 corrections file, docs/QUESTVIEW.md §11). Where tarkov.dev and the wiki give a quest fact different values, the
 pane says so beside the fact, names the wiki's value, and says both values and which one is shown. The fact

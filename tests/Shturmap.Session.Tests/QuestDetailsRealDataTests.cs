@@ -5,6 +5,7 @@ using Shturmap.Core.Planning;
 using Shturmap.Core.Quests;
 using Shturmap.Data.Http;
 using Shturmap.Data.TarkovDev;
+using Shturmap.Map;
 
 namespace Shturmap.Session.Tests;
 
@@ -146,6 +147,43 @@ public partial class QuestDetailsRealDataTests
         Assert.True(checks > 200, $"Only {checks} objectives on a map: is the corrections file read?");
         Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
     }
+
+    // "One of 3 places it can be" never counts fewer places than the maps the objective names, and the line stands exactly
+    // where the map has a "?".
+    [Theory]
+    [InlineData(GameMode.Pve)]
+    [InlineData(GameMode.Pvp)]
+    public async Task On_the_real_data_no_number_of_places_is_smaller_than_the_objective_s_maps(GameMode mode)
+    {
+        var data = await CachedData(mode);
+        var problems = new List<string>();
+        var several = new List<string>();
+        foreach (var task in data.Tasks.Values)
+        {
+            var rows = QuestList.Details(data, null, new Dictionary<string, QuestStatus>(), task.Id)?.Card.Objectives.ToDictionary(r => r.ObjectiveId) ?? [];
+            foreach (var o in task.Objectives ?? [])
+            {
+                if (!rows.TryGetValue(o.Id, out var row))
+                    continue;
+                var maps = (o.Maps ?? []).Select(m => data.Maps.GetValueOrDefault(m)?.NormalizedName).OfType<string>()
+                    .Select(m => data.DefinitionFor(m)?.Key ?? m).Distinct().Count();
+                if (Number().Match(row.Possible) is { Success: true } number && int.Parse(number.Value) < maps)
+                    problems.Add($"{task.Id} {o.Id}: \"{row.Possible}\" on {maps} maps");
+                if (row.Possible == SessionTexts.QuestSeveralPlaces)
+                    several.Add(o.Id);
+                var marks = (o.PossibleLocations ?? []).Select(l => l.Map).OfType<string>().Where(data.Maps.ContainsKey).Distinct()
+                    .SelectMany(m => MapContentBuilder.Build(data, m, [task.Id], new HashSet<string>()).Markers).Where(m => m.Id.StartsWith($"objective:{o.Id}:", StringComparison.Ordinal)).ToList();
+                if (marks.Count > 0 && marks.Any(m => m.Kind == MarkerKind.PossibleLocation) != row.Possible.Length > 0)
+                    problems.Add($"{task.Id} {o.Id}: \"{row.Possible}\" doesn't go with its {marks.Count} markers");
+            }
+        }
+        Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
+        // Batya's patch, which lies on four maps, three of them with a known place.
+        Assert.Contains("68dea804e88b45b0ecefa10d", several);
+    }
+
+    [GeneratedRegex(@"\d+")]
+    private static partial Regex Number();
 
     // What the details draw beside the quest's own data, from the corrections file: where the sources differ, the raid
     // brief and the pictures, at home and in a raid on each map. A kind of fact these can't read throws, and the pane

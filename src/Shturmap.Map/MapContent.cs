@@ -114,7 +114,7 @@ public static class MapContentBuilder
                 // "Maybe here" only where the thing has several places: tarkov.dev lists every quest item's spot as a
                 // possible location, also where there is just one (owner, 2026-10-06: Population Census's journal had a
                 // "?"; 57 of 109 such objectives in PvE have one place). One place is a place like any other.
-                var possible = PlacesItCanBe(objective) > 1;
+                var possible = PlacesItCanBe(data, objective) is null or > 1;
                 foreach (var location in objective.PossibleLocations ?? [])
                 {
                     if (location.Map is null || !sameArtwork.Contains(location.Map))
@@ -270,8 +270,10 @@ public static class MapContentBuilder
     /// counts once: tarkov.dev lists it once per map variant (Factory and Night Factory, Ground Zero and Ground Zero 21+),
     /// and once more where it names a map twice (2026-10-13: One Less Loose End's 5 spots read "One of 10 places", and
     /// Possessor's one spot had a "?"). In three dimensions, so that spots above one another on two floors stay two.
+    /// Null where it has a known spot but also names a map without one: there are more places than known spots, and no
+    /// number says how many (build ruling, 2026-12-23: Batya's patch lies on four maps, three of them with a known spot).
     /// </summary>
-    public static int PlacesItCanBe(ApiObjective objective)
+    public static int? PlacesItCanBe(GameData data, ApiObjective objective)
     {
         var spots = new List<WorldPoint>();
         foreach (var position in (objective.PossibleLocations ?? []).SelectMany(l => l.Positions ?? []))
@@ -279,7 +281,10 @@ public static class MapContentBuilder
             if (!spots.Any(p => p.DistanceTo(position.ToWorld()) < SameSpot))
                 spots.Add(position.ToWorld());
         }
-        return spots.Count;
+        // A map's variants are one map, and one the data doesn't have counts for none.
+        string? Shared(string? map) => map is not null && data.Maps.GetValueOrDefault(map) is { } m ? data.DefinitionFor(m.NormalizedName)?.Key ?? m.NormalizedName : null;
+        var known = (objective.PossibleLocations ?? []).Where(l => l.Positions is { Count: > 0 }).Select(l => Shared(l.Map)).ToHashSet();
+        return spots.Count > 0 && (objective.Maps ?? []).Select(Shared).Any(m => m is not null && !known.Contains(m)) ? null : spots.Count;
     }
 
     // Two of tarkov.dev's positions this close are one spot listed twice.
