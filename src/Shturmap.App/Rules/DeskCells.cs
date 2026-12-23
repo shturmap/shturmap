@@ -72,7 +72,12 @@ public static class DeskCells
     public const double NotchSize = 11;
 
     /// <summary>The keep notch at a cell size: 11 DIP up to 56, then 12, 13 and 14 at 64, 72 and 80.</summary>
-    public static double NotchAt(double cell) => cell <= Large ? NotchSize : NotchSize + (cell - Large) / 8;
+    /// <remarks>Under 40 DIP, the cells of a window wider than its column (<see cref="DeskPageRules.WindowCell"/>), it shrinks
+    /// with the cell to half at 32, so a price of three figures still stands beside it (2026-12-23: at 32 an LEDX's, a
+    /// bitcoin's and a moonshine's went to their cards).</remarks>
+    public static double NotchAt(double cell) =>
+        cell < Small ? Math.Max(NotchSize / 2, NotchSize - (Small - cell) * NotchSize / 16)
+        : cell <= Large ? NotchSize : NotchSize + (cell - Large) / 8;
 
     /// <summary>The figure's size: the badges' 10.5 px at 40 DIP, 11 at 48, 12 at 56, then a pixel a step: 13, 14 and 15 at
     /// 64, 72 and 80.</summary>

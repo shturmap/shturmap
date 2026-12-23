@@ -199,6 +199,10 @@ public sealed partial class MainWindow
         ViewModel.DeskUp = _deskChosen;
         PlaceDeskNotes();
         ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
+        // Plan's quest pane goes and comes with the click, not with the next snapshot (2026-12-23: it stood empty beside the
+        // desk until one came, and the desk's cells grew as it went).
+        if (_deskChosen != was && !ViewModel.InRaid && _snapshot is { } now)
+            ShowPlanPane(now);
         if (_deskChosen && _deskBoardDue)
             ShowDeskPage(motion: !SnapshotMode && new Windows.UI.ViewManagement.UISettings().AnimationsEnabled);
         ShowShortcuts();

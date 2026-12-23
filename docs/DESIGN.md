@@ -3387,7 +3387,8 @@ through the same timer and player, at its real volume.
     an Items case of 14 × 14, folded too, put the desk in one column at 1600×900 and shrank the cells at 2560; `Arrange`,
     `WindowCell`): the columns and the cell are those of the page without its windows. A window wider than its column is
     drawn whole in smaller cells of its own, the largest that fit in steps of 4 DIP; where that would be under 32 DIP it takes the
-    free width right of the column first, and only then goes lower: the page never scrolls sideways. The columns' width for the
+    free width right of the column first, and only then goes lower: the page never scrolls sideways. Under 40 DIP the keep
+    notch shrinks with the cell, to half at 32, so a price still stands beside it (`DeskCells.NotchAt`). The columns' width for the
     windows beside the stash goes by those that stand open. Not taken: a closed case's
     window leaving the page (its contents would leave the totals), both, or no change. Until then the windows under the
     stash and the windows' own column counted, so each case opened shrank the cells (on the owner's page on a 2560
