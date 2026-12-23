@@ -537,12 +537,19 @@ public static class Planning
             return null;
         var objectives = quest.Objectives
             .Select(o => (task.Objectives ?? []).FirstOrDefault(a => a.Id == o.Id) is { } api
-                ? new SynopsisObjective(api.Description ?? "", Math.Max(1, api.Count ?? 1), api.Type, RaidPlanner.Places(o, map).Count > 0)
+                ? ForSynopsis(data, task, api, RaidPlanner.Places(o, map).Count > 0)
                 : null)
             .OfType<SynopsisObjective>();
         var here = map.MapIds.Select(id => data.Maps.GetValueOrDefault(id)?.Name).OfType<string>().ToList();
         return QuestSynopsis.Of(objectives, here, data.Maps.Values.Select(m => m.Name).ToList());
     }
+
+    // An objective as the synopsis takes it: tarkov.dev's text, or where the data has none (a story part's) the words the
+    // objective has everywhere else, so a row says what NEXT says (build ruling, 2026-12-23).
+    private static SynopsisObjective ForSynopsis(GameData data, ApiTask task, ApiObjective o, bool hasPlace) =>
+        string.IsNullOrWhiteSpace(o.Description)
+            ? new(QuestCards.Words(data, task, o), Math.Max(1, o.Count ?? 1), o.Type, hasPlace, FewWords: true)
+            : new(o.Description, Math.Max(1, o.Count ?? 1), o.Type, hasPlace);
 
     /// <summary>
     /// Each objective on a map in a few words, by its id: its phrase in its quest's synopsis there
@@ -565,7 +572,7 @@ public static class Planning
         foreach (var quest in objectives.GroupBy(o => o.Quest.Id))
         {
             var sources = quest
-                .Select(o => (o.Objective.Id, Source: new SynopsisObjective(o.Objective.Description ?? "", Math.Max(1, o.Objective.Count ?? 1), o.Objective.Type, o.Places.Count > 0)))
+                .Select(o => (o.Objective.Id, Source: ForSynopsis(data, o.Quest, o.Objective, o.Places.Count > 0)))
                 .ToList();
             foreach (var phrase in QuestSynopsis.Of(sources.Select(s => s.Source), here, all).Phrases)
             {
@@ -604,8 +611,7 @@ public static class Planning
         {
             var group = QuestEffort.Of(q).Group;
             // A story title already carries its read objective; leave its second line empty.
-            var ownWords = story is not null && data.Tasks.GetValueOrDefault(q.Quest.Id) is { } task
-                && (task.Objectives ?? []).Any(o => story.Words(data, task, o.Id) is not null);
+            var ownWords = story is not null && data.Tasks.GetValueOrDefault(q.Quest.Id) is { } task && story.Titles(data, task);
             rows.Add(QuestView(data, q.Quest, story) with
             {
                 Synopsis = ownWords ? "" : Synopsis(data, q, map)?.Text ?? "",

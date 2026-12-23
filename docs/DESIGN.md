@@ -6125,6 +6125,9 @@ labels use, so it stays the thing you recognise.
   `QuestSynopsis` (Core) works on tarkov.dev's objective texts and count fields for the objectives the planner
   counts on that map (in-raid, not optional; hand-overs are left out). Nothing is stored: a new quest gets its line
   as soon as the data has it.
+  A story part's objective has no text in the data: its words are the ones it has everywhere else (`QuestCards.Words`,
+  "Get Bogatyrs patch"), as they stand, so a row in Plan and in a raid says what NEXT says; only plain items share their
+  verb ("Get …, …", "Find …, …"; build ruling, 2026-12-23).
 - **It only subtracts.** It may (1) replace a known verb phrase at the start from a fixed table ("Locate and
   obtain" → Get, "Locate and neutralize" and "Eliminate" → Kill, "Locate" → Find, "Find the item in raid:" → FIR,
   "Survive and extract through" → Extract through, "Use the transit to" → Transit to, and the term "PMC operatives"

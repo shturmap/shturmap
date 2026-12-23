@@ -85,6 +85,18 @@ public sealed class StoryActiveTests
         Assert.DoesNotContain(map.Markers, m => m.Group == "test-later");
     }
 
+    // Without a screenshot's words the part's name is its number: the row says what is open, as the objective reads
+    // everywhere else.
+    [Fact]
+    public void A_part_without_read_words_says_what_is_open_on_its_row()
+    {
+        var data = Data();
+        var plan = Assert.Single(Planning.Suggest(data, ["test-part"], story: StoryView.None));
+        var row = Assert.Single(plan.Finish.Concat(plan.Progress));
+        Assert.Equal(GameSession.ObjectiveText(data.Tasks["test-part"].Objectives![0], optional: false, data, data.Tasks["test-part"]), row.Synopsis);
+        Assert.NotEmpty(row.Synopsis);
+    }
+
     [Theory]
     [InlineData("Ü")]
     [InlineData("[3")]

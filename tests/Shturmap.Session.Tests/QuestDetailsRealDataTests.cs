@@ -185,6 +185,40 @@ public partial class QuestDetailsRealDataTests
     [GeneratedRegex(@"\d+")]
     private static partial Regex Number();
 
+    // A story part's row in Plan says what is open there, in the words NEXT says in a raid; the same phrases make the
+    // raid's row and the short card.
+    [Theory]
+    [InlineData(GameMode.Pve)]
+    [InlineData(GameMode.Pvp)]
+    public async Task On_the_real_data_every_story_part_s_row_says_what_is_open_there(GameMode mode)
+    {
+        var data = await CachedData(mode);
+        var quests = data.Tasks.Values.Select(Planning.ToPlan).ToList();
+        var problems = new List<string>();
+        var said = new Dictionary<string, string>();
+        foreach (var map in Planning.Maps(data))
+        {
+            var plan = RaidPlanner.Plan(quests, map);
+            var planned = plan.Finish.Concat(plan.Progress).ToList();
+            foreach (var (row, quest) in Planning.Rows(data, planned, map).Zip(planned))
+            {
+                var task = data.Tasks[row.QuestId];
+                if (task.Story is null)
+                    continue;
+                var objectives = quest.Objectives.Select(o => task.Objectives!.First(a => a.Id == o.Id)).ToList();
+                var next = objectives.Select(o => GameSession.ObjectiveText(o, optional: false, data, task)).Distinct().ToList();
+                var phrases = Planning.ObjectiveSynopses(data, objectives.Select(o => new ObjectiveOnMap(task, o, [], false)), map.MapIds.ToHashSet());
+                if (row.Synopsis.Length == 0 || row.Synopsis.Contains(SessionTexts.ObjectiveNoDescription, StringComparison.Ordinal)
+                    || next is [var only] && row.Synopsis != only
+                    || !objectives.All(o => phrases.GetValueOrDefault(o.Id) == GameSession.ObjectiveText(o, optional: false, data, task)))
+                    problems.Add($"{map.Name}: {row.Name} says \"{row.Synopsis}\", NEXT \"{string.Join("\", \"", next)}\"");
+                said[row.QuestId] = row.Synopsis;
+            }
+        }
+        Assert.True(problems.Count == 0, $"{problems.Count} problems:\n" + string.Join("\n", problems.Take(60)));
+        Assert.Equal("Get Bogatyrs patch", said.GetValueOrDefault("68d6894a05ab6c954c01f65e"));
+    }
+
     // What the details draw beside the quest's own data, from the corrections file: where the sources differ, the raid
     // brief and the pictures, at home and in a raid on each map. A kind of fact these can't read throws, and the pane
     // stays empty.
