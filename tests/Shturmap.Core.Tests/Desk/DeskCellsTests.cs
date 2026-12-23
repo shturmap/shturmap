@@ -164,6 +164,23 @@ public class DeskCellsTests
         Assert.Equal(DeskCells.Of(meds, DeskCells.Small), DeskCells.Of(meds, DeskCells.Small, At(1)));
     }
 
+    // In the cells of a window wider than its column (32 DIP and up) a price still stands beside the keep notch, which shrinks
+    // with them (2026-12-23: at 32 every 1×1 cell with a notch had lost its figure).
+    [Theory]
+    [InlineData(980_000, "980k")]
+    [InlineData(1_000_000, "1.00\u00A0M")]
+    [InlineData(45_600, "46k")]
+    public void A_wide_windows_smaller_cells_keep_their_price_beside_the_notch(double price, string figure)
+    {
+        foreach (var size in new[] { DeskPageRules.LeastWindowCell, 36, DeskCells.Small })
+        {
+            var marks = DeskCells.Of(Cell(1, 1, Flea(price), DeskKeepLevel.Now), size);
+            Assert.Equal(figure, marks.Figure);
+            Assert.NotEqual(DeskNotch.None, marks.Notch);
+        }
+        Assert.Equal([5.5, 5.5, 8.25, 11], new double[] { 28, 32, 36, 40 }.Select(DeskCells.NotchAt));
+    }
+
     [Fact]
     public void The_count_is_the_print_or_a_stack_from_two()
     {
