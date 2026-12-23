@@ -689,8 +689,8 @@ public sealed partial class MainWindow : Window
         UpdateClockTexts();
         HoldTraderOnStart(s);
         ReadExampleTasksOnStart(s);
-        UpdateDesk(s);
         LoadPaneOnce();
+        UpdateDesk(s);
         UpdateQuests(s);
         ShowDeskExampleOnStart(s);
         UpdateGlance(s);
