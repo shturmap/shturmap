@@ -72,8 +72,14 @@ public class ReadingLogSessionTests
     private static async Task<string> LogOf(SessionRig rig, string screenshot)
     {
         var path = ReadingLog.PathFor(Readings(rig), screenshot);
-        await rig.Until(() => File.Exists(path), "the readings log of " + screenshot);
-        return File.ReadAllText(path);
+        var text = "";
+        // The file can still be held for a moment after it is moved into place.
+        await rig.Until(() =>
+        {
+            try { return File.Exists(path) && (text = File.ReadAllText(path)).Length > 0; }
+            catch (IOException) { return false; }
+        }, "the readings log of " + screenshot);
+        return text;
     }
 
     [Fact]
