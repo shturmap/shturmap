@@ -623,8 +623,8 @@ public static class Planning
     // name (docs/QUESTVIEW.md §3).
     private static PlanQuestView QuestView(GameData data, PlanQuest q, StoryView? story = null) =>
         data.Tasks.GetValueOrDefault(q.Id) is { } task
-            ? task.Story is not null ? new(q.Id, (story ?? StoryView.None).Name(data, task), QuestCards.KindOf(task), null)
-            : new(q.Id, q.Name, QuestCards.KindOf(task), task.Trader)
+            ? task.Story is not null ? new(q.Id, (story ?? StoryView.None).Name(data, task), QuestCards.KindOf(data, task), null)
+            : new(q.Id, q.Name, QuestCards.KindOf(data, task), task.Trader)
             : new(q.Id, q.Name, QuestTaxonomy.QuestKind(q.Objectives.Select(o => o.Kind)), null);
 
     public static string StoryLine(GameData data, string id, StoryView? story, IReadOnlyDictionary<string, QuestStatus>? quests = null) =>

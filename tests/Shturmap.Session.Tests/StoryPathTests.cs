@@ -229,7 +229,11 @@ public class StoryPathTests
             (ObjectiveKind.Place, "46"), (ObjectiveKind.Survive, "25 28 47 59 60 61"), (ObjectiveKind.Trader, "1 31 32 33 5 7 11 12 16 42 18 19 20 27 49 51 52 53 56"),
         })
             foreach (var part in parts.Split(' '))
+            {
                 Assert.Equal((part, kind), (part, Path(Pvp).Kind(Id(part))));
+                // The same sign on the part's card, in the lists and in Plan.
+                Assert.Equal((part, kind), (part, QuestCards.Build(Pvp, new Dictionary<string, QuestStatus>(), Id(part))!.Kind));
+            }
         Assert.Equal(ObjectiveKind.FindInRaid, Path(Pve).Way("savior").OfType<StoryStep>().First(s => Number(s.Part) == "17").Kind);
     }
 

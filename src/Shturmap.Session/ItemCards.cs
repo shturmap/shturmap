@@ -205,7 +205,7 @@ public static class ItemCards
                 isKey |= way.Use == Use.Key;
                 var how = How(way);
                 var where = QuestCards.MapNames(data, way.Maps);
-                uses.Add(new ItemUse(task.Id, task.Name, QuestCards.KindOf(task), task.Trader, where.Length > 0 ? $"{how} · {where}" : how));
+                uses.Add(new ItemUse(task.Id, task.Name, QuestCards.KindOf(data, task), task.Trader, where.Length > 0 ? $"{how} · {where}" : how));
             }
         }
         return new ItemCardView(itemId, data.ItemName(itemId), isKey,
