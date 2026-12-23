@@ -499,7 +499,7 @@ public static class QuestList
         // A story chapter lists its parts in order, each with its objectives (§7).
         var parts = (QuestFacts.Of(data).Chapters.GetValueOrDefault(task.Id) ?? []).Where(data.Tasks.ContainsKey)
             .Select(id => (Step: data.Tasks[id], Card: QuestCards.Build(data, quests, id, sources: sources, ticks: ticks, story: story)!))
-            .Select(p => new QuestPart(new QuestLink(p.Step.Id, story.Name(data, p.Step), QuestCards.KindOf(p.Step), Mark(data, quests, p.Step)),
+            .Select(p => new QuestPart(new QuestLink(p.Step.Id, story.Name(data, p.Step), QuestCards.KindOf(data, p.Step), Mark(data, quests, p.Step)),
                 p.Card.Objectives, Unseen(p.Step, p.Card)) { State = PartState(data, quests, p.Step, story), MapNote = p.Card.MapNote, FromWiki = p.Card.FromWiki })
             .ToList();
         if (parts.Any(p => p.Objectives.Any(o => o.Typed.Length > 0)))
@@ -624,7 +624,7 @@ public static class QuestList
     // A story chapter or step stands as Story, not as the trader the data may name (§3).
     // Its story progress from the player's screenshots where it is a story quest the logs don't show (§19).
     internal static QuestRow Row(GameData data, IReadOnlyDictionary<string, QuestStatus> quests, ApiTask task, StoryView? story = null) =>
-        new(task.Id, (story ?? StoryView.None).Name(data, task), QuestCards.KindOf(task), task.Story is not null ? null : task.Trader,
+        new(task.Id, (story ?? StoryView.None).Name(data, task), QuestCards.KindOf(data, task), task.Story is not null ? null : task.Trader,
             task.Story is not null ? SessionTexts.QuestViewStory : data.TraderName(task.Trader), task.MinPlayerLevel ?? 0,
             Mark(data, quests, task), QuestFacts.Of(data).Kappa.Contains(task.Id), task.LightkeeperRequired)
         {
@@ -866,7 +866,7 @@ public static class QuestList
         // A need is the quest done unless it names other states: then they are alternatives, said in words (§5).
         var text = statuses.Count == 0 || statuses.All(s => s.Equals("complete", StringComparison.OrdinalIgnoreCase)) ? name
             : SessionTexts.QuestViewConditionalNeed(quest: name, statuses: string.Join(SessionTexts.QuestViewOr, statuses.Select(StatusWord)));
-        return new QuestLink(task.Id, text, QuestCards.KindOf(task), Mark(data, quests, task));
+        return new QuestLink(task.Id, text, QuestCards.KindOf(data, task), Mark(data, quests, task));
     }
 
     /// <summary>

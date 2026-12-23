@@ -329,7 +329,7 @@ public sealed class StoryPath
     public IReadOnlyList<string> On(StoryStep step) => Endings.Parts.FirstOrDefault(p => p.Part == step.Part)?.Endings is { } own ? Words.Order.Where(own.Contains).ToList() : Words.Order;
 
     /// <summary>What the player goes out to do in a part: as the record says, else as its objectives do.</summary>
-    public ObjectiveKind Kind(string part) => Endings.Kinds.TryGetValue(part, out var kind) ? kind : _data.Tasks.TryGetValue(part, out var task) ? QuestCards.KindOf(task) : ObjectiveKind.Trader;
+    public ObjectiveKind Kind(string part) => _data.Tasks.TryGetValue(part, out var task) ? QuestCards.KindOf(_data, task) : ObjectiveKind.Trader;
 
     /// <summary>Only the wiki tells of the part.</summary>
     public bool IsFromWiki(string part) => _data.Tasks.GetValueOrDefault(part)?.Story?.WikiLicence is not null;

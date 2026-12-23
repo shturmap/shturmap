@@ -2095,7 +2095,8 @@ One object `words` in the chapter's `storyEndings` record, optional, format 1 as
 
 - Beside `words`, `kinds[]` (`part`, `kind`) says what the player goes out to do in a part whose objectives name something
   else first: part 10 looks for a card writer, part 17 collects evidence. It stands outside `words` because
-  0.9.0-beta.1.1 refuses words with a field it doesn't know. Every other part's glyph follows from its objectives.
+  0.9.0-beta.1.1 refuses words with a field it doesn't know. Every other part's glyph follows from its objectives. The part
+  has the same glyph in the lists, on its card and in Plan.
 - `from` is a list of `{page, rev, anchor}`. Every page joins the record's `sources`, so the check run names a text whose
   page changed. A changed page is read again before its text ships.
 - The review (`QuestRunStoryEndings.Problem`) refuses words that leave out an ending, a fork, a side or a part of the

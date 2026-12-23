@@ -159,7 +159,7 @@ public static partial class QuestCards
         return new QuestCardView(
             task.Id,
             task.Story is not null ? story.Name(data, task) : task.Name,
-            KindOf(task),
+            KindOf(data, task),
             task.Story is not null ? null : task.Trader,
             string.Join(" · ", facts.Where(f => f.Length > 0)),
             progress is null ? StatusText(status) : string.Join(" · ", new[] { progress.Part, progress.Stale ? SessionTexts.StoryStale : null, progress.Line }.OfType<string>()),
@@ -194,10 +194,17 @@ public static partial class QuestCards
         };
     }
 
-    internal static CardQuest Reference(GameData data, ApiTask task, StoryView? story = null) => new(task.Id, task.Story is null ? task.Name : (story ?? StoryView.None).Name(data, task), KindOf(task), task.Trader);
+    internal static CardQuest Reference(GameData data, ApiTask task, StoryView? story = null) => new(task.Id, task.Story is null ? task.Name : (story ?? StoryView.None).Name(data, task), KindOf(data, task), task.Trader);
 
-    internal static ObjectiveKind KindOf(ApiTask task) =>
-        QuestTaxonomy.QuestKind((task.Objectives ?? []).Select(o => o.Kind));
+    // What the player goes out to do: as the story's record says of a part (docs/QUESTVIEW.md §22), else as the objectives do.
+    internal static ObjectiveKind KindOf(GameData data, ApiTask task)
+    {
+        if (task.Story is not null)
+            foreach (var endings in data.QuestCorrections?.StoryEndings ?? [])
+                if (endings.Kinds.TryGetValue(task.Id, out var kind))
+                    return kind;
+        return QuestTaxonomy.QuestKind((task.Objectives ?? []).Select(o => o.Kind));
+    }
 
     private static string StatusText(QuestStatus? status)
     {
