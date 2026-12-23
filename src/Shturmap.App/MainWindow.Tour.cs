@@ -180,6 +180,8 @@ public sealed partial class MainWindow
             AppLog.Info($"Tour opened ({how}) at chapter {at + 1}");
             // Null where no map was drawn yet (a first start): the map then comes back fitted, not at the camera's default.
             _tourRestore = _previewing is not null ? _restoreView : Map.HasView ? Map.View : null;
+            ViewChanged();
+            ((FrameworkElement)Content).UpdateLayout();
             TourLayer.Visibility = Visibility.Visible;
             _tourHoles = [];
             _tourDrawn = [];
@@ -205,6 +207,9 @@ public sealed partial class MainWindow
         // Follow my position is the player's again before their map comes back, so it comes back as after any preview.
         _tourHoldsFollow = false;
         HoldFollow();
+        // And the quest pane is back first, so the map comes back into the room it had.
+        ViewChanged();
+        ((FrameworkElement)Content).UpdateLayout();
         EndTourStage();
         _tourAt = -1;
         _tourHoles = [];

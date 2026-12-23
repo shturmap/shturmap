@@ -167,7 +167,8 @@ goes into no commit.
   than it takes is cut at its slot; content in a scrolling list must fit the list's whole extent, not its viewport) or
   out of the window; a text that needs more width or height than it was given and is cut without "…"; a word too wide
   for its line, which breaks inside the word (long German compounds; a break after a hyphen is a line's own, as in
-  "SCREENSHOT-TASTE", and what a report sends, with its paths and log lines, may break anywhere).
+  "SCREENSHOT-TASTE", and what a report sends, with its paths and log lines, may break anywhere); a text shrunk with
+  what it stands in to under 6 DIP; and a chapter of the tour whose example has less than 90 DIP of the map.
 - *trimmed*: a text that ends in "…" where the design doesn't let it give way. `controls:Fit.MayTrim="True"`
   (`src\Shturmap.App\Controls\Fit.cs`) marks where it does, and only there: the status bar's last fix, Plan's
   synopses after two lines, the notes of EXIT and OR after two lines (DESIGN.md §4). A new place needs the design to say

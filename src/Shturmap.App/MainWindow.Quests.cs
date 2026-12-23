@@ -126,17 +126,17 @@ public sealed partial class MainWindow
             EndPreview(restore: false);
             StopReplay("quests");
         }
-        ViewModel.QuestsUp = _questsChosen;
-        if (!_questsChosen && _snapshot is { } left)
-            ShowQuestMap(left);
+        // A raid's pane goes on from Plan's without a step between (UpdateRaidDetails).
+        ViewChanged();
+        if (!_questsChosen)
+        {
+            QuestsQuestPane.SetOpen(false, motion: false);
+            QuestsQuestPane.SettleReveal();
+            if (_snapshot is { } left)
+                ShowQuestMap(left);
+        }
         PlaceInsideGrid();
         PlaceQuestNotes();
-        ViewModel.PlanUp = !ViewModel.InRaid && !_deskChosen && !_questsChosen;
-        // A raid's pane goes on from Plan's without a step between (UpdateRaidDetails).
-        if (_snapshot is { } shown && !ViewModel.InRaid)
-            ShowPlanPane(shown);
-        QuestsQuestPane.SetOpen(_questsChosen && _paneState.Open && _snapshot?.Data is not null, motion: false);
-        QuestsQuestPane.SettleReveal();
         if (_questsChosen && _snapshot is { } s)
             UpdateQuests(s, fromPlayer: true);
         SlideQuests(_questsChosen, motion ?? QuestsMotion);
@@ -498,7 +498,7 @@ public sealed partial class MainWindow
         var stacked = Content is FrameworkElement { ActualWidth: > 0 and < PaneWidth.Stacked };
         var reveal = QuestsQuestPane.Reveal;
         var up = QuestsQuestPane.IsOpen || reveal > 0;
-        ShowStrip(QuestPaneStrip, _questsChosen && _snapshot?.Data is not null, QuestsQuestPane, stacked);
+        ShowStrip(QuestPaneStrip, PaneStands == PanePlace.Quests, QuestsQuestPane, stacked);
         if (_paneState.Open)
             _questSlot.Widened = _questMiddle == Session.QuestMiddle.Widened;
         var widened = up && _questSlot.Widened;

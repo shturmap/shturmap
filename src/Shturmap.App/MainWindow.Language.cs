@@ -143,6 +143,21 @@ public sealed partial class MainWindow
         // The stash desk's page and cards, and settings' row of the copy's rule: built in code with their words and figures.
         RetellDesk();
         RetellQuests();
+        // The quest pane's own words, its strip's and its grip's, and the global hotkeys' rows, hints and help.
+        PlanQuestPane.Say();
+        QuestsQuestPane.Say();
+        PlanPaneStrip.Say();
+        QuestPaneStrip.Say();
+        PlanSplitter.Say();
+        QuestSplitter.Say();
+        if (_hotkeysLoaded)
+        {
+            _hotkeyRows.Clear();
+            HotkeyRows.Children.Clear();
+            ShowHotkeyRows();
+            ShowKeyHints();
+            ShowHelpHotkeys();
+        }
         // Rows made from templates, whose words aren't in the rows' data: a list that says the same is kept on screen
         // (RowLists), so these start over and the snapshot fills them again.
         ForgetRows();

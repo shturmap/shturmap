@@ -1385,7 +1385,10 @@ it and this text differ, this text wins.
   Under the pointer the ground is `Raised`, the rule `LineStrong`, chevron and words `Ink`. It has its own column, so it covers no map, control, floor list or grid strip. In a narrow window it is one line
   along the bottom edge, its chevron up, a `Line` rule above it. A click anywhere on it, or Enter or Space, opens the
   pane: on the quest shown last, else on Plan's first marked one, else on *Nothing to show*; in a raid as §8 says. Not on
-  the desk or for a Scav, where there is no pane, nor before the game data stands.
+  the desk or for a Scav, where there is no pane, nor before the game data stands. Where it stands is one rule
+  (`Rules.PanePlaces`), asked at every change of view, so it goes and comes with the click. While the tour is up in a
+  narrow window there is neither: the map has the room, and the pane is back as it was when the tour ends. Under the
+  keyboard's focus the strip has the app's focus ring, inside its edge.
 - **Open or closed** (owner, 2026-12-22): one choice of the player's for Plan, Quests and a raid (§8), kept over a restart
   in `details.open` in shturmap.db; open until they first close it. × or the hotkey closes it; the strip, the hotkey and
   showing a quest open it, and nothing else does either. At a start it stands as it was left, without a slide, once
