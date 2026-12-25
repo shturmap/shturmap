@@ -40,19 +40,24 @@ public class WindowThreadContextTests
         var context = new WindowThreadContext(new SynchronizationContext());
         var gate = new object();
         using var holding = new ManualResetEventSlim();
+        using var entering = new ManualResetEventSlim();
+        var before = 0;
         var holder = new Thread(() =>
         {
             lock (gate)
             {
                 holding.Set();
-                Thread.Sleep(300);
+                // Held until the other thread waits for it, however late a busy PC starts that thread.
+                entering.Wait();
+                SpinWait.SpinUntil(() => context.Waits > Volatile.Read(ref before), 5000);
             }
         });
         holder.Start();
         holding.Wait();
         var (waits, entered) = OnThread(context, () =>
         {
-            var before = context.Waits;
+            Volatile.Write(ref before, context.Waits);
+            entering.Set();
             lock (gate)
                 return (context.Waits - before, true);
         });
