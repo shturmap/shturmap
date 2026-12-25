@@ -268,6 +268,10 @@ public static class QuestCorrections
                     throw new JsonException("Invalid fact id.");
     }
 
+    /// <summary>The file's word for a mode, for everything in it that holds for one: it knows PvE and PvP, and Seasonal is
+    /// played as PvP (tarkov.dev's quests of the two carry the same facts; 2026-12-25).</summary>
+    public static string ModeOf(GameMode mode) => mode == GameMode.Pve ? "pve" : "regular";
+
     public static Result Apply(IReadOnlyDictionary<string, ApiTask> tasks, string file, GameMode mode)
     {
         Document document;
@@ -277,7 +281,7 @@ public static class QuestCorrections
         var done = new List<Done>();
         foreach (var entry in document.Facts)
         {
-            if (entry["modes"] is JsonArray modes && !modes.Any(m => m!.GetValue<string>() == GameData.Slug(mode)))
+            if (entry["modes"] is JsonArray modes && !modes.Any(m => m!.GetValue<string>() == ModeOf(mode)))
                 continue;
             var id = entry["quest"]!.GetValue<string>();
             var objective = entry["objective"]?.GetValue<string>();
@@ -341,7 +345,7 @@ public static class QuestCorrections
         var briefs = document.Briefs.ToList();
         foreach (var part in document.WikiParts)
         {
-            if (part["modes"] is JsonArray only && !only.Any(m => m!.GetValue<string>() == GameData.Slug(mode)))
+            if (part["modes"] is JsonArray only && !only.Any(m => m!.GetValue<string>() == ModeOf(mode)))
                 continue;
             var id = part["id"]!.GetValue<string>();
             var chapter = part["chapter"]!.GetValue<string>();
@@ -358,7 +362,7 @@ public static class QuestCorrections
         return new(result, done, document.Run)
         {
             Briefs = briefs, Pictures = document.Pictures,
-            StoryEndings = document.StoryEndings.Select(e => StoryEndings.Read(e, GameData.Slug(mode))).ToList(),
+            StoryEndings = document.StoryEndings.Select(e => StoryEndings.Read(e, ModeOf(mode))).ToList(),
             ItemNames = document.ItemNames.GroupBy(i => i["item"]!.GetValue<string>()).ToDictionary(g => g.Key, g => g.First()["name"]!.GetValue<string>(), StringComparer.Ordinal),
         };
     }

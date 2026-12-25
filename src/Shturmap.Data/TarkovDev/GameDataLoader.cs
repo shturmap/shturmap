@@ -264,7 +264,8 @@ public sealed class GameDataLoader(CachedHttp http, string? bundledCorrections =
         if (File.Exists(path))
         {
             try { build = QuestCorrections.Apply(tasks, await File.ReadAllTextAsync(path, ct), mode) with { Source = "build" }; }
-            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            // Whatever is wrong with the file: the corrections are left out and the game's data still loads.
+            catch (Exception e) when (!ct.IsCancellationRequested)
             {
                 build = new(tasks, [], Problem: LoadProblem.Explain(e)) { Source = "build" };
             }

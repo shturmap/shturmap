@@ -17,7 +17,7 @@ public sealed record StoryEndings(string Chapter, IReadOnlyList<StoryEnding> End
     /// <summary>What the player goes out to do in a part, where its objectives would say what closes it instead (a hand-over).</summary>
     public IReadOnlyDictionary<string, ObjectiveKind> Kinds { get; init; } = new Dictionary<string, ObjectiveKind>();
 
-    /// <summary>One record of the file for a mode ("pve" or "regular"), or a <see cref="JsonException"/> for one of the wrong shape.</summary>
+    /// <summary>One record of the file for a mode ("pve" or "regular", <see cref="QuestCorrections.ModeOf"/>), or a <see cref="JsonException"/> for one of the wrong shape.</summary>
     public static StoryEndings Read(JsonNode? node, string? mode)
     {
         if (node is not JsonObject o || o["wiki"] is not JsonObject wiki || wiki["page"]?.GetValue<long>() is not > 0

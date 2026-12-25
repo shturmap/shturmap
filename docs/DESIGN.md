@@ -1450,7 +1450,9 @@ quoting it anywhere new.
   (`GameDataLoader.CorrectionsUri`; an hour's copy, revalidated with its ETag; none published is not asked again within
   the hour), so a push to `main` publishes it. The build's copy stands in where the download is missing, fails or has a
   format the build can't read, and the later `run` of the two applies; neither is part of the data load's success or
-  of its being offline. Beside the facts, format 1 carries `briefs` (quest id, language, page id, revision, page title,
+  of its being offline: whatever is wrong with a copy, the game's data loads without the corrections and the app log says
+  so. The file knows two modes, PvE and PvP (`regular`); Seasonal takes PvP's (`QuestCorrections.ModeOf`; build ruling,
+  2026-12-25). Beside the facts, format 1 carries `briefs` (quest id, language, page id, revision, page title,
   licence and lines, each with its text, section heading and anchor) and `pictures` (quest, objective and place ids,
   the quest page the picture is shown on, file title, file page, uploader, licence, caption where the wiki has one; a
   set's order is the file's) and `startPictures` (the same without an objective: where a story chapter starts, by its

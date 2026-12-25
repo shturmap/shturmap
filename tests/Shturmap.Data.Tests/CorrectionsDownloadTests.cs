@@ -96,6 +96,19 @@ public sealed class CorrectionsDownloadTests : IDisposable
         Assert.Null(data.QuestCorrections.Problem);
     }
 
+    // A fault nobody foresaw, not only a file in a format of its own (0.9.0-beta.2 loaded no data at all in Seasonal).
+    [Fact]
+    public async Task A_fault_in_the_builds_copy_leaves_the_data_loaded_without_corrections()
+    {
+        var twice = File(2)[..^1] + ",\"run\":3}";
+        Assert.False(Record.Exception(() => QuestCorrections.Apply(new Dictionary<string, ApiTask>(), twice, GameMode.Pve)) is null or System.Text.Json.JsonException);
+        var (data, _) = await LoadAsync(null, twice);
+        Assert.Equal("build", data.QuestCorrections!.Source);
+        Assert.NotNull(data.QuestCorrections.Problem);
+        Directory.Delete(Path.Combine(_folder, "cache"), true);
+        Assert.Equal("downloaded", (await LoadAsync(File(1), twice)).Data.QuestCorrections!.Source);
+    }
+
     [Fact]
     public async Task The_later_run_wins()
     {

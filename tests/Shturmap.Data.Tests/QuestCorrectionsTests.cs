@@ -95,7 +95,7 @@ public sealed class QuestCorrectionsTests
         Assert.True(done.SourcesDiffer);
         Assert.True(JsonNode.DeepEquals(mark["other"], done.Other));
         Assert.Equal(7, QuestCorrections.Apply(tasks, FileOf(filtered), GameMode.Pvp).Tasks[Quest].MinPlayerLevel);
-        Assert.Empty(QuestCorrections.Apply(tasks, FileOf(filtered), GameMode.Seasonal).Done);
+        Assert.Equal(7, QuestCorrections.Apply(tasks, FileOf(filtered), GameMode.Seasonal).Tasks[Quest].MinPlayerLevel);
     }
 
     [Fact]
@@ -221,6 +221,27 @@ public sealed class QuestCorrectionsTests
                     Assert.True(only[0]!.GetValue<string>() == map, $"{quest.Key} {picture.Objective}: {picture.File} is said to be of another map");
         }
     }
+
+    // Every mode there is, so a new one can't break the file for its players: Seasonal has nothing of its own in it and
+    // takes PvP's.
+    [Theory]
+    [MemberData(nameof(Modes))]
+    public void The_published_file_applies_in_every_mode(GameMode mode)
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !System.IO.File.Exists(Path.Combine(root.FullName, "Shturmap.slnx")))
+            root = root.Parent;
+        Assert.NotNull(root);
+        var file = System.IO.File.ReadAllText(Path.Combine(root.FullName, "data", "quest-corrections.json"));
+        var result = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), file, mode);
+        Assert.Null(result.Problem);
+        Assert.All(result.StoryEndings, e => Assert.NotNull(e.Words));
+        var like = QuestCorrections.Apply(new Dictionary<string, ApiTask>(), file, mode == GameMode.Pve ? GameMode.Pve : GameMode.Pvp);
+        Assert.Equal(like.Tasks.Keys, result.Tasks.Keys);
+        Assert.Equal(like.StoryEndings.SelectMany(e => e.Words!.Endings.Values).Select(e => e.Rewards.Money), result.StoryEndings.SelectMany(e => e.Words!.Endings.Values).Select(e => e.Rewards.Money));
+    }
+
+    public static TheoryData<GameMode> Modes => [.. Enum.GetValues<GameMode>()];
 
     [Fact]
     public void Published_file_contains_only_short_facts()
