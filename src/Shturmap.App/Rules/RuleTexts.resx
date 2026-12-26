@@ -16,6 +16,10 @@
     <value>Not checked against your list yet. Screenshot the game's extract list (raid start, or O twice) to check.</value>
     <comment>Rail, under EXTRACTS AND TRANSITS in a raid, before the extract list was read. 'O twice' is the game's key for the extract list.</comment>
   </data>
+  <data name="ExitsNoneKnown" xml:space="preserve">
+    <value>No extracts are known for this map yet. The game's own list shows yours.</value>
+    <comment>Rail, under EXTRACTS AND TRANSITS in a raid, on a map the data has no extracts of, such as one a game update just added.</comment>
+  </data>
   <data name="ExitsNoReader" xml:space="preserve">
     <value>Can't read your extract list: Windows has no text recognition language. Add one in Windows Settings → Time &amp; language → Language.</value>
     <comment>Rail, under EXTRACTS AND TRANSITS, when Windows can't recognise text. Name Windows' own settings path as Windows shows it in this language.</comment>

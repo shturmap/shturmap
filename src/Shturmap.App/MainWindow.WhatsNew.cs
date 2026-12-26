@@ -467,7 +467,7 @@ public sealed partial class MainWindow
         var ids = data.Tasks.Values.Where(t => t.NormalizedName is { } n && quests.Contains(n)).Select(t => t.Id).ToList();
         var content = MapContentBuilder.Build(data, map.Id, ids, new HashSet<string>());
         // As a PMC raid's map shows it (GameSession's content in a raid): the Scav extracts go. Left in, tarkov.dev's
-        // Scav twins of Crossroads, RUAF Roadblock, Trailer Park, Old Gas Station and ZB-1011, under 5 m from them,
+        // Scav twins of UN Checkpoint, RUAF Roadblock, Trailer Park, Old Gas Station and ZB-1011, under 5 m from them,
         // stood unlit beside the example list's lit and struck-out ones, set apart on leaders (found 2026-10-15 in
         // frames drawn of the example, looking into the owner's report on What's New's tour:5 line).
         if (pmc)
@@ -502,7 +502,7 @@ public sealed partial class MainWindow
     internal static (List<MapMarker> Listed, List<MapMarker> Unsure, HashSet<string> NotListed) ExampleExits(Shturmap.Data.TarkovDev.GameData data, MapContent content)
     {
         var exits = content.Markers.Where(m => m.Kind is MarkerKind.ExtractPmc or MarkerKind.ExtractShared).ToList();
-        string[] names = ["Crossroads", "Trailer Park", "Old Gas Station", "RUAF Roadblock", "Smugglers' Boat", "Dorms V-Ex"];
+        string[] names = ["UN Checkpoint", "Trailer Park", "Old Gas Station", "RUAF Roadblock", "Smugglers' Boat", "Dorms V-Ex"];
         var listed = exits.Where(e => names.Any(n => MapContentBuilder.EnglishName(data, e).Contains(n, StringComparison.OrdinalIgnoreCase))).ToList();
         if (listed.Count < 3)
             listed = exits.Where((_, i) => i % 2 == 0).ToList();

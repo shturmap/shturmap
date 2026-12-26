@@ -1265,6 +1265,9 @@ quoting it anywhere new.
   every 30 s, each tile once a round, whether or not the map is touched meanwhile, and the sheet stays until the
   first tile arrives (`MapTiles`: `Ask`, `RetryAfter`). A tile tarkov.dev doesn't have (404) is not asked for again; one whose
   file isn't an image (a download cut short) counts as one that couldn't be had, and is.
+  A map tarkov.dev's data has and maps.json hasn't (End of the Line, 2026-12-26) has no bounds, so no sheet either: the
+  view is empty, "NO MAP DRAWING FOR END OF THE LINE YET" at its top, in a raid with "YOUR POSITION CAN'T BE SHOWN
+  HERE" beside it. The MAP list and Plan leave the map out, and a raid there has no replay.
 - **Trader portraits and item icons** are Battlestate's art. They are never in the repository, a build or the
   test fixtures. Shturmap fetches each one from tarkov.dev's image service (`assets.tarkov.dev`) the first time it
   is shown, keeps it in the user's cache (`cache\game-art`), and shows a glyph when it can't be had. This is
@@ -2601,7 +2604,8 @@ through the same timer and player, at its real volume.
   the next raid (until 2026-10-06 the rule at every start, so the map the player had chosen was lost with each start).
   When a raid ends its own map is on screen, also when another was being looked at during it, and is the map kept. The
   log read back at start leaves the kept map alone: a raid in it, over before the app started, is older than the map
-  it was closed on; a raid still running at start shows its own map.
+  it was closed on; a raid still running at start shows its own map. A map with no drawing at all (§3, "The sheet") is
+  never the map kept, and after a raid on it the kept one comes back.
 - **Status bar** (top): mode (PvE/PvP/Seasonal), raid state, last fix, as uppercase words; on the right the inputs
   (logs, screenshots, data), each with a small square light that turns gold when something needs attention, and
   three buttons of one size (28 px, 6 px apart): **feedback** (a speech bubble, `E939`: the Report dialog, PROBLEM
@@ -3071,7 +3075,8 @@ through the same timer and player, at its real volume.
     "Not checked against your list yet. Screenshot the game's extract list (raid start, or O twice) to check.", then
     "Your list this raid: 6 of 12 extracts (screenshot at 16:40)." (or that this Windows has no text recognition
     language; nothing with the reading
-    unticked). Once read, each extract's small line adds "· ON YOUR LIST" or "· ON YOUR LIST · ??? IN GAME" and takes
+    unticked; on a map the data has no extracts of, "No extracts are known for this map yet. The game's own list shows
+    yours."). Once read, each extract's small line adds "· ON YOUR LIST" or "· ON YOUR LIST · ??? IN GAME" and takes
     the way out's colour; one the list leaves out says "· NOT ON YOUR LIST", its name and distance muted, without
     what it would take, and comes after everything else. The list puts extracts first, nearest first, then the
     transits, then the extracts the list left out (owner, 2026-10-05: "I would show primarily exfils"). On the map, a
@@ -5897,10 +5902,10 @@ to its door when nothing is), and under that, muted, what is so of it:
 | the hand-kept table of the extracts a switch gates (`SwitchExits`), else the data's `switches` where they tell an extract apart | "ZB-013 Power Switch first"; where it takes several steps, how many: "Mall Main Power Switch first · 4 steps" (Interchange's Saferoom Exfil) |
 | the hand-kept facts (`ExitFacts`): a key at the exit's door, with the door's lock in the data (Factory's and Night Factory's Cellars and Med Tent Gate, Customs' ZB-1013, Woods' ZB-014, Interchange's Saferoom, whose keycard is a step of its chain too) | "Factory emergency exit key for the door", the key's icon beside it and the key in BRING (`ExtractRules.Items`); the key's name is the data's |
 | `ExitFacts`: no backpack (Reserve's Sewer Manhole, The Lab's Ventilation Shaft) | "No backpack" |
-| `ExitFacts`: single use, and how many leave together (the car extracts: up to 4, Shoreline's 5; the Saferoom and The Lab's Cargo Elevator, single use only) | after the rest of the line: "Pay 5,000 ₽ · single use · up to 4 players", "… · single use" |
+| `ExitFacts`: single use, and how many leave together (the car extracts: up to 4; the Saferoom and The Lab's Cargo Elevator, single use only) | after the rest of the line: "Pay 5,000 ₽ · single use · up to 4 players", "… · single use" |
 | `ExitFacts`: open in some raids only, muted (the 13 the wiki marks "not always available": Customs' Old Gas Station for a PMC and Dorms V-Ex; Woods' Bridge V-Ex, RUAF Gate, ZB-014, ZB-016; Shoreline's Pier Boat; Interchange's Power Station V-Ex; Reserve's Armored Train; The Lab's Hangar Gate and Parking Gate; Streets' Courtyard and Primorsky Ave Taxi V-Ex) | "may be closed", until the game's extract list was read this raid |
 | `ExitFacts`: a time it keeps, muted (Reserve's train comes with 16 to 12 min left and Lighthouse's with 20 to 15, each staying 7; The Labyrinth's The Way Up opens 15 min in; Reserve's Bunker Hermetic Door stays open 4 min after its lever; The Lab's Sewage Conduit's water sinks in about 80 s after its pump) | "Train from 16 min left · stays 7 min", "from 15 min in", "open for 4 min after the lever", "~80 s after the pump" |
-| transit `conditions` | "TerraGroup Labs access keycard required (1)" |
+| transit `conditions` | "TerraGroup Labs access keycard required (1)"; nothing where tarkov.dev has no text for it (all of them on 2026-12-26) |
 
 **Gold is what to bring or do, muted what is so of the exit** (owner, 2026-10-17). The gold line says what leaving
 takes: an item, money, a key, a switch, a flare, a partner, the backpack off; single use and how many may leave

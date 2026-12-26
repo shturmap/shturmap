@@ -250,7 +250,7 @@ public class ExtractRulesTests
     [InlineData("woods", "ZB-016", null, "", "may be closed")]
     [InlineData("woods", "RUAF Gate", null, "", "may be closed")]
     [InlineData("woods", "South V-Ex", 5000, "Pay 5,000 ₽ · single use · up to 4 players", "may be closed")]
-    [InlineData("shoreline", "Shorl_V-Ex", 5000, "Pay 5,000 ₽ · single use · up to 5 players", "")]
+    [InlineData("shoreline", "Shorl_V-Ex", 5000, "Pay 5,000 ₽ · single use · up to 4 players", "")]
     [InlineData("shoreline", "Pier Boat", null, "", "may be closed")]
     [InlineData("interchange", "ex_interchange_pmc_saferoom", null, "First Switch first · 4 steps · Key for the door · single use", "")]
     [InlineData("interchange", "ex_interchange_pmc_auto", 20000, "Pay 20,000 ₽ · single use · up to 4 players", "may be closed")]

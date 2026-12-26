@@ -1046,8 +1046,11 @@ public sealed partial class MainWindow : Window
 
         // The raid's own map, never one that is only being looked at; a map the data doesn't know is said, not guessed.
         vm.RaidTitle = s.RaidMapUnknown ? AppTexts.RaidMapNotKnown : Caps.Of(s.RaidMap?.Name ?? s.Map?.Name);
-        vm.LookText = s.LooksAtAnotherMap ? AppTexts.RaidLookingAt(map: Caps.Of(s.Map?.Name)) : "";
-        vm.LookNote = s.LooksAtAnotherMap ? AppTexts.RaidLookNote(map: Caps.Of(s.RaidMap?.Name)) : "";
+        // A map nobody has drawn yet says why the view is empty (UpdateMap), and in a raid that no position shows there.
+        vm.LookText = s.LooksAtAnotherMap ? AppTexts.RaidLookingAt(map: Caps.Of(s.Map?.Name))
+            : NotDrawn(s) ? AppTexts.MapNotDrawn(map: Caps.Of(s.Map?.Name)) : "";
+        vm.LookNote = s.LooksAtAnotherMap ? AppTexts.RaidLookNote(map: Caps.Of(s.RaidMap?.Name))
+            : NotDrawn(s) && s.RaidMap is not null ? AppTexts.MapNotDrawnNote : "";
         // When the logs can't tell (PvE), the raid is shown as a PMC's and the tag is a switch to say otherwise.
         vm.RaidSide = s.Raid.Side switch { RaidSide.Scav => AppTexts.RaidSideScav, RaidSide.Pmc => AppTexts.RaidSidePmc, _ => vm.InRaid ? AppTexts.RaidSidePmc : "" };
         vm.SideSwitchable = vm.InRaid && !s.SideFromLogs;
@@ -1107,7 +1110,7 @@ public sealed partial class MainWindow : Window
                 NotePassed = note.Passed,
             };
         }).ToList());
-        vm.ExitsNote = Rules.ExitsNote.Of(s.Raid.Phase == RaidPhase.InRaid, s.ReadExits, s.ExitReaderMissing, s.ExitsReadAt,
+        vm.ExitsNote = s.Data is null ? "" : Rules.ExitsNote.Of(s.Raid.Phase == RaidPhase.InRaid, s.ReadExits, s.ExitReaderMissing, s.ExitsReadAt,
             s.Extracts.Count(e => e.State is ExitState.Listed or ExitState.Unsure), s.Extracts.Count(e => e.Kind != MarkerKind.Transit));
 
         // The glance: where to go next and the nearest way out, the two things a few seconds' look is for (the study
@@ -1179,7 +1182,12 @@ public sealed partial class MainWindow : Window
     {
         // While another map is previewed, the shown one waits; it comes back when the preview ends, or under a preview that
         // lays only a plate or a cue over it.
-        if (s.Definition is null || _session.Artwork is null || _previewing != under)
+        if (_previewing != under)
+            return;
+        // Nothing to draw it with: the map before goes, or it would stand under this one's name.
+        if (NotDrawn(s))
+            ClearMap();
+        if (s.Definition is null || _session.Artwork is null)
             return;
         var key = s.Definition.Key;
         // The map's scene is made once its artwork is here. Until then the view holds the scene of the map before,
@@ -1259,6 +1267,23 @@ public sealed partial class MainWindow : Window
             ExitListJustRead(scene, latest);
         if (HelpFlyout.IsOpen)
             ShowLegend(opened: false);
+    }
+
+    // A map the data has and maps.json hasn't, as one a game update just added: no bounds, no artwork, no projection.
+    private static bool NotDrawn(SessionSnapshot s) => s is { Data: not null, Map: not null, Definition: null };
+
+    // An empty view, with no floors to pick; artwork still on its way to it is dropped (SceneGate).
+    private void ClearMap()
+    {
+        _scenes.Forget();
+        _restoreView = null;
+        if (Map.Scene is null)
+            return;
+        Map.SetScene(null);
+        _floorsFor = null;
+        _floors = [];
+        _floorChoices = [];
+        ShowFloors();
     }
 
     private static readonly IReadOnlySet<string> NoExits = new HashSet<string>();

@@ -22,6 +22,16 @@ public class ExitsNoteTests
         Assert.Equal(ExitsNote.NoReader, ExitsNote.Of(inRaid: true, readOn: true, noReader: true, readAt: null, listed: 0, extracts: 9));
     }
 
+    // A map a game update just added, which the data has no extracts of: a screenshot of the list could match nothing.
+    [Fact]
+    public void A_map_with_no_known_extracts_says_so_and_asks_for_no_screenshot()
+    {
+        const string none = "No extracts are known for this map yet. The game's own list shows yours.";
+        Assert.Equal(none, ExitsNote.Of(inRaid: true, readOn: true, noReader: false, readAt: null, listed: 0, extracts: 0));
+        Assert.Equal(none, ExitsNote.Of(inRaid: true, readOn: false, noReader: true, readAt: null, listed: 0, extracts: 0));
+        Assert.Equal("", ExitsNote.Of(inRaid: false, readOn: true, noReader: false, readAt: null, listed: 0, extracts: 0));
+    }
+
     [Fact]
     public void Nothing_outside_a_raid_or_with_the_reading_unticked()
     {

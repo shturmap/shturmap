@@ -1663,8 +1663,9 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         _raidMap = null;
         // Back to the map just played, also from one looked at during the raid (owner, 2026-10-06: "return to that one
         // when a raid ends"). A raid read back from the log at start is older than the map the app was closed on: that
-        // one comes back instead.
-        _map = _replaying ? RememberedMap() ?? _lastRaidMap ?? _map : _lastRaidMap ?? _map;
+        // one comes back instead, as it does after a raid on a map nobody has drawn yet, which has nothing to plan on.
+        var undrawn = _lastRaidMap is not null && !Drawn(_lastRaidMap);
+        _map = _replaying || undrawn ? RememberedMap() ?? _lastRaidMap ?? _map : _lastRaidMap ?? _map;
         if (_lastRaidMap is not null)
             RememberMap(_lastRaidMap);
         _lastRaidEnded = ended.At;
@@ -1673,8 +1674,8 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         // A story chapter read before it is possibly out of date (docs/QUESTVIEW.md §19).
         StoryRaidOver(ended);
         // The replay of the raid just over, while its positions are still here; only for a raid whose end the log
-        // says (its length is known), live.
-        _lastReplay = announce && ended.LengthIn(Zone) is { } length && _lastRaidMap is not null && _raidFixes.Count > 0
+        // says (its length is known), live, and on a map there is a drawing of.
+        _lastReplay = announce && !undrawn && ended.LengthIn(Zone) is { } length && _lastRaidMap is not null && _raidFixes.Count > 0
             ? new RaidReplay(_lastRaidMap.NormalizedName, _lastRaidMap.Name, _raidFixes.OrderBy(f => f.Minute).ToList(), length.TotalMinutes)
             {
                 Ticks = _raidTicks.Values.Order().ToList(),
@@ -1937,12 +1938,16 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
     public const string LastMapSetting = "lastMap";
 
     // The map on screen is kept for the next start, but not while the log of earlier sessions is read back at start:
-    // a raid in it is older than the map the app was closed on.
+    // a raid in it is older than the map the app was closed on. Nor is a map nobody has drawn yet, one a game update just
+    // added: the MAP list leaves it out, and the next start would open on nothing.
     private void RememberMap(MapIdentity map)
     {
-        if (!_replaying)
+        if (!_replaying && Drawn(map))
             _store?.SetSetting(LastMapSetting, map.NormalizedName);
     }
+
+    // Whether maps.json has the map, with its bounds and artwork.
+    private bool Drawn(MapIdentity map) => _data?.DefinitionFor(map.NormalizedName) is not null;
 
     private MapIdentity? RememberedMap() => Known(_store?.GetSetting(LastMapSetting));
 

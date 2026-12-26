@@ -21,6 +21,15 @@ public class TranslationTests
         Assert.Equal(new[] { "bodyParts", "description", "effects", "name" }, names.Order().ToArray());
     }
 
+    [Theory]
+    [InlineData("FAC_TRANSIT_14_COND", "")]
+    [InlineData("tr_lighthouse_icebreaker_cond", "")]
+    [InlineData("638fcd23dc65553116701d33 name", "")]
+    [InlineData("Dorms V-Ex", "Dorms V-Ex")]
+    [InlineData("ZoneDormitory", "ZoneDormitory")]
+    public void A_key_with_no_text_is_empty_and_anything_else_stays(string key, string shown) =>
+        Assert.Equal(shown, JsonTranslator.Text(key, new Dictionary<string, string>()));
+
     [Fact]
     public void Translates_values_but_never_ids()
     {

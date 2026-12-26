@@ -94,6 +94,43 @@ public class LastMapTests
         Assert.Equal("Customs", started.LastRaid?.MapName);
     }
 
+    // A map a game update just added: in tarkov.dev's data, and not yet in its maps.json, so with nothing to draw it by.
+    private static GameData WithAnUndrawnMap(GameMode mode)
+    {
+        var data = SessionRig.Data(mode);
+        return new GameData
+        {
+            Mode = data.Mode, Language = data.Language, Tasks = data.Tasks, Traders = data.Traders, MapDefinitions = data.MapDefinitions, CheckedAt = data.CheckedAt,
+            Maps = new Dictionary<string, ApiMap>(data.Maps)
+            {
+                ["map-new"] = new("map-new", "New map", "new-map", "New_map", "maps/new_map_preset.bundle", null, 40, [], [], [], [], []),
+            },
+        };
+    }
+
+    [Fact]
+    public async Task After_a_raid_on_a_map_nobody_has_drawn_the_map_before_comes_back_also_at_a_restart()
+    {
+        await using var rig = new SessionRig(configure: (paths, locations) => new GameSession(paths, locations) { GivenData = WithAnUndrawnMap });
+        await rig.StartAsync();
+        await rig.Until(s => s.Map is not null, "a map");
+        await rig.Session.SelectMapAsync("woods");
+        await rig.RestartAsync();
+
+        rig.RaidUpToItsStart("maps/new_map_preset.bundle", "New_map", DateTime.Now.AddMinutes(-5));
+        await rig.StartAsync();
+        var raid = await rig.Until(s => s.Raid.Phase == RaidPhase.InRaid && s.RaidMap is not null, "the raid on the new map");
+        Assert.Equal(("New map", "new-map"), (raid.RaidMap?.Name, raid.Map?.NormalizedName));
+        Assert.Null(raid.Definition);
+        Assert.Empty(raid.Extracts);
+
+        rig.Log(Lobby);
+        Assert.Equal("woods", (await rig.Until(s => s.Raid.Phase == RaidPhase.Menu, "the raid's end")).Map?.NormalizedName);
+        await rig.RestartAsync();
+        await rig.StartAsync();
+        Assert.Equal("woods", (await rig.Until(s => s.Data is not null && s.Map is not null, "the map after a restart")).Map?.NormalizedName);
+    }
+
     [Fact]
     public async Task A_raid_still_running_at_start_shows_its_own_map()
     {

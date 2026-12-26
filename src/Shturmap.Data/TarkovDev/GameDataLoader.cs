@@ -216,7 +216,8 @@ public sealed class GameDataLoader(CachedHttp http, string? bundledCorrections =
             Maps = repairedMaps,
             ExtractRepairs = repairs,
             ExtractFields = extractFields,
-            Mobs = Section(mapsData, "mobs", ApiJsonContext.Default.DictionaryStringApiMob),
+            Mobs = Section(mapsData, "mobs", ApiJsonContext.Default.DictionaryStringApiMob)
+                .ToDictionary(m => m.Key, m => m.Value with { Name = MobNames.Readable(m.Value.Name ?? m.Key) }),
             Tasks = corrections?.Tasks ?? loadedTasks,
             QuestCorrections = corrections,
             Traders = Section(tradersData, null, ApiJsonContext.Default.DictionaryStringApiTrader),

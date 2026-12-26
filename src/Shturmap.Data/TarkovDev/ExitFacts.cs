@@ -78,7 +78,7 @@ public static class ExitFacts
 
     /// <summary>
     /// The facts the verification of 2026-10-17 found, with the wiki's account of each (escapefromtarkov.fandom.com, each
-    /// map's "Extractions"). The car extracts take up to 4 players (Shoreline's 5) and are single use; the trains' times
+    /// map's "Extractions"). The car extracts take up to 4 players and are single use; the trains' times
     /// are the raid clock's minutes left.
     /// </summary>
     public static IReadOnlyList<Row> Table { get; } =
@@ -105,8 +105,8 @@ public static class ExitFacts
         new("woods", "ZB-016", "66f71d2b38d7af05a0fa888343dda2d5df97b314") { MayBeClosed = true },
         new("woods", "RUAF Gate", "69c8400dbe1a154ddc5a4617d3ae2053239f4f33") { MayBeClosed = true },
         new("woods", "South V-Ex", "010b98a982808abfba6d5419a3705cbe05409de1") { SingleUse = true, UpTo = 4, MayBeClosed = true },
-        // Shoreline: Road to North V-Ex is always there, for up to 5; Pier Boat in some raids only.
-        new("shoreline", "Shorl_V-Ex", "1dc6fca97ac062b2363fe53479748fb0bc6e2d6b") { SingleUse = true, UpTo = 5 },
+        // Shoreline: Road to North V-Ex is always there (up to 4 since game 1.4.0.0, 5 before); Pier Boat in some raids only.
+        new("shoreline", "Shorl_V-Ex", "1dc6fca97ac062b2363fe53479748fb0bc6e2d6b") { SingleUse = true, UpTo = 4 },
         new("shoreline", "Pier Boat", "aef6de6ce5e7c898a2a6a65c4433e683f4e06baa") { MayBeClosed = true },
         // Interchange: the Saferoom's keycard is a step of its chain too (SwitchExits); single use.
         new("interchange", "ex_interchange_pmc_saferoom", "7bdf4ff52b59f4bb8d60cc0ec90a932596b0f6ac")

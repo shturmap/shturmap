@@ -200,6 +200,14 @@
     <value>THE RAID IS ON {map} · YOUR NEXT POSITION SHOWS IT AGAIN</value>
     <comment>Raid card, beside LOOKING AT: where the raid is, and what brings its map back. {map}: the raid's map in capitals.</comment>
   </data>
+  <data name="MapNotDrawn" xml:space="preserve">
+    <value>NO MAP DRAWING FOR {map} YET</value>
+    <comment>Over the empty map, where LOOKING AT stands, on a map Shturmap has no drawing of (one a game update just added). {map}: the map's name in capitals.</comment>
+  </data>
+  <data name="MapNotDrawnNote" xml:space="preserve">
+    <value>YOUR POSITION CAN'T BE SHOWN HERE</value>
+    <comment>Beside MapNotDrawn, in a raid on that map.</comment>
+  </data>
   <data name="RaidSidePmc" xml:space="preserve">
     <value>PMC</value>
     <comment>Raid card, beside its title: the raid is played as a PMC (the game's word). Capitals.</comment>

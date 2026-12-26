@@ -13,11 +13,15 @@ public static class ExitsNote
     public static string HowToCheck => RuleTexts.ExitsHowToCheck;
     public static string NoReader => RuleTexts.ExitsNoReader;
 
-    /// <summary>The line under EXTRACTS AND TRANSITS; empty outside a raid and with the reading unticked.</summary>
+    /// <summary>The line under EXTRACTS AND TRANSITS; empty outside a raid and, where extracts are known, with the
+    /// reading unticked.</summary>
     /// <param name="listed">How many of the side's extracts the list names.</param>
     /// <param name="extracts">How many extracts the side has on this map.</param>
     public static string Of(bool inRaid, bool readOn, bool noReader, DateTime? readAt, int listed, int extracts) =>
-        !inRaid || !readOn ? ""
+        !inRaid ? ""
+        // A map the data has no extracts of (one a game update just added): no screenshot of the list could be matched.
+        : extracts == 0 ? RuleTexts.ExitsNoneKnown
+        : !readOn ? ""
         : readAt is { } at ? RuleTexts.ExitsListRead(extracts: extracts, listed: listed, time: at.ToString("HH:mm", CultureInfo.InvariantCulture))
         : noReader ? NoReader
         : HowToCheck;

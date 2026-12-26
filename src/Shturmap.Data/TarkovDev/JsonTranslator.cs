@@ -75,7 +75,7 @@ public static partial class JsonTranslator
     }
 
     /// <summary>A key's text in one language, as <see cref="Translate"/> would put it there: the text, else the key
-    /// itself (empty for a key that is an id with no text).</summary>
+    /// itself (empty for a key that is an id, or names a transit's condition or description, with no text).</summary>
     public static string Text(string key, IReadOnlyDictionary<string, string> language) => Lookup(key, language, null);
 
     private static string Lookup(string key, IReadOnlyDictionary<string, string> language, IReadOnlyDictionary<string, string>? fallback)
@@ -84,10 +84,11 @@ public static partial class JsonTranslator
             return text;
         if (fallback is not null && fallback.TryGetValue(key, out var en) && !string.IsNullOrEmpty(en))
             return en;
-        // A key with an id and a suffix but no text anywhere is an empty field, not something to show.
+        // A key with an id and a suffix but no text anywhere is an empty field, not something to show; so is a transit's
+        // ("FAC_TRANSIT_14_COND", which tarkov.dev lists without a text).
         return KeyLike().IsMatch(key) ? "" : key;
     }
 
-    [GeneratedRegex(@"^[0-9a-f]{24}(?: \w+)?$", RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"^(?:[0-9a-f]{24}(?: \w+)?|\w+_(?:COND|cond|DESC|desc))$", RegexOptions.CultureInvariant)]
     private static partial Regex KeyLike();
 }
