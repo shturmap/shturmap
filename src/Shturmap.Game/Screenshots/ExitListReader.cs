@@ -208,9 +208,14 @@ public sealed class ExitListReader
     /// <summary>The green bar over the list, in the corner's pixels.</summary>
     internal readonly record struct Bar(int Left, int Top, int Right, int Bottom);
 
-    // The bar's green (about 124, 167, 14): clearly green, with little blue. Foliage is darker or bluer.
-    private static bool IsBarGreen(byte[] pixels, int i) =>
-        pixels[i + 1] >= 110 && pixels[i + 1] > pixels[i + 2] * 1.15 && pixels[i + 1] > pixels[i] * 2.2;
+    // The bar's green: clearly green, with little blue (about 124, 167, 14) until game 1.4.0.0 (2026-12-26), since then
+    // with little red (95, 185, 115, and up to 115, 212, 145 where a bright scene shines through). Foliage is darker, and
+    // has more of both.
+    private static bool IsBarGreen(byte[] pixels, int i)
+    {
+        int blue = pixels[i], green = pixels[i + 1], red = pixels[i + 2];
+        return green >= 110 && (green > red * 1.15 && green > blue * 2.2 || green > red * 1.5 && green > blue * 1.3);
+    }
 
     /// <summary>
     /// The green bar: rows near the corner's top that are green over a third of the corner's width or more, at least a

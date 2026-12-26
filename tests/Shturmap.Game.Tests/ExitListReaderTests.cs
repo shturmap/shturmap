@@ -40,6 +40,11 @@ public sealed class ExitListReaderTests : IDisposable
     private string Picture(string name, int width, int height, string? header, params (string Label, string Name, string Right)[] rows) =>
         Picture(name, width, height, header, fadedTo: 1, rows);
 
+    // The bar until game 1.4.0.0 and since, there over a dark scene and over a bright one, which shines through it.
+    private static readonly SKColor OldBar = new(124, 167, 14), NewBar = new(95, 185, 115), NewBarInTheSun = new(114, 211, 145);
+
+    private SKColor _bar = OldBar;
+
     /// <param name="fadedTo">How much of its light the picture has: 1 in full light, less while the game fades a raid in
     /// from black (everything in it, the list too, darkened alike).</param>
     private string Picture(string name, int width, int height, string? header, double fadedTo, params (string Label, string Name, string Right)[] rows)
@@ -54,7 +59,7 @@ public sealed class ExitListReaderTests : IDisposable
             canvas.DrawRect(left, top, 768 * k, (74 + 70 * rows.Length) * k, panel);
             if (header is not null)
             {
-                using var green = new SKPaint { Color = new SKColor(124, 167, 14) };
+                using var green = new SKPaint { Color = _bar };
                 canvas.DrawRect(left, top, 573 * k, 74 * k, green);
             }
             using var face = SKTypeface.FromFamilyName("Bahnschrift", SKFontStyle.Bold) ?? SKTypeface.Default;
@@ -98,6 +103,24 @@ public sealed class ExitListReaderTests : IDisposable
         Assert.True(found["taxi"]);
         Assert.False(found["crash"]);
         Assert.False(found["house"]);
+        Assert.True(ExitList.IsList(reading, found.Count));
+    }
+
+    // Game 1.4.0.0 (2026-12-26) made the bar's green bluer, and no list was found any more.
+    [Theory]
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    [InlineData(false, 0.3)]
+    public async Task The_new_bar_is_found_too(bool inTheSun, double fadedTo)
+    {
+        _bar = inTheSun ? NewBarInTheSun : NewBar;
+        var path = Picture("new.png", 1920, 1080, ExitList.EnglishHeader, fadedTo,
+            ("EXFIL01", "Courtyard", "??:??:??"), ("EXFIL02", "Crash Site", ""), ("TRANSIT01", "Transit to Ground Zero", "0:00:55"));
+        var reading = await Reader().ReadAsync(path, tries: 1, ct: TestContext.Current.CancellationToken);
+        Assert.NotNull(reading);
+        var found = ExitList.Match(reading, Streets);
+        Assert.Equal(["courtyard", "crash"], found.Keys.Order());
+        Assert.Equal(["courtyard"], found.Where(f => f.Value).Select(f => f.Key));
         Assert.True(ExitList.IsList(reading, found.Count));
     }
 
@@ -282,6 +305,7 @@ public sealed class ExitListReaderTests : IDisposable
     [InlineData("no-list-dark-a.png")]
     [InlineData("no-list-dark-b.png")]
     [InlineData("no-list-dark-c.png")]
+    [InlineData("no-list-ground-zero.png")]
     public async Task A_real_screenshot_without_the_list_has_none(string name) =>
         Assert.Null(await Reader().ReadAsync(Real(name), tries: 1, ct: TestContext.Current.CancellationToken));
 
@@ -295,6 +319,7 @@ public sealed class ExitListReaderTests : IDisposable
         ["factory"] = Exits("Cellars", "Courtyard Gate", "Gate 0", "Gate 2", "Gate 3", "Med Tent Gate", "Smugglers' Passage"),
         ["woods"] = Exits("Bridge V-Ex", "Friendship Bridge (Co-Op)", "Northern UN Roadblock", "Outskirts", "Power Line Passage (Flare)",
             "RUAF Gate", "Railway Bridge to Tarkov", "UN Roadblock", "ZB-014", "ZB-016"),
+        ["ground-zero"] = Exits("Emercom Checkpoint", "Mira Ave (Flare)", "Nakatani Basement Stairs", "Police Cordon V-Ex", "Scav Checkpoint (Co-op)"),
         ["shoreline"] = Exits("CCP Temporary", "Cliff Descent", "Climber's Trail", "Mountain Bunker", "Path to Lighthouse", "Pier Boat",
             "Railway Bridge", "Road to Customs", "Road to North V-Ex", "Rock Passage", "Smugglers' Path (Co-op)", "Tunnel"),
     };
@@ -313,6 +338,9 @@ public sealed class ExitListReaderTests : IDisposable
     [InlineData("exits-factory-fading-b.png", "factory", "Cellars|Gate 3|Gate 0|Med Tent Gate|Courtyard Gate", "", "")]
     [InlineData("exits-woods-ten.png", "woods", "Friendship Bridge (Co-Op)|ZB-014|Bridge V-Ex|Outskirts|Power Line Passage (Flare)", "ZB-014|Bridge V-Ex", "")]
     [InlineData("exits-shoreline-seven.png", "shoreline", "Road to North V-Ex|Tunnel|Path to Lighthouse|Smugglers' Path (Co-op)|Pier Boat|Climber's Trail", "Pier Boat", "")]
+    // Game 1.4.0.0: the bluer bar, in a dark hall and in the sun; a transit's countdown beside its row.
+    [InlineData("exits-ground-zero-hall.png", "ground-zero", "Police Cordon V-Ex|Scav Checkpoint (Co-op)|Nakatani Basement Stairs|Mira Ave (Flare)", "", "")]
+    [InlineData("exits-ground-zero-sun.png", "ground-zero", "Police Cordon V-Ex|Scav Checkpoint (Co-op)|Nakatani Basement Stairs|Mira Ave (Flare)", "", "")]
     [InlineData("exits-shoreline-dim.png", "shoreline", "Road to North V-Ex|Tunnel|Path to Lighthouse|Smugglers' Path (Co-op)|Pier Boat|Climber's Trail", "Pier Boat", "")]
     public async Task Every_real_list_is_read(string name, string map, string listed, string marked, string missed)
     {

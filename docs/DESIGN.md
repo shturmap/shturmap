@@ -125,7 +125,8 @@ this narrow (`ExitListReader`, `Shturmap.Core.Screenshots.ExitList`):
   then is dark all over, the list with it (2026-10-15: of the owner's ten latest screenshots that showed the list, five
   peaked at 69 to 121 of 255, the bar's green at a third of its own, and none of those five was read, without a trace;
   in full light the list's lightest pixels stand at 200 or more). If no green bar stands near its top
-  (the list's header), nothing is read and the picture is let go. With the bar, the words in the corner are read with
+  (the list's header; two greens are known, the one until game 1.4.0.0 and the bluer one since, 2026-12-26), nothing
+  is read and the picture is let go. With the bar, the words in the corner are read with
   the text recognition built into Windows (`Windows.Media.Ocr`): on the PC, with no download, no model of Shturmap's
   own and nothing sent. On a full-size screenshot a look takes 110–180 ms, most of it decoding the PNG.
 - **What is kept:** which of the raid map's extracts the rows name, and whether the game marked a row "??:??:??".
