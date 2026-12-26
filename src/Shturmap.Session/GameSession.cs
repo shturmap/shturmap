@@ -2074,7 +2074,7 @@ public sealed partial class GameSession(AppPaths paths, GameLocations? locations
         // of quests by hand).
         // A story part read as done from the player's screenshot counts as done too (docs/QUESTVIEW.md §19).
         _quests = ResolveQuests(
-            _store.Load(_mode).Where(o => o.Source is ObservationSource.Log).ToList(),
+            _store.Load(_mode).Where(o => o.Source is ObservationSource.Log && o.StillHolds).ToList(),
             id => tasks?.GetValueOrDefault(id)?.TaskRequirements?.Select(r => new QuestRequirement(r.Task, r.Status ?? [])) ?? [],
             id => _data is { } named ? QuestList.Named(named, id) : id);
         var active = _quests.Values.Where(q => q.State == QuestState.Active).Select(q => q.QuestId).ToList();

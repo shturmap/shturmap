@@ -31,7 +31,15 @@ public enum ObservationSource
 
 /// <summary>Something Shturmap learned about a quest, with where and when it learned it.</summary>
 /// <param name="Evidence">What it came from (a notification id, a screenshot name, …); also used to avoid storing it twice.</param>
-public sealed record QuestObservation(GameMode Mode, string QuestId, QuestState State, ObservationSource Source, DateTime At, string Evidence);
+public sealed record QuestObservation(GameMode Mode, string QuestId, QuestState State, ObservationSource Source, DateTime At, string Evidence)
+{
+    /// <summary>The day the running PvP season began (Season 2, game 1.4.0.0): to be moved on with every new season.</summary>
+    public static readonly DateTime SeasonBegan = new(2026, 12, 26);
+
+    /// <summary>Whether it still holds: a season starts a new character, so what a Seasonal quest did in the season
+    /// before says nothing about this one.</summary>
+    public bool StillHolds => Mode != GameMode.Seasonal || At >= SeasonBegan;
+}
 
 /// <param name="ImpliedBy">Set when the state was inferred: the name of a later quest that requires this one.</param>
 public sealed record QuestStatus(string QuestId, QuestState State, ObservationSource? Source, DateTime? At, string? ImpliedBy = null)

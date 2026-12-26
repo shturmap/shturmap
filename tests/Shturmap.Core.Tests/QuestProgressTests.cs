@@ -20,6 +20,15 @@ public class QuestProgressTests
     private static QuestObservation Obs(string id, QuestState state, ObservationSource source, int day) =>
         new(GameMode.Pve, id, state, source, new DateTime(2026, 9, day), $"{source}:{id}:{day}");
 
+    // A season starts a new character: what the season before did to a quest no longer holds. The other modes go on.
+    [Theory]
+    [InlineData(GameMode.Seasonal, -1, false)]
+    [InlineData(GameMode.Seasonal, 0, true)]
+    [InlineData(GameMode.Pve, -1, true)]
+    [InlineData(GameMode.Pvp, -1, true)]
+    public void What_a_season_before_did_no_longer_holds(GameMode mode, int days, bool holds) =>
+        Assert.Equal(holds, new QuestObservation(mode, "quest", QuestState.Completed, ObservationSource.Log, QuestObservation.SeasonBegan.AddDays(days), "").StillHolds);
+
     [Fact]
     public void Newest_observation_wins()
     {

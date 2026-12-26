@@ -2606,6 +2606,8 @@ through the same timer and player, at its real volume.
   log read back at start leaves the kept map alone: a raid in it, over before the app started, is older than the map
   it was closed on; a raid still running at start shows its own map. A map with no drawing at all (§3, "The sheet") is
   never the map kept, and after a raid on it the kept one comes back.
+- **A new season** starts a new character, so in Seasonal only what the log said since the season began counts for a
+  quest's state (`QuestObservation.SeasonBegan`, 2026-12-26 for Season 2; move it with every new season).
 - **Status bar** (top): mode (PvE/PvP/Seasonal), raid state, last fix, as uppercase words; on the right the inputs
   (logs, screenshots, data), each with a small square light that turns gold when something needs attention, and
   three buttons of one size (28 px, 6 px apart): **feedback** (a speech bubble, `E939`: the Report dialog, PROBLEM
