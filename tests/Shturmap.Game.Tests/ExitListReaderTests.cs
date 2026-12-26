@@ -338,9 +338,11 @@ public sealed class ExitListReaderTests : IDisposable
     [InlineData("exits-factory-fading-b.png", "factory", "Cellars|Gate 3|Gate 0|Med Tent Gate|Courtyard Gate", "", "")]
     [InlineData("exits-woods-ten.png", "woods", "Friendship Bridge (Co-Op)|ZB-014|Bridge V-Ex|Outskirts|Power Line Passage (Flare)", "ZB-014|Bridge V-Ex", "")]
     [InlineData("exits-shoreline-seven.png", "shoreline", "Road to North V-Ex|Tunnel|Path to Lighthouse|Smugglers' Path (Co-op)|Pier Boat|Climber's Trail", "Pier Boat", "")]
-    // Game 1.4.0.0: the bluer bar, in a dark hall and in the sun; a transit's countdown beside its row.
+    // Game 1.4.0.0: the bluer bar, in a dark hall, in the sun and fading in; a transit's countdown beside its row.
     [InlineData("exits-ground-zero-hall.png", "ground-zero", "Police Cordon V-Ex|Scav Checkpoint (Co-op)|Nakatani Basement Stairs|Mira Ave (Flare)", "", "")]
     [InlineData("exits-ground-zero-sun.png", "ground-zero", "Police Cordon V-Ex|Scav Checkpoint (Co-op)|Nakatani Basement Stairs|Mira Ave (Flare)", "", "")]
+    [InlineData("exits-ground-zero-fading.png", "ground-zero", "Police Cordon V-Ex|Emercom Checkpoint|Scav Checkpoint (Co-op)|Mira Ave (Flare)", "", "")]
+    [InlineData("exits-ground-zero-blue.png", "ground-zero", "Police Cordon V-Ex|Emercom Checkpoint|Scav Checkpoint (Co-op)|Mira Ave (Flare)", "", "")]
     [InlineData("exits-shoreline-dim.png", "shoreline", "Road to North V-Ex|Tunnel|Path to Lighthouse|Smugglers' Path (Co-op)|Pier Boat|Climber's Trail", "Pier Boat", "")]
     public async Task Every_real_list_is_read(string name, string map, string listed, string marked, string missed)
     {
